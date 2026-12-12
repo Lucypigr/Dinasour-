@@ -100,7 +100,7 @@ func access(c: Vector2i) -> Array[Vector2i]:
 	return out
 
 func valid_site(c: Vector2i) -> bool:
-	return park.construction.within_cell(c) and not park.construction.protected_path(c) and not road(c) and park.habitats.region_at(c)<0 and not access(c).is_empty()
+	return park.construction.within_cell(c) and not park.construction.protected_path(c) and park.construction.flat_cell(c) and not road(c) and (park.habitat_art==null or not park.habitat_art.items.has(c)) and park.habitats.region_at(c)<0 and not access(c).is_empty()
 
 func valid_platform(c: Vector2i) -> bool:
 	if not reachable.has(c):

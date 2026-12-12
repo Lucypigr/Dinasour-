@@ -22,28 +22,7 @@ func _init(model: RefCounted):
 
 func _ready():
 	grid = MeshInstance3D.new()
-	var lines := ImmediateMesh.new()
-	var mat := material(Color(0.9,0.97,0.78,0.6),true)
-	lines.surface_begin(Mesh.PRIMITIVE_LINES,mat)
-	for i in range(data.MIN,data.MAX+1):
-		var a: Vector3 = data.vertex_world(Vector2i(i,data.MIN))
-		var b: Vector3 = data.vertex_world(Vector2i(i,data.MAX))
-		lines.surface_add_vertex(a+Vector3.UP*0.055)
-		lines.surface_add_vertex(b+Vector3.UP*0.055)
-		a = data.vertex_world(Vector2i(data.MIN,i))
-		b = data.vertex_world(Vector2i(data.MAX,i))
-		lines.surface_add_vertex(a+Vector3.UP*0.055)
-		lines.surface_add_vertex(b+Vector3.UP*0.055)
-	lines.surface_end()
-	# Amber outline identifies the original park that must remain intact.
-	lines.surface_begin(Mesh.PRIMITIVE_LINES,material(Color("f4bb65"),true))
-	for r: Rect2 in data.PROTECTED:
-		var corners := [r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)]
-		for i in 4:
-			for j in [i,(i+1)%4]:
-				lines.surface_add_vertex(Vector3(corners[j].x,0.08,corners[j].y))
-	lines.surface_end()
-	grid.mesh = lines
+	refresh_grid()
 	add_child(grid)
 	grid.hide()
 	for key in ["path", "rail", "post","curb","cap","slat"]:
@@ -73,6 +52,34 @@ func _ready():
 	add_child(cursor)
 	cursor.hide()
 	rebuild()
+
+func refresh_grid():
+	var lines := ImmediateMesh.new()
+	var mat := material(Color(0.9,0.97,0.78,0.6),true)
+	lines.surface_begin(Mesh.PRIMITIVE_LINES,mat)
+	if data.elevations.is_empty():
+		for i in range(data.MIN,data.MAX+1):
+			for v: Vector2i in [Vector2i(i,data.MIN),Vector2i(i,data.MAX),Vector2i(data.MIN,i),Vector2i(data.MAX,i)]:
+				lines.surface_add_vertex(data.vertex_world(v)+Vector3.UP*.055)
+	else:
+		for x in range(data.MIN,data.MAX+1):
+			for z in range(data.MIN,data.MAX+1):
+				var v:=Vector2i(x,z)
+				for off: Vector2i in [Vector2i.RIGHT,Vector2i.DOWN]:
+					var n:=v+off
+					if n.x>data.MAX or n.y>data.MAX: continue
+					for point: Vector2i in [v,n]:
+						lines.surface_add_vertex(data.grounded(data.vertex_world(point))+Vector3.UP*.055)
+	lines.surface_end()
+	# Amber outline identifies the original park that must remain intact.
+	lines.surface_begin(Mesh.PRIMITIVE_LINES,material(Color("f4bb65"),true))
+	for r: Rect2 in data.PROTECTED:
+		var corners := [r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)]
+		for i in 4:
+			for j in [i,(i+1)%4]:
+				lines.surface_add_vertex(Vector3(corners[j].x,0.08,corners[j].y))
+	lines.surface_end()
+	grid.mesh = lines
 
 func material(color: Color,unlit := false) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -154,6 +161,7 @@ func refresh_landscape():
 	for id in map.regions.size():
 		if not map.usable(id): continue
 		for c: Vector2i in map.regions[id].cells:
+			if not data.flat_cell(c): continue
 			var p: Vector3=data.cell_world(c)
 			tiles.append(transform_at(p+Vector3.UP*.006,Vector3(1.99,.008,1.99)))
 			if map.regions[id].entries.has(c): continue
@@ -186,6 +194,7 @@ func set_open_gates(active: Array[Vector3i]):
 func highlight_habitat(cells: Array):
 	var tiles: Array = []
 	for c in cells:
+		if not data.flat_cell(c): continue
 		tiles.append(transform_at(data.cell_world(c)+Vector3.UP*0.025,Vector3(1.87,0.045,1.87)))
 	update_group(habitat_group,tiles)
 
@@ -193,12 +202,12 @@ func show_food(food: Dictionary,meat: Dictionary={}):
 	var piles: Array = []
 	for c in food:
 		if food[c] > 0:
-			piles.append(transform_at(data.cell_world(c)+Vector3.UP*0.12,Vector3(0.58,0.24,0.58)))
+			piles.append(transform_at(data.grounded(data.cell_world(c))+Vector3.UP*0.12,Vector3(0.58,0.24,0.58)))
 	update_group(food_group,piles)
 	piles=[]
 	for c in meat:
 		if meat[c]>0:
-			piles.append(transform_at(data.cell_world(c)+Vector3(0.35,0.12,0),Vector3(0.58,0.24,0.58)))
+			piles.append(transform_at(data.grounded(data.cell_world(c)+Vector3(0.35,0,0))+Vector3.UP*.12,Vector3(0.58,0.24,0.58)))
 	update_group(meat_group,piles)
 
 func show_facilities(facilities: Dictionary):
@@ -218,6 +227,7 @@ func show_facilities(facilities: Dictionary):
 
 func show_grid(value: bool):
 	grid.visible = value
+	if value: refresh_grid()
 	if not value:
 		clear_preview()
 
@@ -235,4 +245,4 @@ func preview(plan: Dictionary,anchor: Vector3,has_anchor: bool,affordable: bool)
 	var items: Array = plan.get("items",[])
 	geometry(ghost_groups,items if kind.ends_with("path") else [],items if kind.ends_with("fence") or kind == "gate" else [],true)
 	cursor.visible = has_anchor
-	cursor.position = anchor+Vector3.UP*0.15
+	cursor.position = data.grounded(anchor)+Vector3.UP*0.15

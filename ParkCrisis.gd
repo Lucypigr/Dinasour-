@@ -181,7 +181,7 @@ func trigger_escape(i: int,e: Vector3i) -> bool:
 	var home: Vector2i=cells[0] if park.habitats.region_at(cells[0])==id else cells[1]
 	var outside: Vector2i=cells[1] if home==cells[0] else cells[0]
 	escape={"id":id_at(i),"gate":e,"home":home,"outside":outside,"repaired":false,"capture":0.0,"roam":0.0}
-	park.animals[i].position=park.construction.cell_world(outside)
+	park.animals[i].position=park.construction.grounded(park.construction.cell_world(outside))
 	park.brains[i].reset()
 	park.eating[i]=0.0
 	park.actions[i]="逃脫"
@@ -251,9 +251,10 @@ func move_escaped(i: int,dt: float):
 	var target:=center+Vector3(sin(escape.roam*.7)*.72,0,cos(escape.roam*.7)*.72)
 	var model: Node3D=park.animals[i]
 	var delta:=target-model.position
+	delta.y=0.0
 	if delta.length()>0.03:
 		model.rotation.y=atan2(-delta.z,delta.x)
-		model.position=model.position.move_toward(target,dt*1.7)
+		model.position=park.construction.grounded(model.position+delta.normalized()*minf(delta.length(),dt*1.7))
 	park.actions[i]="逃脫"
 	park.animate(i,"walk")
 	mark(i,"!")

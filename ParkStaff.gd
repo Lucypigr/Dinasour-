@@ -37,7 +37,7 @@ func _ready():
 	waste_group=park.construction_view.batch(Color("69503d"))
 
 func cell_world(c: Vector2i) -> Vector3:
-	return park.construction.cell_world(c)
+	return park.construction.grounded(park.construction.cell_world(c))
 
 func starter_road(c: Vector2i) -> bool:
 	return c.y == 1 and c.x >= -6 and c.x <= 5
@@ -455,12 +455,13 @@ func walk(w: Dictionary,dt: float) -> bool:
 		return true
 	var point:=cell_world(w.path[0])
 	var diff: Vector3=point-w.node.position
+	diff.y=0
 	if diff.length()<=0.05:
 		w.node.position=point
 		w.path.pop_front()
 		return w.path.is_empty()
 	w.node.rotation.y=atan2(-diff.z,diff.x)
-	w.node.position=w.node.position.move_toward(point,dt*2.0)
+	w.node.position=park.construction.grounded(w.node.position+diff.normalized()*minf(diff.length(),dt*2.0))
 	return false
 
 func update_gate_access():

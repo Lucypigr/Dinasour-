@@ -137,6 +137,7 @@ func add_child_record(child: Dictionary,pos: Vector3,relocated: bool):
 	park.population_changed()
 
 func draw_egg(egg: Dictionary):
+	egg.position=park.construction.grounded(egg.position)
 	var n: Node3D=park.shape(park,egg.position+Vector3.UP*0.24,Vector3(0.34,0.48,0.34),"efe0b6",true)
 	egg_nodes[egg.child.id]=n
 

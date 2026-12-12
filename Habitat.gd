@@ -40,6 +40,8 @@ func shape(parent: Node3D, pos: Vector3, size: Vector3, color: String, round_sha
 	node.scale = size
 	return node
 
+var ground: MeshInstance3D
+
 func _ready():
 	var light := sun
 	add_child(light)
@@ -58,7 +60,7 @@ func _ready():
 	camera.size = 11.8
 	camera.position = Vector3(4,13,17)
 	camera.look_at(Vector3(0,0,0.3))
-	var ground := shape(self,Vector3(0,-0.1,0),Vector3(130,0.2,130),"758c55")
+	ground = shape(self,Vector3(0,-0.1,0),Vector3(130,0.2,130),"758c55")
 	var turf := ShaderMaterial.new()
 	turf.shader = preload("res://art/meadow.gdshader")
 	ground.material_override = turf

@@ -9,6 +9,7 @@ var guide: Node
 var crisis: Node3D
 var crisis_button: Button
 var habitat_art: Node3D
+var terrain_editor: Node3D
 var audio_park: Node
 var art_button: Button
 var audio_button: Button
@@ -101,6 +102,7 @@ func _ready():
 	for i in animals.size():
 		population.apply_traits(i)
 	camera_control = preload("res://ParkCamera.gd").new(camera, PARK_BOUNDS)
+	camera_control.terrain=construction
 	construction_view = preload("res://ParkConstructionView.gd").new(construction)
 	add_child(construction_view)
 	staff = preload("res://ParkStaff.gd").new(self)
@@ -121,6 +123,8 @@ func _ready():
 	habitat_art=preload("res://ParkHabitatArt.gd").new()
 	habitat_art.park=self
 	add_child(habitat_art)
+	terrain_editor=preload("res://ParkTerrain.gd").new(self)
+	add_child(terrain_editor)
 	audio_park=preload("res://ParkAudio.gd").new()
 	add_child(audio_park)
 	guide=preload("res://ParkGuide.gd").new()
@@ -129,6 +133,7 @@ func _ready():
 	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
 	guide.step=0 if first_game else -1
 	restore()
+	terrain_editor.rebuild()
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food,habitat_meat)
 	construction_view.show_facilities(welfare.facilities)
@@ -351,7 +356,7 @@ func birth_position(i: int) -> Vector3:
 
 func append_individual(record: Dictionary,pos: Vector3,home: bool):
 	var id: int=record.id
-	spawn_body(pos,lerpf(0.8,1.12,record.genes.size),record.species)
+	spawn_body(construction.grounded(pos),lerpf(0.8,1.12,record.genes.size),record.species)
 	hunger.append(85.0)
 	eating.append(0.0)
 	actions.append("休息")
@@ -727,13 +732,15 @@ func construction_tap(p: Vector3):
 		else:
 			build_end_selected = true
 		build_plan = construction.path_preview(build_anchor,point) if build_mode == "path" else construction.fence_preview(build_anchor,point)
+	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c)):
+		build_plan.valid=false
 	var anchor: Vector3 = construction.cell_world(build_anchor) if build_mode == "path" else construction.vertex_world(build_anchor)
 	var price: int = build_plan.get("price",0)
 	construction_view.preview(build_plan,anchor,build_anchored,cash >= price)
 	if build_mode == "fence" and not build_end_selected:
 		info = "已選起點，請選圍欄終點。"
 	elif not build_plan.get("valid",false):
-		info = "此處不可建造或拆除（保護區、重疊或超出範圍）。"
+		info = "此處不可建造或拆除（保護區、地形、重疊或超出範圍）。"
 	elif cash < price:
 		info = "資金不足：需要 %d 元。" % price
 	elif build_mode == "remove":
@@ -747,6 +754,8 @@ func apply_construction():
 	if crisis.closed():
 		info="緊急閉園期間請先修復大門及捕捉動物。"
 		refresh()
+		return
+	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c)):
 		return
 	var before := construction.snapshot()
 	if not construction.commit(build_plan,cash):
@@ -991,7 +1000,7 @@ func facility_valid(kind: String) -> bool:
 	if not habitat_mode or not facility_mode or habitat_starter or not habitats.usable(destination_id()):
 		return false
 	var c: Vector2i = habitat_target
-	return not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and cash >= (welfare.WATER_COST if kind == "water" else welfare.REST_COST)
+	return construction.flat_cell(c) and not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and cash >= (welfare.WATER_COST if kind == "water" else welfare.REST_COST)
 
 func place_facility(kind: String):
 	if kind not in ["water","rest"] or not facility_valid(kind):
@@ -1259,7 +1268,7 @@ func same_habitat(i: int,j: int) -> bool:
 
 func cell_slot(i: int,c: Vector2i) -> Vector3:
 	var offset := -0.38 if i % 2 == 0 else 0.38
-	return construction.cell_world(c)+Vector3(offset,0,offset)
+	return construction.grounded(construction.cell_world(c)+Vector3(offset,0,offset))
 
 func starter_slot(i: int,p: Vector3) -> Vector3:
 	return Vector3(clampf(p.x,-5.25,5.25),0,clampf(p.z+(-0.4 if i%2==0 else 0.4),-2.75,2.75))
@@ -1391,6 +1400,8 @@ func safe_step(i: int, from: Vector3,to: Vector3) -> bool:
 func move_animal(i: int,target: Vector3,dt: float) -> bool:
 	var animal := animals[i]
 	var diff := target-animal.position
+	diff.y=0.0
+	animal.position=construction.grounded(animal.position)
 	if diff.length()<=0.09:
 		return true
 	var dir := diff.normalized()
@@ -1430,7 +1441,7 @@ func move_animal(i: int,target: Vector3,dt: float) -> bool:
 	if best != start:
 		var actual := best-start
 		animal.rotation.y = rotate_toward(animal.rotation.y,atan2(-actual.z,actual.x),dt*5)
-		animal.position = best
+		animal.position = construction.grounded(best)
 		animate(i,"walk")
 	else:
 		animate(i,"idle")
@@ -1553,7 +1564,7 @@ func step_animal(i: int,dt: float):
 	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
 	var active := behavior_tick(i,dt)
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i))
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i),habitat_art.biome_fit(i))
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:
 		staff.wear(brains[i].resource,dt)
 
@@ -1693,6 +1704,7 @@ func restore():
 	var positions: Variant=file.get_value("park","positions",animals.map(func(a):return a.position))
 	for i in animals.size():
 		animals[i].position=positions[i] if positions is Array and i<positions.size() and positions[i] is Vector3 else starter_birth_slot(i)
+		animals[i].position=construction.grounded(animals[i].position)
 		population.apply_traits(i)
 	for egg in population.eggs:
 		if egg.relocated and not habitats.usable(habitats.region_at(construction.cell(egg.position))):

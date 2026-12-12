@@ -7,6 +7,7 @@ const CATEGORIES=[["grass","jungle","desert","alpine"],["ball","log","feeder"],[
 var park: Node
 var active:=false
 var category:=0
+var wide_brush:=false
 var target: Variant=null
 var status:=""
 var items: Dictionary={}
@@ -14,6 +15,37 @@ var terrain: Dictionary={}
 var nodes: Dictionary={}
 var groups: Dictionary={}
 var uses:=0
+var biome_mix: Dictionary={}
+# Gameplay preferences, not scientific animal husbandry or dinosaur paleoecology.
+const PREFERRED={
+	"capybara":["grass","jungle"],"wolf":["grass","alpine"],"deer":["grass","jungle"],"fox":["grass","alpine"],
+	"lion":["grass","desert"],"tiger":["jungle","grass"],"elephant":["grass","jungle"],"giraffe":["grass","desert"],
+	"zebra":["grass","desert"],"triceratops":["grass","jungle"],"apatosaurus":["jungle","grass"],"brachiosaurus":["jungle","grass"],
+	"stegosaurus":["grass","alpine"],"trex":["grass","jungle"],"raptor":["desert","grass"],"parasaurolophus":["grass","jungle"],"spinosaurus":["jungle","grass"]
+}
+func update_biome_mix():
+	biome_mix.clear()
+	for id in park.habitats.regions.size():
+		if not park.habitats.usable(id): continue
+		var counts: Dictionary={}
+		for c in park.habitats.regions[id].cells:
+			var k: String=terrain.get(c,"grass")
+			counts[k]=int(counts.get(k,0))+1
+		biome_mix[id]=counts
+
+func biome_fit(i: int) -> float:
+	if not park.relocated[i]: return 100.0
+	var id: int=park.habitats.region_at(park.construction.cell(park.animals[i].position))
+	if not biome_mix.has(id): return 100.0
+	var counts: Dictionary=biome_mix[id]
+	var likes: Array=PREFERRED.get(park.population.records[i].species,["grass"])
+	var fit:=0.0
+	var total:=0
+	for key in counts:
+		total+=int(counts[key])
+		fit+=float(counts[key])*(1.0 if likes.has(key) else .40)
+	return 100.0*fit/maxi(1,total)
+
 var prop_root:=Node3D.new()
 
 func _ready():
@@ -70,8 +102,11 @@ func valid_cell(c: Variant) -> bool:
 	var id: int=park.habitats.region_at(c)
 	return park.habitats.usable(id) and not park.habitats.regions[id].entries.has(c)
 
-func free_cell(c: Variant) -> bool:
-	if not valid_cell(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0: return false
+func decor_cell(c: Variant) -> bool:
+	return c is Vector2i and park.construction.within_cell(c) and not park.construction.protected_path(c) and not park.staff.road(c) and not park.guests.facilities.has(c) and (valid_cell(c) or park.habitats.region_at(c)<0)
+
+func free_cell(c: Variant,decor:=false) -> bool:
+	if not (decor_cell(c) if decor else valid_cell(c)) or not park.construction.flat_cell(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0: return false
 	for egg in park.population.eggs:
 		if egg.relocated and park.construction.cell(egg.position)==c: return false
 	return true
@@ -90,7 +125,7 @@ func fail(msg: String) -> bool:
 func place(kind: String,c: Variant) -> bool:
 	if park.crisis.closed(): return fail("閉園期間不能施工")
 	if items.size()>=ITEM_LIMIT: return fail("已達景物上限 64")
-	if not ITEMS.has(kind) or not free_cell(c): return fail("請選擇棲地內無設施的空格")
+	if not ITEMS.has(kind) or not free_cell(c,kind in CATEGORIES[2]): return fail("請選擇平坦且無設施的空格")
 	var cost: int=ITEMS[kind][1]
 	if park.cash<cost: return fail("資金不足")
 	items[c]=kind
@@ -121,6 +156,7 @@ func paint(kind: String,c: Variant) -> bool:
 	park.cash-=cost
 	park.ledger[2]+=cost
 	draw_terrain()
+	park.terrain_editor.rebuild()
 	return finish("棲地已變更為 "+BIOMES[kind])
 
 func drop_node(c: Variant):
@@ -165,24 +201,28 @@ func draw_item(c: Vector2i):
 		"shelter": make_shelter(n)
 
 func draw_terrain():
+	update_biome_mix()
 	for kind in groups:
 		var placements: Array=[]
 		for c in terrain:
-			if terrain[c]==kind:
+			if terrain[c]==kind and park.construction.flat_cell(c):
 				placements.append(park.construction_view.transform_at(park.construction.cell_world(c)+Vector3.UP*.019,Vector3(1.99,.01,1.99)))
 		park.construction_view.update_group(groups[kind],placements)
 
 func reconcile():
 	var changed:=false
 	for c in items.keys():
-		if not valid_cell(c) or park.welfare.facilities.has(c):
+		if not (decor_cell(c) if items[c] in CATEGORIES[2] else valid_cell(c)) or park.welfare.facilities.has(c):
 			items.erase(c)
 			drop_node(c)
 	for c in terrain.keys():
 		if not park.habitats.usable(park.habitats.region_at(c)):
 			terrain.erase(c)
 			changed=true
-	if changed: draw_terrain()
+	update_biome_mix()
+	if changed:
+		draw_terrain()
+		park.terrain_editor.rebuild()
 
 func compatible(kind: String,i: int) -> bool:
 	if i<0 or i>=park.animals.size(): return false
@@ -225,7 +265,7 @@ func restore(data: Variant):
 	uses=maxi(0,int(data.get("uses",0)))
 	if data.get("items") is Dictionary:
 		for c in data.items:
-			if items.size()<ITEM_LIMIT and valid_cell(c) and not park.welfare.facilities.has(c) and ITEMS.has(data.items[c]):
+			if items.size()<ITEM_LIMIT and ITEMS.has(data.items[c]) and not park.welfare.facilities.has(c) and (decor_cell(c) if data.items[c] in CATEGORIES[2] else valid_cell(c)) and park.construction.flat_cell(c):
 				items[c]=data.items[c]
 				draw_item(c)
 	if data.get("terrain") is Dictionary:
@@ -239,28 +279,55 @@ func open():
 	target=null
 	park.selected=-1
 	park.set_view(false)
-	status="點選新棲地內的地格"
+	status="點選地格，切換分類可調整地形"
 	update()
 
 func close():
 	active=false
+	park.terrain_editor.select(null)
 	park.construction_view.highlight_habitat([])
 	park.draw_buttons()
 	park.refresh()
 
 func switch_category():
-	category=(category+1)%3
+	category=(category+1)%4
+	refresh_target()
+	update()
+
+func brush_size():
+	wide_brush=not wide_brush
+	refresh_target()
 	update()
 
 func tap(p: Vector3):
 	target=park.construction.cell(p)
-	park.construction_view.highlight_habitat([target] if park.habitats.usable(region()) else [])
-	status="已選擇地格" if park.habitats.usable(region()) else "請選擇封閉新棲地"
+	refresh_target()
 	update()
 
+func refresh_target():
+	if category==3:
+		park.construction_view.highlight_habitat([])
+		park.terrain_editor.select(target,wide_brush)
+		status="選擇地格後升降或平整" if target is Vector2i else "請點選地面"
+	else:
+		park.terrain_editor.select(null)
+		var valid: bool=decor_cell(target) if category==2 else park.habitats.usable(region())
+		park.construction_view.highlight_habitat([target] if valid else [])
+		status="已選擇地格" if valid else "點選園區空地" if category==2 else "請選擇封閉新棲地"
+
 func details() -> String:
-	var spot: String="尚未選擇" if not park.habitats.usable(region()) else "%s｜%s"%[BIOMES[terrain.get(target,"grass")],ITEMS[items[target]][0] if items.has(target) else "未放置景物"]
-	return "棲地造景｜%s｜動物豐容互動 %d\n%s｜%s"%[["地表","豐容","裝飾"][category],uses,spot,status]
+	if category==3:
+		var height: float=park.construction.height_at(park.construction.cell_world(target)) if target is Vector2i else 0.0
+		return "地形工具｜高度 %.1f m｜每次 0.5 m｜平整回到原地面\n%s｜道路、圍欄與設施周圍受保護"%[height,status]
+	var spot: String="尚未選擇" if not (decor_cell(target) if category==2 else park.habitats.usable(region())) else "%s｜%s"%[BIOMES[terrain.get(target,"grass")],ITEMS[items[target]][0] if items.has(target) else "未放置景物"]
+	var heading: String="棲地造景｜%s｜動物豐容互動 %d"%[["地表","豐容","裝飾","地形"][category],uses]
+	if category==0 and park.habitats.usable(region()):
+		for i in park.animals.size():
+			if park.relocated[i] and park.habitats.region_at(park.construction.cell(park.animals[i].position))==region():
+				var likes: Array=PREFERRED.get(park.population.records[i].species,["grass"])
+				heading="%s｜地表 %d%%｜偏好 %s"%[park.animal_name(i),roundi(biome_fit(i)),"／".join(likes.map(func(k):return BIOMES[k]))]
+				break
+	return "%s\n%s｜%s"%[heading,spot,status]
 
 func update():
 	if active:
@@ -268,11 +335,18 @@ func update():
 		park.refresh()
 
 func buttons():
-	park.button(["地表","豐容","裝飾"][category]+" ▸",switch_category)
+	park.button(["地表","豐容","裝飾","地形"][category]+" ▸",switch_category)
+	if category==3:
+		park.button("3×3" if wide_brush else "1×1",brush_size)
+		for pair in [["升高","raise"],["降低","lower"],["平整","flat"]]:
+			var cost:=12 if wide_brush else 4
+			park.button("%s −%d"%[pair[0],cost],park.terrain_editor.sculpt.bind(target,pair[1],wide_brush)).disabled=park.terrain_editor.plan(target,pair[1],wide_brush).is_empty() or park.cash<cost
+		park.button("返回",close)
+		return
 	for key in CATEGORIES[category]:
 		if category==0:
 			park.button(BIOMES[key]+(" −28" if key!="grass" else ""),paint.bind(key,target)).disabled=not park.habitats.usable(region())
 		else:
-			park.button("%s −%d"%ITEMS[key],place.bind(key,target)).disabled=not free_cell(target)
+			park.button("%s −%d"%ITEMS[key],place.bind(key,target)).disabled=not free_cell(target,category==2)
 	if category!=0: park.button("移除",remove.bind(target)).disabled=not items.has(target)
 	park.button("返回",close)

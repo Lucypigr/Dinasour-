@@ -1,6 +1,7 @@
 extends RefCounted
 ## Camera stays interactive independently of the simulation clock.
 var camera: Camera3D
+var terrain: RefCounted
 var bounds: Rect2
 var watching := true
 var subject := 0
@@ -37,6 +38,29 @@ func apply_overview():
 	camera.look_at(center)
 
 func project_ground(p: Vector2) -> Vector3:
+	var flat:=project_plane(p)
+	if terrain==null or terrain.elevations.is_empty(): return flat
+	var ray:=camera.project_ray_normal(p)
+	if ray.y>=-0.001: return flat
+	var origin:=camera.project_ray_origin(p)
+	var top:=maxf(0.0,(2.01-origin.y)/ray.y)
+	var bottom:=maxf(top,(-2.01-origin.y)/ray.y)
+	# Search the first crossing (steep viewing rays may intersect more than once).
+	var previous:=top
+	for i in range(1,33):
+		var t:=lerpf(top,bottom,float(i)/32)
+		var hit:=origin+ray*t
+		if hit.y<=terrain.height_at(hit):
+			for j in 12:
+				var mid:=(previous+t)*.5
+				var probe:=origin+ray*mid
+				if probe.y>terrain.height_at(probe): previous=mid
+				else: t=mid
+			return terrain.grounded(origin+ray*t)
+		previous=t
+	return flat
+
+func project_plane(p: Vector2) -> Vector3:
 	var ray := camera.project_ray_normal(p)
 	var origin := camera.project_ray_origin(p)
 	if absf(ray.y) < 0.0001:
@@ -48,7 +72,7 @@ func pan(delta: Vector2):
 		orbit -= delta.x * 0.009
 		eye_height = clampf(eye_height + delta.y * 0.006, 0.12, 0.9)
 	else:
-		var offset := project_ground(Vector2.ZERO) - project_ground(delta)
+		var offset := project_plane(Vector2.ZERO) - project_plane(delta)
 		center.x = clampf(center.x + offset.x, bounds.position.x, bounds.end.x)
 		center.z = clampf(center.z + offset.z, bounds.position.y, bounds.end.y)
 		apply_overview()

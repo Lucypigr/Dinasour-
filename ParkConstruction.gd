@@ -13,6 +13,63 @@ const PROTECTED := [Rect2(-12.0, -4.0, 24.0, 9.2), Rect2(-18.0, -16.0, 36.0, 13.
 var paths: Dictionary = {}
 var fences: Dictionary = {}
 var gates: Dictionary = {}
+# Integer half-metre grid vertex heights, sparse and backward-compatible.
+const HEIGHT_STEP := 0.5
+const HEIGHT_LIMIT := 4
+const SLOPE_LIMIT := 2
+const CORNERS := [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]
+var elevations: Dictionary = {}
+
+func level(v: Vector2i) -> int:
+	return int(elevations.get(v,0))
+
+func flat_cell(c: Vector2i) -> bool:
+	for offset: Vector2i in CORNERS:
+		if level(c+offset)!=0: return false
+	return true
+
+func vertex_protected(v: Vector2i) -> bool:
+	if v.x<=MIN or v.x>=MAX or v.y<=MIN or v.y>=MAX: return true
+	for offset: Vector2i in CORNERS:
+		var c:=v-offset
+		if paths.has(c) or protected_path(c): return true
+		for e: Vector3i in [Vector3i(c.x,c.y,0),Vector3i(c.x,c.y+1,0),Vector3i(c.x,c.y,1),Vector3i(c.x+1,c.y,1)]:
+			if fences.has(e): return true
+	return false
+
+func height_at(p: Vector3) -> float:
+	if elevations.is_empty(): return 0.0
+	var c:=cell(p)
+	var origin:=vertex_world(c)
+	var x:=(p.x-origin.x)/CELL
+	var z:=(p.z-origin.z)/CELL
+	var a:=float(level(c))
+	var b:=float(level(c+Vector2i.RIGHT))
+	var d:=float(level(c+Vector2i.DOWN))
+	var e:=float(level(c+Vector2i.ONE))
+	return HEIGHT_STEP*(a+(b-a)*x+(d-a)*z if x+z<=1.0 else e+(d-e)*(1.0-x)+(b-e)*(1.0-z))
+
+func grounded(p: Vector3) -> Vector3:
+	p.y=height_at(p)
+	return p
+
+func valid_slope(changes: Dictionary) -> bool:
+	for v: Vector2i in changes:
+		for x in range(-1,2):
+			for z in range(-1,2):
+				var n:=v+Vector2i(x,z)
+				if absi(int(changes[v])-int(changes.get(n,level(n))))>SLOPE_LIMIT: return false
+	return true
+
+func apply_heights(changes: Dictionary) -> bool:
+	if changes.is_empty() or not valid_slope(changes): return false
+	for v: Vector2i in changes:
+		if vertex_protected(v) or absi(int(changes[v]))>HEIGHT_LIMIT: return false
+	for v: Vector2i in changes:
+		if changes[v]==0: elevations.erase(v)
+		else: elevations[v]=changes[v]
+	return true
+
 
 func vertex(p: Vector3) -> Vector2i:
 	return Vector2i(roundi((p.x-ORIGIN.x)/CELL), roundi((p.z-ORIGIN.y)/CELL))
@@ -48,6 +105,8 @@ func valid_edge(e: Vector3i) -> bool:
 	for p in [start,finish]:
 		if p.x < MIN or p.y < MIN or p.x > MAX or p.y > MAX:
 			return false
+	for c: Vector2i in adjacent_cells(e):
+		if not flat_cell(c): return false
 	var m := edge_center(e)
 	var footprint := Rect2(m.x-1.0,m.z-0.09,2.0,0.18) if e.z == 0 else Rect2(m.x-0.09,m.z-1.0,0.18,2.0)
 	for r: Rect2 in PROTECTED:
@@ -77,7 +136,7 @@ func path_preview(a: Vector2i,b: Vector2i) -> Dictionary:
 	var items: Array = []
 	var valid := not cells.is_empty()
 	for c in cells:
-		if not within_cell(c) or protected_path(c):
+		if not within_cell(c) or protected_path(c) or not flat_cell(c):
 			valid = false
 		# Never create a new road connection through an existing fence.
 		for e: Vector3i in [Vector3i(c.x,c.y,0), Vector3i(c.x,c.y+1,0),Vector3i(c.x,c.y,1),Vector3i(c.x+1,c.y,1)]:
@@ -156,7 +215,7 @@ func commit(plan: Dictionary, cash: int) -> bool:
 			if paths.size()+items.size() > LIMIT:
 				return false
 			for c in items:
-				if not c is Vector2i or paths.has(c) or not within_cell(c) or protected_path(c):
+				if not c is Vector2i or paths.has(c) or not within_cell(c) or protected_path(c) or not flat_cell(c):
 					return false
 			for e: Vector3i in fences:
 				var pair := adjacent_cells(e)
@@ -193,12 +252,13 @@ func commit(plan: Dictionary, cash: int) -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"paths":paths.keys(),"fences":fences.keys(),"gates":gates.keys()}
+	return {"paths":paths.keys(),"fences":fences.keys(),"gates":gates.keys(),"elevations":elevations.duplicate()}
 
 func restore(data: Variant):
 	paths.clear()
 	fences.clear()
 	gates.clear()
+	elevations.clear()
 	if not data is Dictionary:
 		return
 	var saved_paths = data.get("paths",[])
@@ -223,3 +283,11 @@ func restore(data: Variant):
 		for e in saved_gates:
 			if fences.has(e):
 				gates[e] = true
+
+	var saved_heights: Variant=data.get("elevations",{})
+	if saved_heights is Dictionary:
+		var clean: Dictionary={}
+		for v in saved_heights:
+			if v is Vector2i and saved_heights[v] is int and absi(saved_heights[v])<=HEIGHT_LIMIT and saved_heights[v]!=0 and not vertex_protected(v):
+				clean[v]=saved_heights[v]
+		if valid_slope(clean): elevations=clean

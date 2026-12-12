@@ -1,0 +1,133 @@
+extends Node3D
+## Height edits use shared vertices; rendering, movement and picking sample the same surface.
+const PRICE:=4
+var park: Node
+var mesh_view:=MeshInstance3D.new()
+var marker:=MeshInstance3D.new()
+var materials: Dictionary={}
+
+func _init(p: Node):
+	park=p
+
+func _ready():
+	add_child(mesh_view)
+	add_child(marker)
+	var grass:=ShaderMaterial.new()
+	grass.shader=preload("res://art/meadow.gdshader")
+	materials.grass=grass
+	for key in ["jungle","desert","alpine"]:
+		var mat:=ShaderMaterial.new()
+		mat.shader=preload("res://art/biome.gdshader")
+		mat.set_shader_parameter("base",Color({"jungle":"526c40","desert":"bd945e","alpine":"879480"}[key]))
+		materials[key]=mat
+	var outline:=StandardMaterial3D.new()
+	outline.albedo_color=Color("e8f7a2")
+	outline.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker.material_override=outline
+	marker.hide()
+
+func blocked(v: Vector2i) -> bool:
+	var data: RefCounted=park.construction
+	if data.vertex_protected(v): return true
+	for offset: Vector2i in data.CORNERS:
+		var c:=v-offset
+		if park.guests.facilities.has(c) or park.welfare.facilities.has(c) or park.habitat_art.items.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0: return true
+		for egg in park.population.eggs:
+			if data.cell(egg.position)==c: return true
+	return false
+
+func plan(c: Variant,kind: String,wide: bool=false) -> Dictionary:
+	var data: RefCounted=park.construction
+	var changes: Dictionary={}
+	if not c is Vector2i or not data.within_cell(c) or kind not in ["raise","lower","flat"]: return changes
+	var radius:=1 if wide else 0
+	for x in range(-radius,radius+2):
+		for z in range(-radius,radius+2):
+			var v: Vector2i=c+Vector2i(x,z)
+			if blocked(v): continue
+			var old: int=data.level(v)
+			var next:=clampi(old+1 if kind=="raise" else old-1 if kind=="lower" else old-signi(old),-data.HEIGHT_LIMIT,data.HEIGHT_LIMIT)
+			if next!=old: changes[v]=next
+	# Reject abrupt cliffs, but allow the brush to adjust reachable vertices.
+	var changed:=true
+	while changed:
+		changed=false
+		for v: Vector2i in changes.keys():
+			for x in range(-1,2):
+				for z in range(-1,2):
+					var n:=v+Vector2i(x,z)
+					if absi(int(changes[v])-int(changes.get(n,data.level(n))))>data.SLOPE_LIMIT:
+						changes.erase(v)
+						changed=true
+						break
+				if not changes.has(v): break
+	return changes
+
+func sculpt(c: Variant,kind: String,wide: bool=false) -> bool:
+	if park.crisis.closed(): return park.habitat_art.fail("閉園期間不能施工")
+	var changes:=plan(c,kind,wide)
+	if changes.is_empty(): return park.habitat_art.fail("地形受保護、已達高度或坡度限制")
+	var cost:=PRICE*(3 if wide else 1)
+	if park.cash<cost: return park.habitat_art.fail("資金不足")
+	if not park.construction.apply_heights(changes): return park.habitat_art.fail("地形限制")
+	park.cash-=cost
+	park.ledger[2]+=cost
+	rebuild()
+	park.construction_view.refresh_landscape()
+	park.habitat_art.draw_terrain()
+	for a: Node3D in park.animals: a.position=park.construction.grounded(a.position)
+	for w in park.staff.workers: w.node.position=park.construction.grounded(w.node.position)
+	park.staff.draw_waste()
+	select(c,wide)
+	return park.habitat_art.finish("地形已更新")
+
+func rebuild():
+	var data: RefCounted=park.construction
+	park.ground.visible=data.elevations.is_empty()
+	mesh_view.visible=not data.elevations.is_empty()
+	if data.elevations.is_empty():
+		mesh_view.mesh=null
+		return
+	var surfaces: Dictionary={}
+	var used: Dictionary={}
+	for key in materials:
+		var st:=SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_material(materials[key])
+		surfaces[key]=st
+	for x in range(data.MIN-7,data.MAX+7):
+		for z in range(data.MIN-7,data.MAX+7):
+			var c:=Vector2i(x,z)
+			var key: String=park.habitat_art.terrain.get(c,"grass") if not data.flat_cell(c) else "grass"
+			used[key]=true
+			var st: SurfaceTool=surfaces[key]
+			var a: Vector3=data.grounded(data.vertex_world(c))
+			var b: Vector3=data.grounded(data.vertex_world(c+Vector2i.RIGHT))
+			var d: Vector3=data.grounded(data.vertex_world(c+Vector2i.DOWN))
+			var e: Vector3=data.grounded(data.vertex_world(c+Vector2i.ONE))
+			for p: Vector3 in [a,b,d,b,e,d]: st.add_vertex(p)
+	var result:=ArrayMesh.new()
+	for key in used:
+		var st: SurfaceTool=surfaces[key]
+		st.generate_normals()
+		st.index()
+		st.commit(result)
+	mesh_view.mesh=result
+
+func select(c: Variant,wide: bool=false):
+	marker.hide()
+	if not c is Vector2i or not park.construction.within_cell(c): return
+	var data: RefCounted=park.construction
+	var im:=ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	var r:=1 if wide else 0
+	for x in range(-r,r+1):
+		for z in range(-r,r+1):
+			var v: Vector2i=c+Vector2i(x,z)
+			if not data.within_cell(v): continue
+			for pair in [[Vector2i.ZERO,Vector2i.RIGHT],[Vector2i.RIGHT,Vector2i.ONE],[Vector2i.ONE,Vector2i.DOWN],[Vector2i.DOWN,Vector2i.ZERO]]:
+				for off: Vector2i in pair:
+					im.surface_add_vertex(data.grounded(data.vertex_world(v+off))+Vector3.UP*.055)
+	im.surface_end()
+	marker.mesh=im
+	marker.show()

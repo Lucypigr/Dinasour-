@@ -292,7 +292,7 @@ func blueprint() -> Dictionary:
 			for a in range(x,x+side):
 				for b in range(z,z+side):
 					var c:=Vector2i(a,b)
-					if data.protected_path(c) or data.paths.has(c) or park.habitats.region_at(c)>=0 or park.guests.facilities.has(c):
+					if not data.flat_cell(c) or data.protected_path(c) or data.paths.has(c) or park.habitats.region_at(c)>=0 or park.guests.facilities.has(c) or park.habitat_art.items.has(c):
 						clear=false
 					for e in [Vector3i(a,b,0),Vector3i(a,b+1,0),Vector3i(a,b,1),Vector3i(a+1,b,1)]:
 						if data.fences.has(e): clear=false
@@ -309,7 +309,7 @@ func blueprint() -> Dictionary:
 				var plan: Dictionary=copy.path_preview(segment[0],segment[1])
 				if plan.items.is_empty(): continue
 				for c in plan.items:
-					if park.guests.facilities.has(c) or park.habitats.region_at(c)>=0: clear=false
+					if park.guests.facilities.has(c) or park.habitat_art.items.has(c) or park.habitats.region_at(c)>=0: clear=false
 				if not clear or not copy.commit(plan,100000): clear=false; break
 				cost+=plan.price
 			if not clear: continue
