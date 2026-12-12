@@ -5,6 +5,8 @@ const SANDBOX_SAVE := "user://pond-sandbox-v1.cfg"
 static var session_sandbox:=false
 var sandbox:=false
 var research: Node
+var crisis: Node3D
+var crisis_button: Button
 var population: RefCounted
 var cash := 160
 var ledger := [0,0,0,0]
@@ -97,6 +99,9 @@ func _ready():
 	add_child(construction_view)
 	staff = preload("res://ParkStaff.gd").new(self)
 	add_child(staff)
+	crisis=preload("res://ParkCrisis.gd").new()
+	crisis.park=self
+	add_child(crisis)
 	guests = preload("res://ParkGuests.gd").new(self)
 	add_child(guests)
 	economy=preload("res://ParkEconomy.gd").new(self)
@@ -217,6 +222,11 @@ func build_ui():
 	view_button.custom_minimum_size=Vector2(64,40)
 	view_button.pressed.connect(show_view)
 	tools.add_child(view_button)
+	crisis_button=Button.new()
+	crisis_button.text="危機"
+	crisis_button.custom_minimum_size=Vector2(64,40)
+	crisis_button.pressed.connect(crisis.open)
+	tools.add_child(crisis_button)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools.add_child(spacer)
@@ -385,7 +395,11 @@ func draw_buttons():
 		child.queue_free()
 	confirm_build = null
 	if is_instance_valid(view_button):
-		view_button.disabled=research.active or market.active or account or guest_mode or staff_mode or habitat_mode or not build_mode.is_empty()
+		view_button.disabled=crisis.active or research.active or market.active or account or guest_mode or staff_mode or habitat_mode or not build_mode.is_empty()
+		crisis_button.disabled=view_button.disabled
+	if crisis.active:
+		crisis.buttons()
+		return
 	if research.active:
 		research.buttons()
 		return
@@ -671,6 +685,10 @@ func construction_tap(p: Vector3):
 	refresh()
 
 func apply_construction():
+	if crisis.closed():
+		info="緊急閉園期間請先修復大門及捕捉動物。"
+		refresh()
+		return
 	var before := construction.snapshot()
 	if not construction.commit(build_plan,cash):
 		return
@@ -735,7 +753,7 @@ func reconcile_habitats():
 				supply.erase(c)
 	for i in animals.size():
 		brains[i].reset()
-		if not relocated[i]:
+		if not relocated[i] or crisis.escaped(i):
 			continue
 		var c: Vector2i = construction.cell(animals[i].position)
 		if not habitats.usable(habitats.region_at(c)):
@@ -835,6 +853,10 @@ func transfer_animal():
 	if animals.is_empty() or not destination_valid():
 		return
 	var i := habitat_animal
+	if crisis.escaped(i) or crisis.ill(i):
+		info="患病或逃脫個體須先處理危機。"
+		refresh()
+		return
 	var species: String=population.records[i].species
 	var reason: String=market.rejection(species,-1 if habitat_starter else destination_id(),i,species!="capybara")
 	if not reason.is_empty():
@@ -957,7 +979,9 @@ func update_welfare_ui():
 	for i in animals.size():
 		if welfare_scores(i).min() < 40.0:
 			warnings += 1
-	park_alert.text = "福利警告 %d" % warnings if warnings > 0 else ""
+	park_alert.text = "緊急閉園" if crisis.closed() else ("患病 %d"%crisis.sick.size() if not crisis.sick.is_empty() else ("暴風雨" if crisis.storm_left>0 else ("福利警告 %d" % warnings if warnings > 0 else "")))
+	if is_instance_valid(crisis_button):
+		crisis_button.text="危機 !" if crisis.closed() or not crisis.sick.is_empty() else "危機"
 	welfare_panel.visible = selected >= 0 and selected < animals.size() and not staff_mode and not guest_mode and not habitat_mode and build_mode.is_empty() and not account
 	if not welfare_panel.visible:
 		return
@@ -1081,7 +1105,7 @@ func economy_details() -> String:
 		header+="｜結算 %d 秒" % ceili(economy.DAY_SECONDS-economy.day_time)
 	var income: String="門票 %d 捐款 %d 商店 %d 動物交易 %d｜拒絕入園 %d/%d" % [row.get("tickets",0),row.get("donations",0),row.get("shops",0),row.get("animal_sales",0),row.get("refused",0),row.get("attempts",0)]
 	var expense: String="建造 %d 飼料 %d 員工 %d 維護 %d 商品 %d 營運 %d 引入 %d" % [row.get("construction",0),row.get("feed",0),row.get("wages",0),row.get("repairs",0),row.get("goods",0),row.get("upkeep",0),row.get("acquisitions",0)]
-	return header+"\n"+income+"\n"+expense+" 研究 %d"%row.get("research",0)
+	return header+"\n"+income+"\n"+expense+" 研究 %d 危機 %d"%[row.get("research",0),row.get("crisis",0)]
 
 
 func refresh():
@@ -1096,7 +1120,9 @@ func refresh():
 	if stats.text != time_text:
 		stats.text = time_text
 	var detail := info
-	if research.active:
+	if crisis.active:
+		detail=crisis.details()
+	elif research.active:
 		research.refresh_display()
 		detail=research.details()
 	elif market.active:
@@ -1141,6 +1167,7 @@ func simulate(dt: float):
 	population.step(dt)
 	step_visitors(dt)
 	staff.step(dt)
+	crisis.step(dt)
 	research.step(dt)
 	economy.step(dt)
 
@@ -1161,7 +1188,7 @@ func _process(delta: float):
 		refresh()
 
 func same_habitat(i: int,j: int) -> bool:
-	return i>=0 and j>=0 and i<animals.size() and j<animals.size() and relocated[i] == relocated[j] and (not relocated[i] or habitats.region_at(construction.cell(animals[i].position)) == habitats.region_at(construction.cell(animals[j].position)))
+	return i>=0 and j>=0 and i<animals.size() and j<animals.size() and not crisis.escaped(i) and not crisis.escaped(j) and relocated[i] == relocated[j] and (not relocated[i] or habitats.region_at(construction.cell(animals[i].position)) == habitats.region_at(construction.cell(animals[j].position)))
 
 func cell_slot(i: int,c: Vector2i) -> Vector3:
 	var offset := -0.38 if i % 2 == 0 else 0.38
@@ -1434,6 +1461,9 @@ func behavior_tick(i: int,dt: float) -> String:
 	return ""
 
 func step_animal(i: int,dt: float):
+	if crisis.escaped(i):
+		crisis.move_escaped(i,dt)
+		return
 	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
 	var active := behavior_tick(i,dt)
@@ -1524,6 +1554,7 @@ func persist():
 	file.set_value("park","guest_sim",guests.snapshot())
 	file.set_value("park","economy",economy.snapshot())
 	file.set_value("park","research",research.snapshot())
+	file.set_value("park","crisis",crisis.snapshot())
 	save_error = file.save(save_path) != OK
 
 func restore():
@@ -1575,6 +1606,7 @@ func restore():
 			egg.relocated=false
 			egg.position=starter_birth_slot(egg.child.id)
 		population.draw_egg(egg)
+	crisis.restore(file.get_value("park","crisis") if file.has_section_key("park","crisis") else null)
 	reconcile_habitats()
 	staff.restore(file.get_value("park","staff",{}))
 	var saved_rng = file.get_value("park","animal_rng",[])
@@ -1599,6 +1631,8 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if crisis.active:
+		return
 	if research.active:
 		research.tap(camera_control.project_ground(p))
 		return

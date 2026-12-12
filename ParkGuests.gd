@@ -207,7 +207,7 @@ func draw_facilities():
 				park.shape(geometry,p+face*.79+Vector3.UP*.95,Vector3(.20,.20,.06) if toward.y!=0 else Vector3(.06,.20,.20),"d9e5e0")
 
 func spawn(charge: bool=true) -> Dictionary:
-	if charge and not park.economy.admit():
+	if charge and (park.crisis.closed() or not park.economy.admit()):
 		return {}
 	var id:=next_id
 	next_id+=1
@@ -313,7 +313,7 @@ func step(dt: float):
 		timer=0.0
 		refresh_views()
 	park.arrival-=dt
-	if park.arrival<=0 and park.visitors.size()<mini(24,12+maxi(0,reachable.size()-12)/4):
+	if not park.crisis.closed() and park.arrival<=0 and park.visitors.size()<mini(24,12+maxi(0,reachable.size()-12)/4):
 		park.arrival=clampf(5.8-attraction*0.025,3.3,5.8)
 		spawn()
 	occupancy.clear()

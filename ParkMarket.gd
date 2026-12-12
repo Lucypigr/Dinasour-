@@ -176,7 +176,7 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 	var required: float=p.area
 	for i in park.animals.size():
 		if i==exclude: continue
-		var home: int=park.habitats.region_at(park.construction.cell(park.animals[i].position)) if park.relocated[i] else -1
+		var home: int=park.crisis.home_id(i)
 		if home!=id: continue
 		var r: Dictionary=park.population.records[i]
 		var other: Dictionary=SPECIES[r.species]
@@ -257,7 +257,7 @@ func cycle_sale(delta: int):
 	update()
 
 func sale_value(i: int) -> int:
-	if i<0 or i>=park.animals.size(): return 0
+	if i<0 or i>=park.animals.size() or park.crisis.ill(i) or park.crisis.escaped(i): return 0
 	var r: Dictionary=park.population.records[i]
 	if park.population.stage(r)!="成年" or not r.pregnancy.is_empty(): return 0
 	return maxi(1,roundi(SPECIES[r.species].price*(0.4+0.3*park.welfare.overall(park.welfare_scores(i))/100.0)))
@@ -328,6 +328,10 @@ func blueprint() -> Dictionary:
 
 var cached_plan: Dictionary={}
 func quick_build() -> bool:
+	if park.crisis.closed():
+		status="緊急閉園中，無法施工"
+		update()
+		return false
 	var plan:=blueprint()
 	if plan.is_empty() or park.cash<plan.get("cost",999999):
 		status="沒有可用建地或資金不足"

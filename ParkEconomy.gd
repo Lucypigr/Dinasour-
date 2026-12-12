@@ -7,12 +7,13 @@ const MAX_PRICE := {"ticket":24,"food":18,"drink":14}
 const LABEL := {"ticket":"門票","food":"餐飲","drink":"飲料"}
 const GOODS := {"food":2,"drink":1}
 const UPKEEP := {"food":4,"drink":3,"toilet":2,"bench":1}
-const CATEGORIES := ["tickets","donations","shops","construction","feed","wages","repairs","goods","upkeep","acquisitions","research","animal_sales","attempts","refused"]
+const CATEGORIES := ["tickets","donations","shops","construction","feed","wages","repairs","goods","upkeep","acquisitions","research","crisis","animal_sales","attempts","refused"]
 var park: Node
 var prices := DEFAULTS.duplicate()
 var goods_cost := 0
 var acquisitions := 0
 var research_spent := 0
+var crisis_spent := 0
 var animal_sales := 0
 var upkeep_paid := 0
 var upkeep_debt := 0
@@ -30,7 +31,7 @@ func _init(p: Node):
 func total() -> Dictionary:
 	return {"tickets":park.ledger[0],"donations":park.ledger[1],"shops":park.guests.shop_income,
 		"construction":park.ledger[2],"feed":park.ledger[3],"wages":park.staff.wage_spent,"repairs":park.staff.repairs_spent,
-		"goods":goods_cost,"upkeep":upkeep_paid,"acquisitions":acquisitions,"research":research_spent,"animal_sales":animal_sales,"attempts":attempts,"refused":refused}
+		"goods":goods_cost,"upkeep":upkeep_paid,"acquisitions":acquisitions,"research":research_spent,"crisis":crisis_spent,"animal_sales":animal_sales,"attempts":attempts,"refused":refused}
 
 func start():
 	baseline=total()
@@ -82,7 +83,7 @@ func daily() -> Dictionary:
 	for k in CATEGORIES:
 		result[k]=maxi(0,now[k]-baseline.get(k,now[k]))
 	result["income"]=result.tickets+result.donations+result.shops+result.animal_sales
-	result["expense"]=result.construction+result.feed+result.wages+result.repairs+result.goods+result.upkeep+result.acquisitions+result.research
+	result["expense"]=result.construction+result.feed+result.wages+result.repairs+result.goods+result.upkeep+result.acquisitions+result.research+result.crisis
 	result["net"]=result.income-result.expense
 	result["day"]=day
 	return result
@@ -127,7 +128,7 @@ func step(dt: float):
 
 func snapshot() -> Dictionary:
 	return {"prices":prices.duplicate(),"goods":goods_cost,"upkeep":upkeep_paid,"debt":upkeep_debt,
-		"accrued":accrued,"acquisitions":acquisitions,"research":research_spent,"animal_sales":animal_sales,"attempts":attempts,"refused":refused,"day":day,"time":day_time,
+		"accrued":accrued,"acquisitions":acquisitions,"research":research_spent,"crisis":crisis_spent,"animal_sales":animal_sales,"attempts":attempts,"refused":refused,"day":day,"time":day_time,
 		"baseline":baseline.duplicate(),"history":history.duplicate(true)}
 
 func integer(data: Dictionary,key: String,fallback: int=0) -> int:
@@ -146,6 +147,7 @@ func restore(data: Variant):
 	goods_cost=integer(data,"goods")
 	acquisitions=integer(data,"acquisitions")
 	research_spent=integer(data,"research")
+	crisis_spent=integer(data,"crisis")
 	animal_sales=integer(data,"animal_sales")
 	upkeep_paid=integer(data,"upkeep")
 	upkeep_debt=integer(data,"debt")

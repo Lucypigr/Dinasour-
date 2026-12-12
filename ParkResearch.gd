@@ -151,6 +151,7 @@ func welfare_mean(i: int) -> float:
 func release_reason(i: int) -> String:
 	if i<0 or i>=park.population.records.size(): return "沒有動物"
 	var r: Dictionary=park.population.records[i]
+	if park.crisis.ill(i) or park.crisis.escaped(i): return "須先處理患病或逃脫"
 	if r.species in DINOS: return "史前物種不可野放"
 	if r.parents.is_empty(): return "須為園內繁殖個體"
 	if park.population.stage(r)!="成年" or not r.pregnancy.is_empty(): return "須為非懷孕成年"

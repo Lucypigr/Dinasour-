@@ -388,6 +388,7 @@ func step(dt: float):
 	if waste_clock>=24.0:
 		waste_clock-=24.0
 		for i in park.animals.size():
+			if park.crisis.escaped(i): continue
 			var c:=animal_cell(i)
 			waste[c]=mini(int(waste.get(c,0))+1,6)
 		draw_waste()
@@ -460,6 +461,9 @@ func update_gate_access():
 				active.append(e)
 		if pos.distance_to(Vector3(-5,0,3.3))<0.9:
 			original=true
+	if is_instance_valid(park.crisis):
+		for e in park.crisis.broken_gates():
+			if not active.has(e): active.append(e)
 	if active!=open_gates or original!=starter_open:
 		open_gates=active
 		starter_open=original

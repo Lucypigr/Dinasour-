@@ -70,7 +70,7 @@ func pending_count() -> int:
 
 func eligible(i: int) -> bool:
 	var r:=records[i]
-	return stage(r)=="成年" and r.cooldown<=0 and r.pregnancy.is_empty() and park.welfare_scores(i).min()>=55 and park.welfare.overall(park.welfare_scores(i))>=72
+	return not park.crisis.ill(i) and not park.crisis.escaped(i) and stage(r)=="成年" and r.cooldown<=0 and r.pregnancy.is_empty() and park.welfare_scores(i).min()>=55 and park.welfare.overall(park.welfare_scores(i))>=72
 
 func room(i: int) -> bool:
 	var required: float=profile(records[i]).area
