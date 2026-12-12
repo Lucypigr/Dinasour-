@@ -1,0 +1,76 @@
+# Install as .github/workflows/gdb-godot.yml on the repository default branch
+# before creating a Bridge branch. Godot 4 GDScript projects only.
+name: GameDev Bridge Godot checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      godot_version:
+        description: "Godot release matching your project"
+        required: true
+        default: "4.7.2-stable"
+        type: string
+permissions:
+  contents: read
+jobs:
+  godot-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout selected development branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install official Godot editor
+        shell: bash
+        env:
+          GODOT_VERSION: ${{ inputs.godot_version || '4.7.2-stable' }}
+        run: |
+          set -euo pipefail
+          [[ "$GODOT_VERSION" =~ ^4\.[0-9]+(\.[0-9]+)?-stable$ ]]
+          fname="Godot_v${GODOT_VERSION}_linux.x86_64"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/${fname}.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/$fname"
+          echo "GODOT_BIN=$RUNNER_TEMP/$fname" >> "$GITHUB_ENV"
+      - name: Import and smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Edit this path if your project.godot is not in the repository root.
+          PROJECT_DIR="."
+          test -f "$PROJECT_DIR/project.godot" || { echo "::error::project.godot not found at configured PROJECT_DIR"; exit 1; }
+          set +e
+          timeout 180 "$GODOT_BIN" --headless --editor --path "$PROJECT_DIR" --import > "$RUNNER_TEMP/import.log" 2>&1
+          import_rc=$?
+          timeout 90 "$GODOT_BIN" --headless --path "$PROJECT_DIR" --quit-after 120 > "$RUNNER_TEMP/smoke.log" 2>&1
+          smoke_rc=$?
+          set -e
+          # Do not interpret untrusted project output as Actions workflow commands.
+          stop_token="$(cat /proc/sys/kernel/random/uuid)"
+          echo "::stop-commands::$stop_token"
+          cat "$RUNNER_TEMP/import.log" "$RUNNER_TEMP/smoke.log"
+          echo "::$stop_token::"
+          export IMPORT_RC="$import_rc" SMOKE_RC="$smoke_rc"
+          python3 - <<'PY'
+          import os, pathlib, re, sys
+          bad = []
+          for name in ("import", "smoke"):
+              path = pathlib.Path(os.environ["RUNNER_TEMP"]) / (name + ".log")
+              for line in path.read_text(errors="replace").splitlines():
+                  if re.search(r"SCRIPT ERROR:|Parse Error:|(^|\s)ERROR:", line):
+                      bad.append(f"{name}: {line}")
+          for label in ("IMPORT_RC", "SMOKE_RC"):
+              if os.environ[label] != "0":
+                  bad.append(f"{label}={os.environ[label]}")
+          def safe(s):
+              return s.replace("%","%25").replace("\r","%0D").replace("\n","%0A")
+          for line in bad[:25]:
+              print("::error::" + safe(line[:500]))
+          if bad:
+              sys.exit(1)
+          print("Godot import / startup smoke checks passed; gameplay is NOT verified.")
+          PY
+      # For real gameplay assertions, add your own GUT/GdUnit test command here.
+      # Never insert arbitrary commands received from AI into the workflow.
