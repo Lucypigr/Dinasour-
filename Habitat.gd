@@ -1,5 +1,6 @@
 extends Node3D
 
+const PARK_BOUNDS := Rect2(-55, -55, 110, 110)
 const SITES = [Vector3(2,0,1.65), Vector3(-4,0,-2.1)]
 const VIEW = Vector3(2,0,4.1)
 var camera := Camera3D.new()

@@ -15,7 +15,14 @@ var elapsed := 0.0
 var arrival := 0.0
 var autosave := 0.0
 var selected := -1
-var suspended := false
+var clock := preload("res://ParkClock.gd").new()
+var camera_control: RefCounted
+var gesture := preload("res://ParkInput.gd").new()
+var refresh_timer := 0.0
+var speed_buttons: Array[Button] = []
+var stats := Label.new()
+var debug_stats := Label.new()
+var save_path := SAVE
 var save_error := false
 var banner := Label.new()
 var summary := Label.new()
@@ -23,25 +30,21 @@ var buttons := HBoxContainer.new()
 var ui := Control.new()
 var info := "選擇食槽位置，讓水豚靠近觀景步道。"
 var account := false
-var touches := {}
-var origin := Vector2.ZERO
-var dragged := false
-var pinch := 0.0
-var mouse_down := false
-var watching := true
-var subject := 0
-var orbit := -0.55
-var eye_distance := 3.8
-var eye_height := 0.25
+var watching: bool:
+	get: return camera_control.watching
+var subject: int:
+	get: return camera_control.subject
+	set(value): camera_control.subject = value
 
 
 func _ready():
 	super()
+	camera_control = preload("res://ParkCamera.gd").new(camera, PARK_BOUNDS)
 	restore()
 	if site >= 0:
 		info = "補料後觀察水豚。"
 	build_ui()
-	set_view(true)
+	set_view(false)
 	sync_bowl()
 	draw_buttons()
 	refresh()
@@ -76,23 +79,58 @@ func build_ui():
 	ui.theme = theme
 	var top := PanelContainer.new()
 	ui.add_child(top)
-	top.position = Vector2(12,8)
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top.offset_left = 8
+	top.offset_right = -8
+	top.offset_top = 8
+	top.offset_bottom = 8
 	var lines := VBoxContainer.new()
 	top.add_child(lines)
-	lines.add_child(summary)
+	var header := HBoxContainer.new()
+	lines.add_child(header)
+	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(summary)
+	header.add_child(stats)
+	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lines.add_child(banner)
 	var bottom := PanelContainer.new()
 	ui.add_child(bottom)
-	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	bottom.offset_left = 12
-	bottom.offset_top = -59
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_left = 8
+	bottom.offset_right = -8
+	bottom.offset_top = -106
 	bottom.offset_bottom = -8
-	bottom.add_child(buttons)
+	var controls := VBoxContainer.new()
+	bottom.add_child(controls)
+	var tools := HBoxContainer.new()
+	controls.add_child(tools)
+	for i in range(4):
+		var b := Button.new()
+		b.text = ["暫停", "1x", "2x", "3x"][i]
+		b.toggle_mode = true
+		b.custom_minimum_size = Vector2(60, 40)
+		tools.add_child(b)
+		speed_buttons.append(b)
+		b.pressed.connect(set_speed.bind(i))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tools.add_child(spacer)
+	var rotate := Button.new()
+	rotate.text = "旋轉"
+	rotate.custom_minimum_size = Vector2(74, 40)
+	rotate.pressed.connect(rotate_camera)
+	tools.add_child(rotate)
+	controls.add_child(buttons)
+	buttons.add_theme_constant_override("separation", 4)
+	debug_stats.visible = OS.is_debug_build() and OS.get_cmdline_user_args().has("--park-debug")
+	lines.add_child(debug_stats)
+	set_speed(1)
 
 func button(title: String, action: Callable):
 	var b := Button.new()
 	b.text = title
-	b.custom_minimum_size = Vector2(84,46)
+	b.custom_minimum_size = Vector2(64, 40)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(b)
 	b.pressed.connect(action)
 
@@ -173,29 +211,53 @@ func show_book():
 	refresh()
 
 func refresh():
-	summary.text = "  池畔手記   /   現金 %d   ·   飼料 %d   ·   在園 %d  " % [cash,stock,visitors.size()]
+	var headline := "現金 %d   ·   飼料 %d   ·   遊客 %d   ·   動物 %d" % [cash, stock, visitors.size(), animals.size()]
+	if summary.text != headline:
+		summary.text = headline
+	var seconds := floori(elapsed)
+	var time_text := "%02d:%02d  %s" % [seconds / 60, seconds % 60, "暫停" if clock.speed == 0 else str(clock.speed) + "x"]
+	if stats.text != time_text:
+		stats.text = time_text
 	var detail := info
 	if account:
 		detail = "門票 +%d　捐款 +%d　建造 −%d　飼料 −%d" % ledger
 	elif selected >= 0:
 		detail = "%s　飽足 %d / 100　%s" % [NAMES[selected],roundi(hunger[selected]),actions[selected]]
-	banner.text = "  " + ("儲存失敗，請確認瀏覽器空間。" if save_error else detail) + "  "
+	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
+	if banner.text != message:
+		banner.text = message
+	if debug_stats.visible:
+		debug_stats.text = "FPS %d | Nodes %d | Draw %d" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
 
-func _process(delta: float):
-	if suspended:
-		return
-	var dt := minf(delta,0.1)
+func set_speed(value: int):
+	clock.set_speed(value)
+	for i in speed_buttons.size():
+		speed_buttons[i].set_pressed_no_signal(i == clock.speed)
+	for player in players:
+		player.speed_scale = 0.0 if clock.suspended else float(clock.speed)
+	refresh()
+
+func simulate(dt: float):
 	elapsed += dt
 	for i in animals.size():
-		step_animal(i,dt)
+		step_animal(i, dt)
 	step_visitors(dt)
+
+func _process(delta: float):
+	if clock.suspended:
+		return
+	clock.advance(delta, simulate)
 	if watching:
 		track_subject()
-	autosave += dt
-	if autosave >= 3:
-		autosave = 0
-		persist()
-	refresh()
+	if clock.speed > 0:
+		autosave += delta
+		if autosave >= 3:
+			autosave = 0
+			persist()
+	refresh_timer += delta
+	if refresh_timer >= 0.15:
+		refresh_timer = 0.0
+		refresh()
 
 func step_animal(i: int, dt: float):
 	var animal := animals[i]
@@ -245,32 +307,23 @@ func toggle_view():
 	refresh()
 
 func set_view(close: bool):
-	watching = close
-	if close:
-		if selected >= 0:
-			subject = selected
-		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-		camera.fov = 44
-		track_subject()
-		info = "拖曳環繞水豚，雙指縮放。"
-	else:
-		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-		camera.size = 11.8
-		camera.position = Vector3(4,13,17)
-		camera.look_at(Vector3(0,0,.3))
-		info = "點選水豚可查看飽足與行為。"
+	if close and selected >= 0:
+		subject = selected
+	camera_control.set_view(close, animals[subject])
+	info = "拖曳環繞水豚，雙指縮放。" if close else "拖曳園區，雙指縮放。點選水豚可查看飽足與行為。"
 
 func track_subject():
-	var focus := animals[subject].position + Vector3.UP*.48
-	var view_dir := Vector3(cos(orbit)*cos(eye_height),sin(eye_height),sin(orbit)*cos(eye_height))
-	camera.position = focus+view_dir*eye_distance
-	camera.look_at(focus)
+	camera_control.track(animals[subject])
 
 func zoom(factor: float):
+	camera_control.zoom(factor)
 	if watching:
-		eye_distance = clampf(eye_distance*factor,2.2,6.5)
-	else:
-		camera.size = clampf(camera.size*factor,4,19)
+		track_subject()
+
+func rotate_camera():
+	camera_control.rotate_view()
+	if watching:
+		track_subject()
 
 func visible_animal() -> bool:
 	for animal in animals:
@@ -316,11 +369,11 @@ func persist():
 	for v in visitors:
 		guests.append([v.node.position,v.wait,v.seen,v.paid,v.leave])
 	file.set_value("park","guests",guests)
-	save_error = file.save(SAVE) != OK
+	save_error = file.save(save_path) != OK
 
 func restore():
 	var file := ConfigFile.new()
-	if file.load(SAVE)!=OK:
+	if file.load(save_path)!=OK:
 		return
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
 		set(key,file.get_value("park",key,get(key)))
@@ -333,20 +386,23 @@ func restore():
 		visitors.append({"node":person,"wait":g[1],"seen":g[2],"paid":g[3],"leave":g[4]})
 
 func _notification(what):
-	if not is_node_ready():
+	if not is_node_ready() or camera_control == null:
 		return
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
-		suspended = true
-		touches.clear()
-		mouse_down = false
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		clock.suspended = true
+		gesture.reset()
+		set_speed(clock.speed)
 		persist()
-	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED]:
-		suspended = false
+	elif what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED]:
+		clock.suspended = false
+		set_speed(clock.speed)
 
 func tap(p: Vector2):
 	var hit := -1
 	var best := 35.0
 	for i in animals.size():
+		if camera.is_position_behind(animals[i].position):
+			continue
 		var distance := camera.unproject_position(animals[i].position + Vector3.UP*0.55).distance_to(p)
 		if distance<best:
 			hit = i
@@ -355,57 +411,37 @@ func tap(p: Vector2):
 		selected = hit
 		subject = hit
 		account = false
-	elif focus_point(p).distance_to(VIEW)<1.2:
+	elif not watching and camera_control.project_ground(p).distance_to(VIEW)<1.2:
 		show_view()
 	refresh()
 
 func pan(delta: Vector2):
+	camera_control.pan(delta)
 	if watching:
-		orbit -= delta.x*.009
-		eye_height = clampf(eye_height+delta.y*.006,.12,.9)
-		return
-	var offset := focus_point(Vector2.ZERO)-focus_point(delta)
-	camera.position.x = clampf(camera.position.x+offset.x,-3,11)
-	camera.position.z = clampf(camera.position.z+offset.z,13,21)
+		track_subject()
 
-func _unhandled_input(e):
-	if (e is InputEventMouseButton or e is InputEventMouseMotion) and e.device == InputEvent.DEVICE_ID_EMULATION:
-		return
-	if e is InputEventScreenTouch:
-		if e.pressed:
-			touches[e.index] = e.position
-			if touches.size()==1:
-				origin = e.position
-				dragged = false
-			elif touches.size()==2:
-				dragged = true
-				pinch = touches.values()[0].distance_to(touches.values()[1])
-		elif touches.has(e.index):
-			if touches.size()==1 and not dragged:
-				tap(e.position)
-			touches.erase(e.index)
-	elif e is InputEventScreenDrag and touches.has(e.index):
-		touches[e.index] = e.position
-		if touches.size()==2:
-			var gap: float = touches.values()[0].distance_to(touches.values()[1])
-			if gap>5 and pinch>5:
-				zoom(pinch/gap)
-			pinch = gap
-		elif touches.size()==1 and (dragged or origin.distance_to(e.position)>7):
-			dragged = true
-			pan(e.relative)
-	elif e is InputEventMouseButton:
-		if e.button_index==MOUSE_BUTTON_LEFT:
-			if e.pressed:
-				mouse_down = true
-				origin = e.position
-				dragged = false
-			elif mouse_down:
-				mouse_down = false
-				if not dragged:
-					tap(e.position)
-		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			zoom(.9 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.1)
-	elif e is InputEventMouseMotion and mouse_down and origin.distance_to(e.position)>7:
-		dragged = true
-		pan(e.relative)
+func _input(e: InputEvent):
+	# Releases over HUD are consumed by Godot GUI, so clear their gesture state
+	# before GUI dispatch. Only scene-started gestures get handled here.
+	if e is InputEventScreenTouch and not e.pressed and gesture.touches.has(e.index):
+		if ui_has_point(e.position):
+			gesture.reset()
+	elif e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if ui_has_point(e.position):
+			gesture.reset()
+	if e is InputEventScreenDrag and gesture.touches.has(e.index) and ui_has_point(e.position):
+		gesture.reset()
+	elif e is InputEventMouseMotion and gesture.mouse_down and ui_has_point(e.position):
+		gesture.reset()
+
+func ui_has_point(p: Vector2) -> bool:
+	for child in ui.get_children():
+		if child is Control and child.visible and child.get_global_rect().has_point(p):
+			return true
+	return false
+
+func _unhandled_input(e: InputEvent):
+	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion:
+		if ui_has_point(e.position):
+			return
+	gesture.handle(e, tap, pan, zoom)
