@@ -34,6 +34,19 @@ var construction := preload("res://ParkConstruction.gd").new()
 var construction_view: Node3D
 var habitats := preload("res://ParkHabitatMap.gd").new(construction)
 var relocated := [false,false]
+var welfare := preload("res://ParkWelfare.gd").new()
+var care_intent := ["",""]
+var care_routes: Array = [[],[]]
+var care_targets: Array = [null,null]
+var facility_mode := false
+var welfare_panel := PanelContainer.new()
+var welfare_name := Label.new()
+var welfare_warning := Label.new()
+var welfare_labels: Array[Label] = []
+var welfare_bars: Array[ProgressBar] = []
+var welfare_next: Button
+var park_alert := Label.new()
+const WELFARE_LABELS := ["飽足","水分","體力","健康","舒適","空間","社交"]
 var habitat_food: Dictionary = {}
 var animal_routes: Array = [[],[]]
 var animal_food_targets: Array = [null,null]
@@ -62,6 +75,9 @@ func _ready():
 	restore()
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food)
+	construction_view.show_facilities(welfare.facilities)
+	# The original pond already supplies water; add a visible resting bed.
+	shape(self,Vector3(-3.2,0.065,-0.8),Vector3(1.25,0.13,1.15),"d1b981")
 	if site >= 0:
 		info = "補料後觀察水豚。"
 	build_ui()
@@ -112,6 +128,8 @@ func build_ui():
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(summary)
 	header.add_child(stats)
+	park_alert.add_theme_color_override("font_color",Color("ffcd84"))
+	header.add_child(park_alert)
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lines.add_child(banner)
 	var bottom := PanelContainer.new()
@@ -145,7 +163,62 @@ func build_ui():
 	buttons.add_theme_constant_override("separation", 4)
 	debug_stats.visible = OS.is_debug_build() and OS.get_cmdline_user_args().has("--park-debug")
 	lines.add_child(debug_stats)
+	build_welfare_ui()
 	set_speed(1)
+
+func build_welfare_ui():
+	ui.add_child(welfare_panel)
+	welfare_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	welfare_panel.offset_left = -238
+	welfare_panel.offset_right = -8
+	welfare_panel.offset_top = 72
+	welfare_panel.offset_bottom = 72
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation",0)
+	welfare_panel.add_child(rows)
+	var head := HBoxContainer.new()
+	rows.add_child(head)
+	welfare_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(welfare_name)
+	welfare_next = Button.new()
+	welfare_next.text = "切換"
+	welfare_next.custom_minimum_size = Vector2(46,30)
+	head.add_child(welfare_next)
+	welfare_next.pressed.connect(func(): select_animal((selected+1)%animals.size()))
+	var close := Button.new()
+	close.text = "關閉"
+	close.custom_minimum_size = Vector2(46,30)
+	head.add_child(close)
+	close.pressed.connect(func(): selected = -1; refresh())
+	for title in WELFARE_LABELS:
+		var line := HBoxContainer.new()
+		rows.add_child(line)
+		var label := Label.new()
+		label.custom_minimum_size.x = 94
+		label.add_theme_font_size_override("font_size",12)
+		line.add_child(label)
+		welfare_labels.append(label)
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0,11)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var fill := StyleBoxFlat.new()
+		fill.set_corner_radius_all(3)
+		fill.bg_color = Color("90b873")
+		bar.add_theme_stylebox_override("fill",fill)
+		line.add_child(bar)
+		welfare_bars.append(bar)
+	welfare_warning.add_theme_font_size_override("font_size",12)
+	welfare_warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rows.add_child(welfare_warning)
+	welfare_panel.hide()
+
+func select_animal(i: int):
+	selected = i
+	subject = i
+	account = false
+	refresh()
 
 func button(title: String, action: Callable) -> Button:
 	var b := Button.new()
@@ -162,11 +235,18 @@ func draw_buttons():
 		child.queue_free()
 	confirm_build = null
 	if habitat_mode:
+		if facility_mode:
+			button("水槽 −24",place_facility.bind("water")).disabled = not facility_valid("water")
+			button("休息區 −20",place_facility.bind("rest")).disabled = not facility_valid("rest")
+			button("移除設施",remove_facility).disabled = not welfare.facilities.has(habitat_target)
+			button("返回棲地",toggle_facilities)
+			return
 		button("栗子",choose_habitat_animal.bind(0)).disabled = habitat_animal == 0
 		button("阿栗",choose_habitat_animal.bind(1)).disabled = habitat_animal == 1
 		button("原棲地",select_starter)
 		button("轉移",transfer_animal).disabled = not destination_valid()
 		button("補料 −12",feed_habitat).disabled = not destination_valid() or habitat_starter
+		button("設施",toggle_facilities).disabled = not destination_valid() or habitat_starter
 		button("返回",exit_habitat)
 		return
 	if not build_mode.is_empty():
@@ -190,6 +270,7 @@ func draw_buttons():
 		button("補料 −12",feed)
 	button("自由建造",enter_construction)
 	button("棲地",enter_habitat)
+	button("動物",select_animal.bind(0))
 	button("觀景範圍",show_view)
 	button("帳本",show_book)
 	button("回到全園" if watching else "近看水豚",toggle_view)
@@ -275,24 +356,37 @@ func apply_construction():
 			info = "棲地仍有動物，請先轉移，不能破壞圍欄或出入口。"
 			refresh()
 			return
+	for c in welfare.facilities:
+		var id := habitats.region_at(c)
+		if habitats.usable(id) and habitats.regions[id].entries.has(c):
+			construction.restore(before)
+			habitats.rebuild()
+			info = "出入口不能占用水槽或休息區，請先移除設施。"
+			refresh()
+			return
 	reconcile_habitats()
 	var cost: int = build_plan.price
 	cash -= cost
 	ledger[2] += cost
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food)
+	construction_view.show_facilities(welfare.facilities)
 	persist()
 	cancel_construction()
 	info = "已完成施工，支出 %d 元。" % cost if cost > 0 else "設施已拆除。"
 	refresh()
 
 func reconcile_habitats():
+	for c in welfare.facilities.keys():
+		if not habitats.usable(habitats.region_at(c)) or habitats.regions[habitats.region_at(c)].entries.has(c):
+			welfare.facilities.erase(c)
 	for c in habitat_food.keys():
 		if not habitats.usable(habitats.region_at(c)):
 			habitat_food.erase(c)
 	for i in animals.size():
 		animal_routes[i] = []
 		animal_food_targets[i] = null
+		clear_care(i)
 		if not relocated[i]:
 			continue
 		var c: Vector2i = construction.cell(animals[i].position)
@@ -322,6 +416,7 @@ func enter_habitat():
 
 func exit_habitat():
 	habitat_mode = false
+	facility_mode = false
 	habitat_target = null
 	habitat_starter = false
 	construction_view.highlight_habitat([])
@@ -354,6 +449,13 @@ func destination_valid() -> bool:
 
 func habitat_details():
 	var id := destination_id()
+	if facility_mode:
+		var existing: String = welfare.facilities.get(habitat_target,"")
+		var description := "水槽" if existing == "water" else "休息區" if existing == "rest" else "空位"
+		info = "選擇棲地內非出入口格子。選中：%s" % description
+		draw_buttons()
+		refresh()
+		return
 	var home := "新棲地" if relocated[habitat_animal] else "原棲地"
 	if habitat_starter:
 		info = "%s目前住在%s。原棲地可轉入。" % [NAMES[habitat_animal],home]
@@ -393,6 +495,7 @@ func transfer_animal():
 		relocated[i] = true
 		animals[i].position = construction.cell_world(entry)
 	eating[i] = 0.0
+	clear_care(i)
 	animal_routes[i] = []
 	animal_food_targets[i] = null
 	actions[i] = "休息"
@@ -418,14 +521,160 @@ func feed_habitat():
 		if relocated[i] and habitats.region_at(construction.cell(animals[i].position)) == id:
 			animal_routes[i] = []
 			animal_food_targets[i] = null
+			clear_care(i)
 			animals[i].position = construction.cell_world(construction.cell(animals[i].position))
 	persist()
 	info = "已為新棲地添加 3 份飼料。"
 	refresh()
 
+func toggle_facilities():
+	facility_mode = not facility_mode
+	habitat_details()
+
+func facility_valid(kind: String) -> bool:
+	if not habitat_mode or not facility_mode or habitat_starter or not habitats.usable(destination_id()):
+		return false
+	var c: Vector2i = habitat_target
+	return not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and cash >= (welfare.WATER_COST if kind == "water" else welfare.REST_COST)
+
+func place_facility(kind: String):
+	if kind not in ["water","rest"] or not facility_valid(kind):
+		return
+	var cost: int = welfare.WATER_COST if kind == "water" else welfare.REST_COST
+	welfare.facilities[habitat_target] = kind
+	cash -= cost
+	ledger[2] += cost
+	construction_view.show_facilities(welfare.facilities)
+	persist()
+	habitat_details()
+
+func remove_facility():
+	if not facility_mode or not welfare.facilities.has(habitat_target):
+		return
+	welfare.facilities.erase(habitat_target)
+	for i in animals.size():
+		clear_care(i)
+	construction_view.show_facilities(welfare.facilities)
+	persist()
+	habitat_details()
+
+func habitat_needs(i: int) -> Vector2:
+	var id := habitats.region_at(construction.cell(animals[i].position)) if relocated[i] else -1
+	var count := 0
+	for j in animals.size():
+		if relocated[i] == relocated[j] and (not relocated[i] or habitats.region_at(construction.cell(animals[j].position)) == id):
+			count += 1
+	var area := float(habitats.regions[id].area) if id >= 0 else (79.2 if not relocated[i] else 0.0)
+	return Vector2(welfare.spatial(area,count),welfare.social(count))
+
+func welfare_scores(i: int) -> Array[float]:
+	var needs := habitat_needs(i)
+	return welfare.scores(i,hunger[i],needs.x,needs.y)
+
+func update_welfare_ui():
+	var warnings := 0
+	for i in animals.size():
+		if welfare_scores(i).min() < 40.0:
+			warnings += 1
+	park_alert.text = "福利警告 %d" % warnings if warnings > 0 else ""
+	welfare_panel.visible = selected >= 0 and not habitat_mode and build_mode.is_empty() and not account
+	if not welfare_panel.visible:
+		return
+	var values := welfare_scores(selected)
+	welfare_name.text = "%s  %d%%" % [NAMES[selected],roundi(welfare.overall(values))]
+	var weak := []
+	for i in values.size():
+		welfare_labels[i].text = "%s %d" % [WELFARE_LABELS[i],roundi(values[i])]
+		welfare_bars[i].value = values[i]
+		var fill: StyleBoxFlat = welfare_bars[i].get_theme_stylebox("fill")
+		fill.bg_color = Color("de8266") if values[i]<40 else Color("e0bc73") if values[i]<70 else Color("90b873")
+		if values[i]<40:
+			weak.append(WELFARE_LABELS[i])
+	welfare_warning.text = "需改善："+"、".join(weak) if not weak.is_empty() else "福利穩定"
+	if relocated[selected] and (values[1]<55 or values[2]<50):
+		if values[1]<55 and find_facility(selected,"water") == null:
+			welfare_warning.text += "｜缺水槽"
+		if values[2]<50 and find_facility(selected,"rest") == null:
+			welfare_warning.text += "｜缺休息區"
+
+func clear_care(i: int):
+	care_intent[i] = ""
+	care_routes[i] = []
+	care_targets[i] = null
+
+func find_facility(i: int,kind: String) -> Variant:
+	if not relocated[i]:
+		return pool+Vector3(-1.7,0,0) if kind == "water" else Vector3(-3.2,0,-0.8)
+	var c: Vector2i = construction.cell(animals[i].position)
+	var id := habitats.region_at(c)
+	var closest: Variant = null
+	var shortest := 999999
+	for f in welfare.facilities:
+		if welfare.facilities[f] == kind and habitats.region_at(f) == id and id >= 0:
+			var distance: int = absi(f.x-c.x)+absi(f.y-c.y)
+			if distance < shortest:
+				shortest = distance
+				closest = f
+	return closest
+
+func step_care(i: int,dt: float) -> String:
+	# Existing food behavior is untouched; finish a meal before seeking care.
+	if eating[i] > 0:
+		return ""
+	var a: Dictionary = welfare.individuals[i]
+	var kind: String = care_intent[i]
+	if (kind == "water" and a.water >= 94) or (kind == "rest" and a.energy >= 94):
+		clear_care(i)
+		kind = ""
+	if kind.is_empty():
+		var target: Variant = null
+		if a.water < 55 and (hunger[i] >= 35 or a.water < 20):
+			target = find_facility(i,"water")
+			if target != null:
+				kind = "water"
+		if target == null and a.energy < 50 and (hunger[i] >= 35 or a.energy < 15):
+			target = find_facility(i,"rest")
+			if target != null:
+				kind = "rest"
+		if target == null:
+			return ""
+		care_intent[i] = kind
+		care_targets[i] = target
+		animal_routes[i] = []
+		animal_food_targets[i] = null
+		if relocated[i]:
+			var c: Vector2i = construction.cell(animals[i].position)
+			animals[i].position = construction.cell_world(c)
+			care_routes[i] = habitats.route(c,target)
+	var target: Variant = care_targets[i]
+	if relocated[i] and (not welfare.facilities.has(target) or welfare.facilities[target] != kind):
+		clear_care(i)
+		return ""
+	var animal := animals[i]
+	var point: Vector3
+	if relocated[i]:
+		var route: Array = care_routes[i]
+		point = construction.cell_world(route[0] if not route.is_empty() else target)
+		if animal.position.distance_to(point) <= 0.05 and not route.is_empty():
+			animal.position = point
+			route.pop_front()
+			if not route.is_empty():
+				point = construction.cell_world(route[0])
+	else:
+		point = target
+	var diff := point-animal.position
+	if diff.length() <= 0.09 and (not relocated[i] or care_routes[i].is_empty()):
+		animate(i,"eat" if kind == "water" else "idle")
+		actions[i] = "飲水" if kind == "water" else "休息"
+		return kind
+	animate(i,"walk")
+	actions[i] = "前往水槽" if kind == "water" else "前往休息區"
+	animal.rotation.y = rotate_toward(animal.rotation.y,atan2(-diff.z,diff.x),dt*5)
+	animal.position = animal.position.move_toward(point,dt*1.2)
+	return "travel"
+
 func step_relocated(i: int,dt: float):
 	var animal := animals[i]
-	hunger[i] = maxf(0.0,hunger[i]-dt*0.52)
 	if eating[i] > 0:
 		eating[i] -= dt
 		animate(i,"eat")
@@ -553,6 +802,7 @@ func refresh():
 		detail = "%s　%s　飽足 %d / 100　%s" % [NAMES[selected],"新棲地" if relocated[selected] else "原棲地",roundi(hunger[selected]),actions[selected]]
 	if is_instance_valid(confirm_build):
 		confirm_build.disabled = not build_plan.get("valid",false) or cash < build_plan.get("price",0)
+	update_welfare_ui()
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
 	if banner.text != message:
 		banner.text = message
@@ -590,11 +840,16 @@ func _process(delta: float):
 		refresh()
 
 func step_animal(i: int, dt: float):
+	hunger[i] = maxf(0,hunger[i]-dt*0.52)
+	var needs := habitat_needs(i)
+	var active := step_care(i,dt)
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active == "water",active == "rest")
+	if not active.is_empty():
+		return
 	if relocated[i]:
 		step_relocated(i,dt)
 		return
 	var animal := animals[i]
-	hunger[i] = maxf(0,hunger[i]-dt*0.52)
 	var target := Vector3.ZERO
 	if eating[i] > 0:
 		eating[i] -= dt
@@ -701,6 +956,7 @@ func persist():
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
 		file.set_value("park",key,get(key))
 	file.set_value("park","construction",construction.snapshot())
+	file.set_value("park","welfare",welfare.snapshot())
 	file.set_value("park","relocated",relocated)
 	file.set_value("park","habitat_food",habitat_food)
 	file.set_value("park","positions", [animals[0].position,animals[1].position])
@@ -717,6 +973,7 @@ func restore():
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
 		set(key,file.get_value("park",key,get(key)))
 	construction.restore(file.get_value("park","construction",{}))
+	welfare.restore(file.get_value("park","welfare",{}))
 	habitats.rebuild()
 	var saved_relocated = file.get_value("park","relocated",[])
 	if saved_relocated is Array and saved_relocated.size() == animals.size():
@@ -765,9 +1022,7 @@ func tap(p: Vector2):
 			hit = i
 			best = distance
 	if hit >= 0:
-		selected = hit
-		subject = hit
-		account = false
+		select_animal(hit)
 	elif not watching and camera_control.project_ground(p).distance_to(VIEW)<1.2:
 		show_view()
 	refresh()

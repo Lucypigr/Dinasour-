@@ -8,6 +8,9 @@ var cursor: MeshInstance3D
 var gate_group: MultiMeshInstance3D
 var habitat_group: MultiMeshInstance3D
 var food_group: MultiMeshInstance3D
+var water_group: MultiMeshInstance3D
+var rest_group: MultiMeshInstance3D
+var trough_group: MultiMeshInstance3D
 
 func _init(model: RefCounted):
 	data = model
@@ -44,6 +47,9 @@ func _ready():
 	gate_group = batch(Color("d9ae62"))
 	habitat_group = batch(Color("91b77b"))
 	food_group = batch(Color("749847"))
+	water_group = batch(Color("529da7"))
+	trough_group = batch(Color("897b66"))
+	rest_group = batch(Color("d1b981"))
 	cursor = MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.32,0.22,0.32)
@@ -125,6 +131,21 @@ func show_food(food: Dictionary):
 		if food[c] > 0:
 			piles.append(transform_at(data.cell_world(c)+Vector3.UP*0.12,Vector3(0.58,0.24,0.58)))
 	update_group(food_group,piles)
+
+func show_facilities(facilities: Dictionary):
+	var water: Array = []
+	var trough: Array = []
+	var rest: Array = []
+	for c in facilities:
+		var p: Vector3 = data.cell_world(c)
+		if facilities[c] == "water":
+			trough.append(transform_at(p+Vector3.UP*0.14,Vector3(0.86,0.28,0.86)))
+			water.append(transform_at(p+Vector3.UP*0.29,Vector3(0.68,0.05,0.68)))
+		elif facilities[c] == "rest":
+			rest.append(transform_at(p+Vector3.UP*0.07,Vector3(1.25,0.14,1.15)))
+	update_group(water_group,water)
+	update_group(trough_group,trough)
+	update_group(rest_group,rest)
 
 func show_grid(value: bool):
 	grid.visible = value
