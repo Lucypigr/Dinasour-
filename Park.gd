@@ -32,6 +32,15 @@ var info := "選擇食槽位置，讓水豚靠近觀景步道。"
 var account := false
 var construction := preload("res://ParkConstruction.gd").new()
 var construction_view: Node3D
+var habitats := preload("res://ParkHabitatMap.gd").new(construction)
+var relocated := [false,false]
+var habitat_food: Dictionary = {}
+var animal_routes: Array = [[],[]]
+var animal_food_targets: Array = [null,null]
+var habitat_mode := false
+var habitat_animal := 0
+var habitat_target: Variant = null
+var habitat_starter := false
 var build_mode := ""
 var build_anchor := Vector2i.ZERO
 var build_anchored := false
@@ -52,6 +61,7 @@ func _ready():
 	add_child(construction_view)
 	restore()
 	construction_view.rebuild()
+	construction_view.show_food(habitat_food)
 	if site >= 0:
 		info = "補料後觀察水豚。"
 	build_ui()
@@ -151,9 +161,18 @@ func draw_buttons():
 		buttons.remove_child(child)
 		child.queue_free()
 	confirm_build = null
+	if habitat_mode:
+		button("栗子",choose_habitat_animal.bind(0)).disabled = habitat_animal == 0
+		button("阿栗",choose_habitat_animal.bind(1)).disabled = habitat_animal == 1
+		button("原棲地",select_starter)
+		button("轉移",transfer_animal).disabled = not destination_valid()
+		button("補料 −12",feed_habitat).disabled = not destination_valid() or habitat_starter
+		button("返回",exit_habitat)
+		return
 	if not build_mode.is_empty():
 		button("步道", select_build_mode.bind("path")).disabled = build_mode == "path"
 		button("圍欄", select_build_mode.bind("fence")).disabled = build_mode == "fence"
+		button("大門", select_build_mode.bind("gate")).disabled = build_mode == "gate"
 		button("拆除", select_build_mode.bind("remove")).disabled = build_mode == "remove"
 		confirm_build = button("確認 %d" % int(build_plan.get("price",0)), apply_construction)
 		confirm_build.disabled = not build_plan.get("valid",false) or cash < build_plan.get("price",0)
@@ -170,6 +189,7 @@ func draw_buttons():
 	else:
 		button("補料 −12",feed)
 	button("自由建造",enter_construction)
+	button("棲地",enter_habitat)
 	button("觀景範圍",show_view)
 	button("帳本",show_book)
 	button("回到全園" if watching else "近看水豚",toggle_view)
@@ -199,6 +219,7 @@ func cancel_construction():
 	match build_mode:
 		"path": info = "步道每格 4 元。點選起點，再選終點；確認建造。"
 		"fence": info = "圍欄每段 6 元。點選兩個格線交點；確認建造。"
+		"gate": info = "大門 8 元。點選已建好的圍欄，確認改建。"
 		"remove": info = "點選要拆除的新步道或圍欄，確認後拆除，不退費。"
 	draw_buttons()
 	refresh()
@@ -215,6 +236,8 @@ func exit_construction():
 func construction_tap(p: Vector3):
 	if build_mode == "remove":
 		build_plan = construction.demolition_preview(p)
+	elif build_mode == "gate":
+		build_plan = construction.gate_preview(p)
 	else:
 		var point: Vector2i = construction.cell(p) if build_mode == "path" else construction.vertex(p)
 		if not build_anchored or build_end_selected:
@@ -241,16 +264,217 @@ func construction_tap(p: Vector3):
 	refresh()
 
 func apply_construction():
+	var before := construction.snapshot()
 	if not construction.commit(build_plan,cash):
 		return
+	habitats.rebuild()
+	for i in animals.size():
+		if relocated[i] and not habitats.usable(habitats.region_at(construction.cell(animals[i].position))):
+			construction.restore(before)
+			habitats.rebuild()
+			info = "棲地仍有動物，請先轉移，不能破壞圍欄或出入口。"
+			refresh()
+			return
+	reconcile_habitats()
 	var cost: int = build_plan.price
 	cash -= cost
 	ledger[2] += cost
 	construction_view.rebuild()
+	construction_view.show_food(habitat_food)
 	persist()
 	cancel_construction()
 	info = "已完成施工，支出 %d 元。" % cost if cost > 0 else "設施已拆除。"
 	refresh()
+
+func reconcile_habitats():
+	for c in habitat_food.keys():
+		if not habitats.usable(habitats.region_at(c)):
+			habitat_food.erase(c)
+	for i in animals.size():
+		animal_routes[i] = []
+		animal_food_targets[i] = null
+		if not relocated[i]:
+			continue
+		var c: Vector2i = construction.cell(animals[i].position)
+		if not habitats.usable(habitats.region_at(c)):
+			relocated[i] = false
+			animals[i].position = Vector3(-2+i*2,0,0)
+			eating[i] = 0.0
+		else:
+			animals[i].position = construction.cell_world(c)
+
+func enter_habitat():
+	if watching:
+		set_view(false)
+	if site < 0:
+		preview = -1
+		sync_bowl()
+	marker.hide()
+	habitat_mode = true
+	habitat_animal = selected if selected >= 0 else 0
+	selected = -1
+	account = false
+	habitat_target = null
+	habitat_starter = false
+	info = "已辨識 %d 個新棲地。選動物，再點選封閉區域。" % habitats.regions.size()
+	draw_buttons()
+	refresh()
+
+func exit_habitat():
+	habitat_mode = false
+	habitat_target = null
+	habitat_starter = false
+	construction_view.highlight_habitat([])
+	info = "已返回園區。"
+	draw_buttons()
+	refresh()
+
+func choose_habitat_animal(index: int):
+	habitat_animal = index
+	habitat_details()
+
+func select_starter():
+	habitat_starter = true
+	habitat_target = null
+	construction_view.highlight_habitat([])
+	habitat_details()
+
+func select_habitat(p: Vector3):
+	habitat_target = construction.cell(p)
+	habitat_starter = absf(p.x) < 6.0 and absf(p.z) < 3.3
+	var id := habitats.region_at(habitat_target)
+	construction_view.highlight_habitat(habitats.regions[id].cells if id >= 0 and not habitat_starter else [])
+	habitat_details()
+
+func destination_id() -> int:
+	return habitats.region_at(habitat_target) if habitat_target is Vector2i else -1
+
+func destination_valid() -> bool:
+	return habitat_starter or habitats.usable(destination_id())
+
+func habitat_details():
+	var id := destination_id()
+	var home := "新棲地" if relocated[habitat_animal] else "原棲地"
+	if habitat_starter:
+		info = "%s目前住在%s。原棲地可轉入。" % [NAMES[habitat_animal],home]
+	elif id < 0:
+		info = "%s目前住在%s。點選封閉圍欄內部。" % [NAMES[habitat_animal],home]
+	else:
+		var r: Dictionary = habitats.regions[id]
+		var count := 0
+		for i in animals.size():
+			if relocated[i] and habitats.region_at(construction.cell(animals[i].position)) == id:
+				count += 1
+		var reason := "可入住" if habitats.usable(id) else "需至少 16 平方公尺、無步道及連接外側步道的大門"
+		info = "棲地 %d｜面積 %d 平方公尺｜動物 %d｜%s" % [id+1,int(r.area),count,reason]
+	draw_buttons()
+	refresh()
+
+func transfer_animal():
+	if not destination_valid():
+		return
+	var i := habitat_animal
+	if habitat_starter:
+		relocated[i] = false
+		animals[i].position = Vector3(-2+i*2,0,0)
+	else:
+		var id := destination_id()
+		var cells: Array = habitats.regions[id].cells
+		var entry: Vector2i = habitats.regions[id].entries[0]
+		# Prefer an empty interior cell; no need to walk through a closed gate.
+		for candidate: Vector2i in cells:
+			var occupied := false
+			for j in animals.size():
+				if j != i and relocated[j] and construction.cell(animals[j].position) == candidate:
+					occupied = true
+			if not occupied:
+				entry = candidate
+				break
+		relocated[i] = true
+		animals[i].position = construction.cell_world(entry)
+	eating[i] = 0.0
+	animal_routes[i] = []
+	animal_food_targets[i] = null
+	actions[i] = "休息"
+	animate(i,"idle")
+	persist()
+	habitat_details()
+	info = "%s已轉移至%s。" % [NAMES[i],"原棲地" if habitat_starter else "新棲地"]
+	refresh()
+
+func feed_habitat():
+	var id := destination_id()
+	if habitat_starter or not habitats.usable(id) or cash < 12:
+		info = "棲地不可補料或資金不足。"
+		refresh()
+		return
+	var c: Vector2i = habitats.regions[id].entries[0]
+	habitat_food[c] = int(habitat_food.get(c,0))+3
+	cash -= 12
+	ledger[3] += 12
+	construction_view.show_food(habitat_food)
+	# Replan hungry local animals immediately.
+	for i in animals.size():
+		if relocated[i] and habitats.region_at(construction.cell(animals[i].position)) == id:
+			animal_routes[i] = []
+			animal_food_targets[i] = null
+			animals[i].position = construction.cell_world(construction.cell(animals[i].position))
+	persist()
+	info = "已為新棲地添加 3 份飼料。"
+	refresh()
+
+func step_relocated(i: int,dt: float):
+	var animal := animals[i]
+	hunger[i] = maxf(0.0,hunger[i]-dt*0.52)
+	if eating[i] > 0:
+		eating[i] -= dt
+		animate(i,"eat")
+		actions[i] = "低頭進食"
+		return
+	var cell: Vector2i = construction.cell(animal.position)
+	var id := habitats.region_at(cell)
+	if not habitats.usable(id):
+		animate(i,"idle")
+		return
+	var path: Array = animal_routes[i]
+	if path.is_empty():
+		var food_cell: Variant = null
+		if hunger[i] < 58:
+			for c in habitat_food:
+				if habitat_food[c] > 0 and habitats.region_at(c) == id:
+					food_cell = c
+					break
+		if food_cell != null:
+			path = habitats.route(cell,food_cell)
+			animal_food_targets[i] = food_cell
+		else:
+			animal_food_targets[i] = null
+			var options := habitats.neighbors(cell)
+			if not options.is_empty():
+				path = [cell,options[(floori(elapsed/3)+i)%options.size()]]
+		animal_routes[i] = path
+	if path.is_empty():
+		animate(i,"idle")
+		return
+	var target: Vector3 = construction.cell_world(path[0])
+	var diff := target-animal.position
+	if diff.length() <= 0.045:
+		animal.position = target
+		path.pop_front()
+		if path.is_empty() and animal_food_targets[i] != null:
+			var c: Vector2i = animal_food_targets[i]
+			if habitat_food.get(c,0) > 0:
+				habitat_food[c] -= 1
+				hunger[i] = minf(100,hunger[i]+38)
+				eating[i] = 3.0
+				construction_view.show_food(habitat_food)
+				persist()
+			animal_food_targets[i] = null
+		return
+	animate(i,"walk")
+	actions[i] = "前往食物" if animal_food_targets[i] != null else "四處走動"
+	animal.rotation.y = rotate_toward(animal.rotation.y,atan2(-diff.z,diff.x),dt*5)
+	animal.position = animal.position.move_toward(target,dt*1.2)
 
 func choose(index: int):
 	if index >= 0 and watching:
@@ -312,7 +536,10 @@ func show_book():
 	refresh()
 
 func refresh():
-	var headline := "現金 %d   ·   飼料 %d   ·   遊客 %d   ·   動物 %d" % [cash, stock, visitors.size(), animals.size()]
+	var total_stock := stock
+	for amount in habitat_food.values():
+		total_stock += int(amount)
+	var headline := "現金 %d   ·   飼料 %d   ·   遊客 %d   ·   動物 %d" % [cash, total_stock, visitors.size(), animals.size()]
 	if summary.text != headline:
 		summary.text = headline
 	var seconds := floori(elapsed)
@@ -323,7 +550,7 @@ func refresh():
 	if account:
 		detail = "門票 +%d　捐款 +%d　建造 −%d　飼料 −%d" % ledger
 	elif selected >= 0:
-		detail = "%s　飽足 %d / 100　%s" % [NAMES[selected],roundi(hunger[selected]),actions[selected]]
+		detail = "%s　%s　飽足 %d / 100　%s" % [NAMES[selected],"新棲地" if relocated[selected] else "原棲地",roundi(hunger[selected]),actions[selected]]
 	if is_instance_valid(confirm_build):
 		confirm_build.disabled = not build_plan.get("valid",false) or cash < build_plan.get("price",0)
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
@@ -363,6 +590,9 @@ func _process(delta: float):
 		refresh()
 
 func step_animal(i: int, dt: float):
+	if relocated[i]:
+		step_relocated(i,dt)
+		return
 	var animal := animals[i]
 	hunger[i] = maxf(0,hunger[i]-dt*0.52)
 	var target := Vector3.ZERO
@@ -429,7 +659,10 @@ func rotate_camera():
 		track_subject()
 
 func visible_animal() -> bool:
-	for animal in animals:
+	for i in animals.size():
+		if relocated[i]:
+			continue
+		var animal := animals[i]
 		if absf(animal.position.x-VIEW.x) <= 1.3 and animal.position.z >= 0.9:
 			return true
 	return false
@@ -468,6 +701,8 @@ func persist():
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
 		file.set_value("park",key,get(key))
 	file.set_value("park","construction",construction.snapshot())
+	file.set_value("park","relocated",relocated)
+	file.set_value("park","habitat_food",habitat_food)
 	file.set_value("park","positions", [animals[0].position,animals[1].position])
 	var guests := []
 	for v in visitors:
@@ -482,9 +717,20 @@ func restore():
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
 		set(key,file.get_value("park",key,get(key)))
 	construction.restore(file.get_value("park","construction",{}))
+	habitats.rebuild()
+	var saved_relocated = file.get_value("park","relocated",[])
+	if saved_relocated is Array and saved_relocated.size() == animals.size():
+		for i in animals.size():
+			relocated[i] = saved_relocated[i] == true
+	var saved_food = file.get_value("park","habitat_food",{})
+	if saved_food is Dictionary:
+		for c in saved_food:
+			if c is Vector2i and saved_food[c] is int and saved_food[c] > 0:
+				habitat_food[c] = saved_food[c]
 	var positions: Array = file.get_value("park","positions",[animals[0].position,animals[1].position])
 	for i in animals.size():
 		animals[i].position = positions[i]
+	reconcile_habitats()
 	for g in file.get_value("park","guests",[]):
 		var person := visitor()
 		person.position = g[0]
@@ -503,6 +749,9 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if habitat_mode:
+		select_habitat(camera_control.project_ground(p))
+		return
 	if not build_mode.is_empty():
 		construction_tap(camera_control.project_ground(p))
 		return

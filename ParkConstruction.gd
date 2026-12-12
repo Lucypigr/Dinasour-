@@ -6,11 +6,13 @@ const MIN := -26
 const MAX := 26
 const PATH_PRICE := 4
 const FENCE_PRICE := 6
+const GATE_PRICE := 8
 const LIMIT := 1024
 const MAX_STROKE := 64
 const PROTECTED := [Rect2(-12.0, -4.0, 24.0, 9.2), Rect2(-18.0, -16.0, 36.0, 13.0)]
 var paths: Dictionary = {}
 var fences: Dictionary = {}
+var gates: Dictionary = {}
 
 func vertex(p: Vector3) -> Vector2i:
 	return Vector2i(roundi((p.x-ORIGIN.x)/CELL), roundi((p.z-ORIGIN.y)/CELL))
@@ -106,6 +108,13 @@ func fence_preview(a: Vector2i,b: Vector2i) -> Dictionary:
 func result(kind: String,items: Array,valid: bool,unit_price: int) -> Dictionary:
 	return {"kind":kind,"items":items,"valid":valid and not items.is_empty(),"price":items.size()*unit_price}
 
+func gate_preview(p: Vector3) -> Dictionary:
+	var removal := demolition_preview(p)
+	if removal.kind != "remove_fence" or not removal.valid:
+		return result("gate",[],false,GATE_PRICE)
+	var e: Vector3i = removal.items[0]
+	return result("gate",[e],not gates.has(e),GATE_PRICE)
+
 func demolition_preview(p: Vector3) -> Dictionary:
 	var c := cell(p)
 	var nearest := Vector3i.ZERO
@@ -134,7 +143,7 @@ func commit(plan: Dictionary, cash: int) -> bool:
 	var items: Array = plan.get("items",[])
 	if items.is_empty() or items.size() > MAX_STROKE+1:
 		return false
-	var unit := PATH_PRICE if kind == "path" else FENCE_PRICE if kind == "fence" else 0
+	var unit := PATH_PRICE if kind == "path" else FENCE_PRICE if kind == "fence" else GATE_PRICE if kind == "gate" else 0
 	if plan.get("price",-1) != items.size()*unit or cash < items.size()*unit:
 		return false
 	var unique := {}
@@ -162,6 +171,9 @@ func commit(plan: Dictionary, cash: int) -> bool:
 				var pair := adjacent_cells(e)
 				if paths.has(pair[0]) and paths.has(pair[1]):
 					return false
+		"gate":
+			if items.size() != 1 or not fences.has(items[0]) or gates.has(items[0]):
+				return false
 		"remove_path":
 			if items.size() != 1 or not paths.has(items[0]):
 				return false
@@ -174,15 +186,19 @@ func commit(plan: Dictionary, cash: int) -> bool:
 			"path": paths[item] = true
 			"fence": fences[item] = true
 			"remove_path": paths.erase(item)
-			"remove_fence": fences.erase(item)
+			"gate": gates[item] = true
+			"remove_fence":
+				fences.erase(item)
+				gates.erase(item)
 	return true
 
 func snapshot() -> Dictionary:
-	return {"paths":paths.keys(),"fences":fences.keys()}
+	return {"paths":paths.keys(),"fences":fences.keys(),"gates":gates.keys()}
 
 func restore(data: Variant):
 	paths.clear()
 	fences.clear()
+	gates.clear()
 	if not data is Dictionary:
 		return
 	var saved_paths = data.get("paths",[])
@@ -201,3 +217,9 @@ func restore(data: Variant):
 				var pair := adjacent_cells(e)
 				if not (paths.has(pair[0]) and paths.has(pair[1])):
 					fences[e] = true
+
+	var saved_gates = data.get("gates",[])
+	if saved_gates is Array:
+		for e in saved_gates:
+			if fences.has(e):
+				gates[e] = true

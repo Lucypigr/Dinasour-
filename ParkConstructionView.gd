@@ -5,6 +5,9 @@ var grid: MeshInstance3D
 var groups := {}
 var ghost_groups := {}
 var cursor: MeshInstance3D
+var gate_group: MultiMeshInstance3D
+var habitat_group: MultiMeshInstance3D
+var food_group: MultiMeshInstance3D
 
 func _init(model: RefCounted):
 	data = model
@@ -38,6 +41,9 @@ func _ready():
 	for key in ["path", "rail", "post"]:
 		groups[key] = batch(Color("c4a681") if key == "path" else Color("927153"))
 		ghost_groups[key] = batch(Color("8ae093"))
+	gate_group = batch(Color("d9ae62"))
+	habitat_group = batch(Color("91b77b"))
+	food_group = batch(Color("749847"))
 	cursor = MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.32,0.22,0.32)
@@ -88,7 +94,7 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 	for e: Vector3i in fences:
 		var p: Vector3 = data.edge_center(e)
 		var size := Vector3(2,0.12,0.1) if e.z == 0 else Vector3(0.1,0.12,2)
-		for h in [0.38,0.78]:
+		for h in [0.38,0.78] if preview or not data.gates.has(e) else []:
 			rails.append(transform_at(p+Vector3.UP*(h+(0.07 if preview else 0)),size))
 		vertices[Vector2i(e.x,e.y)] = true
 		vertices[Vector2i(e.x,e.y)+(Vector2i.RIGHT if e.z == 0 else Vector2i.DOWN)] = true
@@ -100,6 +106,25 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 
 func rebuild():
 	geometry(groups,data.paths.keys(),data.fences.keys())
+	var gates: Array = []
+	for e: Vector3i in data.gates:
+		var p: Vector3 = data.edge_center(e)
+		var s := Vector3(1.75,0.65,0.13) if e.z == 0 else Vector3(0.13,0.65,1.75)
+		gates.append(transform_at(p+Vector3.UP*0.47,s))
+	update_group(gate_group,gates)
+
+func highlight_habitat(cells: Array):
+	var tiles: Array = []
+	for c in cells:
+		tiles.append(transform_at(data.cell_world(c)+Vector3.UP*0.025,Vector3(1.87,0.045,1.87)))
+	update_group(habitat_group,tiles)
+
+func show_food(food: Dictionary):
+	var piles: Array = []
+	for c in food:
+		if food[c] > 0:
+			piles.append(transform_at(data.cell_world(c)+Vector3.UP*0.12,Vector3(0.58,0.24,0.58)))
+	update_group(food_group,piles)
 
 func show_grid(value: bool):
 	grid.visible = value
@@ -118,6 +143,6 @@ func preview(plan: Dictionary,anchor: Vector3,has_anchor: bool,affordable: bool)
 		g.multimesh.mesh.material.albedo_color = color
 	var kind: String = plan.get("kind","")
 	var items: Array = plan.get("items",[])
-	geometry(ghost_groups,items if kind.ends_with("path") else [],items if kind.ends_with("fence") else [],true)
+	geometry(ghost_groups,items if kind.ends_with("path") else [],items if kind.ends_with("fence") or kind == "gate" else [],true)
 	cursor.visible = has_anchor
 	cursor.position = anchor+Vector3.UP*0.15
