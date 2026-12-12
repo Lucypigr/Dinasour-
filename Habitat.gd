@@ -4,7 +4,7 @@ const SITES = [Vector3(2,0,1.65), Vector3(-4,0,-2.1)]
 const VIEW = Vector3(2,0,4.1)
 var camera := Camera3D.new()
 var animals: Array[Node3D] = []
-var heads: Array[Node3D] = []
+var players: Array[AnimationPlayer] = []
 var bowl := Node3D.new()
 var meal: MeshInstance3D
 var marker: MeshInstance3D
@@ -36,22 +36,28 @@ func _ready():
 	var light := DirectionalLight3D.new()
 	add_child(light)
 	light.rotation_degrees = Vector3(-55,-30,0)
-	light.light_energy = 1.2
+	light.light_energy = 0.92
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.environment.ambient_light_color = Color("f7ecd1")
-	world.environment.ambient_light_energy = 0.65
+	world.environment.ambient_light_energy = 0.54
 	add_child(world)
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 11.8
 	camera.position = Vector3(4,13,17)
 	camera.look_at(Vector3(0,0,0.3))
-	shape(self,Vector3(0,-0.48,0),Vector3(23,0.75,14),"8ca980")
-	shape(self,Vector3(0,-0.07,0),Vector3(13,0.14,6.6),"b5c685")
-	shape(self,pool,Vector3(3.5,0.14,2.1),"66b8bd",true)
-	shape(self,Vector3(0,0,4.2),Vector3(16,0.1,1.3),"d6bc99")
+	var ground := shape(self,Vector3(0,-0.1,0),Vector3(130,0.2,130),"758c55")
+	var turf := ShaderMaterial.new()
+	turf.shader = preload("res://art/meadow.gdshader")
+	ground.material_override = turf
+	var water := shape(self,pool,Vector3(4.0,0.09,2.13),"549889",true)
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://art/pond.gdshader")
+	water.material_override = surface
+	add_child(preload("res://Marsh.gd").new())
+	shape(self,Vector3(0,0.012,4.2),Vector3(24,0.035,1.55),"b99e7c")
 	for z in [-3.3,3.3]:
 		for x in range(-6,7,2):
 			shape(self,Vector3(x,0.4,z),Vector3(0.13,0.8,0.13),"806749")
@@ -61,9 +67,25 @@ func _ready():
 	for x in [-7.4,-6.2]:
 		shape(self,Vector3(x,0.85,4.2),Vector3(0.18,1.7,0.18),"795738")
 	shape(self,Vector3(-6.8,1.75,4.2),Vector3(1.65,0.34,0.6),"548779")
-	for x in [-7,0,6]:
-		shape(self,Vector3(x,0.75,-4.4),Vector3(0.28,1.5,0.28),"926f54")
-		shape(self,Vector3(x,2,-4.4),Vector3(2.4,2.1,2.4),"58886c",true)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 317
+	for t in 19:
+		var x := rng.randf_range(-14,14)
+		var z := rng.randf_range(-13,-5)
+		var h := rng.randf_range(1.7,3.1)
+		shape(self,Vector3(x,h*.5,z),Vector3(.22,h,.21),"796750")
+		for limb in 4:
+			var dx := rng.randf_range(-1.05,1.05)
+			var dz := rng.randf_range(-.75,.75)
+			shape(self,Vector3(x+dx*.5,h*.87,z+dz*.5),Vector3(.12,h*.58,.13),"796750").rotation.z = -dx*.75
+			shape(self,Vector3(x+dx,h+rng.randf_range(-.1,.8),z+dz),Vector3(2.2,1.6,1.9),["637b51","526d4a","819061","6d8054"][limb],true)
+	for i in 24:
+		var angle := rng.randf_range(0,TAU)
+		var pos := pool+Vector3(2.12*cos(angle),.035,1.15*sin(angle))
+		if pos.x<2.0 and pos.z>pool.z:
+			continue
+		var k := rng.randf_range(.15,.37)
+		shape(self,pos,Vector3(k*1.6,k*.8,k),"908675",true).rotation.y = angle
 	marker = shape(self,VIEW+Vector3(0,0.06,-1.45),Vector3(2.6,0.03,3.5),"d7c580")
 	marker.hide()
 	add_child(bowl)
@@ -74,19 +96,21 @@ func _ready():
 		var body := Node3D.new()
 		add_child(body)
 		animals.append(body)
-		var fur := "ae784b" if i == 0 else "906347"
-		shape(body,Vector3(0,0.51,0),Vector3(1.25,0.72,0.75),fur,true)
-		var head := Node3D.new()
-		body.add_child(head)
-		head.position = Vector3(0.48,0.68,0)
-		heads.append(head)
-		shape(head,Vector3(0.16,0,0),Vector3(0.64,0.56,0.55),fur,true)
-		shape(head,Vector3(0.40,-0.07,0),Vector3(0.35,0.32,0.44),"806046",true)
-		for side in [-1,1]:
-			shape(head,Vector3(0,0.23,side*0.16),Vector3(0.14,0.17,0.1),fur,true)
-			shape(head,Vector3(0.23,0.08,side*0.25),Vector3(0.07,0.07,0.05),"332e2a",true)
-			for x in [-0.35,0.35]:
-				shape(body,Vector3(x,0.20,side*0.2),Vector3(0.18,0.32,0.18),fur)
+		var model := preload("res://art/capybara.glb").instantiate() as Node3D
+		body.add_child(model)
+		model.rotation.y = PI/2
+		model.scale = Vector3.ONE * (1.5 if i==0 else 1.32)
+		var coat := ShaderMaterial.new()
+		coat.shader = preload("res://art/coat.gdshader")
+		coat.set_shader_parameter("shade",1.0 if i==0 else .88)
+		for piece in model.find_children("*","MeshInstance3D",true,false):
+			piece.material_override = coat
+		var player := model.find_child("AnimationPlayer",true,false) as AnimationPlayer
+		players.append(player)
+		for clip in ["idle","walk","eat"]:
+			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		player.play("idle")
+		shape(body,Vector3(0,.018,0),Vector3(1.55,.018,.84),"756b4d",true)
 		body.position = Vector3(-2+i*2,0,0)
 
 func visitor() -> Node3D:

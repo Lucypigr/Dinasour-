@@ -28,6 +28,12 @@ var origin := Vector2.ZERO
 var dragged := false
 var pinch := 0.0
 var mouse_down := false
+var watching := true
+var subject := 0
+var orbit := -0.55
+var eye_distance := 3.8
+var eye_height := 0.25
+
 
 func _ready():
 	super()
@@ -35,6 +41,7 @@ func _ready():
 	if site >= 0:
 		info = "補料後觀察水豚。"
 	build_ui()
+	set_view(true)
 	sync_bowl()
 	draw_buttons()
 	refresh()
@@ -50,6 +57,22 @@ func build_ui():
 	font.data = Marshalls.base64_to_raw(preload("res://ParkFont.gd").DATA).decompress(preload("res://ParkFont.gd").SIZE, FileAccess.COMPRESSION_DEFLATE)
 	theme.default_font = font
 	theme.default_font_size = 16
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("22372de6")
+	panel.set_corner_radius_all(8)
+	panel.content_margin_left = 8
+	panel.content_margin_right = 8
+	panel.content_margin_top = 4
+	panel.content_margin_bottom = 4
+	theme.set_stylebox("panel","PanelContainer",panel)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("40584c")
+	normal.set_corner_radius_all(5)
+	for state in ["normal","hover","pressed"]:
+		var style := normal.duplicate() as StyleBoxFlat
+		if state != "normal":
+			style.bg_color = Color("5a7563")
+		theme.set_stylebox(state,"Button",style)
 	ui.theme = theme
 	var top := PanelContainer.new()
 	ui.add_child(top)
@@ -88,8 +111,11 @@ func draw_buttons():
 		button("補料 −12",feed)
 	button("觀景範圍",show_view)
 	button("帳本",show_book)
+	button("回到全園" if watching else "近看水豚",toggle_view)
 
 func choose(index: int):
+	if index >= 0 and watching:
+		set_view(false)
 	preview = index
 	account = false
 	selected = -1
@@ -163,6 +189,8 @@ func _process(delta: float):
 	for i in animals.size():
 		step_animal(i,dt)
 	step_visitors(dt)
+	if watching:
+		track_subject()
 	autosave += dt
 	if autosave >= 3:
 		autosave = 0
@@ -175,14 +203,15 @@ func step_animal(i: int, dt: float):
 	var target := Vector3.ZERO
 	if eating[i] > 0:
 		eating[i] -= dt
-		heads[i].rotation.z = -0.45
+		animate(i,"eat")
 		actions[i] = "低頭進食"
 		return
-	heads[i].rotation.z = 0
 	if hunger[i] < 58 and stock > 0 and site >= 0:
 		target = SITES[site] + Vector3(-0.64,0,0.24*i)
 		actions[i] = "前往食槽"
 		if animal.position.distance_to(target) < 0.18:
+			animal.rotation.y = atan2(-(SITES[site].z-animal.position.z), SITES[site].x-animal.position.x)
+			animate(i,"eat")
 			stock -= 1
 			hunger[i] = minf(100,hunger[i]+38)
 			eating[i] = 3.0
@@ -198,11 +227,50 @@ func step_animal(i: int, dt: float):
 	var diff := target-animal.position
 	diff.y = 0
 	if diff.length()>0.12:
-		animal.rotation.y = atan2(-diff.z,diff.x)
+		animate(i,"walk")
+		animal.rotation.y = rotate_toward(animal.rotation.y,atan2(-diff.z,diff.x),dt*5.0)
 		animal.position = animal.position.move_toward(target,dt*1.2)
-		animal.position.y = absf(sin(elapsed*9+i))*0.045
-	else:
 		animal.position.y = 0
+	else:
+		animate(i,"idle")
+		animal.position.y = 0
+
+func animate(i: int, clip: String):
+	if players[i].current_animation != clip:
+		players[i].play(clip,0.18)
+
+func toggle_view():
+	set_view(not watching)
+	draw_buttons()
+	refresh()
+
+func set_view(close: bool):
+	watching = close
+	if close:
+		if selected >= 0:
+			subject = selected
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.fov = 44
+		track_subject()
+		info = "拖曳環繞水豚，雙指縮放。"
+	else:
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.size = 11.8
+		camera.position = Vector3(4,13,17)
+		camera.look_at(Vector3(0,0,.3))
+		info = "點選水豚可查看飽足與行為。"
+
+func track_subject():
+	var focus := animals[subject].position + Vector3.UP*.48
+	var view_dir := Vector3(cos(orbit)*cos(eye_height),sin(eye_height),sin(orbit)*cos(eye_height))
+	camera.position = focus+view_dir*eye_distance
+	camera.look_at(focus)
+
+func zoom(factor: float):
+	if watching:
+		eye_distance = clampf(eye_distance*factor,2.2,6.5)
+	else:
+		camera.size = clampf(camera.size*factor,4,19)
 
 func visible_animal() -> bool:
 	for animal in animals:
@@ -285,12 +353,17 @@ func tap(p: Vector2):
 			best = distance
 	if hit >= 0:
 		selected = hit
+		subject = hit
 		account = false
 	elif focus_point(p).distance_to(VIEW)<1.2:
 		show_view()
 	refresh()
 
 func pan(delta: Vector2):
+	if watching:
+		orbit -= delta.x*.009
+		eye_height = clampf(eye_height+delta.y*.006,.12,.9)
+		return
 	var offset := focus_point(Vector2.ZERO)-focus_point(delta)
 	camera.position.x = clampf(camera.position.x+offset.x,-3,11)
 	camera.position.z = clampf(camera.position.z+offset.z,13,21)
@@ -316,7 +389,7 @@ func _unhandled_input(e):
 		if touches.size()==2:
 			var gap: float = touches.values()[0].distance_to(touches.values()[1])
 			if gap>5 and pinch>5:
-				camera.size = clampf(camera.size*pinch/gap,5,19)
+				zoom(pinch/gap)
 			pinch = gap
 		elif touches.size()==1 and (dragged or origin.distance_to(e.position)>7):
 			dragged = true
@@ -332,7 +405,7 @@ func _unhandled_input(e):
 				if not dragged:
 					tap(e.position)
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-			camera.size = clampf(camera.size + (-1 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1),5,19)
+			zoom(.9 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.1)
 	elif e is InputEventMouseMotion and mouse_down and origin.distance_to(e.position)>7:
 		dragged = true
 		pan(e.relative)
