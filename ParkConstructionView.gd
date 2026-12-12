@@ -6,6 +6,7 @@ var groups := {}
 var ghost_groups := {}
 var cursor: MeshInstance3D
 var gate_group: MultiMeshInstance3D
+var open_gates: Array[Vector3i] = []
 var habitat_group: MultiMeshInstance3D
 var food_group: MultiMeshInstance3D
 var water_group: MultiMeshInstance3D
@@ -112,11 +113,21 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 
 func rebuild():
 	geometry(groups,data.paths.keys(),data.fences.keys())
+	set_open_gates(open_gates)
+
+func set_open_gates(active: Array[Vector3i]):
+	open_gates = active.duplicate()
 	var gates: Array = []
 	for e: Vector3i in data.gates:
 		var p: Vector3 = data.edge_center(e)
 		var s := Vector3(1.75,0.65,0.13) if e.z == 0 else Vector3(0.13,0.65,1.75)
-		gates.append(transform_at(p+Vector3.UP*0.47,s))
+		if active.has(e):
+			var hinge := p-(Vector3.RIGHT if e.z==0 else Vector3.BACK)*0.875
+			var end := hinge+(Vector3.BACK if e.z==0 else Vector3.RIGHT)*0.875
+			var swing := Vector3(0.13,0.65,1.75) if e.z==0 else Vector3(1.75,0.65,0.13)
+			gates.append(transform_at(end+Vector3.UP*0.47,swing))
+		else:
+			gates.append(transform_at(p+Vector3.UP*0.47,s))
 	update_group(gate_group,gates)
 
 func highlight_habitat(cells: Array):

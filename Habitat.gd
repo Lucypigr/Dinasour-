@@ -11,6 +11,7 @@ var meal: MeshInstance3D
 var marker: MeshInstance3D
 var materials := {}
 var pool := Vector3(2.8,0,-1.7)
+var starter_gate := Node3D.new()
 
 func shape(parent: Node3D, pos: Vector3, size: Vector3, color: String, round_shape := false) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -62,7 +63,10 @@ func _ready():
 	for z in [-3.3,3.3]:
 		for x in range(-6,7,2):
 			shape(self,Vector3(x,0.4,z),Vector3(0.13,0.8,0.13),"806749")
-		shape(self,Vector3(0,0.45,z),Vector3(12,0.12,0.1),"9a805e")
+		shape(self,Vector3(1 if z>0 else 0,0.45,z),Vector3(10 if z>0 else 12,0.12,0.1),"9a805e")
+	add_child(starter_gate)
+	starter_gate.position = Vector3(-6,0,3.3)
+	shape(starter_gate,Vector3(1,0.47,0),Vector3(1.9,0.65,0.13),"d9ae62")
 	for x in [-6,6]:
 		shape(self,Vector3(x,0.45,0),Vector3(0.1,0.12,6.7),"9a805e")
 	for x in [-7.4,-6.2]:
@@ -113,6 +117,9 @@ func _ready():
 		player.play("idle")
 		shape(body,Vector3(0,.018,0),Vector3(1.55,.018,.84),"756b4d",true)
 		body.position = Vector3(-2+i*2,0,0)
+
+func set_starter_gate(open: bool):
+	starter_gate.rotation.y = -PI/2 if open else 0.0
 
 func visitor() -> Node3D:
 	var person := Node3D.new()

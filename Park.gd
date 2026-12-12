@@ -37,6 +37,10 @@ var relocated := [false,false]
 var welfare := preload("res://ParkWelfare.gd").new()
 var brains := [preload("res://ParkAnimalBrain.gd").new(0),preload("res://ParkAnimalBrain.gd").new(1)]
 var facility_mode := false
+var staff: Node3D
+var staff_mode := false
+var staff_selected := 0
+const STAFF_STATES := {"idle":"待命","to_prep":"前往備料室","prep":"準備飼料","to_job":"前往工作","work":"執行工作","to_rest":"前往休息室","rest":"休息","unpaid":"欠薪停工","tired":"體力不足","blocked":"道路未連接"}
 var welfare_panel := PanelContainer.new()
 var welfare_name := Label.new()
 var welfare_warning := Label.new()
@@ -68,6 +72,8 @@ func _ready():
 	camera_control = preload("res://ParkCamera.gd").new(camera, PARK_BOUNDS)
 	construction_view = preload("res://ParkConstructionView.gd").new(construction)
 	add_child(construction_view)
+	staff = preload("res://ParkStaff.gd").new(self)
+	add_child(staff)
 	restore()
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food)
@@ -230,6 +236,15 @@ func draw_buttons():
 		buttons.remove_child(child)
 		child.queue_free()
 	confirm_build = null
+	if staff_mode:
+		button("聘僱 −30",hire_staff)
+		button("解僱",dismiss_staff).disabled = staff.workers.is_empty()
+		button("切換",cycle_staff).disabled = staff.workers.size()<2
+		button("備料室 −45" if not staff.prep_built else "備料室已建",build_staff_room.bind("prep")).disabled = staff.prep_built
+		button("休息室 −30" if not staff.rest_built else "休息室已建",build_staff_room.bind("rest")).disabled = staff.rest_built
+		button("全園",assign_staff.bind(null)).disabled = staff.workers.is_empty()
+		button("返回",exit_staff)
+		return
 	if habitat_mode:
 		if facility_mode:
 			button("水槽 −24",place_facility.bind("water")).disabled = not facility_valid("water")
@@ -266,10 +281,98 @@ func draw_buttons():
 		button("補料 −12",feed)
 	button("自由建造",enter_construction)
 	button("棲地",enter_habitat)
+	button("員工",enter_staff)
 	button("動物",select_animal.bind(0))
 	button("觀景範圍",show_view)
 	button("帳本",show_book)
 	button("回到全園" if watching else "近看水豚",toggle_view)
+
+func enter_staff():
+	if watching:
+		set_view(false)
+	selected=-1
+	account=false
+	staff_mode=true
+	staff_selected=clampi(staff_selected,0,maxi(0,staff.workers.size()-1))
+	info="點選棲地指定工作區域，或選全園。"
+	draw_buttons()
+	refresh()
+
+func exit_staff():
+	staff_mode=false
+	construction_view.highlight_habitat([])
+	info="已返回園區。"
+	draw_buttons()
+	refresh()
+
+func hire_staff():
+	if staff.hire():
+		staff_selected=staff.workers.size()-1
+		info="已聘僱飼養員。"
+		persist()
+	else:
+		info="資金不足或員工已達上限。"
+	draw_buttons()
+	refresh()
+
+func dismiss_staff():
+	if staff.dismiss(staff_selected):
+		staff_selected=clampi(staff_selected,0,maxi(0,staff.workers.size()-1))
+		info="已解僱員工。"
+		persist()
+	else:
+		info="無員工或欠薪尚未結清。"
+	draw_buttons()
+	refresh()
+
+func cycle_staff():
+	if not staff.workers.is_empty():
+		staff_selected=(staff_selected+1)%staff.workers.size()
+		info="已切換員工。"
+		refresh()
+
+func build_staff_room(kind: String):
+	if staff.build(kind):
+		info="員工設施已建造於原園區步道旁。"
+		persist()
+	else:
+		info="資金不足或設施已建造。"
+	draw_buttons()
+	refresh()
+
+func assign_staff(zone: Variant):
+	if staff.workers.is_empty():
+		info="請先聘僱飼養員。"
+	else:
+		var w: Dictionary=staff.workers[staff_selected]
+		w.zone=zone
+		staff.release(w)
+		staff.update_gate_access()
+		info="已設定工作區域。"
+		persist()
+	refresh()
+
+func select_staff_zone(p: Vector3):
+	if absf(p.x)<6.0 and absf(p.z)<3.3:
+		assign_staff("starter")
+		construction_view.highlight_habitat([])
+		return
+	var c: Vector2i=construction.cell(p)
+	var id:=habitats.region_at(c)
+	if habitats.usable(id):
+		assign_staff(c)
+		construction_view.highlight_habitat(habitats.regions[id].cells)
+	else:
+		info="請點選有效的棲地。"
+		refresh()
+
+func staff_details() -> String:
+	if staff.workers.is_empty():
+		return "員工 0｜聘僱 30，薪資每分鐘 12｜"+info
+	var w: Dictionary=staff.workers[staff_selected]
+	var zone: String="全園" if w.zone==null else "原棲地" if w.zone is String and w.zone=="starter" else "棲地 %d"%(habitats.region_at(w.zone)+1) if habitats.usable(habitats.region_at(w.zone)) else "區域失效"
+	var task: String={"feed":"補料","clean":"清潔","repair":"維護"}.get(w.job.get("kind",""),"")
+	return "員工 #%d（%d/%d）｜%s%s｜體力 %d｜%s｜欠薪 %d｜%s"%[w.id,staff_selected+1,staff.workers.size(),STAFF_STATES.get(w.state,"待命"),task,roundi(w.energy),zone,w.debt,info]
 
 func enter_construction():
 	if watching:
@@ -360,7 +463,15 @@ func apply_construction():
 			info = "出入口不能占用水槽或休息區，請先移除設施。"
 			refresh()
 			return
+	if not staff.can_rebuild():
+		construction.restore(before)
+		habitats.rebuild()
+		staff.route_cache.clear()
+		info="員工仍需通行，不能切斷工作路線。"
+		refresh()
+		return
 	reconcile_habitats()
+	staff.reconcile()
 	var cost: int = build_plan.price
 	cash -= cost
 	ledger[2] += cost
@@ -444,13 +555,15 @@ func habitat_details():
 	if facility_mode:
 		var existing: String = welfare.facilities.get(habitat_target,"")
 		var description := "水槽" if existing == "water" else "休息區" if existing == "rest" else "空位"
+		if not existing.is_empty():
+			description += "｜設備狀態 %d"%roundi(staff.condition.get(habitat_target,100.0))
 		info = "選擇棲地內非出入口格子。選中：%s" % description
 		draw_buttons()
 		refresh()
 		return
 	var home := "新棲地" if relocated[habitat_animal] else "原棲地"
 	if habitat_starter:
-		info = "%s目前住在%s。原棲地可轉入。" % [NAMES[habitat_animal],home]
+		info = "%s目前住在%s。原棲地可轉入｜清潔 %d" % [NAMES[habitat_animal],home,roundi(staff.cleanliness_zone("starter"))]
 	elif id < 0:
 		info = "%s目前住在%s。點選封閉圍欄內部。" % [NAMES[habitat_animal],home]
 	else:
@@ -460,7 +573,7 @@ func habitat_details():
 			if relocated[i] and habitats.region_at(construction.cell(animals[i].position)) == id:
 				count += 1
 		var reason := "可入住" if habitats.usable(id) else "需至少 16 平方公尺、無步道及連接外側步道的大門"
-		info = "棲地 %d｜面積 %d 平方公尺｜動物 %d｜%s" % [id+1,int(r.area),count,reason]
+		info = "棲地 %d｜面積 %d 平方公尺｜動物 %d｜清潔 %d｜%s" % [id+1,int(r.area),count,roundi(staff.cleanliness_zone(habitat_target)),reason]
 	draw_buttons()
 	refresh()
 
@@ -541,6 +654,7 @@ func remove_facility():
 	if not facility_mode or not welfare.facilities.has(habitat_target):
 		return
 	welfare.facilities.erase(habitat_target)
+	staff.condition.erase(habitat_target)
 	for i in animals.size():
 		brains[i].reset()
 	construction_view.show_facilities(welfare.facilities)
@@ -566,7 +680,7 @@ func update_welfare_ui():
 		if welfare_scores(i).min() < 40.0:
 			warnings += 1
 	park_alert.text = "福利警告 %d" % warnings if warnings > 0 else ""
-	welfare_panel.visible = selected >= 0 and not habitat_mode and build_mode.is_empty() and not account
+	welfare_panel.visible = selected >= 0 and not staff_mode and not habitat_mode and build_mode.is_empty() and not account
 	if not welfare_panel.visible:
 		return
 	var values := welfare_scores(selected)
@@ -582,11 +696,13 @@ func update_welfare_ui():
 	welfare_warning.text = "需改善："+"、".join(weak) if not weak.is_empty() else "福利穩定"
 	if relocated[selected] and (values[1]<55 or values[2]<50):
 		if values[1]<55 and find_facility(selected,"water") == null:
-			welfare_warning.text += "｜缺水槽"
+			welfare_warning.text += "｜水槽故障" if find_facility(selected,"water",true)!=null else "｜缺水槽"
 		if values[2]<50 and find_facility(selected,"rest") == null:
-			welfare_warning.text += "｜缺休息區"
+			welfare_warning.text += "｜休息區故障" if find_facility(selected,"rest",true)!=null else "｜缺休息區"
+	if staff.cleanliness(selected)<70:
+		welfare_warning.text += "｜清潔 %d"%roundi(staff.cleanliness(selected))
 
-func find_facility(i: int,kind: String) -> Variant:
+func find_facility(i: int,kind: String,allow_broken:=false) -> Variant:
 	if not relocated[i]:
 		return pool+Vector3(-1.7,0,0) if kind == "water" else Vector3(-3.2,0,-0.8)
 	var c: Vector2i = construction.cell(animals[i].position)
@@ -594,7 +710,7 @@ func find_facility(i: int,kind: String) -> Variant:
 	var closest: Variant = null
 	var shortest := 999999
 	for f in welfare.facilities:
-		if welfare.facilities[f] == kind and habitats.region_at(f) == id and id >= 0:
+		if welfare.facilities[f] == kind and (allow_broken or staff.serviceable(f)) and habitats.region_at(f) == id and id >= 0:
 			var distance: int = absi(f.x-c.x)+absi(f.y-c.y)
 			if distance < shortest:
 				shortest = distance
@@ -674,8 +790,10 @@ func refresh():
 	if stats.text != time_text:
 		stats.text = time_text
 	var detail := info
-	if account:
-		detail = "門票 +%d　捐款 +%d　建造 −%d　飼料 −%d" % ledger
+	if staff_mode:
+		detail = staff_details()
+	elif account:
+		detail = ("門票 +%d　捐款 +%d　建造 −%d　飼料 −%d" % ledger)+"　員工 −%d　維護 −%d"%[staff.wage_spent,staff.repairs_spent]
 	elif selected >= 0:
 		detail = "%s｜%s｜%s｜%s" % [NAMES[selected],brains[selected].personality,"新棲地" if relocated[selected] else "原棲地",actions[selected]]
 	if is_instance_valid(confirm_build):
@@ -700,6 +818,7 @@ func simulate(dt: float):
 	for i in animals.size():
 		step_animal(i, dt)
 	step_visitors(dt)
+	staff.step(dt)
 
 func _process(delta: float):
 	if clock.suspended:
@@ -750,7 +869,7 @@ func valid_goal(i: int) -> bool:
 				return habitat_food.get(b.resource,0)>0 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
 			return stock>0 and site>=0
 		"water","rest":
-			return not relocated[i] or welfare.facilities.get(b.resource,"")==b.intent
+			return not relocated[i] or (welfare.facilities.get(b.resource,"")==b.intent and staff.serviceable(b.resource))
 		"social":
 			return b.companion>=0 and same_habitat(i,b.companion)
 	return true
@@ -993,7 +1112,9 @@ func step_animal(i: int,dt: float):
 	hunger[i] = maxf(0,hunger[i]-dt*0.52)
 	var needs := habitat_needs(i)
 	var active := behavior_tick(i,dt)
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active=="social")
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active=="social",staff.cleanliness(i))
+	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:
+		staff.wear(brains[i].resource,dt)
 
 func animate(i: int, clip: String):
 	if players[i].current_animation != clip:
@@ -1067,6 +1188,7 @@ func persist():
 		file.set_value("park",key,get(key))
 	file.set_value("park","construction",construction.snapshot())
 	file.set_value("park","welfare",welfare.snapshot())
+	file.set_value("park","staff",staff.snapshot())
 	file.set_value("park","animal_rng",brains.map(func(b): return b.rng.state))
 	file.set_value("park","relocated",relocated)
 	file.set_value("park","habitat_food",habitat_food)
@@ -1099,6 +1221,7 @@ func restore():
 	for i in animals.size():
 		animals[i].position = positions[i]
 	reconcile_habitats()
+	staff.restore(file.get_value("park","staff",{}))
 	var saved_rng = file.get_value("park","animal_rng",[])
 	if saved_rng is Array and saved_rng.size()==brains.size():
 		for i in brains.size():
@@ -1122,6 +1245,9 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if staff_mode:
+		select_staff_zone(camera_control.project_ground(p))
+		return
 	if habitat_mode:
 		select_habitat(camera_control.project_ground(p))
 		return
