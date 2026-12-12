@@ -1,0 +1,50 @@
+name: Publish Pond Journal
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and matching Web template
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="https://github.com/godotengine/godot-builds/releases/download/${VERSION}-stable"
+          curl -fLsS --retry 2 "$release/Godot_v${VERSION}-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/editor.zip"
+          unzip -jq "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP/godot-bin"
+          mv "$RUNNER_TEMP/godot-bin/Godot_v${VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot-bin/godot"
+          echo "$RUNNER_TEMP/godot-bin" >> "$GITHUB_PATH"
+          curl -fLsS --retry 2 "$release/Godot_v${VERSION}-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          target="$HOME/.local/share/godot/export_templates/${VERSION}.stable"
+          mkdir -p "$target"
+          unzip -jq "$RUNNER_TEMP/templates.tpz" templates/web_nothreads_release.zip -d "$target"
+      - name: Export game
+        run: |
+          godot --headless --editor --import
+          mkdir -p "$RUNNER_TEMP/site"
+          godot --headless --export-release Web "$RUNNER_TEMP/site/index.html"
+          for ext in html js wasm pck; do test -s "$RUNNER_TEMP/site/index.$ext"; done
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
