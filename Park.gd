@@ -7,6 +7,10 @@ var sandbox:=false
 var research: Node
 var crisis: Node3D
 var crisis_button: Button
+var habitat_art: Node3D
+var audio_park: Node
+var art_button: Button
+var audio_button: Button
 var population: RefCounted
 var cash := 160
 var ledger := [0,0,0,0]
@@ -112,6 +116,11 @@ func _ready():
 	research=preload("res://ParkResearch.gd").new()
 	research.park=self
 	add_child(research)
+	habitat_art=preload("res://ParkHabitatArt.gd").new()
+	habitat_art.park=self
+	add_child(habitat_art)
+	audio_park=preload("res://ParkAudio.gd").new()
+	add_child(audio_park)
 	restore()
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food,habitat_meat)
@@ -227,6 +236,16 @@ func build_ui():
 	crisis_button.custom_minimum_size=Vector2(64,40)
 	crisis_button.pressed.connect(crisis.open)
 	tools.add_child(crisis_button)
+	art_button=Button.new()
+	art_button.text="造景"
+	art_button.custom_minimum_size=Vector2(64,40)
+	art_button.pressed.connect(habitat_art.open)
+	tools.add_child(art_button)
+	audio_button=Button.new()
+	audio_button.text="音效 關"
+	audio_button.custom_minimum_size=Vector2(78,40)
+	audio_button.pressed.connect(toggle_audio)
+	tools.add_child(audio_button)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools.add_child(spacer)
@@ -389,14 +408,21 @@ func button(title: String, action: Callable) -> Button:
 	b.pressed.connect(action)
 	return b
 
+func toggle_audio():
+	audio_button.text="音效 開" if audio_park.toggle() else "音效 關"
+
 func draw_buttons():
 	for child in buttons.get_children():
 		buttons.remove_child(child)
 		child.queue_free()
 	confirm_build = null
 	if is_instance_valid(view_button):
-		view_button.disabled=crisis.active or research.active or market.active or account or guest_mode or staff_mode or habitat_mode or not build_mode.is_empty()
+		view_button.disabled=habitat_art.active or crisis.active or research.active or market.active or account or guest_mode or staff_mode or habitat_mode or not build_mode.is_empty()
 		crisis_button.disabled=view_button.disabled
+		art_button.disabled=view_button.disabled
+	if habitat_art.active:
+		habitat_art.buttons()
+		return
 	if crisis.active:
 		crisis.buttons()
 		return
@@ -744,6 +770,7 @@ func apply_construction():
 	refresh()
 
 func reconcile_habitats():
+	if is_instance_valid(habitat_art): habitat_art.reconcile()
 	for c in welfare.facilities.keys():
 		if not habitats.usable(habitats.region_at(c)) or habitats.regions[habitats.region_at(c)].entries.has(c):
 			welfare.facilities.erase(c)
@@ -931,7 +958,7 @@ func facility_valid(kind: String) -> bool:
 	if not habitat_mode or not facility_mode or habitat_starter or not habitats.usable(destination_id()):
 		return false
 	var c: Vector2i = habitat_target
-	return not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and cash >= (welfare.WATER_COST if kind == "water" else welfare.REST_COST)
+	return not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and cash >= (welfare.WATER_COST if kind == "water" else welfare.REST_COST)
 
 func place_facility(kind: String):
 	if kind not in ["water","rest"] or not facility_valid(kind):
@@ -1120,7 +1147,9 @@ func refresh():
 	if stats.text != time_text:
 		stats.text = time_text
 	var detail := info
-	if crisis.active:
+	if habitat_art.active:
+		detail=habitat_art.details()
+	elif crisis.active:
 		detail=crisis.details()
 	elif research.active:
 		research.refresh_display()
@@ -1216,6 +1245,8 @@ func food_source(i: int) -> Variant:
 func valid_goal(i: int) -> bool:
 	var b = brains[i]
 	match b.intent:
+		"enrich":
+			return habitat_art.valid_goal(i,b.resource)
 		"food":
 			if relocated[i]:
 				return food_supply(diet(i)).get(b.resource,0)>0 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
@@ -1272,6 +1303,12 @@ func decide_animal(i: int):
 		return
 	if not b.intent.is_empty() and valid_goal(i):
 		return
+	if b.enrichment_cooldown<=0 and a.stress>=12:
+		var source: Variant=habitat_art.source(i)
+		if source!=null:
+			plan_goal(i,"enrich",source)
+			b.remaining=4.0
+			return
 	var companion := -1
 	var nearest := INF
 	for j in animals.size():
@@ -1389,6 +1426,7 @@ func use_food(i: int):
 func behavior_tick(i: int,dt: float) -> String:
 	var b = brains[i]
 	b.social_cooldown = maxf(0,b.social_cooldown-dt)
+	b.enrichment_cooldown=maxf(0,b.enrichment_cooldown-dt)
 	if eating[i]>0:
 		eating[i] = maxf(0,eating[i]-dt)
 		b.state = "active"
@@ -1430,7 +1468,7 @@ func behavior_tick(i: int,dt: float) -> String:
 			b.remaining = time
 	if not b.waypoints.is_empty():
 		b.state = "travel"
-		actions[i] = {"food":"前往食物","water":"前往水槽","rest":"前往休息區","explore":"探索棲地","social":"接近同伴"}.get(b.intent,"四處走動")
+		actions[i] = {"food":"前往食物","water":"前往水槽","rest":"前往休息區","explore":"探索棲地","social":"接近同伴","enrich":"接近豐容設施"}.get(b.intent,"四處走動")
 		if move_animal(i,b.waypoints[0],dt):
 			b.waypoints.pop_front()
 		else:
@@ -1439,6 +1477,16 @@ func behavior_tick(i: int,dt: float) -> String:
 			return ""
 	b.state = "active"
 	match b.intent:
+		"enrich":
+			actions[i]="探索豐容設施"
+			animate(i,"eat")
+			habitat_art.interaction(i,b.resource,dt)
+			b.remaining-=dt
+			if b.remaining<=0:
+				b.enrichment_cooldown=22.0
+				habitat_art.uses+=1
+				b.reset()
+			return "enrich"
 		"food":
 			use_food(i)
 		"water":
@@ -1467,7 +1515,7 @@ func step_animal(i: int,dt: float):
 	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
 	var active := behavior_tick(i,dt)
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active=="social",staff.cleanliness(i))
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i))
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:
 		staff.wear(brains[i].resource,dt)
 
@@ -1555,6 +1603,7 @@ func persist():
 	file.set_value("park","economy",economy.snapshot())
 	file.set_value("park","research",research.snapshot())
 	file.set_value("park","crisis",crisis.snapshot())
+	file.set_value("park","habitat_art",habitat_art.snapshot())
 	save_error = file.save(save_path) != OK
 
 func restore():
@@ -1607,6 +1656,7 @@ func restore():
 			egg.position=starter_birth_slot(egg.child.id)
 		population.draw_egg(egg)
 	crisis.restore(file.get_value("park","crisis") if file.has_section_key("park","crisis") else null)
+	habitat_art.restore(file.get_value("park","habitat_art") if file.has_section_key("park","habitat_art") else null)
 	reconcile_habitats()
 	staff.restore(file.get_value("park","staff",{}))
 	var saved_rng = file.get_value("park","animal_rng",[])
@@ -1631,6 +1681,9 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if habitat_art.active:
+		habitat_art.tap(camera_control.project_ground(p))
+		return
 	if crisis.active:
 		return
 	if research.active:

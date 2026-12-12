@@ -13,6 +13,7 @@ var goal := Vector3.ZERO
 var reconsider := 0.0
 var remaining := 0.0
 var social_cooldown := 0.0
+var enrichment_cooldown:=0.0
 var companion := -1
 
 func _init(index := 0):

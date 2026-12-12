@@ -12,3 +12,7 @@ Capybara by Animundo (animundo.app), CC BY 4.0.
 
 ## Phase 11 visual update
 Original procedural geometry: ParkLandscape.gd (woods, shrubs, rocks, entrance, lamps), Habitat.gd (starter path/fence and visitors), ParkConstructionView.gd (batched curbs, fence slats, enclosure floor and boundary foliage), ParkGuests.gd and ParkStaff.gd (service buildings). No new third-party asset files. Market preview instances reuse the previously attributed species models.
+
+## Phase 13A
+- ParkHabitatArt.gd, art/biome.gdshader, art/skin.gdshader and the improved ParkAnimalModels.gd: original procedural meshes, shaders and animation work. Existing CC0/CC BY GLBs unchanged; four custom species remain original stylized models, not downloaded realistic replacements.
+- ParkAudio.gd: original synthesized wind and chirp ambience (not recorded wildlife); generated locally at runtime, no third-party audio.
