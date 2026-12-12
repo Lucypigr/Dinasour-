@@ -7,6 +7,7 @@ var sandbox:=false
 var research: Node
 var guide: Node
 var progress: Node
+var management: Node
 var crisis: Node3D
 var crisis_button: Button
 var habitat_art: Node3D
@@ -283,6 +284,9 @@ func build_ui():
 	research.build_ui()
 	guide.build_ui(header)
 	progress.build_ui(header)
+	management=preload("res://ParkManagement.gd").new(self)
+	add_child(management)
+	management.build_ui(header)
 	set_speed(1)
 
 func build_welfare_ui():
@@ -1270,6 +1274,8 @@ func _process(delta: float):
 	if refresh_timer >= 0.15:
 		refresh_timer = 0.0
 		refresh()
+		if is_instance_valid(management) and management.heat_on:
+			management.refresh_heat()
 
 func same_habitat(i: int,j: int) -> bool:
 	return i>=0 and j>=0 and i<animals.size() and j<animals.size() and not crisis.escaped(i) and not crisis.escaped(j) and relocated[i] == relocated[j] and (not relocated[i] or habitats.region_at(construction.cell(animals[i].position)) == habitats.region_at(construction.cell(animals[j].position)))
