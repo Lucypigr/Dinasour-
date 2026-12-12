@@ -35,9 +35,7 @@ var construction_view: Node3D
 var habitats := preload("res://ParkHabitatMap.gd").new(construction)
 var relocated := [false,false]
 var welfare := preload("res://ParkWelfare.gd").new()
-var care_intent := ["",""]
-var care_routes: Array = [[],[]]
-var care_targets: Array = [null,null]
+var brains := [preload("res://ParkAnimalBrain.gd").new(0),preload("res://ParkAnimalBrain.gd").new(1)]
 var facility_mode := false
 var welfare_panel := PanelContainer.new()
 var welfare_name := Label.new()
@@ -48,8 +46,6 @@ var welfare_next: Button
 var park_alert := Label.new()
 const WELFARE_LABELS := ["飽足","水分","體力","健康","舒適","空間","社交"]
 var habitat_food: Dictionary = {}
-var animal_routes: Array = [[],[]]
-var animal_food_targets: Array = [null,null]
 var habitat_mode := false
 var habitat_animal := 0
 var habitat_target: Variant = null
@@ -384,9 +380,7 @@ func reconcile_habitats():
 		if not habitats.usable(habitats.region_at(c)):
 			habitat_food.erase(c)
 	for i in animals.size():
-		animal_routes[i] = []
-		animal_food_targets[i] = null
-		clear_care(i)
+		brains[i].reset()
 		if not relocated[i]:
 			continue
 		var c: Vector2i = construction.cell(animals[i].position)
@@ -394,8 +388,6 @@ func reconcile_habitats():
 			relocated[i] = false
 			animals[i].position = Vector3(-2+i*2,0,0)
 			eating[i] = 0.0
-		else:
-			animals[i].position = construction.cell_world(c)
 
 func enter_habitat():
 	if watching:
@@ -493,11 +485,9 @@ func transfer_animal():
 				entry = candidate
 				break
 		relocated[i] = true
-		animals[i].position = construction.cell_world(entry)
+		animals[i].position = cell_slot(i,entry)
 	eating[i] = 0.0
-	clear_care(i)
-	animal_routes[i] = []
-	animal_food_targets[i] = null
+	brains[i].reset()
 	actions[i] = "休息"
 	animate(i,"idle")
 	persist()
@@ -516,13 +506,10 @@ func feed_habitat():
 	cash -= 12
 	ledger[3] += 12
 	construction_view.show_food(habitat_food)
-	# Replan hungry local animals immediately.
+	# Reconsider needs immediately without cancelling an active drink or meal.
 	for i in animals.size():
 		if relocated[i] and habitats.region_at(construction.cell(animals[i].position)) == id:
-			animal_routes[i] = []
-			animal_food_targets[i] = null
-			clear_care(i)
-			animals[i].position = construction.cell_world(construction.cell(animals[i].position))
+			brains[i].reconsider = 0.0
 	persist()
 	info = "已為新棲地添加 3 份飼料。"
 	refresh()
@@ -542,6 +529,8 @@ func place_facility(kind: String):
 		return
 	var cost: int = welfare.WATER_COST if kind == "water" else welfare.REST_COST
 	welfare.facilities[habitat_target] = kind
+	for brain in brains:
+		brain.reconsider = 0.0
 	cash -= cost
 	ledger[2] += cost
 	construction_view.show_facilities(welfare.facilities)
@@ -553,7 +542,7 @@ func remove_facility():
 		return
 	welfare.facilities.erase(habitat_target)
 	for i in animals.size():
-		clear_care(i)
+		brains[i].reset()
 	construction_view.show_facilities(welfare.facilities)
 	persist()
 	habitat_details()
@@ -597,11 +586,6 @@ func update_welfare_ui():
 		if values[2]<50 and find_facility(selected,"rest") == null:
 			welfare_warning.text += "｜缺休息區"
 
-func clear_care(i: int):
-	care_intent[i] = ""
-	care_routes[i] = []
-	care_targets[i] = null
-
 func find_facility(i: int,kind: String) -> Variant:
 	if not relocated[i]:
 		return pool+Vector3(-1.7,0,0) if kind == "water" else Vector3(-3.2,0,-0.8)
@@ -616,114 +600,6 @@ func find_facility(i: int,kind: String) -> Variant:
 				shortest = distance
 				closest = f
 	return closest
-
-func step_care(i: int,dt: float) -> String:
-	# Existing food behavior is untouched; finish a meal before seeking care.
-	if eating[i] > 0:
-		return ""
-	var a: Dictionary = welfare.individuals[i]
-	var kind: String = care_intent[i]
-	if (kind == "water" and a.water >= 94) or (kind == "rest" and a.energy >= 94):
-		clear_care(i)
-		kind = ""
-	if kind.is_empty():
-		var target: Variant = null
-		if a.water < 55 and (hunger[i] >= 35 or a.water < 20):
-			target = find_facility(i,"water")
-			if target != null:
-				kind = "water"
-		if target == null and a.energy < 50 and (hunger[i] >= 35 or a.energy < 15):
-			target = find_facility(i,"rest")
-			if target != null:
-				kind = "rest"
-		if target == null:
-			return ""
-		care_intent[i] = kind
-		care_targets[i] = target
-		animal_routes[i] = []
-		animal_food_targets[i] = null
-		if relocated[i]:
-			var c: Vector2i = construction.cell(animals[i].position)
-			animals[i].position = construction.cell_world(c)
-			care_routes[i] = habitats.route(c,target)
-	var target: Variant = care_targets[i]
-	if relocated[i] and (not welfare.facilities.has(target) or welfare.facilities[target] != kind):
-		clear_care(i)
-		return ""
-	var animal := animals[i]
-	var point: Vector3
-	if relocated[i]:
-		var route: Array = care_routes[i]
-		point = construction.cell_world(route[0] if not route.is_empty() else target)
-		if animal.position.distance_to(point) <= 0.05 and not route.is_empty():
-			animal.position = point
-			route.pop_front()
-			if not route.is_empty():
-				point = construction.cell_world(route[0])
-	else:
-		point = target
-	var diff := point-animal.position
-	if diff.length() <= 0.09 and (not relocated[i] or care_routes[i].is_empty()):
-		animate(i,"eat" if kind == "water" else "idle")
-		actions[i] = "飲水" if kind == "water" else "休息"
-		return kind
-	animate(i,"walk")
-	actions[i] = "前往水槽" if kind == "water" else "前往休息區"
-	animal.rotation.y = rotate_toward(animal.rotation.y,atan2(-diff.z,diff.x),dt*5)
-	animal.position = animal.position.move_toward(point,dt*1.2)
-	return "travel"
-
-func step_relocated(i: int,dt: float):
-	var animal := animals[i]
-	if eating[i] > 0:
-		eating[i] -= dt
-		animate(i,"eat")
-		actions[i] = "低頭進食"
-		return
-	var cell: Vector2i = construction.cell(animal.position)
-	var id := habitats.region_at(cell)
-	if not habitats.usable(id):
-		animate(i,"idle")
-		return
-	var path: Array = animal_routes[i]
-	if path.is_empty():
-		var food_cell: Variant = null
-		if hunger[i] < 58:
-			for c in habitat_food:
-				if habitat_food[c] > 0 and habitats.region_at(c) == id:
-					food_cell = c
-					break
-		if food_cell != null:
-			path = habitats.route(cell,food_cell)
-			animal_food_targets[i] = food_cell
-		else:
-			animal_food_targets[i] = null
-			var options := habitats.neighbors(cell)
-			if not options.is_empty():
-				path = [cell,options[(floori(elapsed/3)+i)%options.size()]]
-		animal_routes[i] = path
-	if path.is_empty():
-		animate(i,"idle")
-		return
-	var target: Vector3 = construction.cell_world(path[0])
-	var diff := target-animal.position
-	if diff.length() <= 0.045:
-		animal.position = target
-		path.pop_front()
-		if path.is_empty() and animal_food_targets[i] != null:
-			var c: Vector2i = animal_food_targets[i]
-			if habitat_food.get(c,0) > 0:
-				habitat_food[c] -= 1
-				hunger[i] = minf(100,hunger[i]+38)
-				eating[i] = 3.0
-				construction_view.show_food(habitat_food)
-				persist()
-			animal_food_targets[i] = null
-		return
-	animate(i,"walk")
-	actions[i] = "前往食物" if animal_food_targets[i] != null else "四處走動"
-	animal.rotation.y = rotate_toward(animal.rotation.y,atan2(-diff.z,diff.x),dt*5)
-	animal.position = animal.position.move_toward(target,dt*1.2)
 
 func choose(index: int):
 	if index >= 0 and watching:
@@ -758,6 +634,8 @@ func feed():
 		cash -= 12
 		ledger[3] += 12
 		stock += 3
+		for brain in brains:
+			brain.reconsider = 0.0
 		info = "已添加 3 份飼料。"
 		persist()
 	else:
@@ -799,7 +677,7 @@ func refresh():
 	if account:
 		detail = "門票 +%d　捐款 +%d　建造 −%d　飼料 −%d" % ledger
 	elif selected >= 0:
-		detail = "%s　%s　飽足 %d / 100　%s" % [NAMES[selected],"新棲地" if relocated[selected] else "原棲地",roundi(hunger[selected]),actions[selected]]
+		detail = "%s｜%s｜%s｜%s" % [NAMES[selected],brains[selected].personality,"新棲地" if relocated[selected] else "原棲地",actions[selected]]
 	if is_instance_valid(confirm_build):
 		confirm_build.disabled = not build_plan.get("valid",false) or cash < build_plan.get("price",0)
 	update_welfare_ui()
@@ -839,51 +717,283 @@ func _process(delta: float):
 		refresh_timer = 0.0
 		refresh()
 
-func step_animal(i: int, dt: float):
-	hunger[i] = maxf(0,hunger[i]-dt*0.52)
-	var needs := habitat_needs(i)
-	var active := step_care(i,dt)
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active == "water",active == "rest")
-	if not active.is_empty():
-		return
+func same_habitat(i: int,j: int) -> bool:
+	return relocated[i] == relocated[j] and (not relocated[i] or habitats.region_at(construction.cell(animals[i].position)) == habitats.region_at(construction.cell(animals[j].position)))
+
+func cell_slot(i: int,c: Vector2i) -> Vector3:
+	var offset := -0.38 if i % 2 == 0 else 0.38
+	return construction.cell_world(c)+Vector3(offset,0,offset)
+
+func starter_slot(i: int,p: Vector3) -> Vector3:
+	return Vector3(clampf(p.x,-5.25,5.25),0,clampf(p.z+(-0.4 if i%2==0 else 0.4),-2.75,2.75))
+
+func food_source(i: int) -> Variant:
+	if not relocated[i]:
+		return SITES[site]+Vector3(-0.64,0,0) if site >= 0 and stock > 0 else null
+	var c: Vector2i = construction.cell(animals[i].position)
+	var id := habitats.region_at(c)
+	var best: Variant = null
+	var dist := 999999
+	for f in habitat_food:
+		if habitat_food[f] > 0 and habitats.region_at(f) == id and id >= 0:
+			var d: int = absi(c.x-f.x)+absi(c.y-f.y)
+			if d < dist:
+				dist = d
+				best = f
+	return best
+
+func valid_goal(i: int) -> bool:
+	var b = brains[i]
+	match b.intent:
+		"food":
+			if relocated[i]:
+				return habitat_food.get(b.resource,0)>0 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
+			return stock>0 and site>=0
+		"water","rest":
+			return not relocated[i] or welfare.facilities.get(b.resource,"")==b.intent
+		"social":
+			return b.companion>=0 and same_habitat(i,b.companion)
+	return true
+
+func plan_goal(i: int,kind: String,target: Variant,companion := -1):
+	var b = brains[i]
+	b.reset()
+	b.intent = kind
+	b.companion = companion
+	b.resource = target
+	b.state = "travel"
+	b.reconsider = 0.45
 	if relocated[i]:
-		step_relocated(i,dt)
-		return
-	var animal := animals[i]
-	var target := Vector3.ZERO
-	if eating[i] > 0:
-		eating[i] -= dt
-		animate(i,"eat")
-		actions[i] = "低頭進食"
-		return
-	if hunger[i] < 58 and stock > 0 and site >= 0:
-		target = SITES[site] + Vector3(-0.64,0,0.24*i)
-		actions[i] = "前往食槽"
-		if animal.position.distance_to(target) < 0.18:
-			animal.rotation.y = atan2(-(SITES[site].z-animal.position.z), SITES[site].x-animal.position.x)
-			animate(i,"eat")
-			stock -= 1
-			hunger[i] = minf(100,hunger[i]+38)
-			eating[i] = 3.0
-			sync_bowl()
-			persist()
+		var c: Vector2i = construction.cell(animals[i].position)
+		var path: Array[Vector2i] = habitats.route(c,target)
+		if path.is_empty():
+			b.reset()
 			return
+		for cell in path:
+			b.waypoints.append(cell_slot(i,cell))
+		b.goal = b.waypoints[-1]
 	else:
-		var cycle := floori(elapsed/8)+i
-		target = [Vector3(-2,0,-1),pool+Vector3(-1.5,0,0),Vector3(0.6,0,1),Vector3(-3,0,1.5)][cycle%4]
-		actions[i] = "四處走動" if animal.position.distance_to(target)>0.2 else "休息"
-		if hunger[i]<58:
-			actions[i] = "尋找食物：食槽已空"
+		b.goal = starter_slot(i,target)
+		b.waypoints.append(b.goal)
+
+func available_needs(i: int) -> Dictionary:
+	return {"food":food_source(i),"water":find_facility(i,"water"),"rest":find_facility(i,"rest")}
+
+func decide_animal(i: int):
+	var b = brains[i]
+	var a: Dictionary = welfare.individuals[i]
+	var values := {"food":hunger[i],"water":a.water,"rest":a.energy}
+	var sources := available_needs(i)
+	var available := {}
+	for k in sources:
+		available[k] = sources[k]!=null
+	var next: String = b.choose_need(values,available)
+	if b.intent in ["food","water","rest"] and valid_goal(i):
+		# Continue until satisfied; a severe competing need can interrupt travel or care.
+		var current: float = values[b.intent]
+		var finished: bool = (b.intent == "water" or b.intent == "rest") and current >= 94
+		var interrupt: bool = not next.is_empty() and next != b.intent and values[next] < 25 and b.need_priority(next,values[next]) > b.need_priority(b.intent,current)+12
+		if not finished and not interrupt:
+			return
+		b.reset()
+	if not next.is_empty():
+		plan_goal(i,next,sources[next])
+		return
+	if not b.intent.is_empty() and valid_goal(i):
+		return
+	var companion := -1
+	var nearest := INF
+	for j in animals.size():
+		if i != j and same_habitat(i,j):
+			var distance := animals[i].position.distance_squared_to(animals[j].position)
+			if distance < nearest:
+				nearest = distance
+				companion = j
+	var leisure: String = b.leisure(companion>=0)
+	if leisure == "social":
+		if relocated[i]:
+			plan_goal(i,"social",construction.cell(animals[companion].position),companion)
+		else:
+			var toward := (animals[i].position-animals[companion].position).normalized()
+			if toward.length_squared()<0.1:
+				toward = Vector3.RIGHT
+			plan_goal(i,"social",animals[companion].position+toward*0.9,companion)
+		b.remaining = 10.0
+	elif leisure == "explore":
+		if relocated[i]:
+			var id := habitats.region_at(construction.cell(animals[i].position))
+			if habitats.usable(id):
+				var cells: Array = habitats.regions[id].cells
+				plan_goal(i,"explore",cells[b.rng.randi_range(0,cells.size()-1)])
+		else:
+			plan_goal(i,"explore",Vector3(b.rng.randf_range(-4.5,4.5),0,b.rng.randf_range(-2.2,2.2)))
+	else:
+		b.intent = "idle"
+		b.state = "active"
+		b.remaining = b.rng.randf_range(1.0,3.0)
+
+func safe_step(i: int, from: Vector3,to: Vector3) -> bool:
+	if not relocated[i]:
+		return absf(to.x)<=5.55 and absf(to.z)<=2.95
+	var a: Vector2i = construction.cell(from)
+	var b: Vector2i = construction.cell(to)
+	if a==b:
+		return habitats.usable(habitats.region_at(a))
+	# Never cut a corner or cross a fenced edge, even during avoidance.
+	return habitats.region_at(a)==habitats.region_at(b) and habitats.neighbors(a).has(b)
+
+func move_animal(i: int,target: Vector3,dt: float) -> bool:
+	var animal := animals[i]
 	var diff := target-animal.position
-	diff.y = 0
-	if diff.length()>0.12:
+	if diff.length()<=0.09:
+		return true
+	var dir := diff.normalized()
+	var step := minf(diff.length(),dt*brains[i].speed)
+	var start := animal.position
+	var preferred := start+dir*step
+	var best := start
+	var best_score := -INF
+	# While near another animal, choose a small deterministic lateral deflection.
+	# A clean route keeps its exact direction; all alternatives obey enclosure edges.
+	for angle in [0.0,0.85,-0.85,1.57,-1.57,2.25,-2.25]:
+		var candidate := start+dir.rotated(Vector3.UP,angle)*step
+		if angle==0.0:
+			candidate = preferred
+		if not safe_step(i,start,candidate):
+			continue
+		var acceptable := true
+		var penalty := 0.0
+		for j in animals.size():
+			if i==j or not same_habitat(i,j):
+				continue
+			var old := start.distance_to(animals[j].position)
+			var distance := candidate.distance_to(animals[j].position)
+			if distance < 0.62 and distance < old-0.0001:
+				acceptable = false
+				break
+			if distance < 0.80:
+				penalty += (0.80-distance)*0.35
+		if not acceptable:
+			continue
+		var score := dir.dot((candidate-start).normalized())-penalty
+		if score > best_score:
+			best_score = score
+			best = candidate
+		if angle==0.0 and penalty<=0.0:
+			break
+	if best != start:
+		var actual := best-start
+		animal.rotation.y = rotate_toward(animal.rotation.y,atan2(-actual.z,actual.x),dt*5)
+		animal.position = best
 		animate(i,"walk")
-		animal.rotation.y = rotate_toward(animal.rotation.y,atan2(-diff.z,diff.x),dt*5.0)
-		animal.position = animal.position.move_toward(target,dt*1.2)
-		animal.position.y = 0
 	else:
 		animate(i,"idle")
-		animal.position.y = 0
+	return false
+
+func near_companion(i: int,j: int) -> bool:
+	if j<0 or not same_habitat(i,j) or animals[i].position.distance_to(animals[j].position)>1.45:
+		return false
+	return safe_step(i,animals[i].position,animals[j].position)
+
+func use_food(i: int):
+	var b = brains[i]
+	if not valid_goal(i):
+		b.reset()
+		return
+	if relocated[i]:
+		habitat_food[b.resource] -= 1
+		construction_view.show_food(habitat_food)
+	else:
+		stock -= 1
+		sync_bowl()
+	hunger[i] = minf(100,hunger[i]+38)
+	eating[i] = 3.0
+	b.intent = "food"
+	b.state = "active"
+	b.waypoints.clear()
+	actions[i] = "低頭進食"
+	animate(i,"eat")
+	persist()
+
+func behavior_tick(i: int,dt: float) -> String:
+	var b = brains[i]
+	b.social_cooldown = maxf(0,b.social_cooldown-dt)
+	if eating[i]>0:
+		eating[i] = maxf(0,eating[i]-dt)
+		b.state = "active"
+		b.intent = "food"
+		actions[i] = "低頭進食"
+		animate(i,"eat")
+		if eating[i]<=0:
+			b.reset()
+		return ""
+	if not valid_goal(i):
+		b.reset()
+	b.reconsider -= dt
+	if b.reconsider<=0:
+		b.reconsider = 0.45
+		decide_animal(i)
+	if b.intent.is_empty():
+		actions[i] = "休息"
+		animate(i,"idle")
+		return ""
+	if b.intent == "social":
+		b.remaining -= dt
+		if b.remaining <= 0:
+			b.social_cooldown = 5.0
+			b.reset()
+			return ""
+		if near_companion(i,b.companion):
+			b.state = "active"
+			var diff := animals[b.companion].position-animals[i].position
+			animals[i].rotation.y = rotate_toward(animals[i].rotation.y,atan2(-diff.z,diff.x),dt*5)
+			actions[i] = "同伴互動"
+			animate(i,"idle")
+			return "social"
+		# Companion moves: at most one new route after completing the current one.
+		if b.waypoints.is_empty():
+			var time: float = b.remaining
+			var j: int = b.companion
+			var target: Variant = construction.cell(animals[j].position) if relocated[i] else animals[j].position
+			plan_goal(i,"social",target,j)
+			b.remaining = time
+	if not b.waypoints.is_empty():
+		b.state = "travel"
+		actions[i] = {"food":"前往食物","water":"前往水槽","rest":"前往休息區","explore":"探索棲地","social":"接近同伴"}.get(b.intent,"四處走動")
+		if move_animal(i,b.waypoints[0],dt):
+			b.waypoints.pop_front()
+		else:
+			return ""
+		if not b.waypoints.is_empty():
+			return ""
+	b.state = "active"
+	match b.intent:
+		"food":
+			use_food(i)
+		"water":
+			actions[i] = "飲水"
+			animate(i,"eat")
+			return "water"
+		"rest":
+			actions[i] = "休息"
+			animate(i,"idle")
+			return "rest"
+		"explore","idle":
+			if b.intent == "explore":
+				b.intent = "idle"
+				b.remaining = b.rng.randf_range(1.0,2.8)
+			b.remaining -= dt
+			actions[i] = "尋找食物：食槽已空" if hunger[i]<58 and food_source(i)==null else "休息"
+			animate(i,"idle")
+			if b.remaining<=0:
+				b.reset()
+	return ""
+
+func step_animal(i: int,dt: float):
+	hunger[i] = maxf(0,hunger[i]-dt*0.52)
+	var needs := habitat_needs(i)
+	var active := behavior_tick(i,dt)
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active=="social")
 
 func animate(i: int, clip: String):
 	if players[i].current_animation != clip:
@@ -957,6 +1067,7 @@ func persist():
 		file.set_value("park",key,get(key))
 	file.set_value("park","construction",construction.snapshot())
 	file.set_value("park","welfare",welfare.snapshot())
+	file.set_value("park","animal_rng",brains.map(func(b): return b.rng.state))
 	file.set_value("park","relocated",relocated)
 	file.set_value("park","habitat_food",habitat_food)
 	file.set_value("park","positions", [animals[0].position,animals[1].position])
@@ -988,6 +1099,11 @@ func restore():
 	for i in animals.size():
 		animals[i].position = positions[i]
 	reconcile_habitats()
+	var saved_rng = file.get_value("park","animal_rng",[])
+	if saved_rng is Array and saved_rng.size()==brains.size():
+		for i in brains.size():
+			if saved_rng[i] is int:
+				brains[i].rng.state = saved_rng[i]
 	for g in file.get_value("park","guests",[]):
 		var person := visitor()
 		person.position = g[0]

@@ -5,6 +5,8 @@ const MIN_CELLS := 4
 var model: RefCounted
 var regions: Array[Dictionary] = []
 var cell_region := {}
+var route_cache := {}
+var route_searches := 0
 
 func _init(construction: RefCounted):
 	model = construction
@@ -23,6 +25,7 @@ func neighbors(c: Vector2i) -> Array[Vector2i]:
 	return out
 
 func rebuild():
+	route_cache.clear()
 	regions.clear()
 	cell_region.clear()
 	if model.fences.is_empty():
@@ -75,6 +78,17 @@ func usable(id: int) -> bool:
 	return id >= 0 and id < regions.size() and not regions[id].conflict and regions[id].cells.size() >= MIN_CELLS and not regions[id].entries.is_empty()
 
 func route(from: Vector2i,to: Vector2i) -> Array[Vector2i]:
+	var key := Vector4i(from.x,from.y,to.x,to.y)
+	if route_cache.has(key):
+		return route_cache[key].duplicate()
+	var result := search_route(from,to)
+	if route_cache.size() >= 128:
+		route_cache.clear()
+	route_cache[key] = result.duplicate()
+	return result
+
+func search_route(from: Vector2i,to: Vector2i) -> Array[Vector2i]:
+	route_searches += 1
 	var id := region_at(from)
 	if id < 0 or id != region_at(to):
 		return []
