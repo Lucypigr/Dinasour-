@@ -192,6 +192,8 @@ func draw_facilities():
 			park.shape(geometry,p+face*0.76+Vector3.UP*0.7,size,"253c38")
 
 func spawn(charge: bool=true) -> Dictionary:
+	if charge and not park.economy.admit():
+		return {}
 	var id:=next_id
 	next_id+=1
 	var node: Node3D=park.visitor()
@@ -199,8 +201,11 @@ func spawn(charge: bool=true) -> Dictionary:
 	var g: Dictionary={"id":id,"node":node,"needs":[78.0+id%4*4,68.0+id%5*5,75.0,85.0],"budget":16+id%5*3,"satisfaction":70.0,"age":0.0,"paid":false,"visited":[],"leave":false,"state":"choose","path":[],"wait":0.0,"seen":0.0,"target":START,"destination":START,"view_key":""}
 	park.visitors.append(g)
 	if charge:
-		park.cash+=4
-		park.ledger[0]+=4
+		var ticket: int=park.economy.price("ticket")
+		park.cash+=ticket
+		park.ledger[0]+=ticket
+		g.budget=maxi(0,g.budget+4-ticket)
+		g.satisfaction=clampf(g.satisfaction-float(maxi(0,ticket-4))*1.5,0,100)
 	return g
 
 func goal(g: Dictionary,c: Vector2i,state: String) -> bool:
@@ -226,7 +231,7 @@ func choose(g: Dictionary):
 	for c in facilities:
 		var kind: String=facilities[c]
 		var idx: int=NEEDS.find(kind)
-		if g.needs[idx]>=60.0 or g.budget<PRICE[kind]:
+		if g.needs[idx]>=60.0 or not park.economy.can_buy(kind,g,g.needs[idx]):
 			continue
 		for n in access(c):
 			var score: float=60.0-g.needs[idx]-Vector2(from-n).length()*0.5
@@ -272,17 +277,16 @@ func visible(g: Dictionary) -> bool:
 	return visible_quality(g)>=0
 
 func consume(g: Dictionary) -> bool:
-	if not facilities.has(g.target) or not access(g.target).has(g.destination):
+	if not facilities.has(g.target) or not access(g.target).has(g.destination) or not g.path.is_empty() or park.construction.cell(g.node.position)!=g.destination:
 		return false
 	var kind: String=facilities[g.target]
 	var idx: int=NEEDS.find(kind)
-	if g.budget<PRICE[kind] or g.needs[idx]>=60.0:
+	if not park.economy.can_buy(kind,g,g.needs[idx]) or g.needs[idx]>=60.0:
 		return false
-	g.budget-=PRICE[kind]
-	park.cash+=PRICE[kind]
-	shop_income+=PRICE[kind]
+	if not park.economy.sale(kind,g,g.needs[idx]):
+		return false
 	g.needs[idx]=minf(100.0,g.needs[idx]+55.0)
-	g.satisfaction=minf(100.0,g.satisfaction+8.0)
+	g.satisfaction=minf(100.0,g.satisfaction+maxf(1.0,8.0-float(maxi(0,park.economy.price(kind)-PRICE[kind]))))
 	return true
 
 func speed(c: Vector2i) -> float:

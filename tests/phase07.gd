@@ -57,7 +57,7 @@ func run():
 		sim.step(0.05)
 		if sim.shop_income>0:
 			break
-	check(sim.shop_income==6 and g.budget==old_budget-6 and park.cash==before+6,"food purchase after reaching service")
+	check(sim.shop_income==6 and g.budget==old_budget-6 and park.cash==before+4,"food purchase after reaching service, net of stock cost")
 	check(g.needs[0]>60,"purchase restores food need")
 	check(not sim.consume(g),"cannot duplicate service after recovery")
 	g.needs=[100.0,10.0,100.0,100.0]

@@ -30,6 +30,9 @@ var buttons := HBoxContainer.new()
 var ui := Control.new()
 var info := "選擇食槽位置，讓水豚靠近觀景步道。"
 var account := false
+var economy: RefCounted
+var price_kind := "ticket"
+var report_index := 0
 var construction := preload("res://ParkConstruction.gd").new()
 var construction_view: Node3D
 var habitats := preload("res://ParkHabitatMap.gd").new(construction)
@@ -80,6 +83,8 @@ func _ready():
 	add_child(staff)
 	guests = preload("res://ParkGuests.gd").new(self)
 	add_child(guests)
+	economy=preload("res://ParkEconomy.gd").new(self)
+	economy.start()
 	restore()
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food)
@@ -242,6 +247,14 @@ func draw_buttons():
 		buttons.remove_child(child)
 		child.queue_free()
 	confirm_build = null
+	if account:
+		for kind in ["ticket","food","drink"]:
+			button("%s %d" % [economy.LABEL[kind],economy.price(kind)],select_price.bind(kind)).disabled=price_kind==kind
+		button("−1",adjust_price.bind(-1)).disabled=economy.price(price_kind)==0
+		button("+1",adjust_price.bind(1)).disabled=economy.price(price_kind)==economy.MAX_PRICE[price_kind]
+		button("報表",cycle_report)
+		button("返回",show_book)
+		return
 	if guest_mode:
 		for kind in ["food","drink","toilet","bench"]:
 			button("%s −%d" % [guests.LABEL[kind],guests.COST[kind]],select_guest_tool.bind(kind)).disabled = guest_build==kind
@@ -851,7 +864,35 @@ func show_view():
 func show_book():
 	account = not account
 	selected = -1
+	report_index=0
+	draw_buttons()
 	refresh()
+
+func select_price(kind: String):
+	price_kind=kind
+	report_index=0
+	draw_buttons()
+	refresh()
+
+func adjust_price(delta: int):
+	if economy.change(price_kind,delta):
+		persist()
+	draw_buttons()
+	refresh()
+
+func cycle_report():
+	report_index=(report_index+1)%(economy.history.size()+1)
+	refresh()
+
+func economy_details() -> String:
+	var row: Dictionary=economy.daily() if report_index==0 or report_index>economy.history.size() else economy.history[report_index-1]
+	var header: String="第 %d 日%s｜收入 %d 支出 %d 淨利 %+d｜營運欠款 %d" % [row.day,"（當日）" if row.day==economy.day else "（結算）",row.income,row.expense,row.net,economy.upkeep_debt if row.day==economy.day else row.get("debt",0)]
+	if row.day==economy.day:
+		header+="｜結算 %d 秒" % ceili(economy.DAY_SECONDS-economy.day_time)
+	var income: String="門票 %d 捐款 %d 商店 %d｜拒絕入園 %d/%d" % [row.get("tickets",0),row.get("donations",0),row.get("shops",0),row.get("refused",0),row.get("attempts",0)]
+	var expense: String="建造 %d 飼料 %d 員工 %d 維護 %d 商品 %d 營運 %d" % [row.get("construction",0),row.get("feed",0),row.get("wages",0),row.get("repairs",0),row.get("goods",0),row.get("upkeep",0)]
+	return header+"\n"+income+"\n"+expense
+
 
 func refresh():
 	var total_stock := stock
@@ -870,7 +911,7 @@ func refresh():
 	elif staff_mode:
 		detail = staff_details()
 	elif account:
-		detail = ("門票 +%d　捐款 +%d　建造 −%d　飼料 −%d" % ledger)+"　員工 −%d　維護 −%d"%[staff.wage_spent,staff.repairs_spent]+"　商店 +%d"%guests.shop_income
+		detail = economy_details()
 	elif selected >= 0:
 		detail = "%s｜%s｜%s｜%s" % [NAMES[selected],brains[selected].personality,"新棲地" if relocated[selected] else "原棲地",actions[selected]]
 	if is_instance_valid(confirm_build):
@@ -896,6 +937,7 @@ func simulate(dt: float):
 		step_animal(i, dt)
 	step_visitors(dt)
 	staff.step(dt)
+	economy.step(dt)
 
 func _process(delta: float):
 	if clock.suspended:
@@ -1245,6 +1287,7 @@ func persist():
 	file.set_value("park","habitat_food",habitat_food)
 	file.set_value("park","positions", [animals[0].position,animals[1].position])
 	file.set_value("park","guest_sim",guests.snapshot())
+	file.set_value("park","economy",economy.snapshot())
 	save_error = file.save(save_path) != OK
 
 func restore():
@@ -1276,6 +1319,7 @@ func restore():
 			if saved_rng[i] is int:
 				brains[i].rng.state = saved_rng[i]
 	guests.restore(file.get_value("park","guest_sim") if file.has_section_key("park","guest_sim") else null,file.get_value("park","guests",[]))
+	economy.restore(file.get_value("park","economy",{}))
 
 func _notification(what):
 	if not is_node_ready() or camera_control == null:
@@ -1290,6 +1334,8 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if account:
+		return
 	if guest_mode:
 		guest_tap(p)
 		return
