@@ -1,8 +1,8 @@
 extends RefCounted
 ## Stable identities and reproductive records. All times are accelerated gameplay values.
 const YEAR_SECONDS := 240.0
-const MAX_ANIMALS := 14
-const SPECIES := {"capybara":{"name":"水豚","adult":1.5,"elder":9.0,"lifespan":12.0,"gestation":45.0,"incubation":40.0,"mode":"live","area":24.0}}
+const MAX_ANIMALS := 24
+const SPECIES := preload("res://ParkSpecies.gd").DATA
 var profiles: Dictionary=SPECIES.duplicate(true)
 var park: Node
 var records: Array[Dictionary]=[]
@@ -21,8 +21,8 @@ func _init(p: Node):
 	records.append(founder(1,"栗子","F",2.6,0.5))
 	records.append(founder(2,"阿栗","M",2.2,0.0))
 
-func founder(id: int,name: String,sex: String,age: float,size: float) -> Dictionary:
-	return {"id":id,"name":name,"species":"capybara","sex":sex,"age":age,"genes":{"size":size,"vitality":0.5,"fertility":0.5},"parents":[],"cooldown":180.0,"court":0.0,"mate":-1,"pregnancy":{}}
+func founder(id: int,name: String,sex: String,age: float,size: float,species: String="capybara") -> Dictionary:
+	return {"id":id,"name":name,"species":species,"sex":sex,"age":age,"genes":{"size":size,"vitality":0.5,"fertility":0.5},"parents":[],"cooldown":180.0,"court":0.0,"mate":-1,"pregnancy":{}}
 
 func profile(record: Dictionary) -> Dictionary:
 	return profiles[record.species]
@@ -42,6 +42,8 @@ func apply_traits(i: int):
 	var r:=records[i]
 	park.animals[i].scale=Vector3.ONE*scale_of(r)
 	park.brains[i].speed=(1.28 if r.id%2==1 else 1.13)*lerpf(0.75,1.0,clampf(r.age/profile(r).adult,0,1))
+	if r.species!="capybara":
+		park.brains[i].speed=profile(r).speed*lerpf(0.75,1.0,clampf(r.age/profile(r).adult,0,1))
 	if stage(r)=="老年":
 		park.brains[i].speed*=0.8
 
@@ -71,12 +73,12 @@ func eligible(i: int) -> bool:
 	return stage(r)=="成年" and r.cooldown<=0 and r.pregnancy.is_empty() and park.welfare_scores(i).min()>=55 and park.welfare.overall(park.welfare_scores(i))>=72
 
 func room(i: int) -> bool:
-	var count:=1
+	var required: float=profile(records[i]).area
 	for j in records.size():
 		if park.same_habitat(i,j):
-			count+=1
+			required+=profile(records[j]).area
 			if not records[j].pregnancy.is_empty():
-				count+=1
+				required+=profile(records[j]).area
 	var area:=79.2
 	if park.relocated[i]:
 		var id: int=park.habitats.region_at(park.construction.cell(park.animals[i].position))
@@ -85,8 +87,8 @@ func room(i: int) -> bool:
 		area=park.habitats.regions[id].area
 	for egg in eggs:
 		if egg.relocated==park.relocated[i] and (not egg.relocated or park.habitats.region_at(park.construction.cell(egg.position))==park.habitats.region_at(park.construction.cell(park.animals[i].position))):
-			count+=1
-	return area>=count*profile(records[i]).area
+			required+=profile(egg.child).area
+	return area>=required
 
 func compatible(i: int,j: int) -> bool:
 	var a:=records[i]

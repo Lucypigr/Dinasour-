@@ -7,11 +7,12 @@ const MAX_PRICE := {"ticket":24,"food":18,"drink":14}
 const LABEL := {"ticket":"門票","food":"餐飲","drink":"飲料"}
 const GOODS := {"food":2,"drink":1}
 const UPKEEP := {"food":4,"drink":3,"toilet":2,"bench":1}
-const CATEGORIES := ["tickets","donations","shops","construction","feed","wages","repairs","goods","upkeep","acquisitions","attempts","refused"]
+const CATEGORIES := ["tickets","donations","shops","construction","feed","wages","repairs","goods","upkeep","acquisitions","animal_sales","attempts","refused"]
 var park: Node
 var prices := DEFAULTS.duplicate()
 var goods_cost := 0
 var acquisitions := 0
+var animal_sales := 0
 var upkeep_paid := 0
 var upkeep_debt := 0
 var accrued := 0.0
@@ -28,7 +29,7 @@ func _init(p: Node):
 func total() -> Dictionary:
 	return {"tickets":park.ledger[0],"donations":park.ledger[1],"shops":park.guests.shop_income,
 		"construction":park.ledger[2],"feed":park.ledger[3],"wages":park.staff.wage_spent,"repairs":park.staff.repairs_spent,
-		"goods":goods_cost,"upkeep":upkeep_paid,"acquisitions":acquisitions,"attempts":attempts,"refused":refused}
+		"goods":goods_cost,"upkeep":upkeep_paid,"acquisitions":acquisitions,"animal_sales":animal_sales,"attempts":attempts,"refused":refused}
 
 func start():
 	baseline=total()
@@ -79,7 +80,7 @@ func daily() -> Dictionary:
 	var result: Dictionary={}
 	for k in CATEGORIES:
 		result[k]=maxi(0,now[k]-baseline.get(k,now[k]))
-	result["income"]=result.tickets+result.donations+result.shops
+	result["income"]=result.tickets+result.donations+result.shops+result.animal_sales
 	result["expense"]=result.construction+result.feed+result.wages+result.repairs+result.goods+result.upkeep+result.acquisitions
 	result["net"]=result.income-result.expense
 	result["day"]=day
@@ -125,7 +126,7 @@ func step(dt: float):
 
 func snapshot() -> Dictionary:
 	return {"prices":prices.duplicate(),"goods":goods_cost,"upkeep":upkeep_paid,"debt":upkeep_debt,
-		"accrued":accrued,"acquisitions":acquisitions,"attempts":attempts,"refused":refused,"day":day,"time":day_time,
+		"accrued":accrued,"acquisitions":acquisitions,"animal_sales":animal_sales,"attempts":attempts,"refused":refused,"day":day,"time":day_time,
 		"baseline":baseline.duplicate(),"history":history.duplicate(true)}
 
 func integer(data: Dictionary,key: String,fallback: int=0) -> int:
@@ -143,6 +144,7 @@ func restore(data: Variant):
 			prices[k]=clampi(integer(saved_prices,k,DEFAULTS[k]),0,MAX_PRICE[k])
 	goods_cost=integer(data,"goods")
 	acquisitions=integer(data,"acquisitions")
+	animal_sales=integer(data,"animal_sales")
 	upkeep_paid=integer(data,"upkeep")
 	upkeep_debt=integer(data,"debt")
 	attempts=integer(data,"attempts")

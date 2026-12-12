@@ -100,26 +100,61 @@ func _ready():
 	for i in 2:
 		spawn_body(Vector3(-2+i*2,0,0),1.0 if i==0 else 0.88)
 
-func spawn_body(pos: Vector3, shade: float) -> Node3D:
+func spawn_body(pos: Vector3, shade: float,species: String="capybara") -> Node3D:
 	var body := Node3D.new()
 	add_child(body)
 	animals.append(body)
-	var model := preload("res://art/capybara.glb").instantiate() as Node3D
+	var model: Node3D
+	var original:=species in ["elephant","tiger","brachiosaurus","spinosaurus"]
+	if original:
+		model=preload("res://ParkAnimalModels.gd").new().build(species)
+	elif species=="capybara":
+		model=preload("res://art/capybara.glb").instantiate()
+	else:
+		model=load("res://art/species/%s.glb"%species).instantiate()
 	body.add_child(model)
-	model.rotation.y = PI/2
-	model.scale = Vector3.ONE * 1.5
-	var coat := ShaderMaterial.new()
-	coat.shader = preload("res://art/coat.gdshader")
-	coat.set_shader_parameter("shade",shade)
-	for piece in model.find_children("*","MeshInstance3D",true,false):
-		piece.material_override = coat
-	var player := model.find_child("AnimationPlayer",true,false) as AnimationPlayer
+	if not original:
+		model.rotation.y=PI/2
+	if species=="capybara":
+		model.scale=Vector3.ONE*1.5
+		var coat:=ShaderMaterial.new()
+		coat.shader=preload("res://art/coat.gdshader")
+		coat.set_shader_parameter("shade",shade)
+		for piece in model.find_children("*","MeshInstance3D",true,false):
+			piece.material_override=coat
+	else:
+		var bounds:=AABB()
+		var first:=true
+		for piece: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+			var box: AABB=(body.global_transform.affine_inverse()*piece.global_transform)*piece.get_aabb()
+			bounds=box if first else bounds.merge(box)
+			first=false
+		var factor: float=preload("res://ParkSpecies.gd").DATA[species].length/maxf(bounds.size.x,bounds.size.z)
+		model.scale=Vector3.ONE*factor
+		model.position.y=-bounds.position.y*factor
+		body.set_meta("focus_height",bounds.size.y*factor*0.45)
+	var player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 	players.append(player)
+	var clips:=player.get_animation_list()
+	if not player.has_animation_library(""):
+		player.add_animation_library("",AnimationLibrary.new())
+	var lib:=player.get_animation_library("")
 	for clip in ["idle","walk","eat"]:
-		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		if not player.has_animation(clip):
+			var source: String=clips[0]
+			for candidate in clips:
+				var lower:=candidate.to_lower()
+				if lower.ends_with(clip) or (clip=="eat" and lower.contains("eating")):
+					source=candidate
+					break
+				if clip=="eat" and lower.ends_with("idle"):
+					source=candidate
+			lib.add_animation(clip,player.get_animation(source).duplicate())
+		player.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
 	player.play("idle")
-	shape(body,Vector3(0,.018,0),Vector3(1.55,.018,.84),"756b4d",true)
-	body.position = pos
+	var length: float=preload("res://ParkSpecies.gd").DATA[species].length
+	shape(body,Vector3(0,.018,0),Vector3(length,.018,length*0.54),"756b4d",true)
+	body.position=pos
 	return body
 
 func set_starter_gate(open: bool):

@@ -4,3 +4,8 @@ Capybara by Animundo (animundo.app), CC BY 4.0.
 - License: https://creativecommons.org/licenses/by/4.0/
 - Local file: art/capybara.glb. Original rig, vertex colours, and animations. Both animals instance the original GLB with runtime scale, orientation and animation transitions.
 - Noto Sans CJK TC is subset for the Traditional Chinese interface. See FontLicense.txt.
+
+## Species market models (Phase 10)
+- Quaternius, **Ultimate Animated Animal Pack** and **Ultimate Animated Dinosaur Pack**, CC0 1.0, commercial use and modification permitted, attribution not required. Original public packs: https://quaternius.com/packs/ultimateanimatedanimal.html and https://quaternius.com/packs/ultimateanimateddinosaurs.html ; license https://creativecommons.org/publicdomain/zero/1.0/ . GLB conversion mirror: https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb . Local files: art/species/{wolf,deer,fox,triceratops,apatosaurus,stegosaurus,trex,raptor,parasaurolophus}.glb. Runtime scale, rotation and animation aliases added.
+- Animundo (animundo.app), CC BY 4.0, commercial use and modification permitted with attribution: https://animundo.app/animals/lion/ , https://animundo.app/animals/giraffe/ , https://animundo.app/animals/zebra/ . License: https://creativecommons.org/licenses/by/4.0/ . Local files art/species/{lion,giraffe,zebra}.glb; runtime scale, rotation and animation aliases added.
+- Elephant, tiger, brachiosaurus, spinosaurus: original articulated provisional low-poly meshes and animation tracks generated in ParkAnimalModels.gd; no third-party model. Replace with consistent rigged assets in the art milestone.

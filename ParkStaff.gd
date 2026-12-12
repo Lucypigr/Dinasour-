@@ -259,11 +259,13 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 			seen[id]=true
 			var c: Vector2i=park.habitats.regions[id].entries[0]
 			var amount:=0
-			for f in park.habitat_food:
+			var kind: String=park.diet(i)
+			var supply: Dictionary=park.food_supply(kind)
+			for f in supply:
 				if park.habitats.region_at(f)==id:
-					amount+=int(park.habitat_food[f])
-			if amount<=1 and same_zone(c,zone):
-				result.append({"kind":"feed","target":c,"starter":false,"priority":80})
+					amount+=int(supply[f])
+			if amount<=1 and same_zone(c,zone) and park.cash>=park.feed_cost(kind):
+				result.append({"kind":"feed","target":c,"starter":false,"priority":80,"diet":kind})
 	for c in waste:
 		if waste[c]>0 and same_zone(c,zone):
 			result.append({"kind":"clean","target":c,"priority":40+mini(int(waste[c]),6)*8})
@@ -331,11 +333,13 @@ func job_valid(job: Dictionary) -> bool:
 			if not park.habitats.usable(id) or not park.habitats.regions[id].entries.has(c):
 				return false
 			var total:=0
-			for f in park.habitat_food:
+			var kind: String=job.get("diet","plant")
+			var supply: Dictionary=park.food_supply(kind)
+			for f in supply:
 				if park.habitats.region_at(f)==id:
-					total+=int(park.habitat_food[f])
+					total+=int(supply[f])
 			for i in park.animals.size():
-				if total<=1 and park.relocated[i] and park.habitats.region_at(animal_cell(i))==id:
+				if total<=1 and park.diet(i)==kind and park.relocated[i] and park.habitats.region_at(animal_cell(i))==id:
 					return true
 			return false
 		"clean": return waste.get(c,0)>0
@@ -350,15 +354,16 @@ func complete_job(w: Dictionary):
 	var c: Vector2i=job.target
 	match job.kind:
 		"feed":
-			if park.cash>=FOOD_COST:
-				park.cash-=FOOD_COST
-				park.ledger[3]+=FOOD_COST
+			var kind: String=job.get("diet","plant")
+			var cost: int=park.feed_cost(kind)
+			if park.cash>=cost:
+				park.cash-=cost
+				park.ledger[3]+=cost
 				if job.starter:
 					park.stock+=3
 					park.sync_bowl()
 				else:
-					park.habitat_food[c]=int(park.habitat_food.get(c,0))+3
-					park.construction_view.show_food(park.habitat_food)
+					park.add_habitat_food(c,kind)
 				for b in park.brains:
 					b.reconsider=0.0
 		"clean":

@@ -9,6 +9,7 @@ var gate_group: MultiMeshInstance3D
 var open_gates: Array[Vector3i] = []
 var habitat_group: MultiMeshInstance3D
 var food_group: MultiMeshInstance3D
+var meat_group: MultiMeshInstance3D
 var water_group: MultiMeshInstance3D
 var rest_group: MultiMeshInstance3D
 var trough_group: MultiMeshInstance3D
@@ -48,6 +49,7 @@ func _ready():
 	gate_group = batch(Color("d9ae62"))
 	habitat_group = batch(Color("91b77b"))
 	food_group = batch(Color("749847"))
+	meat_group = batch(Color("a64e45"))
 	water_group = batch(Color("529da7"))
 	trough_group = batch(Color("897b66"))
 	rest_group = batch(Color("d1b981"))
@@ -136,12 +138,17 @@ func highlight_habitat(cells: Array):
 		tiles.append(transform_at(data.cell_world(c)+Vector3.UP*0.025,Vector3(1.87,0.045,1.87)))
 	update_group(habitat_group,tiles)
 
-func show_food(food: Dictionary):
+func show_food(food: Dictionary,meat: Dictionary={}):
 	var piles: Array = []
 	for c in food:
 		if food[c] > 0:
 			piles.append(transform_at(data.cell_world(c)+Vector3.UP*0.12,Vector3(0.58,0.24,0.58)))
 	update_group(food_group,piles)
+	piles=[]
+	for c in meat:
+		if meat[c]>0:
+			piles.append(transform_at(data.cell_world(c)+Vector3(0.35,0.12,0),Vector3(0.58,0.24,0.58)))
+	update_group(meat_group,piles)
 
 func show_facilities(facilities: Dictionary):
 	var water: Array = []

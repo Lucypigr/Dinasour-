@@ -57,6 +57,9 @@ var welfare_next: Button
 var park_alert := Label.new()
 const WELFARE_LABELS := ["飽足","水分","體力","健康","舒適","空間","社交"]
 var habitat_food: Dictionary = {}
+var habitat_meat: Dictionary = {}
+var market: Node
+
 var habitat_mode := false
 var habitat_animal := 0
 var habitat_target: Variant = null
@@ -88,9 +91,12 @@ func _ready():
 	add_child(guests)
 	economy=preload("res://ParkEconomy.gd").new(self)
 	economy.start()
+	market=preload("res://ParkMarket.gd").new()
+	market.park=self
+	add_child(market)
 	restore()
 	construction_view.rebuild()
-	construction_view.show_food(habitat_food)
+	construction_view.show_food(habitat_food,habitat_meat)
 	construction_view.show_facilities(welfare.facilities)
 	# The original pond already supplies water; add a visible resting bed.
 	shape(self,Vector3(-3.2,0.065,-0.8),Vector3(1.25,0.13,1.15),"d1b981")
@@ -180,6 +186,7 @@ func build_ui():
 	debug_stats.visible = OS.is_debug_build() and OS.get_cmdline_user_args().has("--park-debug")
 	lines.add_child(debug_stats)
 	build_welfare_ui()
+	market.build_ui()
 	set_speed(1)
 
 func build_welfare_ui():
@@ -257,7 +264,7 @@ func birth_position(i: int) -> Vector3:
 
 func append_individual(record: Dictionary,pos: Vector3,home: bool):
 	var id: int=record.id
-	spawn_body(pos,lerpf(0.8,1.12,record.genes.size))
+	spawn_body(pos,lerpf(0.8,1.12,record.genes.size),record.species)
 	hunger.append(85.0)
 	eating.append(0.0)
 	actions.append("休息")
@@ -332,6 +339,9 @@ func draw_buttons():
 		buttons.remove_child(child)
 		child.queue_free()
 	confirm_build = null
+	if market.active:
+		market.buttons()
+		return
 	if account:
 		for kind in ["ticket","food","drink"]:
 			button("%s %d" % [economy.LABEL[kind],economy.price(kind)],select_price.bind(kind)).disabled=price_kind==kind
@@ -367,7 +377,8 @@ func draw_buttons():
 		button("下一隻",cycle_habitat_animal.bind(1)).disabled = animals.size()<2
 		button("原棲地",select_starter)
 		button("轉移",transfer_animal).disabled = not destination_valid() or animals.is_empty()
-		button("補料 −12",feed_habitat).disabled = not destination_valid() or habitat_starter
+		button("補草 −12",feed_habitat.bind("plant")).disabled = not destination_valid() or habitat_starter
+		button("補肉 −18",feed_habitat.bind("meat")).disabled = not destination_valid() or habitat_starter
 		button("設施",toggle_facilities).disabled = not destination_valid() or habitat_starter
 		button("返回",exit_habitat)
 		return
@@ -394,8 +405,7 @@ func draw_buttons():
 	button("棲地",enter_habitat)
 	button("員工",enter_staff)
 	button("遊客",enter_guests)
-	if animals.size()<2:
-		button("引入 −45",recover_population)
+	button("市場",market.open)
 	if not animals.is_empty():
 		button("動物",select_animal.bind(0))
 	button("觀景範圍",show_view)
@@ -658,7 +668,7 @@ func apply_construction():
 	cash -= cost
 	ledger[2] += cost
 	construction_view.rebuild()
-	construction_view.show_food(habitat_food)
+	construction_view.show_food(habitat_food,habitat_meat)
 	construction_view.show_facilities(welfare.facilities)
 	persist()
 	cancel_construction()
@@ -669,9 +679,10 @@ func reconcile_habitats():
 	for c in welfare.facilities.keys():
 		if not habitats.usable(habitats.region_at(c)) or habitats.regions[habitats.region_at(c)].entries.has(c):
 			welfare.facilities.erase(c)
-	for c in habitat_food.keys():
-		if not habitats.usable(habitats.region_at(c)):
-			habitat_food.erase(c)
+	for supply in [habitat_food,habitat_meat]:
+		for c in supply.keys():
+			if not habitats.usable(habitats.region_at(c)):
+				supply.erase(c)
 	for i in animals.size():
 		brains[i].reset()
 		if not relocated[i]:
@@ -774,6 +785,12 @@ func transfer_animal():
 	if animals.is_empty() or not destination_valid():
 		return
 	var i := habitat_animal
+	var species: String=population.records[i].species
+	var reason: String=market.rejection(species,-1 if habitat_starter else destination_id(),i,species!="capybara")
+	if not reason.is_empty():
+		info=reason
+		refresh()
+		return
 	if habitat_starter:
 		relocated[i] = false
 		animals[i].position = starter_birth_slot(i)
@@ -801,23 +818,37 @@ func transfer_animal():
 	info = "%s已轉移至%s。" % [animal_name(i),"原棲地" if habitat_starter else "新棲地"]
 	refresh()
 
-func feed_habitat():
+func diet(i: int) -> String:
+	return population.profile(population.records[i]).diet
+
+func food_supply(kind: String) -> Dictionary:
+	return habitat_meat if kind=="meat" else habitat_food
+
+func feed_cost(kind: String) -> int:
+	return 18 if kind=="meat" else 12
+
+func add_habitat_food(c: Vector2i,kind: String):
+	var supply:=food_supply(kind)
+	supply[c]=int(supply.get(c,0))+3
+	construction_view.show_food(habitat_food,habitat_meat)
+
+func feed_habitat(kind: String="plant"):
 	var id := destination_id()
-	if habitat_starter or not habitats.usable(id) or cash < 12:
+	if habitat_starter or not habitats.usable(id) or cash < feed_cost(kind):
 		info = "棲地不可補料或資金不足。"
 		refresh()
 		return
 	var c: Vector2i = habitats.regions[id].entries[0]
-	habitat_food[c] = int(habitat_food.get(c,0))+3
-	cash -= 12
-	ledger[3] += 12
-	construction_view.show_food(habitat_food)
+	add_habitat_food(c,kind)
+	cash -= feed_cost(kind)
+	ledger[3] += feed_cost(kind)
+	construction_view.show_food(habitat_food,habitat_meat)
 	# Reconsider needs immediately without cancelling an active drink or meal.
 	for i in animals.size():
 		if relocated[i] and habitats.region_at(construction.cell(animals[i].position)) == id:
 			brains[i].reconsider = 0.0
 	persist()
-	info = "已為新棲地添加 3 份飼料。"
+	info = "已添加 3 份%s。" % ("肉類" if kind=="meat" else "植物飼料")
 	refresh()
 
 func toggle_facilities():
@@ -828,7 +859,7 @@ func facility_valid(kind: String) -> bool:
 	if not habitat_mode or not facility_mode or habitat_starter or not habitats.usable(destination_id()):
 		return false
 	var c: Vector2i = habitat_target
-	return not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and cash >= (welfare.WATER_COST if kind == "water" else welfare.REST_COST)
+	return not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and cash >= (welfare.WATER_COST if kind == "water" else welfare.REST_COST)
 
 func place_facility(kind: String):
 	if kind not in ["water","rest"] or not facility_valid(kind):
@@ -856,12 +887,16 @@ func remove_facility():
 
 func habitat_needs(i: int) -> Vector2:
 	var id := habitats.region_at(construction.cell(animals[i].position)) if relocated[i] else -1
-	var count := 0
+	var need:=0.0
+	var count:=0
+	var profile: Dictionary=population.profile(population.records[i])
 	for j in animals.size():
-		if relocated[i] == relocated[j] and (not relocated[i] or habitats.region_at(construction.cell(animals[j].position)) == id):
-			count += 1
+		if same_habitat(i,j):
+			need+=population.profile(population.records[j]).space
+			if population.records[i].species==population.records[j].species:
+				count+=1
 	var area := float(habitats.regions[id].area) if id >= 0 else (79.2 if not relocated[i] else 0.0)
-	return Vector2(welfare.spatial(area,count),welfare.social(count))
+	return Vector2(clampf(area/maxf(need,1)*100,0,100),100.0 if count>=profile.social else 35.0)
 
 func welfare_scores(i: int) -> Array[float]:
 	var needs := habitat_needs(i)
@@ -994,14 +1029,14 @@ func economy_details() -> String:
 	var header: String="第 %d 日%s｜收入 %d 支出 %d 淨利 %+d｜營運欠款 %d" % [row.day,"（當日）" if row.day==economy.day else "（結算）",row.income,row.expense,row.net,economy.upkeep_debt if row.day==economy.day else row.get("debt",0)]
 	if row.day==economy.day:
 		header+="｜結算 %d 秒" % ceili(economy.DAY_SECONDS-economy.day_time)
-	var income: String="門票 %d 捐款 %d 商店 %d｜拒絕入園 %d/%d" % [row.get("tickets",0),row.get("donations",0),row.get("shops",0),row.get("refused",0),row.get("attempts",0)]
+	var income: String="門票 %d 捐款 %d 商店 %d 動物交易 %d｜拒絕入園 %d/%d" % [row.get("tickets",0),row.get("donations",0),row.get("shops",0),row.get("animal_sales",0),row.get("refused",0),row.get("attempts",0)]
 	var expense: String="建造 %d 飼料 %d 員工 %d 維護 %d 商品 %d 營運 %d 引入 %d" % [row.get("construction",0),row.get("feed",0),row.get("wages",0),row.get("repairs",0),row.get("goods",0),row.get("upkeep",0),row.get("acquisitions",0)]
 	return header+"\n"+income+"\n"+expense
 
 
 func refresh():
 	var total_stock := stock
-	for amount in habitat_food.values():
+	for amount in habitat_food.values()+habitat_meat.values():
 		total_stock += int(amount)
 	var headline := "現金 %d   ·   飼料 %d   ·   遊客 %d   ·   動物 %d" % [cash, total_stock, visitors.size(), animals.size()]
 	if summary.text != headline:
@@ -1011,7 +1046,9 @@ func refresh():
 	if stats.text != time_text:
 		stats.text = time_text
 	var detail := info
-	if guest_mode:
+	if market.active:
+		detail=market.details()
+	elif guest_mode:
 		detail = guest_details()
 	elif staff_mode:
 		detail = staff_details()
@@ -1081,13 +1118,14 @@ func starter_slot(i: int,p: Vector3) -> Vector3:
 
 func food_source(i: int) -> Variant:
 	if not relocated[i]:
-		return SITES[site]+Vector3(-0.64,0,0) if site >= 0 and stock > 0 else null
+		return SITES[site]+Vector3(-0.64,0,0) if site >= 0 and stock > 0 and diet(i)=="plant" else null
 	var c: Vector2i = construction.cell(animals[i].position)
 	var id := habitats.region_at(c)
 	var best: Variant = null
 	var dist := 999999
-	for f in habitat_food:
-		if habitat_food[f] > 0 and habitats.region_at(f) == id and id >= 0:
+	var supply:=food_supply(diet(i))
+	for f in supply:
+		if supply[f] > 0 and habitats.region_at(f) == id and id >= 0:
 			var d: int = absi(c.x-f.x)+absi(c.y-f.y)
 			if d < dist:
 				dist = d
@@ -1099,12 +1137,12 @@ func valid_goal(i: int) -> bool:
 	match b.intent:
 		"food":
 			if relocated[i]:
-				return habitat_food.get(b.resource,0)>0 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
-			return stock>0 and site>=0
+				return food_supply(diet(i)).get(b.resource,0)>0 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
+			return stock>0 and site>=0 and diet(i)=="plant"
 		"water","rest":
 			return not relocated[i] or (welfare.facilities.get(b.resource,"")==b.intent and staff.serviceable(b.resource))
 		"social":
-			return b.companion>=0 and same_habitat(i,b.companion)
+			return b.companion>=0 and same_habitat(i,b.companion) and population.records[i].species==population.records[b.companion].species
 	return true
 
 func plan_goal(i: int,kind: String,target: Variant,companion := -1):
@@ -1156,7 +1194,7 @@ func decide_animal(i: int):
 	var companion := -1
 	var nearest := INF
 	for j in animals.size():
-		if i != j and same_habitat(i,j):
+		if i != j and same_habitat(i,j) and population.records[i].species==population.records[j].species:
 			var distance := animals[i].position.distance_squared_to(animals[j].position)
 			if distance < nearest:
 				nearest = distance
@@ -1253,8 +1291,8 @@ func use_food(i: int):
 		b.reset()
 		return
 	if relocated[i]:
-		habitat_food[b.resource] -= 1
-		construction_view.show_food(habitat_food)
+		food_supply(diet(i))[b.resource] -= 1
+		construction_view.show_food(habitat_food,habitat_meat)
 	else:
 		stock -= 1
 		sync_bowl()
@@ -1342,7 +1380,7 @@ func behavior_tick(i: int,dt: float) -> String:
 	return ""
 
 func step_animal(i: int,dt: float):
-	hunger[i] = maxf(0,hunger[i]-dt*0.52)
+	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
 	var active := behavior_tick(i,dt)
 	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active=="social",staff.cleanliness(i))
@@ -1363,6 +1401,9 @@ func set_view(close: bool):
 	if close and selected >= 0:
 		subject = selected
 	camera_control.set_view(close, animals[subject] if not animals.is_empty() else null)
+	if close and population.records[subject].species!="capybara":
+		camera_control.eye_distance=clampf(population.profile(population.records[subject]).length*2.1,3.8,10.8)
+		camera_control.track(animals[subject])
 	info = "拖曳環繞動物，雙指縮放。" if close else "拖曳園區，雙指縮放。點選動物可查看飽足與行為。"
 
 func track_subject():
@@ -1401,6 +1442,7 @@ func persist():
 	file.set_value("park","animal_rng",brains.map(func(b): return b.rng.state))
 	file.set_value("park","relocated",relocated)
 	file.set_value("park","habitat_food",habitat_food)
+	file.set_value("park","habitat_meat",habitat_meat)
 	file.set_value("park","positions", animals.map(func(a):return a.position))
 	file.set_value("park","population",population.snapshot())
 	file.set_value("park","guest_sim",guests.snapshot())
@@ -1442,6 +1484,11 @@ func restore():
 		for c in saved_food:
 			if c is Vector2i and saved_food[c] is int and saved_food[c] > 0:
 				habitat_food[c] = saved_food[c]
+	var saved_meat = file.get_value("park","habitat_meat",{})
+	if saved_meat is Dictionary:
+		for c in saved_meat:
+			if c is Vector2i and saved_meat[c] is int and saved_meat[c]>0:
+				habitat_meat[c]=saved_meat[c]
 	var positions: Variant=file.get_value("park","positions",animals.map(func(a):return a.position))
 	for i in animals.size():
 		animals[i].position=positions[i] if positions is Array and i<positions.size() and positions[i] is Vector3 else starter_birth_slot(i)
@@ -1474,6 +1521,9 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if market.active:
+		market.tap(camera_control.project_ground(p))
+		return
 	if account:
 		return
 	if guest_mode:

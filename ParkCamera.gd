@@ -26,7 +26,7 @@ func set_view(close: bool, animal: Node3D):
 		apply_overview()
 
 func track(animal: Node3D):
-	var focus := animal.global_position + Vector3.UP * 0.48
+	var focus := animal.global_position + Vector3.UP * maxf(0.48,float(animal.get_meta("focus_height",0.48)))
 	var direction := Vector3(cos(orbit)*cos(eye_height), sin(eye_height), sin(orbit)*cos(eye_height))
 	camera.global_position = focus + direction * eye_distance
 	camera.look_at(focus)
@@ -55,7 +55,7 @@ func pan(delta: Vector2):
 
 func zoom(factor: float):
 	if watching:
-		eye_distance = clampf(eye_distance * factor, 2.2, 6.5)
+		eye_distance = clampf(eye_distance * factor, 2.2, 12.0)
 	else:
 		overview_size = clampf(overview_size * factor, 4.0, 42.0)
 		apply_overview()

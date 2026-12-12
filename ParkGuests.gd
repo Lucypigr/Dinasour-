@@ -168,7 +168,13 @@ func refresh_views():
 		for i in regions[key].animals:
 			quality+=park.welfare.overall(park.welfare_scores(i))
 		total+=quality/regions[key].animals.size()
-	attraction=clampf(15.0+total*0.6+facilities.size()*3.0+rating*0.15,0,100)
+	var diversity: Dictionary={}
+	for group in regions.values():
+		if group.cells.is_empty(): continue
+		for i in group.animals:
+			var spec: String=park.population.records[i].species
+			diversity[spec]=true
+	attraction=clampf(15.0+total*0.6+facilities.size()*3.0+rating*0.15+maxi(0,diversity.size()-1)*4.0,0,100)
 
 func draw_facilities():
 	for n in geometry.get_children():
