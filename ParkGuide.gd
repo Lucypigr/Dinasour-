@@ -33,6 +33,8 @@ var gallery_label:=Label.new()
 var gallery_cards: Dictionary={}
 var species:="trex"
 var angle:=.85
+var elevation:=.35
+var gallery_gesture:=preload("res://ParkInput.gd").new()
 var magnification:=1.0
 var base_size:=5.0
 var focus:=Vector3.ZERO
@@ -116,7 +118,8 @@ func build_gallery():
 	holder.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	holder.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	holder.custom_minimum_size=Vector2(280,180)
-	holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	holder.mouse_filter=Control.MOUSE_FILTER_STOP
+	holder.gui_input.connect(gallery_input)
 	stage.add_child(holder)
 	gallery_view.own_world_3d=true
 	gallery_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
@@ -150,6 +153,10 @@ func build_gallery():
 	make_button(tools,"待機",play_clip.bind("idle"))
 	make_button(tools,"行走",play_clip.bind("walk"))
 	make_button(tools,"進食",play_clip.bind("eat"))
+	make_button(tools,"奔跑",play_clip.bind("run"))
+	make_button(tools,"飲水",play_clip.bind("drink"))
+	make_button(tools,"休息",play_clip.bind("rest"))
+	make_button(tools,"警戒",play_clip.bind("alert"))
 	gallery.hide()
 
 func refresh_button():
@@ -263,6 +270,8 @@ func select_dino(key: String):
 	if is_instance_valid(gallery_model): gallery_model.free()
 	species=key
 	angle=.85
+	elevation=.35
+	gallery_gesture.reset()
 	magnification=1.0
 	gallery_model=park.create_animal_visual(gallery_root,1.0,key)
 	var h: float=maxf(.45,float(gallery_model.get_meta("focus_height",.45)))
@@ -274,9 +283,18 @@ func select_dino(key: String):
 	play_clip("idle")
 
 func frame_model():
-	gallery_camera.position=focus+Vector3(cos(angle)*8,3.0,sin(angle)*8)
+	gallery_camera.position=focus+Vector3(cos(angle)*cos(elevation),sin(elevation),sin(angle)*cos(elevation))*8.5
 	gallery_camera.look_at(focus)
 	gallery_camera.size=base_size/magnification
+
+func gallery_input(e: InputEvent):
+	if modal!="gallery": return
+	gallery_gesture.handle(e,func(_at):pass,orbit_drag,func(factor):zoom(1.0/factor))
+
+func orbit_drag(delta: Vector2):
+	angle-=delta.x*.012
+	elevation=clampf(elevation-delta.y*.008,.12,1.1)
+	frame_model()
 
 func turn(direction: int):
 	angle+=float(direction)*PI/4
@@ -287,12 +305,15 @@ func zoom(factor: float):
 	frame_model()
 
 func play_clip(name: String):
-	if not is_instance_valid(gallery_model) or name not in ["idle","walk","eat"]: return
+	if not is_instance_valid(gallery_model) or name not in ["idle","walk","eat","run","drink","rest","alert"]: return
 	var player: AnimationPlayer=gallery_model.get_meta("animation_player")
 	if not player.has_animation(name): return
 	clip=name
 	player.play(name,.15)
-	gallery_label.text="%s｜%s｜%s"%[SPECIES[species].name,"草食" if SPECIES[species].diet=="plant" else "肉食",{"idle":"待機","walk":"行走","eat":"進食"}[name]]
+	player.speed_scale=preload("res://ParkAnimalMotion.gd").playback_rate(name)
+	var source: String=gallery_model.get_meta("motion_sources").get(name,"derived")
+	var source_label: String={"native":"原生動作","procedural":"自製動作","derived":"補製動作","walk_variant":"延伸動作"}.get(source,"")
+	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,"草食" if SPECIES[species].diet=="plant" else "肉食",{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒"}[name],source_label]
 
 func close_gallery():
 	if modal!="gallery": return
@@ -301,6 +322,7 @@ func close_gallery():
 	if is_instance_valid(gallery_model):
 		gallery_model.free()
 	gallery_model=null
+	gallery_gesture.reset()
 	modal=""
 	resume_from_modal()
 	park.refresh()

@@ -152,25 +152,13 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 		body.set_meta("focus_height",bounds.size.y*factor*0.45)
 	var player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 	body.set_meta("animation_player",player)
-	var clips:=player.get_animation_list()
-	if not player.has_animation_library(""):
-		player.add_animation_library("",AnimationLibrary.new())
-	var lib:=player.get_animation_library("")
-	for clip in ["idle","walk","eat"]:
-		if not player.has_animation(clip):
-			var source: String=clips[0]
-			for candidate in clips:
-				var lower:=candidate.to_lower()
-				if lower.ends_with(clip) or (clip=="eat" and lower.contains("eating")):
-					source=candidate
-					break
-				if clip=="eat" and lower.ends_with("idle"):
-					source=candidate
-			lib.add_animation(clip,player.get_animation(source).duplicate())
-		player.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
+	preload("res://ParkAnimalMotion.gd").install(model,player,species)
+	body.set_meta("motion_sources",model.get_meta("motion_sources"))
+	body.set_meta("motion_model",model)
+	body.set_meta("motion_rate",1.0)
 	player.play("idle")
 	var length: float=preload("res://ParkSpecies.gd").DATA[species].length
-	shape(body,Vector3(0,.018,0),Vector3(length,.018,length*0.54),"756b4d",true)
+	preload("res://ParkAnimalMotion.gd").add_shadow(body,length)
 	return body
 
 func set_starter_gate(open: bool):

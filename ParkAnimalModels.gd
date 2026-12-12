@@ -106,27 +106,34 @@ func build(species: String) -> Node3D:
 	root.add_child(player)
 	var lib:=AnimationLibrary.new()
 	player.add_animation_library("",lib)
-	for clip in ["idle","walk","eat"]:
+	for clip in ["idle","walk","eat","run","drink","rest","alert","social","forage"]:
 		var anim:=Animation.new()
-		anim.length=1.2
+		anim.length=0.8 if clip=="run" else 2.0 if clip=="rest" else 1.2
 		anim.loop_mode=Animation.LOOP_LINEAR
+		var duration:=anim.length
+		var walking: bool=clip in ["walk","run"]
 		for i in legs.size():
 			var track:=anim.add_track(Animation.TYPE_VALUE)
 			anim.track_set_path(track,NodePath("Torso/%s:rotation:z"%legs[i].name))
-			var swing:=0.31 if (i==0 or i==3) else -0.31
-			for k in 3: anim.track_insert_key(track,k*0.6,(swing if k%2==0 else -swing) if clip=="walk" else 0.0)
+			var swing: float=(.46 if clip=="run" else .31) * (1.0 if (i==0 or i==3) else -1.0)
+			for k in 5: anim.track_insert_key(track,k*duration/4,swing*cos(k*PI/2) if walking else 0.0)
 		var track:=anim.add_track(Animation.TYPE_VALUE)
 		anim.track_set_path(track,NodePath("Torso/Head:rotation:z"))
-		for k in 3: anim.track_insert_key(track,k*0.6,-0.18 if clip=="eat" else 0.025*sin(k*PI/2))
+		var dip: float={"eat":-.25,"drink":-.42,"rest":-.12,"forage":-.22,"alert":.12,"social":-.04}.get(clip,0.0)
+		for k in 5: anim.track_insert_key(track,k*duration/4,dip+sin(k*PI/2)*(.06 if clip in ["eat","drink","forage"] else .025))
+		var turn:=anim.add_track(Animation.TYPE_VALUE)
+		anim.track_set_path(turn,NodePath("Torso/Head:rotation:y"))
+		var yaw: float={"alert":.32,"social":.24,"forage":.15}.get(clip,.02)
+		for k in 5: anim.track_insert_key(turn,k*duration/4,yaw*sin(k*PI/2))
 		var bob:=anim.add_track(Animation.TYPE_VALUE)
 		anim.track_set_path(bob,NodePath("Torso:position:y"))
-		for k in 5: anim.track_insert_key(bob,k*.3,y+sin(k*PI/2)*(.045 if clip=="walk" else .018))
+		for k in 5: anim.track_insert_key(bob,k*duration/4,y+sin(k*PI/2)*(.07 if clip=="run" else .035 if walking else .015))
 		if elephant:
 			var trunk_track:=anim.add_track(Animation.TYPE_VALUE)
 			anim.track_set_path(trunk_track,NodePath("Torso/Head/Trunk:rotation:z"))
-			for k in 5: anim.track_insert_key(trunk_track,k*.3,sin(k*PI/2)*.16+(.37 if clip=="eat" else 0.0))
+			for k in 5: anim.track_insert_key(trunk_track,k*duration/4,sin(k*PI/2)*.16+(.37 if clip in ["eat","drink","forage"] else 0.0))
 		var tail_track:=anim.add_track(Animation.TYPE_VALUE)
 		anim.track_set_path(tail_track,NodePath("Torso/Tail:rotation:y"))
-		for k in 3: anim.track_insert_key(tail_track,k*0.6,0.12 if k%2==0 else -0.12)
+		for k in 5: anim.track_insert_key(tail_track,k*duration/4,(.22 if clip=="run" else .10)*cos(k*PI/2))
 		lib.add_animation(clip,anim)
 	return root

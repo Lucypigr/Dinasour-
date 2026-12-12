@@ -412,8 +412,10 @@ func recover_population():
 func select_animal(i: int):
 	if i<0 or i>=animals.size():
 		return
+	var changed: bool=subject!=i
 	selected = i
 	subject = i
+	if watching and changed: frame_subject()
 	account = false
 	refresh()
 
@@ -1232,8 +1234,8 @@ func set_speed(value: int):
 	clock.set_speed(value)
 	for i in speed_buttons.size():
 		speed_buttons[i].set_pressed_no_signal(i == clock.speed)
-	for player in players:
-		player.speed_scale = 0.0 if clock.suspended else float(clock.speed)
+	for i in players.size():
+		players[i].speed_scale = 0.0 if clock.suspended else float(clock.speed)*float(animals[i].get_meta("motion_rate",1.0))
 	refresh()
 
 func simulate(dt: float):
@@ -1375,17 +1377,30 @@ func decide_animal(i: int):
 			plan_goal(i,"social",animals[companion].position+toward*0.9,companion)
 		b.remaining = 10.0
 	elif leisure == "explore":
+		var species: String=population.records[i].species
+		var kind: String="patrol" if diet(i)=="meat" else "browse"
+		# Healthy, relatively agile animals occasionally trot during free exploration.
+		# Needs, illness, enclosure paths and the normal collision guard still take priority.
+		var can_run: bool=species!="capybara" and b.speed>=1.25 and a.energy>=75 and a.water>=70 and hunger[i]>=70 and not crisis.ill(i)
 		if relocated[i]:
 			var id := habitats.region_at(construction.cell(animals[i].position))
 			if habitats.usable(id):
 				var cells: Array = habitats.regions[id].cells
-				plan_goal(i,"explore",cells[b.rng.randi_range(0,cells.size()-1)])
+				var target: Vector2i=cells[b.rng.randi_range(0,cells.size()-1)]
+				if kind=="patrol":
+					var border: Array=habitats.regions[id].border
+					if not border.is_empty(): target=border[b.rng.randi_range(0,border.size()-1)]
+				plan_goal(i,"explore",target)
+				if b.intent=="explore":
+					b.activity="run" if can_run and b.waypoints.size()>=3 and b.rng.randf()<.40 else kind
 		else:
 			plan_goal(i,"explore",Vector3(b.rng.randf_range(-4.5,4.5),0,b.rng.randf_range(-2.2,2.2)))
+			b.activity=kind
 	else:
 		b.intent = "idle"
 		b.state = "active"
 		b.remaining = b.rng.randf_range(1.0,3.0)
+		b.activity = "alert" if diet(i)=="meat" else "relax"
 
 func safe_step(i: int, from: Vector3,to: Vector3) -> bool:
 	if not relocated[i]:
@@ -1405,7 +1420,8 @@ func move_animal(i: int,target: Vector3,dt: float) -> bool:
 	if diff.length()<=0.09:
 		return true
 	var dir := diff.normalized()
-	var step := minf(diff.length(),dt*brains[i].speed)
+	var running: bool=brains[i].intent=="explore" and brains[i].activity=="run"
+	var step := minf(diff.length(),dt*brains[i].speed*(1.55 if running else 1.0))
 	var start := animal.position
 	var preferred := start+dir*step
 	var best := start
@@ -1442,7 +1458,8 @@ func move_animal(i: int,target: Vector3,dt: float) -> bool:
 		var actual := best-start
 		animal.rotation.y = rotate_toward(animal.rotation.y,atan2(-actual.z,actual.x),dt*5)
 		animal.position = construction.grounded(best)
-		animate(i,"walk")
+		preload("res://ParkAnimalMotion.gd").align_shadow(animal,construction)
+		animate(i,"run" if running else "walk")
 	else:
 		animate(i,"idle")
 	return false
@@ -1506,7 +1523,7 @@ func behavior_tick(i: int,dt: float) -> String:
 			var diff := animals[b.companion].position-animals[i].position
 			animals[i].rotation.y = rotate_toward(animals[i].rotation.y,atan2(-diff.z,diff.x),dt*5)
 			actions[i] = "同伴互動"
-			animate(i,"idle")
+			animate(i,"social")
 			return "social"
 		# Companion moves: at most one new route after completing the current one.
 		if b.waypoints.is_empty():
@@ -1518,6 +1535,10 @@ func behavior_tick(i: int,dt: float) -> String:
 	if not b.waypoints.is_empty():
 		b.state = "travel"
 		actions[i] = {"food":"前往食物","water":"前往水槽","rest":"前往休息區","explore":"探索棲地","social":"接近同伴","enrich":"接近豐容設施"}.get(b.intent,"四處走動")
+		if b.intent=="explore":
+			if b.activity=="run" and (welfare.individuals[i].energy<55 or crisis.ill(i)):
+				b.activity="patrol" if diet(i)=="meat" else "browse"
+			actions[i]={"patrol":"巡視領域","browse":"探索棲地","run":"短距離奔跑"}.get(b.activity,"探索棲地")
 		if move_animal(i,b.waypoints[0],dt):
 			b.waypoints.pop_front()
 		else:
@@ -1528,7 +1549,7 @@ func behavior_tick(i: int,dt: float) -> String:
 	match b.intent:
 		"enrich":
 			actions[i]="探索豐容設施"
-			animate(i,"eat")
+			animate(i,"forage")
 			habitat_art.interaction(i,b.resource,dt)
 			b.remaining-=dt
 			if b.remaining<=0:
@@ -1540,19 +1561,20 @@ func behavior_tick(i: int,dt: float) -> String:
 			use_food(i)
 		"water":
 			actions[i] = "飲水"
-			animate(i,"eat")
+			animate(i,"drink")
 			return "water"
 		"rest":
 			actions[i] = "休息"
-			animate(i,"idle")
+			animate(i,"rest")
 			return "rest"
 		"explore","idle":
 			if b.intent == "explore":
 				b.intent = "idle"
 				b.remaining = b.rng.randf_range(1.0,2.8)
+				b.activity="forage" if diet(i)=="plant" else "alert"
 			b.remaining -= dt
-			actions[i] = "尋找食物：食槽已空" if hunger[i]<58 and food_source(i)==null else "休息"
-			animate(i,"idle")
+			actions[i] = "尋找食物：食槽已空" if hunger[i]<58 and food_source(i)==null else {"forage":"嗅聞地面","alert":"觀察周圍","relax":"短暫休息"}.get(b.activity,"休息")
+			animate(i,{"forage":"forage","alert":"alert","relax":"rest"}.get(b.activity,"idle"))
 			if b.remaining<=0:
 				b.reset()
 	return ""
@@ -1565,12 +1587,17 @@ func step_animal(i: int,dt: float):
 	var needs := habitat_needs(i)
 	var active := behavior_tick(i,dt)
 	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i),habitat_art.biome_fit(i))
+	if brains[i].intent=="explore" and players[i].current_animation=="run":
+		welfare.individuals[i].energy=maxf(0.0,welfare.individuals[i].energy-dt*.28)
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:
 		staff.wear(brains[i].resource,dt)
 
 func animate(i: int, clip: String):
 	if players[i].current_animation != clip:
 		players[i].play(clip,0.18)
+		var rate: float=preload("res://ParkAnimalMotion.gd").playback_rate(clip)
+		animals[i].set_meta("motion_rate",rate)
+		players[i].speed_scale=0.0 if clock.suspended else float(clock.speed)*rate
 
 func toggle_view():
 	set_view(not watching)
@@ -1583,10 +1610,15 @@ func set_view(close: bool):
 	if close and selected >= 0:
 		subject = selected
 	camera_control.set_view(close, animals[subject] if not animals.is_empty() else null)
-	if close and population.records[subject].species!="capybara":
-		camera_control.eye_distance=clampf(population.profile(population.records[subject]).length*2.1,3.8,10.8)
-		camera_control.track(animals[subject])
+	if close: frame_subject()
 	info = "拖曳環繞動物，雙指縮放。" if close else "拖曳園區，雙指縮放。點選動物可查看飽足與行為。"
+
+func frame_subject():
+	if subject<0 or subject>=animals.size(): return
+	var length: float=population.profile(population.records[subject]).length*animals[subject].scale.x
+	var height: float=float(animals[subject].get_meta("focus_height",.48))*animals[subject].scale.x
+	camera_control.eye_distance=clampf(maxf(length*1.95,height*3.2),2.6,11.5)
+	camera_control.track(animals[subject])
 
 func track_subject():
 	if subject>=0 and subject<animals.size():
@@ -1705,6 +1737,7 @@ func restore():
 	for i in animals.size():
 		animals[i].position=positions[i] if positions is Array and i<positions.size() and positions[i] is Vector3 else starter_birth_slot(i)
 		animals[i].position=construction.grounded(animals[i].position)
+		preload("res://ParkAnimalMotion.gd").align_shadow(animals[i],construction)
 		population.apply_traits(i)
 	for egg in population.eggs:
 		if egg.relocated and not habitats.usable(habitats.region_at(construction.cell(egg.position))):
@@ -1763,11 +1796,16 @@ func tap(p: Vector2):
 		construction_tap(camera_control.project_ground(p))
 		return
 	var hit := -1
-	var best := 35.0
+	var best := 1.0
 	for i in animals.size():
-		if camera.is_position_behind(animals[i].position):
+		var focus:=animal_focus_point(i)
+		if camera.is_position_behind(focus):
 			continue
-		var distance := camera.unproject_position(animals[i].position + Vector3.UP*0.55).distance_to(p)
+		var center:=camera.unproject_position(focus)
+		var length: float=population.profile(population.records[i]).length*animals[i].scale.x
+		var side:=camera.unproject_position(focus+camera.global_transform.basis.x*length*.44)
+		var radius:=clampf(side.distance_to(center),35.0,90.0)
+		var distance := center.distance_to(p)/radius
 		if distance<best:
 			hit = i
 			best = distance
@@ -1776,6 +1814,9 @@ func tap(p: Vector2):
 	elif not watching and camera_control.project_ground(p).distance_to(VIEW)<1.2:
 		show_view()
 	refresh()
+
+func animal_focus_point(i: int) -> Vector3:
+	return animals[i].global_position+Vector3.UP*maxf(.25,float(animals[i].get_meta("focus_height",.48))*animals[i].scale.y)
 
 func pan(delta: Vector2):
 	camera_control.pan(delta)

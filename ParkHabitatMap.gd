@@ -58,7 +58,7 @@ func rebuild():
 			if open:
 				continue
 			var id := regions.size()
-			regions.append({"cells":queue,"area":queue.size()*model.CELL*model.CELL,"conflict":conflict,"entries":[]})
+			regions.append({"cells":queue,"area":queue.size()*model.CELL*model.CELL,"conflict":conflict,"entries":[],"border":[]})
 			for c in queue:
 				cell_region[c] = id
 	# A gate must separate this enclosure from the exterior and touch a road.
@@ -70,6 +70,14 @@ func rebuild():
 			var id := region_at(inner)
 			if id >= 0 and region_at(outer) == -1 and model.paths.has(outer):
 				regions[id].entries.append(inner)
+	# Cached perimeter destinations for natural patrols; rebuilt only on construction.
+	for id in regions.size():
+		for c: Vector2i in regions[id].cells:
+			if regions[id].entries.has(c): continue
+			for d: Vector2i in DIRECTIONS:
+				if region_at(c+d)!=id:
+					regions[id].border.append(c)
+					break
 
 func region_at(c: Vector2i) -> int:
 	return cell_region.get(c,-1)

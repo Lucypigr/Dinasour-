@@ -27,9 +27,11 @@ func set_view(close: bool, animal: Node3D):
 		apply_overview()
 
 func track(animal: Node3D):
-	var focus := animal.global_position + Vector3.UP * maxf(0.48,float(animal.get_meta("focus_height",0.48)))
+	var focus := animal.global_position + Vector3.UP * maxf(0.25,float(animal.get_meta("focus_height",0.48))*animal.scale.y)
 	var direction := Vector3(cos(orbit)*cos(eye_height), sin(eye_height), sin(orbit)*cos(eye_height))
 	camera.global_position = focus + direction * eye_distance
+	if terrain!=null:
+		camera.global_position.y=maxf(camera.global_position.y,terrain.height_at(camera.global_position)+.7)
 	camera.look_at(focus)
 
 func apply_overview():

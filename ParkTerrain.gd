@@ -75,7 +75,9 @@ func sculpt(c: Variant,kind: String,wide: bool=false) -> bool:
 	rebuild()
 	park.construction_view.refresh_landscape()
 	park.habitat_art.draw_terrain()
-	for a: Node3D in park.animals: a.position=park.construction.grounded(a.position)
+	for a: Node3D in park.animals:
+		a.position=park.construction.grounded(a.position)
+		preload("res://ParkAnimalMotion.gd").align_shadow(a,park.construction)
 	for w in park.staff.workers: w.node.position=park.construction.grounded(w.node.position)
 	park.staff.draw_waste()
 	select(c,wide)

@@ -15,6 +15,7 @@ var remaining := 0.0
 var social_cooldown := 0.0
 var enrichment_cooldown:=0.0
 var companion := -1
+var activity := "" # transient natural behavior; no save migration needed
 
 func _init(index := 0):
 	personality = "好奇" if index % 2 == 0 else "親群"
@@ -50,3 +51,4 @@ func reset():
 	remaining = 0.0
 	reconsider = 0.0
 	companion = -1
+	activity = ""
