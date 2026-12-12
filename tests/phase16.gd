@@ -9,7 +9,11 @@ func run():
 	root.size=Vector2i(820,400)
 	# The genuine fresh-save branch auto-starts; test uses its own XDG_DATA_HOME.
 	var file:="user://pond-v1.cfg"
-	DirAccess.remove_absolute(file)
+	# Never erase a real park save when someone runs this test outside CI.
+	if OS.get_environment("XDG_DATA_HOME").is_empty() or FileAccess.file_exists(file):
+		push_error("Phase 16 requires a fresh isolated XDG_DATA_HOME; existing save left untouched.")
+		quit(1)
+		return
 	var park: Node=load("res://Park.tscn").instantiate()
 	root.add_child(park)
 	park.set_process(false)
