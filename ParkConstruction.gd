@@ -1,0 +1,203 @@
+extends RefCounted
+## Grid coordinates are stable save IDs. A fence edge is (vertex x, z, axis).
+const CELL := 2.0
+const ORIGIN := Vector2(0.0, 1.2)
+const MIN := -26
+const MAX := 26
+const PATH_PRICE := 4
+const FENCE_PRICE := 6
+const LIMIT := 1024
+const MAX_STROKE := 64
+const PROTECTED := [Rect2(-12.0, -4.0, 24.0, 9.2), Rect2(-18.0, -16.0, 36.0, 13.0)]
+var paths: Dictionary = {}
+var fences: Dictionary = {}
+
+func vertex(p: Vector3) -> Vector2i:
+	return Vector2i(roundi((p.x-ORIGIN.x)/CELL), roundi((p.z-ORIGIN.y)/CELL))
+
+func cell(p: Vector3) -> Vector2i:
+	return Vector2i(floori((p.x-ORIGIN.x)/CELL), floori((p.z-ORIGIN.y)/CELL))
+
+func vertex_world(v: Vector2i) -> Vector3:
+	return Vector3(v.x*CELL+ORIGIN.x, 0, v.y*CELL+ORIGIN.y)
+
+func cell_world(v: Vector2i) -> Vector3:
+	return vertex_world(v) + Vector3(CELL/2, 0, CELL/2)
+
+func edge_center(e: Vector3i) -> Vector3:
+	return vertex_world(Vector2i(e.x,e.y)) + (Vector3.RIGHT if e.z == 0 else Vector3.BACK) * CELL/2
+
+func within_cell(c: Vector2i) -> bool:
+	return c.x >= MIN and c.x < MAX and c.y >= MIN and c.y < MAX
+
+func protected_path(c: Vector2i) -> bool:
+	var p := vertex_world(c)
+	var tile := Rect2(p.x,p.z,CELL,CELL)
+	for r: Rect2 in PROTECTED:
+		if tile.intersects(r):
+			return true
+	return false
+
+func valid_edge(e: Vector3i) -> bool:
+	if e.z not in [0,1]:
+		return false
+	var start := Vector2i(e.x,e.y)
+	var finish := start + (Vector2i(1,0) if e.z == 0 else Vector2i(0,1))
+	for p in [start,finish]:
+		if p.x < MIN or p.y < MIN or p.x > MAX or p.y > MAX:
+			return false
+	var m := edge_center(e)
+	var footprint := Rect2(m.x-1.0,m.z-0.09,2.0,0.18) if e.z == 0 else Rect2(m.x-0.09,m.z-1.0,0.18,2.0)
+	for r: Rect2 in PROTECTED:
+		if footprint.intersects(r):
+			return false
+	return true
+
+func adjacent_cells(e: Vector3i) -> Array[Vector2i]:
+	var a := Vector2i(e.x,e.y)
+	return [a, a-Vector2i(0,1) if e.z == 0 else a-Vector2i(1,0)]
+
+func route(a: Vector2i,b: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = [a]
+	if absi(b.x-a.x)+absi(b.y-a.y) > MAX_STROKE:
+		return []
+	var current := a
+	while current.x != b.x:
+		current.x += signi(b.x-current.x)
+		result.append(current)
+	while current.y != b.y:
+		current.y += signi(b.y-current.y)
+		result.append(current)
+	return result
+
+func path_preview(a: Vector2i,b: Vector2i) -> Dictionary:
+	var cells := route(a,b)
+	var items: Array = []
+	var valid := not cells.is_empty()
+	for c in cells:
+		if not within_cell(c) or protected_path(c):
+			valid = false
+		# Never create a new road connection through an existing fence.
+		for e: Vector3i in [Vector3i(c.x,c.y,0), Vector3i(c.x,c.y+1,0),Vector3i(c.x,c.y,1),Vector3i(c.x+1,c.y,1)]:
+			if fences.has(e):
+				var pair := adjacent_cells(e)
+				var other := pair[1] if pair[0] == c else pair[0]
+				if paths.has(other) or cells.has(other):
+					valid = false
+		if not paths.has(c):
+			items.append(c)
+	return result("path",items,valid and paths.size()+items.size() <= LIMIT,PATH_PRICE)
+
+func fence_preview(a: Vector2i,b: Vector2i) -> Dictionary:
+	var points := route(a,b)
+	var items: Array = []
+	var valid := points.size() >= 2
+	for i in range(1,points.size()):
+		var p := points[i-1]
+		var q := points[i]
+		var e := Vector3i(mini(p.x,q.x),mini(p.y,q.y),0 if p.y == q.y else 1)
+		var pair := adjacent_cells(e)
+		if not valid_edge(e) or (paths.has(pair[0]) and paths.has(pair[1])):
+			valid = false
+		if not fences.has(e):
+			items.append(e)
+	return result("fence",items,valid and fences.size()+items.size() <= LIMIT,FENCE_PRICE)
+
+func result(kind: String,items: Array,valid: bool,unit_price: int) -> Dictionary:
+	return {"kind":kind,"items":items,"valid":valid and not items.is_empty(),"price":items.size()*unit_price}
+
+func demolition_preview(p: Vector3) -> Dictionary:
+	var c := cell(p)
+	var nearest := Vector3i.ZERO
+	var closest := 0.55
+	var found := false
+	# Choose the nearest side of the tapped tile (including boundary neighbors).
+	for e: Vector3i in [Vector3i(c.x,c.y,0),Vector3i(c.x,c.y+1,0),Vector3i(c.x,c.y,1),Vector3i(c.x+1,c.y,1)]:
+		if not fences.has(e):
+			continue
+		var d := edge_center(e)-p
+		var distance := absf(d.z) if e.z == 0 else absf(d.x)
+		if distance < closest:
+			closest = distance
+			nearest = e
+			found = true
+	if found:
+		return result("remove_fence",[nearest],true,0)
+	if paths.has(c):
+		return result("remove_path",[c],true,0)
+	return result("remove_path",[],false,0)
+
+func commit(plan: Dictionary, cash: int) -> bool:
+	if not plan.get("valid",false):
+		return false
+	var kind: String = plan.get("kind","")
+	var items: Array = plan.get("items",[])
+	if items.is_empty() or items.size() > MAX_STROKE+1:
+		return false
+	var unit := PATH_PRICE if kind == "path" else FENCE_PRICE if kind == "fence" else 0
+	if plan.get("price",-1) != items.size()*unit or cash < items.size()*unit:
+		return false
+	var unique := {}
+	for item in items:
+		if unique.has(item):
+			return false
+		unique[item] = true
+	match kind:
+		"path":
+			if paths.size()+items.size() > LIMIT:
+				return false
+			for c in items:
+				if not c is Vector2i or paths.has(c) or not within_cell(c) or protected_path(c):
+					return false
+			for e: Vector3i in fences:
+				var pair := adjacent_cells(e)
+				if (paths.has(pair[0]) or unique.has(pair[0])) and (paths.has(pair[1]) or unique.has(pair[1])):
+					return false
+		"fence":
+			if fences.size()+items.size() > LIMIT:
+				return false
+			for e in items:
+				if not e is Vector3i or fences.has(e) or not valid_edge(e):
+					return false
+				var pair := adjacent_cells(e)
+				if paths.has(pair[0]) and paths.has(pair[1]):
+					return false
+		"remove_path":
+			if items.size() != 1 or not paths.has(items[0]):
+				return false
+		"remove_fence":
+			if items.size() != 1 or not fences.has(items[0]):
+				return false
+		_: return false
+	for item in items:
+		match kind:
+			"path": paths[item] = true
+			"fence": fences[item] = true
+			"remove_path": paths.erase(item)
+			"remove_fence": fences.erase(item)
+	return true
+
+func snapshot() -> Dictionary:
+	return {"paths":paths.keys(),"fences":fences.keys()}
+
+func restore(data: Variant):
+	paths.clear()
+	fences.clear()
+	if not data is Dictionary:
+		return
+	var saved_paths = data.get("paths",[])
+	var saved_fences = data.get("fences",[])
+	if saved_paths is Array:
+		for c in saved_paths:
+			if paths.size() >= LIMIT:
+				break
+			if c is Vector2i and within_cell(c) and not protected_path(c):
+				paths[c] = true
+	if saved_fences is Array:
+		for e in saved_fences:
+			if fences.size() >= LIMIT:
+				break
+			if e is Vector3i and valid_edge(e):
+				var pair := adjacent_cells(e)
+				if not (paths.has(pair[0]) and paths.has(pair[1])):
+					fences[e] = true

@@ -72,5 +72,20 @@ jobs:
               sys.exit(1)
           print("Godot import / startup smoke checks passed; gameplay is NOT verified.")
           PY
-      # For real gameplay assertions, add your own GUT/GdUnit test command here.
-      # Never insert arbitrary commands received from AI into the workflow.
+      - name: Run gameplay regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          for test in tests/phase*.gd; do
+            data_dir="$(mktemp -d)"
+            log="$RUNNER_TEMP/$(basename "$test").log"
+            rc=0
+            XDG_DATA_HOME="$data_dir" timeout 90 "$GODOT_BIN" --headless --path . --script "$test" > "$log" 2>&1 || rc=$?
+            stop_token="$(cat /proc/sys/kernel/random/uuid)"
+            echo "::stop-commands::$stop_token"
+            cat "$log"
+            echo "::$stop_token::"
+            if [[ "$rc" != 0 ]] || grep -Eq 'SCRIPT ERROR:|Parse Error:|(^|[[:space:]])ERROR:|^FAIL ' "$log"; then
+              exit 1
+            fi
+          done

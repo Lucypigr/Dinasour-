@@ -30,6 +30,14 @@ var buttons := HBoxContainer.new()
 var ui := Control.new()
 var info := "選擇食槽位置，讓水豚靠近觀景步道。"
 var account := false
+var construction := preload("res://ParkConstruction.gd").new()
+var construction_view: Node3D
+var build_mode := ""
+var build_anchor := Vector2i.ZERO
+var build_anchored := false
+var build_end_selected := false
+var build_plan: Dictionary = {}
+var confirm_build: Button
 var watching: bool:
 	get: return camera_control.watching
 var subject: int:
@@ -40,7 +48,10 @@ var subject: int:
 func _ready():
 	super()
 	camera_control = preload("res://ParkCamera.gd").new(camera, PARK_BOUNDS)
+	construction_view = preload("res://ParkConstructionView.gd").new(construction)
+	add_child(construction_view)
 	restore()
+	construction_view.rebuild()
 	if site >= 0:
 		info = "補料後觀察水豚。"
 	build_ui()
@@ -126,18 +137,29 @@ func build_ui():
 	lines.add_child(debug_stats)
 	set_speed(1)
 
-func button(title: String, action: Callable):
+func button(title: String, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = title
 	b.custom_minimum_size = Vector2(64, 40)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(b)
 	b.pressed.connect(action)
+	return b
 
 func draw_buttons():
 	for child in buttons.get_children():
 		buttons.remove_child(child)
 		child.queue_free()
+	confirm_build = null
+	if not build_mode.is_empty():
+		button("步道", select_build_mode.bind("path")).disabled = build_mode == "path"
+		button("圍欄", select_build_mode.bind("fence")).disabled = build_mode == "fence"
+		button("拆除", select_build_mode.bind("remove")).disabled = build_mode == "remove"
+		confirm_build = button("確認 %d" % int(build_plan.get("price",0)), apply_construction)
+		confirm_build.disabled = not build_plan.get("valid",false) or cash < build_plan.get("price",0)
+		button("取消", cancel_construction)
+		button("返回", exit_construction)
+		return
 	if site < 0:
 		if preview < 0:
 			button("近側食槽",choose.bind(0))
@@ -147,9 +169,88 @@ func draw_buttons():
 			button("取消",choose.bind(-1))
 	else:
 		button("補料 −12",feed)
+	button("自由建造",enter_construction)
 	button("觀景範圍",show_view)
 	button("帳本",show_book)
 	button("回到全園" if watching else "近看水豚",toggle_view)
+
+func enter_construction():
+	if watching:
+		set_view(false)
+	# Discard an unpurchased legacy feeder preview, not a purchased feeder.
+	if site < 0:
+		preview = -1
+		sync_bowl()
+	marker.hide()
+	selected = -1
+	account = false
+	construction_view.show_grid(true)
+	select_build_mode("path")
+
+func select_build_mode(mode: String):
+	build_mode = mode
+	cancel_construction()
+
+func cancel_construction():
+	build_anchored = false
+	build_end_selected = false
+	build_plan = {}
+	construction_view.clear_preview()
+	match build_mode:
+		"path": info = "步道每格 4 元。點選起點，再選終點；確認建造。"
+		"fence": info = "圍欄每段 6 元。點選兩個格線交點；確認建造。"
+		"remove": info = "點選要拆除的新步道或圍欄，確認後拆除，不退費。"
+	draw_buttons()
+	refresh()
+
+func exit_construction():
+	build_mode = ""
+	build_anchored = false
+	build_plan = {}
+	construction_view.show_grid(false)
+	info = "已返回園區。"
+	draw_buttons()
+	refresh()
+
+func construction_tap(p: Vector3):
+	if build_mode == "remove":
+		build_plan = construction.demolition_preview(p)
+	else:
+		var point: Vector2i = construction.cell(p) if build_mode == "path" else construction.vertex(p)
+		if not build_anchored or build_end_selected:
+			build_anchor = point
+			build_anchored = true
+			build_end_selected = false
+		else:
+			build_end_selected = true
+		build_plan = construction.path_preview(build_anchor,point) if build_mode == "path" else construction.fence_preview(build_anchor,point)
+	var anchor: Vector3 = construction.cell_world(build_anchor) if build_mode == "path" else construction.vertex_world(build_anchor)
+	var price: int = build_plan.get("price",0)
+	construction_view.preview(build_plan,anchor,build_anchored,cash >= price)
+	if build_mode == "fence" and not build_end_selected:
+		info = "已選起點，請選圍欄終點。"
+	elif not build_plan.get("valid",false):
+		info = "此處不可建造或拆除（保護區、重疊或超出範圍）。"
+	elif cash < price:
+		info = "資金不足：需要 %d 元。" % price
+	elif build_mode == "remove":
+		info = "確認拆除 1 個設施，不退費。"
+	else:
+		info = "預覽 %d 格／段，共 %d 元。確認後扣款。" % [build_plan.items.size(),price]
+	draw_buttons()
+	refresh()
+
+func apply_construction():
+	if not construction.commit(build_plan,cash):
+		return
+	var cost: int = build_plan.price
+	cash -= cost
+	ledger[2] += cost
+	construction_view.rebuild()
+	persist()
+	cancel_construction()
+	info = "已完成施工，支出 %d 元。" % cost if cost > 0 else "設施已拆除。"
+	refresh()
 
 func choose(index: int):
 	if index >= 0 and watching:
@@ -223,6 +324,8 @@ func refresh():
 		detail = "門票 +%d　捐款 +%d　建造 −%d　飼料 −%d" % ledger
 	elif selected >= 0:
 		detail = "%s　飽足 %d / 100　%s" % [NAMES[selected],roundi(hunger[selected]),actions[selected]]
+	if is_instance_valid(confirm_build):
+		confirm_build.disabled = not build_plan.get("valid",false) or cash < build_plan.get("price",0)
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
 	if banner.text != message:
 		banner.text = message
@@ -364,6 +467,7 @@ func persist():
 	var file := ConfigFile.new()
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
 		file.set_value("park",key,get(key))
+	file.set_value("park","construction",construction.snapshot())
 	file.set_value("park","positions", [animals[0].position,animals[1].position])
 	var guests := []
 	for v in visitors:
@@ -377,6 +481,7 @@ func restore():
 		return
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
 		set(key,file.get_value("park",key,get(key)))
+	construction.restore(file.get_value("park","construction",{}))
 	var positions: Array = file.get_value("park","positions",[animals[0].position,animals[1].position])
 	for i in animals.size():
 		animals[i].position = positions[i]
@@ -398,6 +503,9 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if not build_mode.is_empty():
+		construction_tap(camera_control.project_ground(p))
+		return
 	var hit := -1
 	var best := 35.0
 	for i in animals.size():
