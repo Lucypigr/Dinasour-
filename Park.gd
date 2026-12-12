@@ -6,6 +6,7 @@ static var session_sandbox:=false
 var sandbox:=false
 var research: Node
 var guide: Node
+var progress: Node
 var crisis: Node3D
 var crisis_button: Button
 var habitat_art: Node3D
@@ -130,6 +131,8 @@ func _ready():
 	guide=preload("res://ParkGuide.gd").new()
 	guide.park=self
 	add_child(guide)
+	progress=preload("res://ParkProgress.gd").new(self)
+	add_child(progress)
 	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
 	guide.step=0 if first_game else -1
 	restore()
@@ -279,6 +282,7 @@ func build_ui():
 	market.build_ui()
 	research.build_ui()
 	guide.build_ui(header)
+	progress.build_ui(header)
 	set_speed(1)
 
 func build_welfare_ui():
@@ -589,7 +593,7 @@ func guest_details() -> String:
 			return head+"\n觀景台｜視野 6m｜位置 %s" % str(c)
 	for g in visitors:
 		if g.id==guest_selected:
-			return head+"\n#%d 飽足 %d 水分 %d 如廁 %d 體力 %d｜預算 %d｜滿意 %d%%" % [g.id,roundi(g.needs[0]),roundi(g.needs[1]),roundi(g.needs[2]),roundi(g.needs[3]),g.budget,roundi(g.satisfaction)]
+			return head+"\n%s #%d 飽足 %d 水分 %d 如廁 %d 體力 %d｜預算 %d｜滿意 %d%%" % [guests.preference(g),g.id,roundi(g.needs[0]),roundi(g.needs[1]),roundi(g.needs[2]),roundi(g.needs[3]),g.budget,roundi(g.satisfaction)]
 	if not guest_build.is_empty():
 		return head+"\n"+info
 	return head+"｜點選遊客查看需求，或建造服務設施。"
@@ -1175,6 +1179,7 @@ func economy_details() -> String:
 	if row.day==economy.day:
 		header+="｜結算 %d 秒" % ceili(economy.DAY_SECONDS-economy.day_time)
 	var income: String="門票 %d 捐款 %d 商店 %d 動物交易 %d｜拒絕入園 %d/%d" % [row.get("tickets",0),row.get("donations",0),row.get("shops",0),row.get("animal_sales",0),row.get("refused",0),row.get("attempts",0)]
+	if row.get("grants",0)>0: income+=" 補助 %d"%row.grants
 	var expense: String="建造 %d 飼料 %d 員工 %d 維護 %d 商品 %d 營運 %d 引入 %d" % [row.get("construction",0),row.get("feed",0),row.get("wages",0),row.get("repairs",0),row.get("goods",0),row.get("upkeep",0),row.get("acquisitions",0)]
 	return header+"\n"+income+"\n"+expense+" 研究 %d 危機 %d"%[row.get("research",0),row.get("crisis",0)]
 
@@ -1248,6 +1253,7 @@ func simulate(dt: float):
 	crisis.step(dt)
 	research.step(dt)
 	economy.step(dt)
+	progress.step(dt)
 
 func _process(delta: float):
 	if clock.suspended:
@@ -1671,6 +1677,7 @@ func step_visitors(dt: float):
 	guests.step(dt)
 
 func persist():
+	progress.evaluate()
 	var file := ConfigFile.new()
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
 		file.set_value("park",key,get(key))
@@ -1689,6 +1696,7 @@ func persist():
 	file.set_value("park","crisis",crisis.snapshot())
 	file.set_value("park","habitat_art",habitat_art.snapshot())
 	file.set_value("park","tutorial_step",guide.step)
+	file.set_value("park","progress",progress.snapshot())
 	save_error = file.save(save_path) != OK
 
 func restore():
@@ -1756,6 +1764,7 @@ func restore():
 	guests.restore(file.get_value("park","guest_sim") if file.has_section_key("park","guest_sim") else null,file.get_value("park","guests",[]))
 	economy.restore(file.get_value("park","economy",{}))
 	research.restore(file.get_value("park","research") if file.has_section_key("park","research") else null)
+	progress.restore(file.get_value("park","progress",{}))
 
 func _notification(what):
 	if not is_node_ready() or camera_control == null:

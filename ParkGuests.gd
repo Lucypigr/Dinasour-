@@ -26,6 +26,11 @@ var occupancy := {}
 var next_id := 1
 var shop_income := 0
 var departed := 0
+var sightings:=0
+var satisfied_departures:=0
+var service_visits:=0
+const REPORT_LIMIT:=24
+var reports: Array[Dictionary]=[]
 var rating := 70.0
 var attraction := 50.0
 var timer := 0.0
@@ -295,7 +300,7 @@ func spawn(charge: bool=true) -> Dictionary:
 	next_id+=1
 	var node: Node3D=park.visitor()
 	node.position=park.construction.cell_world(START)
-	var g: Dictionary={"id":id,"node":node,"needs":[78.0+id%4*4,68.0+id%5*5,75.0,85.0],"budget":16+id%5*3,"satisfaction":70.0,"age":0.0,"paid":false,"visited":[],"leave":false,"state":"choose","path":[],"wait":0.0,"seen":0.0,"target":START,"destination":START,"view_key":"","queue_ticket":0,"queue_wait":0.0,"walk_phase":0.0,"skip_service":START,"skip_until":0.0}
+	var g: Dictionary={"id":id,"node":node,"needs":[78.0+id%4*4,68.0+id%5*5,75.0,85.0],"budget":16+id%5*3,"satisfaction":70.0,"age":0.0,"paid":false,"visited":[],"observed":[],"services":0,"abandons":0,"leave":false,"state":"choose","path":[],"wait":0.0,"seen":0.0,"target":START,"destination":START,"view_key":"","queue_ticket":0,"queue_wait":0.0,"walk_phase":0.0,"skip_service":START,"skip_until":0.0}
 	park.visitors.append(g)
 	if charge:
 		var ticket: int=park.economy.price("ticket")
@@ -347,7 +352,7 @@ func choose(g: Dictionary):
 	for view in views:
 		if g.visited.has(view.key):
 			continue
-		var score:=Vector2(from-view.cell).length()+float(occupancy.get(view.cell,0))*0.75-(3.0 if view.platform else 0.0)
+		var score:=Vector2(from-view.cell).length()+float(occupancy.get(view.cell,0))*0.75-(3.0 if view.platform else 0.0)-interest(g,view)*4.0
 		if score<best:
 			best=score
 			pick=view
@@ -364,14 +369,54 @@ func choose(g: Dictionary):
 		g.leave=true
 		goal(g,START,"exit")
 
+func preference(g: Dictionary) -> String:
+	return ["恐龍迷","動物迷","休閒客"][posmod(g.id,3)]
+
+func interest(g: Dictionary,view: Dictionary) -> float:
+	var pref:=posmod(g.id,3)
+	if pref==2: return .5 if view.platform else 0.0
+	for i in view.animals:
+		if i<0 or i>=park.population.records.size(): continue
+		var dinosaur: bool=park.population.records[i].species in park.research.DINOS
+		if (pref==0 and dinosaur) or (pref==1 and not dinosaur): return 1.0
+	return 0.0
+
 func visible_quality(g: Dictionary) -> float:
+	var best:=-1.0
 	for view in views:
 		if view.key!=g.view_key or view.cell!=g.destination:
 			continue
 		for i in view.animals:
 			if park.animals[i].position.distance_to(g.node.position)<=(6.0 if view.platform else 4.5):
-				return (park.welfare.overall(park.welfare_scores(i))+park.staff.cleanliness(i))*0.5
-	return -1.0
+				var quality: float=(park.welfare.overall(park.welfare_scores(i))+park.staff.cleanliness(i))*0.5
+				var active: bool=park.players[i].current_animation in ["social","eat","drink","run","forage"]
+				best=maxf(best,clampf(quality+interest(g,view)*4.0+(2.0 if active else 0.0),0,100))
+	return best
+
+func record_observation(g: Dictionary):
+	if g.seen<1.2 or g.view_key.is_empty() or g.observed.has(g.view_key): return
+	g.observed.append(g.view_key)
+	sightings+=1
+
+func record_departure(g: Dictionary):
+	var happy: bool=g.satisfaction>=75
+	if happy: satisfied_departures+=1
+	var low: Array=[]
+	for i in NEEDS.size():
+		if g.needs[i]<45: low.append(NEEDS[i])
+	reports.push_front({"rating":floori(clampf(g.satisfaction,0,100)),"seen":g.paid or not g.observed.is_empty(),"low":low,"abandons":g.abandons,"services":g.services,"type":posmod(g.id,3)})
+	if reports.size()>REPORT_LIMIT: reports.pop_back()
+
+func feedback() -> Dictionary:
+	var result: Dictionary={"sample":reports.size(),"happy":0,"seen":0,"wait":0,"low":{"food":0,"drink":0,"toilet":0,"bench":0},"average":0}
+	for row in reports:
+		result.average+=row.rating
+		result.happy+=int(row.rating>=75)
+		result.seen+=int(row.seen)
+		result.wait+=int(row.abandons>0)
+		for key in row.low: result.low[key]+=1
+	if not reports.is_empty(): result.average=roundi(float(result.average)/reports.size())
+	return result
 
 func visible(g: Dictionary) -> bool:
 	return visible_quality(g)>=0
@@ -387,6 +432,8 @@ func consume(g: Dictionary) -> bool:
 		return false
 	g.needs[idx]=minf(100.0,g.needs[idx]+55.0)
 	g.satisfaction=minf(100.0,g.satisfaction+maxf(1.0,8.0-float(maxi(0,park.economy.price(kind)-PRICE[kind]))))
+	g.services+=1
+	service_visits+=1
 	return true
 
 func queue_count(c: Vector2i) -> int:
@@ -479,6 +526,7 @@ func step(dt: float):
 			"exit":
 				rating=lerpf(rating,g.satisfaction,0.15)
 				departed+=1
+				record_departure(g)
 				g.node.queue_free()
 				park.visitors.remove_at(j)
 			"view":
@@ -489,6 +537,7 @@ func step(dt: float):
 				var quality:=visible_quality(g)
 				if quality>=0:
 					g.seen+=dt
+					record_observation(g)
 					g.satisfaction=clampf(g.satisfaction+dt*(quality-45.0)*0.025,0,100)
 					if g.seen>=1.2 and not g.paid and g.satisfaction>=45.0:
 						g.paid=true
@@ -524,6 +573,7 @@ func step(dt: float):
 				else:
 					g.queue_wait+=dt
 					if g.queue_wait>=14.0:
+						g.abandons+=1
 						g.satisfaction=maxf(0,g.satisfaction-4.0)
 						g.state="choose"
 						g.queue_ticket=0
@@ -542,14 +592,17 @@ func snapshot() -> Dictionary:
 	var people: Array=[]
 	for g in park.visitors:
 		var data: Dictionary={}
-		for k in ["id","needs","budget","satisfaction","age","paid","visited","leave"]:
+		for k in ["id","needs","budget","satisfaction","age","paid","visited","observed","services","abandons","leave"]:
 			data[k]=g[k]
 		data["position"]=g.node.position
 		people.append(data)
-	return {"facilities":facilities,"platforms":platforms,"people":people,"next_id":next_id,"income":shop_income,"rating":rating,"departed":departed}
+	return {"facilities":facilities,"platforms":platforms,"people":people,"next_id":next_id,"income":shop_income,"rating":rating,"departed":departed,"sightings":sightings,"satisfied":satisfied_departures,"service_visits":service_visits,"reports":reports.duplicate(true)}
 
 func restore(data: Variant,legacy: Array):
 	rebuild_network()
+	# Old donation payments prove one successful sighting each, but not survey answers.
+	sightings=maxi(0,int(park.ledger[1]/9))
+
 	if data is Dictionary:
 		for c in data.get("facilities",{}):
 			if c is Vector2i and COST.has(data.facilities[c]) and valid_site(c):
@@ -563,15 +616,32 @@ func restore(data: Variant,legacy: Array):
 		shop_income=maxi(0,data.get("income",0))
 		rating=clampf(data.get("rating",70.0),0,100)
 		departed=maxi(0,data.get("departed",0))
+		sightings=maxi(sightings,nonnegative(data.get("sightings",0)))
+		satisfied_departures=mini(departed,nonnegative(data.get("satisfied",0)))
+		service_visits=nonnegative(data.get("service_visits",0))
+		var old_reports: Variant=data.get("reports",[])
+		if old_reports is Array:
+			for row in old_reports:
+				if reports.size()>=REPORT_LIMIT: break
+				if not row is Dictionary or not row.get("rating") is int or not row.get("seen") is bool: continue
+				var low: Array=[]
+				if row.get("low") is Array:
+					for kind in row.low:
+						if kind in NEEDS and not low.has(kind): low.append(kind)
+				reports.append({"rating":clampi(row.rating,0,100),"seen":row.seen,"low":low,"abandons":nonnegative(row.get("abandons",0)),"services":nonnegative(row.get("services",0)),"type":clampi(nonnegative(row.get("type",0)),0,2)})
+
 		for entry in data.get("people",[]):
 			if not entry is Dictionary or park.visitors.size()>=24:
 				continue
 			var g:=spawn(false)
-			for k in ["id","needs","budget","satisfaction","age","paid","visited","leave"]:
+			for k in ["id","needs","budget","satisfaction","age","paid","visited","observed","services","abandons","leave"]:
 				if entry.has(k) and typeof(entry[k])==typeof(g[k]):
 					if k=="needs" and (entry[k].size()!=4 or not entry[k].all(func(n): return n is float or n is int)):
 						continue
-					g[k]=entry[k]
+					if k=="observed":
+						g.observed=entry[k].filter(func(v):return v is String).slice(0,128)
+					elif k in ["services","abandons"]: g[k]=nonnegative(entry[k])
+					else: g[k]=entry[k]
 			var pos: Variant=entry.get("position")
 			if pos is Vector3 and reachable.has(park.construction.cell(pos)):
 				g.node.position=pos
@@ -588,3 +658,6 @@ func restore(data: Variant,legacy: Array):
 			g.leave=entry[4]==true
 	draw_facilities()
 	refresh_views()
+
+static func nonnegative(v: Variant) -> int:
+	return clampi(v,0,2147483647) if v is int else 0
