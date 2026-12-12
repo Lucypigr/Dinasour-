@@ -39,6 +39,10 @@ var brains := [preload("res://ParkAnimalBrain.gd").new(0),preload("res://ParkAni
 var facility_mode := false
 var staff: Node3D
 var staff_mode := false
+var guests: Node3D
+var guest_mode := false
+var guest_build := ""
+var guest_selected := -1
 var staff_selected := 0
 const STAFF_STATES := {"idle":"待命","to_prep":"前往備料室","prep":"準備飼料","to_job":"前往工作","work":"執行工作","to_rest":"前往休息室","rest":"休息","unpaid":"欠薪停工","tired":"體力不足","blocked":"道路未連接"}
 var welfare_panel := PanelContainer.new()
@@ -74,6 +78,8 @@ func _ready():
 	add_child(construction_view)
 	staff = preload("res://ParkStaff.gd").new(self)
 	add_child(staff)
+	guests = preload("res://ParkGuests.gd").new(self)
+	add_child(guests)
 	restore()
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food)
@@ -236,6 +242,13 @@ func draw_buttons():
 		buttons.remove_child(child)
 		child.queue_free()
 	confirm_build = null
+	if guest_mode:
+		for kind in ["food","drink","toilet","bench"]:
+			button("%s −%d" % [guests.LABEL[kind],guests.COST[kind]],select_guest_tool.bind(kind)).disabled = guest_build==kind
+		button("拆除",select_guest_tool.bind("remove")).disabled=guest_build=="remove"
+		button("查看",select_guest_tool.bind("")).disabled=guest_build.is_empty()
+		button("返回",exit_guests)
+		return
 	if staff_mode:
 		button("聘僱 −30",hire_staff)
 		button("解僱",dismiss_staff).disabled = staff.workers.is_empty()
@@ -282,10 +295,63 @@ func draw_buttons():
 	button("自由建造",enter_construction)
 	button("棲地",enter_habitat)
 	button("員工",enter_staff)
+	button("遊客",enter_guests)
 	button("動物",select_animal.bind(0))
 	button("觀景範圍",show_view)
 	button("帳本",show_book)
 	button("回到全園" if watching else "近看水豚",toggle_view)
+
+func enter_guests():
+	if watching:
+		set_view(false)
+	selected=-1
+	account=false
+	guest_mode=true
+	guest_build=""
+	guest_selected=-1
+	draw_buttons()
+	refresh()
+
+func exit_guests():
+	guest_mode=false
+	guest_selected=-1
+	guest_build=""
+	info="已返回園區。"
+	draw_buttons()
+	refresh()
+
+func select_guest_tool(kind: String):
+	guest_build=kind
+	guest_selected=-1
+	info="點選步道旁的空地建造設施。" if guests.COST.has(kind) else ("點選遊客服務設施拆除，不退費。" if kind=="remove" else "點選遊客查看個人需求。")
+	draw_buttons()
+	refresh()
+
+func guest_tap(p: Vector2):
+	if guest_build.is_empty():
+		var best:=34.0
+		guest_selected=-1
+		for g in visitors:
+			var distance:=camera.unproject_position(g.node.position+Vector3.UP*0.7).distance_to(p)
+			if distance<best:
+				best=distance
+				guest_selected=g.id
+	else:
+		var c: Vector2i=construction.cell(camera_control.project_ground(p))
+		var success: bool=guests.remove(c) if guest_build=="remove" else guests.build(c,guest_build)
+		info="已完成。" if success else "無法施工：請檢查空地、步道與資金。"
+		if success:
+			persist()
+	refresh()
+
+func guest_details() -> String:
+	var head: String="遊客 %d｜滿意 %d%%｜吸引 %d%%｜商店 +%d｜擁擠 %d" % [visitors.size(),roundi(guests.rating),roundi(guests.attraction),guests.shop_income,guests.occupancy.values().filter(func(n): return n>3).size()]
+	for g in visitors:
+		if g.id==guest_selected:
+			return head+"\n#%d 飽足 %d 水分 %d 如廁 %d 體力 %d｜預算 %d｜滿意 %d%%" % [g.id,roundi(g.needs[0]),roundi(g.needs[1]),roundi(g.needs[2]),roundi(g.needs[3]),g.budget,roundi(g.satisfaction)]
+	if not guest_build.is_empty():
+		return head+"\n"+info
+	return head+"｜點選遊客查看需求，或建造服務設施。"
 
 func enter_staff():
 	if watching:
@@ -470,8 +536,17 @@ func apply_construction():
 		info="員工仍需通行，不能切斷工作路線。"
 		refresh()
 		return
+	if not guests.can_rebuild():
+		construction.restore(before)
+		habitats.rebuild()
+		staff.route_cache.clear()
+		guests.rebuild_network()
+		info="遊客或服務設施仍需步道，不能切斷通路。"
+		refresh()
+		return
 	reconcile_habitats()
 	staff.reconcile()
+	guests.reconcile()
 	var cost: int = build_plan.price
 	cash -= cost
 	ledger[2] += cost
@@ -680,7 +755,7 @@ func update_welfare_ui():
 		if welfare_scores(i).min() < 40.0:
 			warnings += 1
 	park_alert.text = "福利警告 %d" % warnings if warnings > 0 else ""
-	welfare_panel.visible = selected >= 0 and not staff_mode and not habitat_mode and build_mode.is_empty() and not account
+	welfare_panel.visible = selected >= 0 and not staff_mode and not guest_mode and not habitat_mode and build_mode.is_empty() and not account
 	if not welfare_panel.visible:
 		return
 	var values := welfare_scores(selected)
@@ -790,10 +865,12 @@ func refresh():
 	if stats.text != time_text:
 		stats.text = time_text
 	var detail := info
-	if staff_mode:
+	if guest_mode:
+		detail = guest_details()
+	elif staff_mode:
 		detail = staff_details()
 	elif account:
-		detail = ("門票 +%d　捐款 +%d　建造 −%d　飼料 −%d" % ledger)+"　員工 −%d　維護 −%d"%[staff.wage_spent,staff.repairs_spent]
+		detail = ("門票 +%d　捐款 +%d　建造 −%d　飼料 −%d" % ledger)+"　員工 −%d　維護 −%d"%[staff.wage_spent,staff.repairs_spent]+"　商店 +%d"%guests.shop_income
 	elif selected >= 0:
 		detail = "%s｜%s｜%s｜%s" % [NAMES[selected],brains[selected].personality,"新棲地" if relocated[selected] else "原棲地",actions[selected]]
 	if is_instance_valid(confirm_build):
@@ -1154,33 +1231,7 @@ func visible_animal() -> bool:
 	return false
 
 func step_visitors(dt: float):
-	arrival -= dt
-	if arrival <= 0 and visitors.size()<12:
-		arrival = 5
-		var person := visitor()
-		person.position = Vector3(-7,0,4.1)
-		visitors.append({"node":person,"wait":0.0,"seen":0.0,"paid":false,"leave":false})
-		cash += 4
-		ledger[0] += 4
-	for j in range(visitors.size()-1,-1,-1):
-		var v: Dictionary = visitors[j]
-		var person: Node3D = v.node
-		var target := Vector3(8,0,4.1) if v.leave else VIEW
-		person.position = person.position.move_toward(target,dt*1.5)
-		if person.position.distance_to(target)>0.05:
-			continue
-		if v.leave:
-			person.queue_free()
-			visitors.remove_at(j)
-			continue
-		v.wait += dt
-		v.seen = v.seen + dt if visible_animal() else 0.0
-		if v.seen >= 1.2 and not v.paid:
-			v.paid = true
-			cash += 9
-			ledger[1] += 9
-		if v.wait >= 6:
-			v.leave = true
+	guests.step(dt)
 
 func persist():
 	var file := ConfigFile.new()
@@ -1193,10 +1244,7 @@ func persist():
 	file.set_value("park","relocated",relocated)
 	file.set_value("park","habitat_food",habitat_food)
 	file.set_value("park","positions", [animals[0].position,animals[1].position])
-	var guests := []
-	for v in visitors:
-		guests.append([v.node.position,v.wait,v.seen,v.paid,v.leave])
-	file.set_value("park","guests",guests)
+	file.set_value("park","guest_sim",guests.snapshot())
 	save_error = file.save(save_path) != OK
 
 func restore():
@@ -1227,10 +1275,7 @@ func restore():
 		for i in brains.size():
 			if saved_rng[i] is int:
 				brains[i].rng.state = saved_rng[i]
-	for g in file.get_value("park","guests",[]):
-		var person := visitor()
-		person.position = g[0]
-		visitors.append({"node":person,"wait":g[1],"seen":g[2],"paid":g[3],"leave":g[4]})
+	guests.restore(file.get_value("park","guest_sim") if file.has_section_key("park","guest_sim") else null,file.get_value("park","guests",[]))
 
 func _notification(what):
 	if not is_node_ready() or camera_control == null:
@@ -1245,6 +1290,9 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if guest_mode:
+		guest_tap(p)
+		return
 	if staff_mode:
 		select_staff_zone(camera_control.project_ground(p))
 		return
