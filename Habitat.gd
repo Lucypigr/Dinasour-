@@ -98,25 +98,29 @@ func _ready():
 	meal = shape(bowl,Vector3(0,0.38,0),Vector3(0.8,0.22,0.55),"71933f",true)
 	bowl.hide()
 	for i in 2:
-		var body := Node3D.new()
-		add_child(body)
-		animals.append(body)
-		var model := preload("res://art/capybara.glb").instantiate() as Node3D
-		body.add_child(model)
-		model.rotation.y = PI/2
-		model.scale = Vector3.ONE * (1.5 if i==0 else 1.32)
-		var coat := ShaderMaterial.new()
-		coat.shader = preload("res://art/coat.gdshader")
-		coat.set_shader_parameter("shade",1.0 if i==0 else .88)
-		for piece in model.find_children("*","MeshInstance3D",true,false):
-			piece.material_override = coat
-		var player := model.find_child("AnimationPlayer",true,false) as AnimationPlayer
-		players.append(player)
-		for clip in ["idle","walk","eat"]:
-			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-		player.play("idle")
-		shape(body,Vector3(0,.018,0),Vector3(1.55,.018,.84),"756b4d",true)
-		body.position = Vector3(-2+i*2,0,0)
+		spawn_body(Vector3(-2+i*2,0,0),1.0 if i==0 else 0.88)
+
+func spawn_body(pos: Vector3, shade: float) -> Node3D:
+	var body := Node3D.new()
+	add_child(body)
+	animals.append(body)
+	var model := preload("res://art/capybara.glb").instantiate() as Node3D
+	body.add_child(model)
+	model.rotation.y = PI/2
+	model.scale = Vector3.ONE * 1.5
+	var coat := ShaderMaterial.new()
+	coat.shader = preload("res://art/coat.gdshader")
+	coat.set_shader_parameter("shade",shade)
+	for piece in model.find_children("*","MeshInstance3D",true,false):
+		piece.material_override = coat
+	var player := model.find_child("AnimationPlayer",true,false) as AnimationPlayer
+	players.append(player)
+	for clip in ["idle","walk","eat"]:
+		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	player.play("idle")
+	shape(body,Vector3(0,.018,0),Vector3(1.55,.018,.84),"756b4d",true)
+	body.position = pos
+	return body
 
 func set_starter_gate(open: bool):
 	starter_gate.rotation.y = -PI/2 if open else 0.0
