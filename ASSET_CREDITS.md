@@ -16,3 +16,6 @@ Original procedural geometry: ParkLandscape.gd (woods, shrubs, rocks, entrance, 
 ## Phase 13A
 - ParkHabitatArt.gd, art/biome.gdshader, art/skin.gdshader and the improved ParkAnimalModels.gd: original procedural meshes, shaders and animation work. Existing CC0/CC BY GLBs unchanged; four custom species remain original stylized models, not downloaded realistic replacements.
 - ParkAudio.gd: original synthesized wind and chirp ambience (not recorded wildlife); generated locally at runtime, no third-party audio.
+
+## Phase 13B
+- ParkGuests.gd, Habitat.gd, ParkStaff.gd, ParkResearch.gd and ParkCrisis.gd: original procedural boardwalks, signs, building facade details and visitor limb motion. No new external models, textures, fonts or recordings. Existing animal credits remain unchanged.

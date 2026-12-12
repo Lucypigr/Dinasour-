@@ -58,6 +58,7 @@ var guests: Node3D
 var guest_mode := false
 var guest_build := ""
 var guest_selected := -1
+var guest_facility_selected: Variant=null
 var staff_selected := 0
 const STAFF_STATES := {"idle":"待命","to_prep":"前往備料室","prep":"準備飼料","to_job":"前往工作","work":"執行工作","to_rest":"前往休息室","rest":"休息","unpaid":"欠薪停工","tired":"體力不足","blocked":"道路未連接"}
 var welfare_panel := PanelContainer.new()
@@ -443,6 +444,7 @@ func draw_buttons():
 	if guest_mode:
 		for kind in ["food","drink","toilet","bench"]:
 			button("%s −%d" % [guests.LABEL[kind],guests.COST[kind]],select_guest_tool.bind(kind)).disabled = guest_build==kind
+		button("觀景台 −%d" % guests.PLATFORM_COST,select_guest_tool.bind("platform")).disabled=guest_build=="platform"
 		button("拆除",select_guest_tool.bind("remove")).disabled=guest_build=="remove"
 		button("查看",select_guest_tool.bind("")).disabled=guest_build.is_empty()
 		button("返回",exit_guests)
@@ -510,12 +512,14 @@ func enter_guests():
 	guest_mode=true
 	guest_build=""
 	guest_selected=-1
+	guest_facility_selected=null
 	draw_buttons()
 	refresh()
 
 func exit_guests():
 	guest_mode=false
 	guest_selected=-1
+	guest_facility_selected=null
 	guest_build=""
 	info="已返回園區。"
 	draw_buttons()
@@ -524,12 +528,21 @@ func exit_guests():
 func select_guest_tool(kind: String):
 	guest_build=kind
 	guest_selected=-1
+	guest_facility_selected=null
 	info="點選步道旁的空地建造設施。" if guests.COST.has(kind) else ("點選遊客服務設施拆除，不退費。" if kind=="remove" else "點選遊客查看個人需求。")
+	if kind=="platform": info="點選棲地旁的連通觀景步道（含起始觀景點）。"
 	draw_buttons()
 	refresh()
 
 func guest_tap(p: Vector2):
 	if guest_build.is_empty():
+		guest_facility_selected=null
+		var c: Vector2i=construction.cell(camera_control.project_ground(p))
+		if guests.facilities.has(c) or guests.platforms.has(c):
+			guest_facility_selected=c
+			guest_selected=-1
+			refresh()
+			return
 		var best:=34.0
 		guest_selected=-1
 		for g in visitors:
@@ -547,6 +560,14 @@ func guest_tap(p: Vector2):
 
 func guest_details() -> String:
 	var head: String="遊客 %d｜滿意 %d%%｜吸引 %d%%｜商店 +%d｜擁擠 %d" % [visitors.size(),roundi(guests.rating),roundi(guests.attraction),guests.shop_income,guests.occupancy.values().filter(func(n): return n>3).size()]
+	head+="｜排隊 %d" % guests.queue_total()
+	if guest_facility_selected!=null:
+		var c: Vector2i=guest_facility_selected
+		if guests.facilities.has(c):
+			var kind: String=guests.facilities[c]
+			return head+"\n%s｜現場 %d 人｜同時服務 %d 人" % [guests.LABEL[kind],guests.queue_count(c),guests.SERVICE_CAPACITY[kind]]
+		if guests.platforms.has(c):
+			return head+"\n觀景台｜視野 6m｜位置 %s" % str(c)
 	for g in visitors:
 		if g.id==guest_selected:
 			return head+"\n#%d 飽足 %d 水分 %d 如廁 %d 體力 %d｜預算 %d｜滿意 %d%%" % [g.id,roundi(g.needs[0]),roundi(g.needs[1]),roundi(g.needs[2]),roundi(g.needs[3]),g.budget,roundi(g.satisfaction)]

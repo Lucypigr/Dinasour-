@@ -92,6 +92,7 @@ func upkeep_rate() -> int:
 	var amount:=0
 	for kind in park.guests.facilities.values():
 		amount+=UPKEEP.get(kind,0)
+	amount+=park.guests.platforms.size()
 	# Staff facilities and animal welfare amenities also incur operating costs.
 	amount+=2*int(park.staff.prep_built)+2*int(park.staff.rest_built)
 	amount+=park.welfare.facilities.size()

@@ -193,6 +193,22 @@ func draw_buildings():
 		park.shape(geometry_root,p+Vector3(0,.07,0),Vector3(1.90,.14,1.86),"9d8972")
 		park.shape(geometry_root,p+Vector3(0,0.4,0.81),Vector3(0.55,0.8,0.05),"624e3b")
 		park.shape(geometry_root,p+Vector3(0.55,0.78,0.82),Vector3(0.35,0.4,0.05),"d9dfc0")
+		park.shape(geometry_root,p+Vector3(0,.06,.91),Vector3(.78,.12,.20),"a79a80")
+		park.shape(geometry_root,p+Vector3(0,1.1,.89),Vector3(.85,.12,.28),"526959")
+		for x in [-.65,.65]:
+			park.shape(geometry_root,p+Vector3(x,.69,.83),Vector3(.10,1.2,.08),"654e39")
+		var sign:=Label3D.new()
+		sign.text="FEED" if kind=="prep" else "STAFF"
+		sign.font_size=42
+		sign.pixel_size=.006
+		sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		sign.position=p+Vector3.UP*2.0
+		geometry_root.add_child(sign)
+		if kind=="prep":
+			for x in [-.42,.42]:
+				park.shape(geometry_root,p+Vector3(x,.24,-.78),Vector3(.45,.45,.25),"aa8252")
+		else:
+			park.shape(geometry_root,p+Vector3(-.56,.38,.88),Vector3(.42,.52,.15),"68836a")
 
 func draw_waste():
 	var items: Array=[]

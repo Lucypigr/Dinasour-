@@ -33,6 +33,7 @@ var panel:=PanelContainer.new()
 var display:=Label.new()
 var cards: Dictionary={}
 var buildings:=Node3D.new()
+var building_signs: Dictionary={}
 
 func _ready():
 	park.add_child.call_deferred(buildings)
@@ -74,6 +75,7 @@ func build(kind: String) -> bool:
 	return finish("設施已建造")
 
 func draw_buildings():
+	building_signs.clear()
 	for n in buildings.get_children():
 		buildings.remove_child(n)
 		n.queue_free()
@@ -94,6 +96,24 @@ func draw_buildings():
 		label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 		label.position=p+Vector3(0,2.4,0)
 		buildings.add_child(label)
+		var lab: bool=pair[2]=="研究室"
+		building_signs["lab" if lab else "hatchery"]=label
+		park.shape(buildings,p+Vector3(0,.12,1.48),Vector3(1.15,.18,.25),"a0a99d")
+		park.shape(buildings,p+Vector3(0,1.48,1.53),Vector3(1.3,.14,.42),pair[3])
+		for x in [-1.28,1.28]:
+			park.shape(buildings,p+Vector3(x,.91,1.34),Vector3(.12,1.47,.12),"788f89")
+		if lab:
+			park.shape(buildings,p+Vector3(.96,2.01,-.55),Vector3(.12,.72,.12),"374e50")
+			park.shape(buildings,p+Vector3(.96,2.39,-.55),Vector3(.65,.08,.08),"374e50")
+		else:
+			for x in [-.78,.78]:
+				park.shape(buildings,p+Vector3(x,1.96,-.35),Vector3(.54,.39,.65),"e7ce99",true)
+
+func update_building_signs():
+	if building_signs.has("lab"):
+		building_signs.lab.text="RESEARCH" if job.is_empty() else "RESEARCH  %ds" % ceili(job.remaining)
+	if building_signs.has("hatchery"):
+		building_signs.hatchery.text="HATCHERY"
 
 func start(kind: String,k: String) -> bool:
 	if not lab_built: return fail("請先建研究室")
@@ -174,6 +194,7 @@ func rank() -> int:
 	return 1+int(reputation>=40)+int(reputation>=55)+int(reputation>=70)+int(reputation>=85)
 
 func step(dt: float):
+	update_building_signs()
 	if not job.is_empty():
 		job.remaining-=dt
 		if job.remaining<=0:

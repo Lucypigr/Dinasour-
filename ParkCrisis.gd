@@ -88,6 +88,10 @@ func draw_clinic():
 	sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	sign.position=p+Vector3(0,2.12,0)
 	building.add_child(sign)
+	park.shape(building,p+Vector3(0,.12,1.34),Vector3(1.0,.18,.32),"a4b1a7")
+	park.shape(building,p+Vector3(0,1.33,1.39),Vector3(1.28,.14,.45),"518d85")
+	for x in [-1.23,1.23]:
+		park.shape(building,p+Vector3(x,.81,1.18),Vector3(.13,1.35,.12),"527c70")
 
 func pay(cost: int,emergency:=false) -> bool:
 	if park.cash<cost and not emergency: return fail("資金不足")
