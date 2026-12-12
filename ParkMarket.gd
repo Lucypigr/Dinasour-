@@ -196,6 +196,10 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 	return ""
 
 func buy() -> bool:
+	if not park.research.unlocked(species):
+		status="請先完成物種研究"
+		update()
+		return false
 	var p: Dictionary=SPECIES[species]
 	var id:=destination()
 	status=rejection(species,id) if target==null or id>=0 else "請重新選擇棲地"
@@ -367,6 +371,7 @@ func update():
 	update_preview()
 	for k in cards:
 		cards[k].disabled=k==species
+		cards[k].text="%s  %s"%[SPECIES[k].name,str(SPECIES[k].price) if park.research.unlocked(k) else "鎖定"]
 	cached_plan=blueprint() if active and not selling else {}
 	park.draw_buttons()
 	park.refresh()
@@ -383,7 +388,7 @@ func buttons():
 		park.button("雌性" if sex=="F" else "雄性",switch_sex)
 		park.button("選棲地",choose_home)
 		park.button("快建 −%d"%cached_plan.cost if not cached_plan.is_empty() else "無建地",quick_build).disabled=cached_plan.is_empty()
-		park.button("購買 −%d"%SPECIES[species].price,buy)
+		park.button("購買 −%d"%SPECIES[species].price if park.research.unlocked(species) else "未解鎖",buy).disabled=not park.research.unlocked(species)
 		park.button("出售",sell_mode)
 		park.button("返回",close)
 
@@ -395,4 +400,5 @@ func details() -> String:
 	var id:=destination()
 	var home:="原棲地" if target==null else "棲地 %d"%(id+1) if id>=0 else "未選棲地"
 	var reason:=rejection(species,id) if target==null or id>=0 else "請選棲地"
+	if not park.research.unlocked(species): reason="請先完成物種研究"
 	return "%s｜%s｜%s｜至少 %d 平方公尺｜建議 %d 隻｜%s\n%s"%[p.name,"草食" if p.diet=="plant" else "肉食","胎生" if p.mode=="live" else "卵生",p.area,p.social,home,status if not status.is_empty() else ("可以入住" if reason.is_empty() else reason)]

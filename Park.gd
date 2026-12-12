@@ -1,6 +1,10 @@
 extends "res://Habitat.gd"
 
 const SAVE := "user://pond-v1.cfg"
+const SANDBOX_SAVE := "user://pond-sandbox-v1.cfg"
+static var session_sandbox:=false
+var sandbox:=false
+var research: Node
 var population: RefCounted
 var cash := 160
 var ledger := [0,0,0,0]
@@ -22,6 +26,7 @@ var refresh_timer := 0.0
 var speed_buttons: Array[Button] = []
 var stats := Label.new()
 var shadow_button: Button
+var view_button: Button
 var debug_stats := Label.new()
 var save_path := SAVE
 var save_error := false
@@ -79,6 +84,10 @@ var subject: int:
 
 
 func _ready():
+	if save_path==SAVE and session_sandbox:
+		save_path=SANDBOX_SAVE
+		sandbox=true
+		cash=100000
 	super()
 	population=preload("res://ParkPopulation.gd").new(self)
 	for i in animals.size():
@@ -95,6 +104,9 @@ func _ready():
 	market=preload("res://ParkMarket.gd").new()
 	market.park=self
 	add_child(market)
+	research=preload("res://ParkResearch.gd").new()
+	research.park=self
+	add_child(research)
 	restore()
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food,habitat_meat)
@@ -200,6 +212,11 @@ func build_ui():
 	shadow_button.custom_minimum_size=Vector2(80,40)
 	shadow_button.pressed.connect(toggle_shadows)
 	tools.add_child(shadow_button)
+	view_button=Button.new()
+	view_button.text="觀景"
+	view_button.custom_minimum_size=Vector2(64,40)
+	view_button.pressed.connect(show_view)
+	tools.add_child(view_button)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools.add_child(spacer)
@@ -214,6 +231,7 @@ func build_ui():
 	lines.add_child(debug_stats)
 	build_welfare_ui()
 	market.build_ui()
+	research.build_ui()
 	set_speed(1)
 
 func build_welfare_ui():
@@ -366,6 +384,11 @@ func draw_buttons():
 		buttons.remove_child(child)
 		child.queue_free()
 	confirm_build = null
+	if is_instance_valid(view_button):
+		view_button.disabled=research.active or market.active or account or guest_mode or staff_mode or habitat_mode or not build_mode.is_empty()
+	if research.active:
+		research.buttons()
+		return
 	if market.active:
 		market.buttons()
 		return
@@ -433,9 +456,9 @@ func draw_buttons():
 	button("員工",enter_staff)
 	button("遊客",enter_guests)
 	button("市場",market.open)
+	button("研究",research.open)
 	if not animals.is_empty():
 		button("動物",select_animal.bind(0))
-	button("觀景範圍",show_view)
 	button("帳本",show_book)
 	button("回到全園" if watching else "近看動物",toggle_view).disabled=animals.is_empty()
 
@@ -1058,14 +1081,14 @@ func economy_details() -> String:
 		header+="｜結算 %d 秒" % ceili(economy.DAY_SECONDS-economy.day_time)
 	var income: String="門票 %d 捐款 %d 商店 %d 動物交易 %d｜拒絕入園 %d/%d" % [row.get("tickets",0),row.get("donations",0),row.get("shops",0),row.get("animal_sales",0),row.get("refused",0),row.get("attempts",0)]
 	var expense: String="建造 %d 飼料 %d 員工 %d 維護 %d 商品 %d 營運 %d 引入 %d" % [row.get("construction",0),row.get("feed",0),row.get("wages",0),row.get("repairs",0),row.get("goods",0),row.get("upkeep",0),row.get("acquisitions",0)]
-	return header+"\n"+income+"\n"+expense
+	return header+"\n"+income+"\n"+expense+" 研究 %d"%row.get("research",0)
 
 
 func refresh():
 	var total_stock := stock
 	for amount in habitat_food.values()+habitat_meat.values():
 		total_stock += int(amount)
-	var headline := "現金 %d   ·   飼料 %d   ·   遊客 %d   ·   動物 %d" % [cash, total_stock, visitors.size(), animals.size()]
+	var headline := ("沙盒｜" if sandbox else "")+"現金 %d   ·   飼料 %d   ·   遊客 %d   ·   動物 %d" % [cash, total_stock, visitors.size(), animals.size()]
 	if summary.text != headline:
 		summary.text = headline
 	var seconds := floori(elapsed)
@@ -1073,7 +1096,10 @@ func refresh():
 	if stats.text != time_text:
 		stats.text = time_text
 	var detail := info
-	if market.active:
+	if research.active:
+		research.refresh_display()
+		detail=research.details()
+	elif market.active:
 		detail=market.details()
 	elif guest_mode:
 		detail = guest_details()
@@ -1115,6 +1141,7 @@ func simulate(dt: float):
 	population.step(dt)
 	step_visitors(dt)
 	staff.step(dt)
+	research.step(dt)
 	economy.step(dt)
 
 func _process(delta: float):
@@ -1496,6 +1523,7 @@ func persist():
 	file.set_value("park","population",population.snapshot())
 	file.set_value("park","guest_sim",guests.snapshot())
 	file.set_value("park","economy",economy.snapshot())
+	file.set_value("park","research",research.snapshot())
 	save_error = file.save(save_path) != OK
 
 func restore():
@@ -1556,6 +1584,7 @@ func restore():
 				brains[i].rng.state = saved_rng[i]
 	guests.restore(file.get_value("park","guest_sim") if file.has_section_key("park","guest_sim") else null,file.get_value("park","guests",[]))
 	economy.restore(file.get_value("park","economy",{}))
+	research.restore(file.get_value("park","research") if file.has_section_key("park","research") else null)
 
 func _notification(what):
 	if not is_node_ready() or camera_control == null:
@@ -1570,6 +1599,9 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if research.active:
+		research.tap(camera_control.project_ground(p))
+		return
 	if market.active:
 		market.tap(camera_control.project_ground(p))
 		return
@@ -1632,3 +1664,12 @@ func _unhandled_input(e: InputEvent):
 		if ui_has_point(e.position):
 			return
 	gesture.handle(e, tap, pan, zoom)
+
+func switch_mode():
+	if save_path not in [SAVE,SANDBOX_SAVE]:
+		return
+	persist()
+	if save_error:
+		return
+	session_sandbox=not sandbox
+	get_tree().reload_current_scene.call_deferred()
