@@ -1,0 +1,306 @@
+extends Node
+## Optional hands-on onboarding and a read-only dinosaur model viewer.
+const SPECIES=preload("res://ParkSpecies.gd").DATA
+const DINOS=["triceratops","apatosaurus","brachiosaurus","stegosaurus","trex","raptor","parasaurolophus","spinosaurus"]
+const STEPS=[
+	["操作鏡頭","拖曳畫面移動園區；雙指縮放，或使用旋轉按鈕。試試近看動物。"],
+	["建造食槽","返回園區，點選近側食槽，再按確認。花費 60 元。"],
+	["補充飼料","點選補料，花費 12 元取得 3 份飼料；讓水豚自行前往進食。"],
+	["查看動物","點選水豚或下方動物按鈕，查看福利、健康、年齡及行為。"],
+	["擴建園區","開啟市場。選物種後可用快建建立封閉棲地，或自由建造步道及圍欄。"],
+	["研究恐龍","開啟研究。建造研究室及孵化中心，探勘化石、解析 DNA，再孵化恐龍。"],
+	["管理收入","開啟帳本查看收入及支出；票價、餐飲、員工和動物照護都會影響經營。"]
+]
+var park: Node
+var step:=-1 # -1 completed or intentionally dismissed
+var help_button: Button
+var dino_button: Button
+var help_panel:=PanelContainer.new()
+var gallery:=PanelContainer.new()
+var lesson_title:=Label.new()
+var lesson_text:=Label.new()
+var previous_button: Button
+var next_button: Button
+var practice_button: Button
+var saved_speed:=1
+var old_market_update:=SubViewport.UPDATE_WHEN_VISIBLE
+var modal:=""
+var gallery_view:=SubViewport.new()
+var gallery_root:=Node3D.new()
+var gallery_camera:=Camera3D.new()
+var gallery_model: Node3D
+var gallery_label:=Label.new()
+var gallery_cards: Dictionary={}
+var species:="trex"
+var angle:=.85
+var magnification:=1.0
+var base_size:=5.0
+var focus:=Vector3.ZERO
+var clip:="idle"
+
+func make_button(parent: Control,caption: String,action: Callable,min_width:=64) -> Button:
+	var btn:=Button.new()
+	btn.text=caption
+	btn.custom_minimum_size=Vector2(min_width,34)
+	btn.pressed.connect(action)
+	parent.add_child(btn)
+	return btn
+
+func build_ui(header: HBoxContainer):
+	help_button=make_button(header,"教學",open_help)
+	dino_button=make_button(header,"恐龍測試",open_gallery,86)
+	park.ui.add_child(help_panel)
+	help_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	help_panel.offset_left=8
+	help_panel.offset_top=8
+	help_panel.offset_right=-8
+	help_panel.offset_bottom=-8
+	var center:=CenterContainer.new()
+	help_panel.add_child(center)
+	var col:=VBoxContainer.new()
+	col.custom_minimum_size=Vector2(470,0)
+	col.add_theme_constant_override("separation",14)
+	center.add_child(col)
+	lesson_title.add_theme_font_size_override("font_size",24)
+	lesson_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(lesson_title)
+	lesson_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	lesson_text.custom_minimum_size=Vector2(470,84)
+	lesson_text.add_theme_font_size_override("font_size",19)
+	col.add_child(lesson_text)
+	var row:=HBoxContainer.new()
+	row.alignment=BoxContainer.ALIGNMENT_CENTER
+	col.add_child(row)
+	previous_button=make_button(row,"上一步",manual_step.bind(-1))
+	next_button=make_button(row,"下一步",manual_step.bind(1))
+	practice_button=make_button(row,"開始操作",practice,104)
+	make_button(row,"略過教學",dismiss,104)
+	make_button(col,"重新開始",restart)
+	help_panel.hide()
+	build_gallery()
+	refresh_button()
+
+func build_gallery():
+	park.ui.add_child(gallery)
+	gallery.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	gallery.offset_left=8
+	gallery.offset_top=8
+	gallery.offset_right=-8
+	gallery.offset_bottom=-8
+	var col:=VBoxContainer.new()
+	gallery.add_child(col)
+	var header:=HBoxContainer.new()
+	col.add_child(header)
+	var title:=Label.new()
+	title.text="恐龍測試｜自由觀察，不影響園區"
+	title.add_theme_font_size_override("font_size",20)
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	make_button(header,"返回園區",close_gallery,96)
+	var row:=HBoxContainer.new()
+	row.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	col.add_child(row)
+	var cards:=VBoxContainer.new()
+	cards.custom_minimum_size.x=140
+	row.add_child(cards)
+	for key in DINOS:
+		var b:=make_button(cards,SPECIES[key].name,select_dino.bind(key),130)
+		b.custom_minimum_size.y=29
+		b.size_flags_vertical=Control.SIZE_EXPAND_FILL
+		gallery_cards[key]=b
+	var stage:=VBoxContainer.new()
+	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	row.add_child(stage)
+	var holder:=SubViewportContainer.new()
+	holder.stretch=true
+	holder.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	holder.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	holder.custom_minimum_size=Vector2(280,180)
+	holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	stage.add_child(holder)
+	gallery_view.own_world_3d=true
+	gallery_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	holder.add_child(gallery_view)
+	gallery_view.add_child(gallery_root)
+	var world:=WorldEnvironment.new()
+	world.environment=Environment.new()
+	world.environment.background_mode=Environment.BG_COLOR
+	world.environment.background_color=Color("263b36")
+	world.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color=Color("f5e3c8")
+	world.environment.ambient_light_energy=.78
+	gallery_root.add_child(world)
+	var light:=DirectionalLight3D.new()
+	gallery_root.add_child(light)
+	light.rotation_degrees=Vector3(-48,-35,0)
+	light.light_energy=1.2
+	park.shape(gallery_root,Vector3(0,-.13,0),Vector3(11,.2,11),"52664e",true)
+	gallery_root.add_child(gallery_camera)
+	gallery_camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	gallery_camera.current=true
+	gallery_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	stage.add_child(gallery_label)
+	var tools:=HBoxContainer.new()
+	tools.alignment=BoxContainer.ALIGNMENT_CENTER
+	col.add_child(tools)
+	make_button(tools,"左轉",turn.bind(-1))
+	make_button(tools,"右轉",turn.bind(1))
+	make_button(tools,"放大",zoom.bind(1.2))
+	make_button(tools,"縮小",zoom.bind(1.0/1.2))
+	make_button(tools,"待機",play_clip.bind("idle"))
+	make_button(tools,"行走",play_clip.bind("walk"))
+	make_button(tools,"進食",play_clip.bind("eat"))
+	gallery.hide()
+
+func refresh_button():
+	if is_instance_valid(help_button):
+		help_button.text="教學 %d/%d"%[step+1,STEPS.size()] if step>=0 else "教學"
+
+func pause_for_modal():
+	saved_speed=park.clock.speed
+	old_market_update=park.market.preview_view.render_target_update_mode
+	park.market.preview_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+
+func resume_from_modal():
+	park.market.preview_view.render_target_update_mode=old_market_update
+	park.set_speed(saved_speed)
+
+func open_help():
+	if not modal.is_empty(): return
+	if step<0: step=0
+	pause_for_modal()
+	modal="help"
+	park.set_speed(0)
+	help_panel.show()
+	update_lesson()
+
+func update_lesson():
+	if step<0:
+		lesson_title.text="新手教學"
+		lesson_text.text="教學已結束。可重新開始了解操作、建造、動物照護、研究及財務。"
+		previous_button.disabled=true
+		next_button.disabled=true
+		practice_button.text="返回園區"
+	else:
+		lesson_title.text="%d / %d  %s"%[step+1,STEPS.size(),STEPS[step][0]]
+		lesson_text.text=STEPS[step][1]
+		previous_button.disabled=step==0
+		next_button.disabled=false
+		next_button.text="完成教學" if step==STEPS.size()-1 else "下一步"
+		practice_button.text="開始操作"
+	refresh_button()
+
+func manual_step(direction: int):
+	if modal!="help" or step<0: return
+	step=maxi(0,step+direction)
+	if step>=STEPS.size(): step=-1
+	update_lesson()
+	park.persist()
+
+func restart():
+	step=0
+	update_lesson()
+	park.persist()
+
+func practice():
+	if modal!="help": return
+	help_panel.hide()
+	modal=""
+	resume_from_modal()
+	park.refresh()
+
+func dismiss():
+	step=-1
+	refresh_button()
+	practice()
+	park.persist()
+
+func camera_action():
+	if step==0 and modal.is_empty():
+		advance()
+
+func observe():
+	if step<0 or not modal.is_empty(): return
+	var done:=false
+	match step:
+		1: done=park.site>=0
+		2: done=park.stock>0 or park.ledger[3]>0
+		3: done=park.selected>=0
+		4: done=park.market.active
+		5: done=park.research.active
+		6: done=park.account
+	if done: advance()
+
+func advance():
+	step+=1
+	if step>=STEPS.size(): step=-1
+	refresh_button()
+	park.persist()
+
+func hint() -> String:
+	if step<0 or not modal.is_empty(): return ""
+	match step:
+		0: return "教學：拖曳或旋轉鏡頭"
+		1: return "教學：近側食槽 → 確認"
+		2: return "教學：補料"
+		3: return "教學：點選動物"
+		4: return "教學：開啟市場"
+		5: return "教學：開啟研究"
+		6: return "教學：開啟帳本"
+	return ""
+
+func open_gallery():
+	if not modal.is_empty(): return
+	pause_for_modal()
+	modal="gallery"
+	park.set_speed(0)
+	gallery.show()
+	gallery_view.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
+	select_dino("trex")
+
+func select_dino(key: String):
+	if modal!="gallery" or key not in DINOS: return
+	if is_instance_valid(gallery_model): gallery_model.free()
+	species=key
+	angle=.85
+	magnification=1.0
+	gallery_model=park.create_animal_visual(gallery_root,1.0,key)
+	var h: float=maxf(.45,float(gallery_model.get_meta("focus_height",.45)))
+	focus=Vector3(0,h,0)
+	base_size=maxf(h*2.9,float(SPECIES[key].length)*.86)
+	for k in gallery_cards:
+		gallery_cards[k].disabled=k==key
+	frame_model()
+	play_clip("idle")
+
+func frame_model():
+	gallery_camera.position=focus+Vector3(cos(angle)*8,3.0,sin(angle)*8)
+	gallery_camera.look_at(focus)
+	gallery_camera.size=base_size/magnification
+
+func turn(direction: int):
+	angle+=float(direction)*PI/4
+	frame_model()
+
+func zoom(factor: float):
+	magnification=clampf(magnification*factor,.65,1.8)
+	frame_model()
+
+func play_clip(name: String):
+	if not is_instance_valid(gallery_model) or name not in ["idle","walk","eat"]: return
+	var player: AnimationPlayer=gallery_model.get_meta("animation_player")
+	if not player.has_animation(name): return
+	clip=name
+	player.play(name,.15)
+	gallery_label.text="%s｜%s｜%s"%[SPECIES[species].name,"草食" if SPECIES[species].diet=="plant" else "肉食",{"idle":"待機","walk":"行走","eat":"進食"}[name]]
+
+func close_gallery():
+	if modal!="gallery": return
+	gallery_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	gallery.hide()
+	if is_instance_valid(gallery_model):
+		gallery_model.free()
+	gallery_model=null
+	modal=""
+	resume_from_modal()
+	park.refresh()

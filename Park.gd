@@ -5,6 +5,7 @@ const SANDBOX_SAVE := "user://pond-sandbox-v1.cfg"
 static var session_sandbox:=false
 var sandbox:=false
 var research: Node
+var guide: Node
 var crisis: Node3D
 var crisis_button: Button
 var habitat_art: Node3D
@@ -122,6 +123,11 @@ func _ready():
 	add_child(habitat_art)
 	audio_park=preload("res://ParkAudio.gd").new()
 	add_child(audio_park)
+	guide=preload("res://ParkGuide.gd").new()
+	guide.park=self
+	add_child(guide)
+	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
+	guide.step=0 if first_game else -1
 	restore()
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food,habitat_meat)
@@ -135,6 +141,8 @@ func _ready():
 	sync_bowl()
 	draw_buttons()
 	refresh()
+	if first_game:
+		guide.open_help()
 
 func build_ui():
 	var layer := CanvasLayer.new()
@@ -145,6 +153,9 @@ func build_ui():
 	var theme := Theme.new()
 	var font := FontFile.new()
 	font.data = Marshalls.base64_to_raw(preload("res://ParkFont.gd").DATA).decompress(preload("res://ParkFont.gd").SIZE, FileAccess.COMPRESSION_DEFLATE)
+	var extra_font := FontFile.new()
+	extra_font.data=Marshalls.base64_to_raw(preload("res://ParkExtraFont.gd").DATA).decompress(preload("res://ParkExtraFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	font.fallbacks=[extra_font]
 	theme.default_font = font
 	theme.default_font_size = 16
 	var panel := StyleBoxFlat.new()
@@ -262,6 +273,7 @@ func build_ui():
 	build_welfare_ui()
 	market.build_ui()
 	research.build_ui()
+	guide.build_ui(header)
 	set_speed(1)
 
 func build_welfare_ui():
@@ -1196,6 +1208,11 @@ func refresh():
 	if is_instance_valid(confirm_build):
 		confirm_build.disabled = not build_plan.get("valid",false) or cash < build_plan.get("price",0)
 	update_welfare_ui()
+	if is_instance_valid(guide) and is_instance_valid(guide.help_button):
+		guide.observe()
+		var hint: String=guide.hint()
+		if not hint.is_empty() and not market.active and not research.active and not crisis.active and not habitat_art.active:
+			detail=hint+"｜"+detail
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
 	if banner.text != message:
 		banner.text = message
@@ -1546,6 +1563,7 @@ func animate(i: int, clip: String):
 
 func toggle_view():
 	set_view(not watching)
+	guide.camera_action()
 	draw_buttons()
 	refresh()
 
@@ -1565,6 +1583,7 @@ func track_subject():
 
 func zoom(factor: float):
 	camera_control.zoom(factor)
+	guide.camera_action()
 	if watching:
 		track_subject()
 
@@ -1592,6 +1611,7 @@ func fit_park():
 
 func rotate_camera():
 	camera_control.rotate_view()
+	guide.camera_action()
 	if watching:
 		track_subject()
 
@@ -1625,12 +1645,15 @@ func persist():
 	file.set_value("park","research",research.snapshot())
 	file.set_value("park","crisis",crisis.snapshot())
 	file.set_value("park","habitat_art",habitat_art.snapshot())
+	file.set_value("park","tutorial_step",guide.step)
 	save_error = file.save(save_path) != OK
 
 func restore():
 	var file := ConfigFile.new()
 	if file.load(save_path)!=OK:
 		return
+	var saved_step: Variant=file.get_value("park","tutorial_step",-1)
+	guide.step=clampi(saved_step,-1,guide.STEPS.size()-1) if saved_step is int else -1
 	if population.restore(file.get_value("park","population",{})):
 		for a in animals:
 			a.queue_free()
@@ -1744,6 +1767,7 @@ func tap(p: Vector2):
 
 func pan(delta: Vector2):
 	camera_control.pan(delta)
+	if delta.length()>1: guide.camera_action()
 	if watching:
 		track_subject()
 
@@ -1768,6 +1792,7 @@ func ui_has_point(p: Vector2) -> bool:
 	return false
 
 func _unhandled_input(e: InputEvent):
+	if is_instance_valid(guide) and not guide.modal.is_empty(): return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion:
 		if ui_has_point(e.position):
 			return

@@ -19,3 +19,7 @@ Original procedural geometry: ParkLandscape.gd (woods, shrubs, rocks, entrance, 
 
 ## Phase 13B
 - ParkGuests.gd, Habitat.gd, ParkStaff.gd, ParkResearch.gd and ParkCrisis.gd: original procedural boardwalks, signs, building facade details and visitor limb motion. No new external models, textures, fonts or recordings. Existing animal credits remain unchanged.
+
+## Phase 13C
+- ParkGuide.gd: original onboarding and model viewer. Reuses existing animal meshes and animation aliases, no new third-party model.
+- ParkExtraFont.gd: Noto Sans CJK TC Regular font subset for additional UI glyphs, from the system Noto CJK font under SIL Open Font License 1.1; see FontLicense.txt.
