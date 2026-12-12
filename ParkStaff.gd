@@ -187,6 +187,10 @@ func draw_buildings():
 		var p:=cell_world(PREP if kind=="prep" else REST)
 		park.shape(geometry_root,p+Vector3.UP*0.65,Vector3(1.65,1.3,1.6),"a88e6b" if kind=="prep" else "879d80")
 		park.shape(geometry_root,p+Vector3.UP*1.4,Vector3(1.88,0.23,1.85),"705840")
+		for side in [-1.0,1.0]:
+			var roof: MeshInstance3D=park.shape(geometry_root,p+Vector3(side*.42,1.66,0),Vector3(.99,.13,1.92),"526959")
+			roof.rotation.z=-side*.24
+		park.shape(geometry_root,p+Vector3(0,.07,0),Vector3(1.90,.14,1.86),"9d8972")
 		park.shape(geometry_root,p+Vector3(0,0.4,0.81),Vector3(0.55,0.8,0.05),"624e3b")
 		park.shape(geometry_root,p+Vector3(0.55,0.78,0.82),Vector3(0.35,0.4,0.05),"d9dfc0")
 

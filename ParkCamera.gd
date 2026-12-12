@@ -9,7 +9,7 @@ var eye_distance := 3.8
 var eye_height := 0.25
 var center := Vector3(0, 0, 0.3)
 var heading := atan2(17.0, 4.0)
-var overview_size := 11.8
+var overview_size := 16.0
 
 func _init(cam: Camera3D, park_bounds: Rect2):
 	camera = cam
@@ -57,7 +57,7 @@ func zoom(factor: float):
 	if watching:
 		eye_distance = clampf(eye_distance * factor, 2.2, 12.0)
 	else:
-		overview_size = clampf(overview_size * factor, 4.0, 42.0)
+		overview_size = clampf(overview_size * factor, 4.0, 60.0)
 		apply_overview()
 
 func rotate_view():

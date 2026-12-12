@@ -11,32 +11,88 @@ var sale_id:=-1
 var panel:=PanelContainer.new()
 var status:=""
 var cards: Dictionary={}
+var preview_view:=SubViewport.new()
+var preview_root:=Node3D.new()
+var preview_camera:=Camera3D.new()
+var preview_model: Node3D
+var preview_key: String=""
+var preview_caption:=Label.new()
 
 func build_ui():
 	park.ui.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	panel.offset_left=-325
-	panel.offset_right=325
-	panel.offset_top=-105
-	panel.offset_bottom=65
+	panel.offset_left=-336
+	panel.offset_right=336
+	panel.offset_top=-109
+	panel.offset_bottom=73
 	var layout:=VBoxContainer.new()
 	panel.add_child(layout)
 	var title:=Label.new()
-	title.text="物種交易所｜現生動物與史前生物"
+	title.text="物種交易所  /  現生與史前生物"
+	title.add_theme_color_override("font_color",Color("e8d0a2"))
 	layout.add_child(title)
+	var row:=HBoxContainer.new()
+	layout.add_child(row)
 	var grid:=GridContainer.new()
-	grid.columns=5
-	layout.add_child(grid)
+	grid.columns=4
+	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	row.add_child(grid)
 	for key in SPECIES:
 		var p: Dictionary=SPECIES[key]
 		var b:=Button.new()
 		b.text="%s  %d"%[p.name,p.price]
 		b.add_theme_color_override("font_color",Color("ffd6a2") if p.mode=="egg" else Color("ccebc9"))
-		b.custom_minimum_size=Vector2(124,32)
+		b.custom_minimum_size=Vector2(105,28)
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		b.pressed.connect(select_species.bind(key))
 		grid.add_child(b)
 		cards[key]=b
+	var col:=VBoxContainer.new()
+	col.custom_minimum_size.x=205
+	row.add_child(col)
+	var holder:=SubViewportContainer.new()
+	holder.custom_minimum_size=Vector2(205,126)
+	holder.stretch=true
+	holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	col.add_child(holder)
+	preview_view.own_world_3d=true
+	preview_view.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
+	preview_view.transparent_bg=false
+	holder.add_child(preview_view)
+	preview_view.add_child(preview_root)
+	var world:=WorldEnvironment.new()
+	world.environment=Environment.new()
+	world.environment.background_mode=Environment.BG_COLOR
+	world.environment.background_color=Color("253c36")
+	world.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color=Color("f6e5c5")
+	world.environment.ambient_light_energy=.75
+	preview_root.add_child(world)
+	var light:=DirectionalLight3D.new()
+	preview_root.add_child(light)
+	light.rotation_degrees=Vector3(-40,-35,0)
+	light.light_energy=1.12
+	preview_root.add_child(preview_camera)
+	preview_camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	preview_camera.current=true
+	preview_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	preview_caption.add_theme_font_size_override("font_size",14)
+	col.add_child(preview_caption)
 	panel.hide()
+
+func update_preview():
+	if not panel.visible or preview_key==species: return
+	if is_instance_valid(preview_model):
+		preview_model.free()
+	preview_model=park.create_animal_visual(preview_root,1.0,species)
+	preview_key=species
+	var p: Dictionary=SPECIES[species]
+	var h: float=maxf(.48,float(preview_model.get_meta("focus_height",.48)))
+	var focus:=Vector3(0,h,0)
+	preview_camera.position=focus+Vector3(5,2.1,5)
+	preview_camera.look_at(focus)
+	preview_camera.size=maxf(p.length*.85,h*2.65)
+	preview_caption.text="%s  ·  %s  ·  %s"%[p.name,"肉食" if p.diet=="meat" else "草食","卵生" if p.mode=="egg" else "胎生"]
 
 func open():
 	active=true
@@ -308,6 +364,7 @@ func quick_build() -> bool:
 	return true
 
 func update():
+	update_preview()
 	for k in cards:
 		cards[k].disabled=k==species
 	cached_plan=blueprint() if active and not selling else {}

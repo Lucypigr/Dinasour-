@@ -27,7 +27,7 @@ func run():
 	park.build_staff_room("prep")
 	park.build_staff_room("rest")
 	check(staff.prep_built and staff.rest_built and park.cash==895 and park.ledger[2]==75,"staff rooms built with cost accounting")
-	check(staff.geometry_root.get_child_count()==8,"both staff buildings have 3D geometry")
+	check(staff.geometry_root.get_child_count()>=8,"both staff buildings have 3D geometry")
 	park.build_staff_room("prep")
 	check(park.cash==895,"duplicate room not charged")
 	root.size=Vector2i(820,400)

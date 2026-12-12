@@ -21,6 +21,7 @@ var gesture := preload("res://ParkInput.gd").new()
 var refresh_timer := 0.0
 var speed_buttons: Array[Button] = []
 var stats := Label.new()
+var shadow_button: Button
 var debug_stats := Label.new()
 var save_path := SAVE
 var save_error := false
@@ -120,7 +121,11 @@ func build_ui():
 	theme.default_font = font
 	theme.default_font_size = 16
 	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color("22372de6")
+	panel.bg_color = Color("142a25ed")
+	panel.border_color=Color("52756b")
+	panel.set_border_width_all(1)
+	panel.shadow_color=Color(0,0,0,.22)
+	panel.shadow_size=3
 	panel.set_corner_radius_all(8)
 	panel.content_margin_left = 8
 	panel.content_margin_right = 8
@@ -128,13 +133,21 @@ func build_ui():
 	panel.content_margin_bottom = 4
 	theme.set_stylebox("panel","PanelContainer",panel)
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("40584c")
+	normal.bg_color = Color("31584e")
+	normal.border_color=Color("62877a")
+	normal.set_border_width_all(1)
 	normal.set_corner_radius_all(5)
 	for state in ["normal","hover","pressed"]:
 		var style := normal.duplicate() as StyleBoxFlat
 		if state != "normal":
-			style.bg_color = Color("5a7563")
+			style.bg_color = Color("577d68")
 		theme.set_stylebox(state,"Button",style)
+	var disabled:=normal.duplicate() as StyleBoxFlat
+	disabled.bg_color=Color("203a33")
+	disabled.border_color=Color("354f46")
+	theme.set_stylebox("disabled","Button",disabled)
+	theme.set_color("font_color","Button",Color("ecf4e9"))
+	theme.set_color("font_disabled_color","Button",Color("8da29b"))
 	ui.theme = theme
 	var top := PanelContainer.new()
 	ui.add_child(top)
@@ -148,11 +161,15 @@ func build_ui():
 	var header := HBoxContainer.new()
 	lines.add_child(header)
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summary.add_theme_color_override("font_color",Color("e9d7a3"))
+	summary.add_theme_font_size_override("font_size",17)
 	header.add_child(summary)
 	header.add_child(stats)
 	park_alert.add_theme_color_override("font_color",Color("ffcd84"))
 	header.add_child(park_alert)
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	banner.add_theme_font_size_override("font_size",15)
+	banner.add_theme_color_override("font_color",Color("d2e5dc"))
 	lines.add_child(banner)
 	var bottom := PanelContainer.new()
 	ui.add_child(bottom)
@@ -173,6 +190,16 @@ func build_ui():
 		tools.add_child(b)
 		speed_buttons.append(b)
 		b.pressed.connect(set_speed.bind(i))
+	var overview:=Button.new()
+	overview.text="全園"
+	overview.custom_minimum_size=Vector2(64,40)
+	overview.pressed.connect(fit_park)
+	tools.add_child(overview)
+	shadow_button=Button.new()
+	shadow_button.text="陰影 開" if sun.shadow_enabled else "陰影 關"
+	shadow_button.custom_minimum_size=Vector2(80,40)
+	shadow_button.pressed.connect(toggle_shadows)
+	tools.add_child(shadow_button)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools.add_child(spacer)
@@ -1414,6 +1441,28 @@ func zoom(factor: float):
 	camera_control.zoom(factor)
 	if watching:
 		track_subject()
+
+func toggle_shadows():
+	sun.shadow_enabled=not sun.shadow_enabled
+	shadow_button.text="陰影 開" if sun.shadow_enabled else "陰影 關"
+
+func fit_park():
+	var area:=AABB(Vector3(-12,0,-4),Vector3(24,0,10))
+	for c in construction.paths:
+		area=area.expand(construction.cell_world(c))
+	for e in construction.fences:
+		area=area.expand(construction.edge_center(e))
+	camera_control.center=area.get_center()
+	var span:=0.0
+	for x in [area.position.x,area.end.x]:
+		for z in [area.position.z,area.end.z]:
+			var d: Vector3=Vector3(x,0,z)-camera_control.center
+			span=maxf(span,absf(d.dot(Vector3(cos(camera_control.heading),0,sin(camera_control.heading))))*.64)
+			span=maxf(span,absf(d.dot(Vector3(-sin(camera_control.heading),0,cos(camera_control.heading))))*.55)
+	camera_control.overview_size=clampf(span*2+8,14,60)
+	set_view(false)
+	draw_buttons()
+	refresh()
 
 func rotate_camera():
 	camera_control.rotate_view()

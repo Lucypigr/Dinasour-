@@ -13,6 +13,9 @@ var meat_group: MultiMeshInstance3D
 var water_group: MultiMeshInstance3D
 var rest_group: MultiMeshInstance3D
 var trough_group: MultiMeshInstance3D
+var landscape_tiles: MultiMeshInstance3D
+var landscape_rocks: MultiMeshInstance3D
+var landscape_shrubs: MultiMeshInstance3D
 
 func _init(model: RefCounted):
 	data = model
@@ -43,15 +46,24 @@ func _ready():
 	grid.mesh = lines
 	add_child(grid)
 	grid.hide()
-	for key in ["path", "rail", "post"]:
-		groups[key] = batch(Color("c4a681") if key == "path" else Color("927153"))
+	for key in ["path", "rail", "post","curb","cap","slat"]:
+		groups[key] = batch(Color({"path":"d5c1a0","rail":"53605a","post":"8e7759","curb":"a79a86","cap":"b8a17d","slat":"69786c"}[key]))
 		ghost_groups[key] = batch(Color("8ae093"))
 	gate_group = batch(Color("d9ae62"))
-	habitat_group = batch(Color("91b77b"))
+	habitat_group = batch(Color("a5c994"))
 	food_group = batch(Color("749847"))
 	meat_group = batch(Color("a64e45"))
 	water_group = batch(Color("529da7"))
 	trough_group = batch(Color("897b66"))
+	landscape_tiles=batch(Color("8a9a59"))
+	landscape_rocks=batch(Color("999387"))
+	landscape_shrubs=batch(Color("52774c"))
+	for group in [landscape_rocks,landscape_shrubs]:
+		var mesh:=SphereMesh.new()
+		mesh.radial_segments=7
+		mesh.rings=3
+		mesh.material=group.multimesh.mesh.material
+		group.multimesh.mesh=mesh
 	rest_group = batch(Color("d1b981"))
 	cursor = MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -97,25 +109,64 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 	var rails: Array = []
 	var posts: Array = []
 	var vertices := {}
+	var curbs: Array=[]
+	var caps: Array=[]
+	var slats: Array=[]
 	for c in paths:
 		var p: Vector3 = data.cell_world(c)
 		road.append(transform_at(p+Vector3.UP*(0.085 if preview else 0.035),Vector3(2.0,0.07,2.0)))
+		if not preview:
+			for d: Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+				if not data.paths.has(c+d):
+					curbs.append(transform_at(p+Vector3(d.x*.94,.075,d.y*.94),Vector3(.12,.13,2.0) if d.x!=0 else Vector3(2.0,.13,.12)))
 	for e: Vector3i in fences:
 		var p: Vector3 = data.edge_center(e)
 		var size := Vector3(2,0.12,0.1) if e.z == 0 else Vector3(0.1,0.12,2)
-		for h in [0.38,0.78] if preview or not data.gates.has(e) else []:
+		for h in [0.30,0.82] if preview or not data.gates.has(e) else []:
 			rails.append(transform_at(p+Vector3.UP*(h+(0.07 if preview else 0)),size))
+		if not preview and not data.gates.has(e):
+			for j in [-.65,-.22,.22,.65]:
+				slats.append(transform_at(p+Vector3(j if e.z==0 else 0,.52,j if e.z==1 else 0),Vector3(.055,.67,.055)))
 		vertices[Vector2i(e.x,e.y)] = true
 		vertices[Vector2i(e.x,e.y)+(Vector2i.RIGHT if e.z == 0 else Vector2i.DOWN)] = true
 	for v in vertices:
-		posts.append(transform_at(data.vertex_world(v)+Vector3.UP*0.49,Vector3(0.13,0.98,0.13)))
+		posts.append(transform_at(data.vertex_world(v)+Vector3.UP*0.49,Vector3(0.17,0.98,0.17)))
+		if not preview:
+			caps.append(transform_at(data.vertex_world(v)+Vector3.UP*1.02,Vector3(.24,.10,.24)))
 	update_group(target.path,road)
 	update_group(target.rail,rails)
 	update_group(target.post,posts)
+	update_group(target.curb,curbs)
+	update_group(target.cap,caps)
+	update_group(target.slat,slats)
 
 func rebuild():
 	geometry(groups,data.paths.keys(),data.fences.keys())
 	set_open_gates(open_gates)
+	refresh_landscape()
+
+func refresh_landscape():
+	# Only visual floor and small boundary plants; never change collisions or pathfinding.
+	var tiles: Array=[]
+	var rocks: Array=[]
+	var shrubs: Array=[]
+	var map: RefCounted=get_parent().habitats
+	for id in map.regions.size():
+		if not map.usable(id): continue
+		for c: Vector2i in map.regions[id].cells:
+			var p: Vector3=data.cell_world(c)
+			tiles.append(transform_at(p+Vector3.UP*.006,Vector3(1.99,.008,1.99)))
+			if map.regions[id].entries.has(c): continue
+			for d: Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+				if map.region_at(c+d)==id: continue
+				var h: int=posmod(c.x*31+c.y*47+d.x*13+d.y*7,9)
+				if h>2: continue
+				var edge:=p+Vector3(d.x*.83,.1,d.y*.83)
+				if h==0: rocks.append(transform_at(edge,Vector3(.36,.23,.34)))
+				else: shrubs.append(transform_at(edge+Vector3.UP*.08,Vector3(.38,.36,.42)))
+	update_group(landscape_tiles,tiles)
+	update_group(landscape_rocks,rocks)
+	update_group(landscape_shrubs,shrubs)
 
 func set_open_gates(active: Array[Vector3i]):
 	open_gates = active.duplicate()

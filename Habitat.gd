@@ -4,26 +4,32 @@ const PARK_BOUNDS := Rect2(-55, -55, 110, 110)
 const SITES = [Vector3(2,0,1.65), Vector3(-4,0,-2.1)]
 const VIEW = Vector3(2,0,4.1)
 var camera := Camera3D.new()
+var sun := DirectionalLight3D.new()
 var animals: Array[Node3D] = []
 var players: Array[AnimationPlayer] = []
 var bowl := Node3D.new()
 var meal: MeshInstance3D
 var marker: MeshInstance3D
 var materials := {}
+var sphere_mesh: SphereMesh
+var box_mesh: BoxMesh
 var pool := Vector3(2.8,0,-1.7)
 var starter_gate := Node3D.new()
 
 func shape(parent: Node3D, pos: Vector3, size: Vector3, color: String, round_shape := false) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	if round_shape:
-		var mesh := SphereMesh.new()
-		mesh.radial_segments = 10
-		mesh.rings = 5
-		mesh.height = 1
-		mesh.radius = 0.5
-		node.mesh = mesh
+		if sphere_mesh==null:
+			sphere_mesh=SphereMesh.new()
+			sphere_mesh.radial_segments=10
+			sphere_mesh.rings=5
+			sphere_mesh.height=1
+			sphere_mesh.radius=0.5
+		node.mesh=sphere_mesh
 	else:
-		node.mesh = BoxMesh.new()
+		if box_mesh==null:
+			box_mesh=BoxMesh.new()
+		node.mesh=box_mesh
 	if not materials.has(color):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(color)
@@ -35,15 +41,17 @@ func shape(parent: Node3D, pos: Vector3, size: Vector3, color: String, round_sha
 	return node
 
 func _ready():
-	var light := DirectionalLight3D.new()
+	var light := sun
 	add_child(light)
 	light.rotation_degrees = Vector3(-55,-30,0)
-	light.light_energy = 0.92
+	light.light_energy = 1.02
+	light.shadow_enabled = true
+	light.directional_shadow_max_distance = 34.0
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.environment.ambient_light_color = Color("f7ecd1")
-	world.environment.ambient_light_energy = 0.54
+	world.environment.ambient_light_energy = 0.65
 	add_child(world)
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -59,31 +67,32 @@ func _ready():
 	surface.shader = preload("res://art/pond.gdshader")
 	water.material_override = surface
 	add_child(preload("res://Marsh.gd").new())
-	shape(self,Vector3(0,0.012,4.2),Vector3(24,0.035,1.55),"b99e7c")
+	shape(self,Vector3(0,0.014,4.2),Vector3(24,0.04,1.9),"a49279")
+	shape(self,Vector3(0,0.041,4.2),Vector3(24,0.025,1.62),"d6c09c")
+	for z in [3.29,5.11]:
+		shape(self,Vector3(0,.062,z),Vector3(24,.08,.10),"8e8069")
+	for x in range(-11,12,2):
+		shape(self,Vector3(x,.056,4.2),Vector3(.028,.012,1.60),"b29c80")
 	for z in [-3.3,3.3]:
 		for x in range(-6,7,2):
-			shape(self,Vector3(x,0.4,z),Vector3(0.13,0.8,0.13),"806749")
-		shape(self,Vector3(1 if z>0 else 0,0.45,z),Vector3(10 if z>0 else 12,0.12,0.1),"9a805e")
+			shape(self,Vector3(x,0.5,z),Vector3(0.18,1.0,0.18),"806749")
+			shape(self,Vector3(x,1.02,z),Vector3(0.22,0.10,0.22),"bca178")
+		for h in [0.37,0.79]:
+			shape(self,Vector3(1 if z>0 else 0,h,z),Vector3(10 if z>0 else 12,0.11,0.10),"6a5140")
 	add_child(starter_gate)
 	starter_gate.position = Vector3(-6,0,3.3)
 	shape(starter_gate,Vector3(1,0.47,0),Vector3(1.9,0.65,0.13),"d9ae62")
 	for x in [-6,6]:
-		shape(self,Vector3(x,0.45,0),Vector3(0.1,0.12,6.7),"9a805e")
+		for h in [0.37,0.79]:
+			shape(self,Vector3(x,h,0),Vector3(0.1,0.11,6.7),"6a5140")
+		for z in [-1.6,0.0,1.6]:
+			shape(self,Vector3(x,0.5,z),Vector3(.18,1.0,.18),"806749")
 	for x in [-7.4,-6.2]:
 		shape(self,Vector3(x,0.85,4.2),Vector3(0.18,1.7,0.18),"795738")
 	shape(self,Vector3(-6.8,1.75,4.2),Vector3(1.65,0.34,0.6),"548779")
+	add_child(preload("res://ParkLandscape.gd").new(self))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 317
-	for t in 19:
-		var x := rng.randf_range(-14,14)
-		var z := rng.randf_range(-13,-5)
-		var h := rng.randf_range(1.7,3.1)
-		shape(self,Vector3(x,h*.5,z),Vector3(.22,h,.21),"796750")
-		for limb in 4:
-			var dx := rng.randf_range(-1.05,1.05)
-			var dz := rng.randf_range(-.75,.75)
-			shape(self,Vector3(x+dx*.5,h*.87,z+dz*.5),Vector3(.12,h*.58,.13),"796750").rotation.z = -dx*.75
-			shape(self,Vector3(x+dx,h+rng.randf_range(-.1,.8),z+dz),Vector3(2.2,1.6,1.9),["637b51","526d4a","819061","6d8054"][limb],true)
 	for i in 24:
 		var angle := rng.randf_range(0,TAU)
 		var pos := pool+Vector3(2.12*cos(angle),.035,1.15*sin(angle))
@@ -101,9 +110,15 @@ func _ready():
 		spawn_body(Vector3(-2+i*2,0,0),1.0 if i==0 else 0.88)
 
 func spawn_body(pos: Vector3, shade: float,species: String="capybara") -> Node3D:
-	var body := Node3D.new()
-	add_child(body)
+	var body := create_animal_visual(self,shade,species)
 	animals.append(body)
+	players.append(body.get_meta("animation_player"))
+	body.position=pos
+	return body
+
+func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D:
+	var body:=Node3D.new()
+	parent.add_child(body)
 	var model: Node3D
 	var original:=species in ["elephant","tiger","brachiosaurus","spinosaurus"]
 	if original:
@@ -134,7 +149,7 @@ func spawn_body(pos: Vector3, shade: float,species: String="capybara") -> Node3D
 		model.position.y=-bounds.position.y*factor
 		body.set_meta("focus_height",bounds.size.y*factor*0.45)
 	var player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
-	players.append(player)
+	body.set_meta("animation_player",player)
 	var clips:=player.get_animation_list()
 	if not player.has_animation_library(""):
 		player.add_animation_library("",AnimationLibrary.new())
@@ -154,7 +169,6 @@ func spawn_body(pos: Vector3, shade: float,species: String="capybara") -> Node3D
 	player.play("idle")
 	var length: float=preload("res://ParkSpecies.gd").DATA[species].length
 	shape(body,Vector3(0,.018,0),Vector3(length,.018,length*0.54),"756b4d",true)
-	body.position=pos
 	return body
 
 func set_starter_gate(open: bool):
@@ -163,8 +177,15 @@ func set_starter_gate(open: bool):
 func visitor() -> Node3D:
 	var person := Node3D.new()
 	add_child(person)
-	shape(person,Vector3(0,0.44,0),Vector3(0.33,0.75,0.34),"416f7a",true)
-	shape(person,Vector3(0,0.95,0),Vector3.ONE*0.34,"c69772",true)
+	var color: String=["477d88","c47857","76905b","927ea1","d5af67"][get_child_count()%5]
+	for x in [-.105,.105]:
+		shape(person,Vector3(x,.22,0),Vector3(.17,.44,.19),"4c5156",true)
+		shape(person,Vector3(x,.05,-.045),Vector3(.17,.10,.27),"323b3b",true)
+	shape(person,Vector3(0,.61,0),Vector3(.35,.42,.25),color,true)
+	for x in [-.23,.23]:
+		shape(person,Vector3(x,.55,0),Vector3(.12,.35,.13),color,true)
+	shape(person,Vector3(0,.93,0),Vector3(.29,.32,.27),"d2aa84",true)
+	shape(person,Vector3(0,1.03,.015),Vector3(.30,.14,.29),"4f493d",true)
 	return person
 
 func focus_point(p: Vector2) -> Vector3:

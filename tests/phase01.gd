@@ -58,7 +58,7 @@ func run():
 	park.set_view(false)
 	check(park.camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "overview camera")
 	park.zoom(100.0)
-	check(park.camera.size == 42.0, "zoom clamped")
+	check(park.camera.size == 60.0, "zoom clamped")
 	park.camera_control.pan(Vector2(100000,100000))
 	var c: Vector3 = park.camera_control.center
 	check(c.x >= -55 and c.x <= 55 and c.z >= -55 and c.z <= 55, "camera pan bounded")

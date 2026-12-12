@@ -191,11 +191,20 @@ func draw_facilities():
 		else:
 			var color: String={"food":"be8052","drink":"538c9c","toilet":"96aba0"}[kind]
 			park.shape(geometry,p+Vector3(0,0.65,0),Vector3(1.5,1.3,1.4),color)
-			park.shape(geometry,p+Vector3(0,1.38,0),Vector3(1.72,0.18,1.62),"496859")
+			park.shape(geometry,p+Vector3(0,.12,0),Vector3(1.65,.22,1.55),"91816c")
+			park.shape(geometry,p+Vector3(0,1.38,0),Vector3(1.82,0.18,1.72),"496859")
+			park.shape(geometry,p+Vector3(0,1.51,0),Vector3(1.65,0.12,1.54),"b5a78c")
 			var toward: Vector2i=access(c)[0]-c
 			var face:=Vector3(toward.x,0,toward.y)
 			var size:=Vector3(0.75,0.65,0.06) if toward.y!=0 else Vector3(0.06,0.65,0.75)
 			park.shape(geometry,p+face*0.76+Vector3.UP*0.7,size,"253c38")
+			var side:=Vector3(-face.z,0,face.x)
+			if kind!="toilet":
+				park.shape(geometry,p+face*.86+Vector3.UP*.39,Vector3(1.08,.12,.38) if toward.y!=0 else Vector3(.38,.12,1.08),"d4b28a")
+				for j in 5:
+					park.shape(geometry,p+face*.96+side*((j-2)*.26)+Vector3.UP*1.23,Vector3(.25,.10,.55) if toward.y!=0 else Vector3(.55,.10,.25),color if j%2==0 else "e8d6b5")
+			else:
+				park.shape(geometry,p+face*.79+Vector3.UP*.95,Vector3(.20,.20,.06) if toward.y!=0 else Vector3(.06,.20,.20),"d9e5e0")
 
 func spawn(charge: bool=true) -> Dictionary:
 	if charge and not park.economy.admit():
