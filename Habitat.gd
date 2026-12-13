@@ -46,14 +46,14 @@ func _ready():
 	var light := sun
 	add_child(light)
 	light.rotation_degrees = Vector3(-55,-30,0)
-	light.light_energy = 1.08
+	light.light_energy = .76
 	light.shadow_enabled = true
 	light.directional_shadow_max_distance = 40.0
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.environment.ambient_light_color = Color("f7ecd1")
-	world.environment.ambient_light_energy = 0.74
+	world.environment.ambient_light_energy = 0.47
 	world.environment.background_mode=Environment.BG_COLOR
 	world.environment.background_color=Color("b2c8bb")
 	world.environment.fog_enabled=true
@@ -65,7 +65,7 @@ func _ready():
 	camera.size = 11.8
 	camera.position = Vector3(4,13,17)
 	camera.look_at(Vector3(0,0,0.3))
-	ground = shape(self,Vector3(0,-0.1,0),Vector3(190,0.2,190),"758c55")
+	ground = shape(self,Vector3(0,-0.1,0),Vector3(260,0.2,260),"758c55")
 	var turf := ShaderMaterial.new()
 	turf.shader = preload("res://art/meadow.gdshader")
 	ground.material_override = turf

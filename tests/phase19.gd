@@ -79,7 +79,7 @@ func run():
 	unhappy.needs=[20.0,30.0,80.0,80.0]
 	unhappy.satisfaction=40.0
 	unhappy.abandons=1
-	p.guests.step(.05)
+	for dt in 30:p.guests.step(.05)
 	var report: Dictionary=p.guests.feedback()
 	check(report.sample==4 and report.seen==3 and report.happy==3,"real mixed feedback")
 	check(report.low.food==1 and report.low.drink==1 and report.wait==1,"unmet needs and abandoned queue identified")
@@ -88,7 +88,7 @@ func run():
 		var g: Dictionary=p.guests.spawn(false)
 		g.state="exit"
 		g.satisfaction=80.0
-		p.guests.step(.05)
+		for dt in 30:p.guests.step(.05)
 	check(p.guests.reports.size()==24,"bounded rolling feedback history")
 	check(progress.evaluate().depart==29 and progress.completed.has("depart") and progress.completed.has("happy"),"departure and satisfaction goals")
 	check(p.guests.preference({"id":3})=="恐龍迷" and p.guests.preference({"id":4})=="動物迷","distinct guest preferences")

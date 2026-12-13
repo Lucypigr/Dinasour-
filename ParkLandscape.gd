@@ -86,6 +86,7 @@ func place(key:String,p:Vector3,extent:float):
 			var multi:=MultiMesh.new()
 			multi.transform_format=MultiMesh.TRANSFORM_3D
 			multi.mesh=n.mesh
+			harmonize(multi.mesh,key)
 			group.multimesh=multi
 			group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key in UNDER else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			add_child(group)
@@ -102,6 +103,23 @@ func place(key:String,p:Vector3,extent:float):
 	base.origin-=base.basis*center
 	for row in data.entries:row.list.append(base*row.transform)
 	asset_count+=1
+
+func harmonize(mesh:Mesh,key:String):
+	# Imported glTF factors are linear; replace their pastel palette with authored sRGB colors.
+	for i in mesh.get_surface_count():
+		var mat:=mesh.surface_get_material(i) as StandardMaterial3D
+		if mat==null:continue
+		var k:=mat.resource_name.to_lower()
+		if "leaf" in k or "grass" in k:
+			var color:="557c43"
+			if "dark" in k or "pine" in key:color="3b6848"
+			if "fall" in key:color="a88042"
+			if "light" in k:color="769653"
+			mat.albedo_color=Color(color)
+		elif "wood" in k or "bark" in k:mat.albedo_color=Color("826247" if "dark" not in k else "68513b")
+		elif "rock" in k or "stone" in k or ("dirt" in k and "rock" in key):mat.albedo_color=Color("8a8d7d")
+		mat.metallic=0.0
+		mat.roughness=.94
 
 func flush():
 	mesh_triangles=0
@@ -155,7 +173,17 @@ func rebuild_entry():
 		for z in [-6.3,6.3]:
 			box(p+Vector3(-7.4,1.6,z),Vector3(.12,3.2,.12),"564b37")
 			box(p+Vector3(-7.4,2.75,z+.65),Vector3(.08,1.05,1.3),"d6af60")
-		label(p+Vector3(-8,1.6,-4.7),"入口  •  ZOO",-PI/2,.013)
+		# Exterior information board and planted waiting garden, outside the build grid.
+		box(p+Vector3(-8,.85,-5.2),Vector3(.15,1.7,.23),"72543c")
+		box(p+Vector3(-8,1.65,-5.2),Vector3(.22,1.1,2.25),"365747")
+		label(p+Vector3(-8.13,1.89,-5.2),"園區導覽",-PI/2,.012)
+		label(p+Vector3(-8.13,1.46,-5.2),"入口  •  ZOO",-PI/2,.009)
+		for i in 4:
+			var x:=-68.0+i*2.0
+			box(Vector3(x,.22,p.z-7.5),Vector3(1.7,.44,1.65),"82745a")
+			for j in 3:
+				box(Vector3(x+(j-1)*.38,.64,p.z-7.5),Vector3(.58,.50,.75),["63844a","869e55","a8a05d"][j],true)
+				box(Vector3(x+(j-1)*.38,.9,p.z-7.5),Vector3(.17,.17,.17),["d9a55e","e9dbaa","b77964"][j],true)
 	# Stone base, exposed timbers, pitched roof and readable sign.
 	var width:=6.5 if park.entrance.start==park.entrance.EDGE else 2.2
 	var h:=3.8 if width>3 else 2.6
@@ -171,8 +199,10 @@ func rebuild_entry():
 		var roof:=box(p+Vector3(side*.53,h+.88,0),Vector3(1.23,.22,width+1.6),"486347")
 		roof.rotation.z=-side*.34
 	box(p+Vector3(0,h+1.08,0),Vector3(.32,.19,width+1.75),"c4a778")
-	label(p+Vector3(-.40,h+.49,0),"池畔手記",-PI/2,.018 if width>3 else .010)
-	label(p+Vector3(.40,h+.49,0),"池畔手記",PI/2,.018 if width>3 else .010)
+	for side in [-1.0,1.0]:
+		box(p+Vector3(side*1.12,h-.10,0),Vector3(.16,.85,width*.78),"294b3d")
+		box(p+Vector3(side*1.21,h-.48,0),Vector3(.06,.055,width*.78),"c4a778")
+		label(p+Vector3(side*1.23,h-.04,0),"池畔手記",side*PI/2,.021 if width>3 else .009)
 	for z in [-width*.5+0.8,width*.5-0.8]:
 		box(p+Vector3(-.48,h+.5,z),Vector3(.13,.36,.36),"d5bb79",true)
 	batch_entry()

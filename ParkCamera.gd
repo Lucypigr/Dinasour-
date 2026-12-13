@@ -36,7 +36,8 @@ func track(animal: Node3D):
 
 func apply_overview():
 	camera.size = overview_size
-	camera.global_position = center + Vector3(cos(heading)*17.0, 13.0, sin(heading)*17.0)
+	var distance_scale:=maxf(1.0,overview_size/20.0)
+	camera.global_position = center + Vector3(cos(heading)*17.0, 13.0, sin(heading)*17.0)*distance_scale
 	camera.look_at(center)
 
 func project_ground(p: Vector2) -> Vector3:
