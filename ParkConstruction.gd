@@ -16,6 +16,7 @@ var fence_styles: Dictionary={}
 var path_themes: Dictionary={}
 var fence_themes: Dictionary={}
 var paths: Dictionary = {}
+var entrance_cells:Dictionary={}
 var fences: Dictionary = {}
 var gates: Dictionary = {}
 # Integer half-metre grid vertex heights, sparse and backward-compatible.
@@ -95,6 +96,7 @@ func within_cell(c: Vector2i) -> bool:
 	return c.x >= MIN and c.x < MAX and c.y >= MIN and c.y < MAX
 
 func protected_path(c: Vector2i) -> bool:
+	if entrance_cells.has(c):return true
 	var p := vertex_world(c)
 	var tile := Rect2(p.x,p.z,CELL,CELL)
 	for r: Rect2 in PROTECTED:
@@ -111,6 +113,7 @@ func valid_edge(e: Vector3i) -> bool:
 		if p.x < MIN or p.y < MIN or p.x > MAX or p.y > MAX:
 			return false
 	for c: Vector2i in adjacent_cells(e):
+		if entrance_cells.has(c):return false
 		if not flat_cell(c): return false
 	var m := edge_center(e)
 	var footprint := Rect2(m.x-1.0,m.z-0.09,2.0,0.18) if e.z == 0 else Rect2(m.x-0.09,m.z-1.0,0.18,2.0)
@@ -178,7 +181,7 @@ func styled(kind:String,items:Array,valid:bool,style:String,theme:String,table:D
 	return p
 
 func public_path(c:Vector2i)->bool:
-	return paths.has(c) and path_styles.get(c,"legacy")!="staff"
+	return entrance_cells.has(c) or (paths.has(c) and path_styles.get(c,"legacy")!="staff")
 
 func security(e:Vector3i)->int:
 	return CATALOG.FENCES[fence_styles.get(e,"legacy")][3]
@@ -213,7 +216,7 @@ func demolition_preview(p: Vector3) -> Dictionary:
 			found = true
 	if found:
 		return result("remove_fence",[nearest],true,0)
-	if paths.has(c):
+	if paths.has(c) and not entrance_cells.has(c):
 		return result("remove_path",[c],true,0)
 	return result("remove_path",[],false,0)
 
@@ -259,14 +262,14 @@ func commit(plan: Dictionary, cash: int) -> bool:
 		"replace_path","replace_fence":
 			var existing:Dictionary=paths if kind=="replace_path" else fences
 			for item in items:
-				if not existing.has(item): return false
+				if not existing.has(item) or (kind=="replace_path" and entrance_cells.has(item)): return false
 				if kind=="replace_path" and path_styles.get(item,"legacy")==style and path_themes.get(item,"forest")==theme: return false
 				if kind=="replace_fence" and fence_styles.get(item,"legacy")==style and fence_themes.get(item,"forest")==theme: return false
 		"gate":
 			if items.size() != 1 or not fences.has(items[0]) or gates.has(items[0]):
 				return false
 		"remove_path":
-			if items.size() != 1 or not paths.has(items[0]):
+			if items.size() != 1 or not paths.has(items[0]) or entrance_cells.has(items[0]):
 				return false
 		"remove_fence":
 			if items.size() != 1 or not fences.has(items[0]):
@@ -298,7 +301,9 @@ func snapshot() -> Dictionary:
 	return {"paths":paths.keys(),"fences":fences.keys(),"gates":gates.keys(),"elevations":elevations.duplicate(),"path_styles":path_styles.duplicate(),"fence_styles":fence_styles.duplicate(),"path_themes":path_themes.duplicate(),"fence_themes":fence_themes.duplicate()}
 
 func restore(data: Variant):
+	var protected_entry:=entrance_cells.duplicate()
 	paths.clear()
+	entrance_cells.clear()
 	fences.clear()
 	gates.clear()
 	elevations.clear()
@@ -307,6 +312,7 @@ func restore(data: Variant):
 	path_themes.clear()
 	fence_themes.clear()
 	if not data is Dictionary:
+		entrance_cells=protected_entry
 		return
 	var saved_paths = data.get("paths",[])
 	var saved_fences = data.get("fences",[])
@@ -344,3 +350,5 @@ func restore(data: Variant):
 		if saved is Dictionary:
 			for k in saved:
 				if pair[2].has(k) and pair[3].has(saved[k]): pair[1][k]=saved[k]
+
+	entrance_cells=protected_entry

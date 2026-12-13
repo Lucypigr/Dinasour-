@@ -14,8 +14,8 @@ func run():
 	park.set_process(false)
 	park.set_speed(0)
 	var sim: Node=park.guests
-	check(sim.reachable.size()==12,"starter public road connected")
-	check(sim.route(sim.START,sim.VIEW).size()==8,"road path ordered")
+	check(sim.reachable.size()==12+park.construction.entrance_cells.size(),"starter public road connected")
+	check(sim.route(sim.START,sim.VIEW).size()==8+park.construction.entrance_cells.size(),"road path ordered")
 	check(sim.route(sim.START,park.staff.STARTER_GATE).is_empty(),"guests cannot enter staff gate")
 	park.cash=1000
 	var initial: int=park.cash
@@ -29,11 +29,11 @@ func run():
 	for i in 4:
 		check(sim.build(locations[i],sim.NEEDS[i]),"service built "+sim.NEEDS[i])
 	check(park.cash==initial-125 and park.ledger[2]==125,"all construction charges accounted")
-	check(sim.geometry.get_child_count()>=12,"visible service geometry")
+	check(sim.geometry.find_children("*","MeshInstance3D",true,false).size()>=12,"visible service geometry")
 	check(not sim.build(locations[0],"drink"),"duplicate blocked")
 	check(not sim.build(Vector2i(7,1),"toilet"),"road cannot be occupied")
 	check(not sim.build(Vector2i(20,20),"food"),"disconnected facility blocked")
-	check(sim.reachable.size()==16,"connected expansion")
+	check(sim.reachable.size()==16+park.construction.entrance_cells.size(),"connected expansion")
 	park.construction.paths[Vector2i(20,20)]=true
 	sim.rebuild_network()
 	check(not sim.reachable.has(Vector2i(20,20)),"isolated road excluded")

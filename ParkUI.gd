@@ -172,6 +172,12 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 	zoom_button=Button.new()
 	zoom_button.text="介面 標準"
 	settings_row.add_child(zoom_button)
+	if park.entrance.start==park.entrance.LEGACY:
+		var migrate:=Button.new()
+		migrate.text="遷移入口"
+		migrate.custom_minimum_size=Vector2(100,44)
+		settings_row.add_child(migrate)
+		migrate.pressed.connect(park.retry_entrance)
 	zoom_button.pressed.connect(func():set_scale((scale_level+1)%3))
 	categories=HBoxContainer.new()
 	cat_scroll=row_scroll(body,categories)
@@ -354,6 +360,7 @@ func sync():
 	if bottom==null:return
 	var active:=active_mode()
 	if not active and category not in ["animal","manage"]:category=""
+	for key in category_buttons:category_buttons[key].modulate=Color("efd58b") if category==key else Color.WHITE
 	var placement:bool=(park.habitat_art.active and not park.habitat_art.pending.is_empty()) or (not park.build_mode.is_empty() and park.build_anchored) or (park.guest_mode and not park.guest_build.is_empty())
 	panel_state="collapsed" if collapsed else "placement" if placement else "expanded"
 	cat_scroll.visible=collapsed or not active

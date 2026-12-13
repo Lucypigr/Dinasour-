@@ -15,9 +15,10 @@ func run():
 	var landscape: Node
 	for n in park.get_children():
 		if n.get_script()==preload("res://ParkLandscape.gd"): landscape=n
-	check(is_instance_valid(landscape) and landscape.batches.size()>6 and landscape.batches.size()<50,"landscape uses bounded draw batches")
+	check(is_instance_valid(landscape) and landscape.groups.size()>6 and landscape.groups.size()<50,"landscape uses bounded draw batches")
 	var num:=0
-	for group in landscape.batches.values(): num+=group.multimesh.instance_count
+	for group in landscape.groups.values():
+		for entry in group.entries:num+=entry.group.multimesh.instance_count
 	check(num>250,"woodland and entry are populated")
 	var old: bool=park.sun.shadow_enabled
 	park.toggle_shadows()
@@ -44,7 +45,7 @@ func run():
 	check(m.buy(),"buy animal in decorated habitat")
 	m.close()
 	park.fit_park()
-	check(park.camera_control.center.x>0 and park.camera_control.overview_size>16,"fit camera includes expansion")
+	check(park.camera_control.center.x>park.construction.cell_world(park.entrance.start).x and park.camera_control.overview_size>16,"fit camera includes expansion")
 	check(park.construction_view.landscape_tiles.multimesh.instance_count==park.habitats.regions[0].cells.size(),"decor uses only enclosure cells")
 	var snapshot: Dictionary=park.construction.snapshot()
 	park.construction_view.rebuild()

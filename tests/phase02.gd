@@ -73,7 +73,7 @@ func run():
 	check(park.cash == original-12 and park.ledger[2] == 12 and park.construction.paths.size() == 3,"confirm updates cash ledger and model")
 	park.apply_construction()
 	check(park.cash == original-12,"double confirm cannot charge")
-	check(park.construction_view.groups.path.multimesh.instance_count == 3,"road geometry instantiated")
+	check(park.construction_view.groups.path.multimesh.instance_count == 3+park.construction.entrance_cells.size(),"road geometry instantiated")
 	park.select_build_mode("fence")
 	park.construction_tap(model.vertex_world(f1))
 	park.construction_tap(model.vertex_world(f2))
@@ -92,7 +92,7 @@ func run():
 	root.add_child(restored)
 	restored.set_process(false)
 	check(restored.cash == original-24 and restored.construction.paths.size() == 3 and restored.construction.fences.size() == 1,"save and reload park construction")
-	check(restored.animals.size() == 2 and restored.construction_view.groups.path.multimesh.instance_count == 3,"reload creates model geometry and retains animals")
+	check(restored.animals.size() == 2 and restored.construction_view.groups.path.multimesh.instance_count == 3+restored.construction.entrance_cells.size(),"reload creates model geometry and retains animals")
 	restored.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(path)

@@ -62,7 +62,7 @@ func starter_inside(c: Vector2i) -> bool:
 	return c.x >= -3 and c.x <= 2 and c.y >= -2 and c.y <= 0
 
 func road(c: Vector2i) -> bool:
-	return starter_road(c) or park.construction.paths.has(c)
+	return starter_road(c) or park.construction.paths.has(c) or park.construction.entrance_cells.has(c)
 
 func walkable(c: Vector2i) -> bool:
 	return road(c) or starter_inside(c) or (c==PREP and prep_built) or (c==REST and rest_built) or park.habitats.usable(park.habitats.region_at(c))
@@ -213,54 +213,12 @@ func dismiss(index: int) -> bool:
 	return true
 
 func draw_buildings():
-	for c in geometry_root.get_children():
-		c.free()
-	for kind in ["prep","rest"]:
-		if not (prep_built if kind=="prep" else rest_built):
-			continue
-		var p:=cell_world(PREP if kind=="prep" else REST)
-		park.shape(geometry_root,p+Vector3.UP*0.65,Vector3(1.65,1.3,1.6),"a88e6b" if kind=="prep" else "879d80")
-		park.shape(geometry_root,p+Vector3.UP*1.4,Vector3(1.88,0.23,1.85),"705840")
-		for side in [-1.0,1.0]:
-			var roof: MeshInstance3D=park.shape(geometry_root,p+Vector3(side*.42,1.66,0),Vector3(.99,.13,1.92),"526959")
-			roof.rotation.z=-side*.24
-		park.shape(geometry_root,p+Vector3(0,.07,0),Vector3(1.90,.14,1.86),"9d8972")
-		park.shape(geometry_root,p+Vector3(0,0.4,0.81),Vector3(0.55,0.8,0.05),"624e3b")
-		park.shape(geometry_root,p+Vector3(0.55,0.78,0.82),Vector3(0.35,0.4,0.05),"d9dfc0")
-		park.shape(geometry_root,p+Vector3(0,.06,.91),Vector3(.78,.12,.20),"a79a80")
-		park.shape(geometry_root,p+Vector3(0,1.1,.89),Vector3(.85,.12,.28),"526959")
-		for x in [-.65,.65]:
-			park.shape(geometry_root,p+Vector3(x,.69,.83),Vector3(.10,1.2,.08),"654e39")
-		var sign:=Label3D.new()
-		sign.text="FEED" if kind=="prep" else "STAFF"
-		sign.font_size=42
-		sign.pixel_size=.006
-		sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-		sign.position=p+Vector3.UP*2.0
-		geometry_root.add_child(sign)
-		if kind=="prep":
-			for x in [-.42,.42]:
-				park.shape(geometry_root,p+Vector3(x,.24,-.78),Vector3(.45,.45,.25),"aa8252")
-		else:
-			park.shape(geometry_root,p+Vector3(-.56,.38,.88),Vector3(.42,.52,.15),"68836a")
-
-	for kind in ["maintenance","cleaning"]:
-		if not (maintenance_built if kind=="maintenance" else cleaning_built): continue
-		var p:=Vector3(-13.2,0,-5.5 if kind=="maintenance" else -8.0)
-		var n:=Node3D.new()
-		geometry_root.add_child(n)
-		n.position=p
-		park.shape(n,Vector3(0,.65,0),Vector3(1.7,1.3,1.6),"8e9d96" if kind=="maintenance" else "789b70")
-		park.shape(n,Vector3(0,1.40,0),Vector3(1.9,.18,1.8),"526959")
-		park.shape(n,Vector3(0,.55,.83),Vector3(1.22,1.02,.08),"475c56")
-		for j in 5: park.shape(n,Vector3(0,.2+j*.18,.9),Vector3(1.18,.05,.05),"b9c4b8")
-		var sign:=Label3D.new()
-		sign.text="REPAIR" if kind=="maintenance" else "CLEAN"
-		sign.position=Vector3(0,1.85,0)
-		sign.font_size=42
-		sign.pixel_size=.006
-		sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-		n.add_child(sign)
+	for c in geometry_root.get_children():c.free()
+	for kind in ["prep","rest","maintenance","cleaning"]:
+		if not {"prep":prep_built,"rest":rest_built,"maintenance":maintenance_built,"cleaning":cleaning_built}[kind]:continue
+		var p:=cell_world(PREP if kind=="prep" else REST) if kind in ["prep","rest"] else Vector3(-13.2,0,-5.5 if kind=="maintenance" else -8.0)
+		var font:Font=park.landscape.sign_font if is_instance_valid(park.landscape) else null
+		preload("res://ParkArchitecture.gd").draw(park,geometry_root,kind,p,Vector3(1.95,1,1.95),0.0,font)
 
 func draw_waste():
 	var items: Array=[]

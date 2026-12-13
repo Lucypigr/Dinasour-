@@ -26,7 +26,7 @@ func run():
 	park.cash=20
 	check(not c.build_clinic() and park.cash==20,"unaffordable clinic rejected")
 	park.cash=3000
-	check(c.build_clinic() and c.building.get_child_count()>5 and park.economy.crisis_spent==80,"clinic visible and expense recorded")
+	check(c.build_clinic() and c.building.find_children("*","MeshInstance3D",true,false).size()>5 and park.economy.crisis_spent==80,"clinic visible and expense recorded")
 	park.welfare.individuals[0].health=25
 	c.step(8)
 	check(c.ill(0) and c.marks.has(park.population.records[0].id),"poor health causes visible illness")

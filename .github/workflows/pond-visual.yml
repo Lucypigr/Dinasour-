@@ -1,0 +1,78 @@
+name: Pond Journal visual acceptance
+on:
+  push:
+    branches: [phase24-2-1-visual]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GALLIUM_DRIVER: llvmpipe
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Godot and software display
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri mesa-utils python3-pil
+          curl -fLsS --retry 2 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o "$RUNNER_TEMP/godot.zip"
+          unzip -jq "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Import candidate
+        run: godot --headless --editor --import
+      - name: Render candidate
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/visual/candidate"
+          export POND_VISUAL_DIR="$RUNNER_TEMP/visual/candidate"
+          export XDG_DATA_HOME="$(mktemp -d)"
+          xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path . --script res://tools/visual_acceptance.gd | tee "$RUNNER_TEMP/visual/candidate/render.log"
+          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 14
+      - uses: actions/checkout@v4
+        with:
+          ref: afa76c804897500f40d60a2e6c61e20e54fe7529
+          path: prior
+          persist-credentials: false
+      - name: Render baseline
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/visual/baseline"
+          cp tools/visual_acceptance.gd prior/tools/visual_acceptance.gd
+          godot --headless --editor --path prior --import
+          export POND_VISUAL_DIR="$RUNNER_TEMP/visual/baseline"
+          export POND_BASELINE=1
+          export XDG_DATA_HOME="$(mktemp -d)"
+          xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path prior --script res://tools/visual_acceptance.gd | tee "$RUNNER_TEMP/visual/baseline/render.log"
+          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 14
+      - name: Compose actual frames into contact sheets
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from PIL import Image,ImageDraw
+          import os,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'visual'
+          for sub in ['candidate','baseline']:
+            files=sorted((root/sub).glob('*.png'))
+            if not files:continue
+            canvas=Image.new('RGB',(1280,((len(files)+2)//3)*265),(24,37,31))
+            draw=ImageDraw.Draw(canvas)
+            for i,p in enumerate(files):
+              im=Image.open(p).convert('RGB');im.thumbnail((415,235))
+              x=(i%3)*426;y=(i//3)*265
+              canvas.paste(im,(x+(426-im.width)//2,y))
+              draw.text((x+8,y+239),p.stem,fill='white')
+            canvas.save(root/(sub+'-contact.jpg'),quality=88)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pond-godot-visual
+          path: ${{ runner.temp }}/visual
+          if-no-files-found: error

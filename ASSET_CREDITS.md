@@ -121,3 +121,8 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 | art/species/thomson_gazelle.glb | [Animundo CC BY 4.0](https://animundo.app/animals/gazelle/)；[GLB](https://animundo.app/animals/gazelle/gazelle.glb) | 1500 | 1 | 12 | 122472 | `67920c1d0e23647ccb5e9cd8deb7eaca4d265c48f418d40898c6ba6f0f92b0c8` |
 
 合計 26,818 triangles / 4,371,592 bytes。逐件原生動畫名與雜湊見 tools/world_model_stats.json。
+
+## Phase 24.2.1｜環境與UI
+- Kenney (www.kenney.nl) Nature Kit 2.1，CC0，來源 [OpenGameArt](https://opengameart.org/content/nature-kit)，[實際ZIP](https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip)。壓縮包 LICENSE 原文保留 art/world/LICENSE-nature.txt。36 個 GLB（共 4,787 三角形），逐件來源名稱、原檔和修整後 SHA256、bytes、材質數及壓縮包 SHA256：tools/world_art_manifest.json。只取指定檔案，檢查路徑穿越及大小，原始網格不變、降低金屬度及調色。ParkLandscape.gd 實際批次實例化樹木、岩石、地被、橋等。
+- Kenney UI Pack Adventure 1.1，CC0，[來源](https://opengameart.org/content/ui-pack-adventure)，[ZIP](https://opengameart.org/sites/default/files/kenney_ui-pack-adventure.zip)。保留 art/world/LICENSE-ui-pack-adventure.txt；使用 progress_green.png 及 minimap_arrow_a.png（ParkTheme.gd、ParkMiniMap.gd）。其餘 UI 原創 Theme 與原有原創圖示。
+- City Kit Roads、Building Kit 候選包下載檢視授權但未採用；未將未使用素材加入專案。Platformer Kit 候選未納入。原創 ParkArchitecture.gd、入口、道路及環境細節；原有模型素材及授權完整保留。

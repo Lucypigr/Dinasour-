@@ -1,111 +1,217 @@
 extends Node3D
-## Scenic geometry is strictly decorative. The grid, costs and navigation remain unchanged.
-var park: Node
-var batches: Dictionary={}
-var counts: Dictionary={}
+## Seeded exterior scenery. No collision/selectable objects or economy effects.
+const TREES=["tree_default","tree_default_dark","tree_oak","tree_oak_dark","tree_oak_fall","tree_detailed","tree_detailed_dark","tree_pineDefaultA","tree_pineDefaultB","tree_pineTallA","tree_pineTallB","tree_pineTallC","tree_pineRoundA","tree_pineRoundB","tree_tall","tree_thin"]
+const UNDER=["plant_bush","plant_bushDetailed","plant_bushLarge","plant_bushSmall","plant_flatShort","plant_flatTall","grass_leafs","grass_leafsLarge","flower_yellowA","flower_purpleA","flower_redB","rock_largeA","rock_largeB","rock_smallA","rock_smallC","rock_tallB","log","mushroom_tanGroup","stone_smallFlatA"]
+var park:Node
 var rng:=RandomNumberGenerator.new()
+var groups:Dictionary={}
+var instances:Dictionary={}
+var entry_root:Node3D
+var sign_font:FontFile
+var asset_count:=0
+var tree_count:=0
+var mesh_triangles:=0
 
-func _init(p: Node):
+func _init(p:Node):
 	park=p
 
 func _ready():
+	name="ExteriorWorld"
 	rng.seed=46017
-	# Dense woodland only inside the protected northern band. Open land remains buildable.
-	for i in 52:
-		var p:=Vector3(rng.randf_range(-17.0,17.0),0,rng.randf_range(-15.0,-5.2))
-		tree(p,rng.randf_range(0.76,1.3),i%3)
-	for i in 48:
-		var p:=Vector3(rng.randf_range(-17.0,17.0),0,rng.randf_range(-15.0,-5.3))
-		bush(p,rng.randf_range(0.55,1.0))
-	# Protected woodland and distant scenery outside the construction grid.
-	for i in 56:
-		var angle:=float(i)/56.0*TAU
-		var p:=Vector3(cos(angle)*rng.randf_range(56.0,61.0),0,sin(angle)*rng.randf_range(56.0,61.0))
-		if absf(p.x)<53 and absf(p.z)<53: continue
-		tree(p,rng.randf_range(1.1,1.85),i%3)
-	# Small planting beds at the starter enclosure corners, away from the path.
-	for p in [Vector3(-5.5,0,-2.65),Vector3(5.45,0,-2.7),Vector3(-5.3,0,2.5),Vector3(5.4,0,2.55)]:
-		bush(p,0.55)
-		for j in 3:
-			detail("rock",p+Vector3(rng.randf_range(-.45,.45),.12,rng.randf_range(-.35,.35)),Vector3(.36,.24,.31),"a49b84")
-	# Walkway furnishing: remain outside its public navigation centreline.
-	for x in [-10.5,-3.5,3.5,10.5]:
-		var p:=Vector3(x,0,5.0)
-		detail("box",p+Vector3.UP*.08,Vector3(.64,.16,.46),"a49b84")
-		detail("cyl",p+Vector3.UP*.8,Vector3(.11,1.6,.11),"34483e")
-		detail("box",p+Vector3(0,1.61,0),Vector3(.35,.22,.31),"f2dfae")
-		detail("box",p+Vector3(0,1.76,0),Vector3(.44,.10,.42),"34483e")
-	# Entry arch, oriented over the beginning of the pedestrian route.
-	for z in [3.22,5.18]:
-		detail("box",Vector3(-11.25,1.05,z),Vector3(.29,2.1,.32),"a98b67")
-		detail("box",Vector3(-11.25,.22,z),Vector3(.48,.44,.5),"83796b")
-	detail("box",Vector3(-11.25,2.12,4.2),Vector3(.36,.27,2.29),"795b40")
-	detail("box",Vector3(-11.25,2.43,4.2),Vector3(.42,.44,1.82),"2e6252")
-	detail("box",Vector3(-11.25,2.69,4.2),Vector3(.62,.10,2.18),"d6b889")
-	for key in batches:
-		var group: MultiMeshInstance3D=batches[key]
-		var transforms: Array=counts[key]
-		group.multimesh.instance_count=transforms.size()
-		for i in transforms.size():
-			group.multimesh.set_instance_transform(i,transforms[i])
+	sign_font=FontFile.new()
+	sign_font.data=Marshalls.base64_to_raw(preload("res://ParkFont.gd").DATA).decompress(preload("res://ParkFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	var extra:=FontFile.new()
+	extra.data=Marshalls.base64_to_raw(preload("res://ParkExtraFont.gd").DATA).decompress(preload("res://ParkExtraFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	sign_font.fallbacks=[extra]
+	# Leave a clear aisle to fixed staff/research buildings in old protected woodland.
+	for i in 34:
+		var p:=Vector3(rng.randf_range(-9.5,9.5),0,rng.randf_range(-15,-6.9))
+		place(TREES[i%TREES.size()],p,rng.randf_range(2.4,4.6))
+	for i in 32:
+		place(UNDER[i%UNDER.size()],Vector3(rng.randf_range(-10,10),0,rng.randf_range(-15,-6.0)),rng.randf_range(.35,.9))
+	# True exterior forest beyond all four grid edges. Irregular clusters, not rows.
+	for i in 310:
+		var side:=i%4
+		var along:=rng.randf_range(-78,78)
+		var across:=rng.randf_range(57,81)
+		var p:=Vector3(across if side==0 else -across if side==1 else along,0,along if side<2 else across if side==2 else -across)
+		if p.x<0 and absf(p.z-4.2)<9:continue
+		if p.x<0 and p.z>13 and p.z<25 and p.x>-74:continue
+		var size:=rng.randf_range(3.5,8.5)
+		place(TREES[i%TREES.size()],p,size)
+		tree_count+=1
+	for i in 260:
+		var side:=i%4
+		var along:=rng.randf_range(-78,78)
+		var across:=rng.randf_range(54.5,77)
+		var p:=Vector3(across if side==0 else -across if side==1 else along,0,along if side<2 else across if side==2 else -across)
+		if p.x<0 and absf(p.z-4.2)<9:continue
+		if p.x<0 and p.z>13 and p.z<25 and p.x>-74:continue
+		place(UNDER[i%UNDER.size()],p,rng.randf_range(.40,2.0))
+	# Organic distant hill silhouettes, outside selectable grid.
+	for i in 20:
+		var angle:=i*TAU/20+rng.randf_range(-.12,.12)
+		var p:=Vector3(cos(angle)*92,-2,sin(angle)*92)
+		var dims:=Vector3(rng.randf_range(18,29),rng.randf_range(7,16),rng.randf_range(17,29))
+		if p.x<0 and absf(p.z)<18:continue
+		var hill:MeshInstance3D=park.shape(self,p,dims,["6d865d","81956b","95a37c"][i%3],true)
+		hill.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Exterior stream and bridge; entirely non-interactive.
+	for i in 13:
+		var x:=54.5+sin(i*.50)*1.5
+		var z:=-38.0+i*3.8
+		park.shape(self,Vector3(x,.015,z),Vector3(2.9,.05,4.3),"578d91",true)
+		place("stone_smallFlatA",Vector3(x+1.6,0,z),.9)
+	place("bridge_wood",Vector3(54.8,.01,-15),4.4)
+	for i in 27:
+		park.shape(self,Vector3(55.7+sin(i*.3)*1.1,.017,-49+i*3.9),Vector3(1.2,.035,4.1),"b4a98b")
+	flush()
+	rebuild_entry()
 
-func detail(kind: String,p: Vector3,s: Vector3,color: String,angle:=0.0):
-	var key:=kind+color
-	if not batches.has(key):
-		var mesh: PrimitiveMesh
-		match kind:
-			"cone":
-				var cone:=CylinderMesh.new()
-				cone.top_radius=0.0
-				cone.bottom_radius=0.5
-				cone.height=1.0
-				cone.radial_segments=7
-				mesh=cone
-			"cyl":
-				var cylinder:=CylinderMesh.new()
-				cylinder.top_radius=0.34
-				cylinder.bottom_radius=0.5
-				cylinder.height=1.0
-				cylinder.radial_segments=7
-				mesh=cylinder
-			"rock":
-				var rock:=SphereMesh.new()
-				rock.radial_segments=7
-				rock.rings=3
-				rock.height=1.0
-				rock.radius=0.5
-				mesh=rock
-			_:
-				mesh=BoxMesh.new()
-		var mat:=StandardMaterial3D.new()
-		mat.albedo_color=Color(color)
-		mat.roughness=1.0
-		mesh.material=mat
-		var group:=MultiMeshInstance3D.new()
+func place(key:String,p:Vector3,extent:float):
+	if not groups.has(key):
+		var scene:=load("res://art/world/%s.glb"%key) as PackedScene
+		if scene==null:return
+		var source:=scene.instantiate() as Node3D
+		add_child(source)
+		var entries:Array=[]
+		var bounds:=AABB()
+		var first:=true
+		for n:MeshInstance3D in source.find_children("*","MeshInstance3D",true,false):
+			var t:=global_transform.affine_inverse()*n.global_transform
+			var a: AABB=t*n.get_aabb()
+			bounds=a if first else bounds.merge(a)
+			first=false
+			var group:=MultiMeshInstance3D.new()
+			var multi:=MultiMesh.new()
+			multi.transform_format=MultiMesh.TRANSFORM_3D
+			multi.mesh=n.mesh
+			group.multimesh=multi
+			group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key in UNDER else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			add_child(group)
+			entries.append({"group":group,"transform":t,"list":[]})
+		source.free()
+		if first:return
+		groups[key]={"entries":entries,"bounds":bounds}
+	var data:Dictionary=groups[key]
+	var b:AABB=data.bounds
+	var size:=maxf(b.size.x,maxf(b.size.y,b.size.z))
+	var k:=extent/maxf(size,.01)
+	var center:=Vector3(b.get_center().x,b.position.y,b.get_center().z)
+	var base:=Transform3D(Basis(Vector3.UP,rng.randf_range(0,TAU)).scaled(Vector3.ONE*k),p)
+	base.origin-=base.basis*center
+	for row in data.entries:row.list.append(base*row.transform)
+	asset_count+=1
+
+func flush():
+	mesh_triangles=0
+	for row in groups.values():
+		for entry in row.entries:
+			var m:MultiMesh=entry.group.multimesh
+			m.instance_count=entry.list.size()
+			for i in entry.list.size():m.set_instance_transform(i,entry.list[i])
+			for i in m.mesh.get_surface_count():
+				var arrays:Array=m.mesh.surface_get_arrays(i)
+				var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+				var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+				mesh_triangles+=(indices.size() if not indices.is_empty() else vertices.size())/3*m.instance_count
+
+func rebuild_entry():
+	if is_instance_valid(entry_root):entry_root.free()
+	entry_root=Node3D.new()
+	entry_root.name="EntranceArchitecture"
+	add_child(entry_root)
+	var p:Vector3=park.construction.cell_world(park.entrance.start)
+	# Gate is on exterior side of boundary cell, so all visitors cross the gate at entry.
+	if park.entrance.start==park.entrance.EDGE:
+		p.x=-52.0
+		for x in range(-76,-51,4):
+			box(Vector3(x,.02,p.z),Vector3(4,.07,6),"777e78")
+			box(Vector3(x,.064,p.z),Vector3(1.4,.025,.1),"e6d9b2")
+			for z in [-3.1,3.1]:
+				box(Vector3(x,.04,p.z+z),Vector3(4,.16,.32),"bdb29d")
+		box(Vector3(-62,.045,p.z+6.7),Vector3(15,.12,6),"bcb7a6")
+		box(Vector3(-62,.04,p.z-6.7),Vector3(15,.12,5),"c5bba7")
+		for i in 6:
+			var x:=-69.0+i*2.65
+			box(Vector3(x,.10,p.z+6.7),Vector3(.06,.025,5.5),"f7ecd2")
+			if i%2==0:car(Vector3(x+1.15,0,p.z+6.8),["a46e58","70969a","e0bc78"][int(i/2)])
+		for i in range(-26,26):
+			var x:=i*2.0+1.0
+			box(Vector3(x,.48,-51.0),Vector3(2,.96,.24),"9b9a83")
+			box(Vector3(x,.48,53.2),Vector3(2,.96,.24),"9b9a83")
+			var z:=i*2.0+2.2
+			box(Vector3(52,.48,z),Vector3(.24,.96,2),"9b9a83")
+			if absf(z-p.z)>3.1:box(Vector3(-52,.48,z),Vector3(.24,.96,2),"9b9a83")
+		# Arrange the ticket kiosks and garden on the exterior, never on player land.
+		for z in [-4.1,4.1]:
+			var n:=Node3D.new()
+			entry_root.add_child(n)
+			n.position=p+Vector3(-3,0,z)
+			n.rotation.y=-PI/2
+			preload("res://ParkArchitecture.gd").draw(park,n,"ticket",Vector3.ZERO,Vector3(2.6,1,2.3),0.0,sign_font)
+			box(p+Vector3(-1.6,.13,z),Vector3(1.65,.26,1.4),"b0a28c")
+			for i in 3:box(p+Vector3(-1.6,.38,z+(i-1)*.35),Vector3(.65,.55,.48),"769459",true)
+		for z in [-6.3,6.3]:
+			box(p+Vector3(-7.4,1.6,z),Vector3(.12,3.2,.12),"564b37")
+			box(p+Vector3(-7.4,2.75,z+.65),Vector3(.08,1.05,1.3),"d6af60")
+		label(p+Vector3(-8,1.6,-4.7),"入口  •  ZOO",-PI/2,.013)
+	# Stone base, exposed timbers, pitched roof and readable sign.
+	var width:=6.5 if park.entrance.start==park.entrance.EDGE else 2.2
+	var h:=3.8 if width>3 else 2.6
+	for z in [-width*.5,width*.5]:
+		box(p+Vector3(0,.56,z),Vector3(.98,1.12,.85),"a39a83")
+		box(p+Vector3(0,h*.5,z),Vector3(.56,h,.56),"715139")
+		box(p+Vector3(0,h-.16,z),Vector3(.86,.36,.85),"d0b890")
+		for yy in [.28,.75]:box(p+Vector3(-.49,yy,z),Vector3(.025,.045,.8),"776e5e")
+		box(p+Vector3(-.38,h*.66,z),Vector3(.24,.35,.22),"e6be72")
+	box(p+Vector3(0,h,0),Vector3(.85,.42,width+1.0),"63462f")
+	box(p+Vector3(0,h+.48,0),Vector3(.76,.71,width*.82),"294b3d")
+	for side in [-1.0,1.0]:
+		var roof:=box(p+Vector3(side*.53,h+.88,0),Vector3(1.23,.22,width+1.6),"486347")
+		roof.rotation.z=-side*.34
+	box(p+Vector3(0,h+1.08,0),Vector3(.32,.19,width+1.75),"c4a778")
+	label(p+Vector3(-.40,h+.49,0),"池畔手記",-PI/2,.018 if width>3 else .010)
+	label(p+Vector3(.40,h+.49,0),"池畔手記",PI/2,.018 if width>3 else .010)
+	for z in [-width*.5+0.8,width*.5-0.8]:
+		box(p+Vector3(-.48,h+.5,z),Vector3(.13,.36,.36),"d5bb79",true)
+	batch_entry()
+
+func label(p:Vector3,caption:String,yaw:float,px:float):
+	var n:=Label3D.new()
+	n.font=sign_font
+	n.text=caption
+	n.font_size=48
+	n.pixel_size=px
+	n.outline_size=5
+	n.modulate=Color("f8e7bd")
+	n.position=p
+	n.rotation.y=yaw
+	entry_root.add_child(n)
+
+func box(p:Vector3,s:Vector3,c:String,round_shape:=false)->MeshInstance3D:
+	return park.shape(entry_root,p,s,c,round_shape)
+
+func car(p:Vector3,c:String):
+	box(p+Vector3(0,.4,0),Vector3(1.65,.58,2.9),c)
+	box(p+Vector3(0,.85,-.25),Vector3(1.4,.52,1.38),"405c61")
+	for x in [-.76,.76]:
+		for z in [-.86,.86]:box(p+Vector3(x,.24,z),Vector3(.38,.49,.49),"343a38",true)
+
+func batch_entry():
+	var sets:Dictionary={}
+	for n:MeshInstance3D in entry_root.find_children("*","MeshInstance3D",true,false):
+		var key:="%s:%s"%[n.mesh.get_instance_id(),n.material_override.get_instance_id()]
+		if not sets.has(key):sets[key]={"mesh":n.mesh,"mat":n.material_override,"transforms":[]}
+		sets[key].transforms.append(entry_root.global_transform.affine_inverse()*n.global_transform)
+		n.free()
+	for set in sets.values():
+		var batch:=MultiMeshInstance3D.new()
 		var multi:=MultiMesh.new()
 		multi.transform_format=MultiMesh.TRANSFORM_3D
-		multi.mesh=mesh
-		group.multimesh=multi
-		add_child(group)
-		batches[key]=group
-		counts[key]=[]
-	var basis:=Basis(Vector3.UP,angle).scaled(s)
-	counts[key].append(Transform3D(basis,p))
-
-func tree(p: Vector3,k: float,kind: int):
-	var trunk:=2.4*k
-	detail("cyl",p+Vector3.UP*trunk*.5,Vector3(.31*k,trunk,.31*k),"79644b")
-	if kind==0:
-		for j in 3:
-			detail("cone",p+Vector3.UP*(1.6+j*.77)*k,Vector3(2.7-j*.55,2.4-j*.12,2.7-j*.55)*k,["365e45","4e7550","6f8c55"][j],rng.randf_range(0,TAU))
-	else:
-		var colors:=["3b6547","52784c","759451"] if kind==1 else ["4d6744","72834a","a0a05a"]
-		for j in 5:
-			var angle:=j*TAU/5
-			var center:=p+Vector3(cos(angle)*.58,2.45+rng.randf_range(-.25,.35),sin(angle)*.58)*k
-			detail("rock",center,Vector3(1.85,1.75,1.74)*k,colors[j%3],angle)
-		detail("rock",p+Vector3.UP*3.08*k,Vector3(1.8,1.5,1.7)*k,colors[2])
-
-func bush(p: Vector3,k: float):
-	for j in 3:
-		detail("rock",p+Vector3((j-1)*.35,.28,0)*k,Vector3(.82,.65,.73)*k,["4c7042","7f9854","5c7f48"][j])
+		multi.mesh=set.mesh
+		multi.instance_count=set.transforms.size()
+		for i in set.transforms.size():multi.set_instance_transform(i,set.transforms[i])
+		batch.multimesh=multi
+		batch.material_override=set.mat
+		entry_root.add_child(batch)

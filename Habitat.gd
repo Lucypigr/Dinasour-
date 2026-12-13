@@ -46,21 +46,26 @@ func _ready():
 	var light := sun
 	add_child(light)
 	light.rotation_degrees = Vector3(-55,-30,0)
-	light.light_energy = 1.02
+	light.light_energy = 1.08
 	light.shadow_enabled = true
-	light.directional_shadow_max_distance = 34.0
+	light.directional_shadow_max_distance = 40.0
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.environment.ambient_light_color = Color("f7ecd1")
-	world.environment.ambient_light_energy = 0.65
+	world.environment.ambient_light_energy = 0.74
+	world.environment.background_mode=Environment.BG_COLOR
+	world.environment.background_color=Color("b2c8bb")
+	world.environment.fog_enabled=true
+	world.environment.fog_light_color=Color("b7c8ba")
+	world.environment.fog_density=.003
 	add_child(world)
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 11.8
 	camera.position = Vector3(4,13,17)
 	camera.look_at(Vector3(0,0,0.3))
-	ground = shape(self,Vector3(0,-0.1,0),Vector3(130,0.2,130),"758c55")
+	ground = shape(self,Vector3(0,-0.1,0),Vector3(190,0.2,190),"758c55")
 	var turf := ShaderMaterial.new()
 	turf.shader = preload("res://art/meadow.gdshader")
 	ground.material_override = turf
@@ -92,7 +97,6 @@ func _ready():
 	for x in [-7.4,-6.2]:
 		shape(self,Vector3(x,0.85,4.2),Vector3(0.18,1.7,0.18),"795738")
 	shape(self,Vector3(-6.8,1.75,4.2),Vector3(1.65,0.34,0.6),"548779")
-	add_child(preload("res://ParkLandscape.gd").new(self))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 317
 	for i in 24:

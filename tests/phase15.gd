@@ -21,7 +21,7 @@ func run():
 	check(park.cash==before-sim.PLATFORM_COST and park.ledger[2]==sim.PLATFORM_COST,"viewing deck paid exactly once")
 	check(not sim.build(sim.VIEW,"platform") and not sim.build(sim.START,"platform"),"duplicate and non-viewing road blocked")
 	check(not sim.build(Vector2i(20,20),"platform"),"disconnected deck blocked")
-	check(sim.route(sim.START,sim.VIEW).size()==8,"deck preserves public road")
+	check(sim.route(sim.START,sim.VIEW).size()==8+park.construction.entrance_cells.size(),"deck preserves public road")
 	check(sim.views.any(func(v):return v.cell==sim.VIEW and v.platform),"view metadata marks improved deck")
 	check(sim.platform_labels.has(sim.VIEW) and is_instance_valid(sim.platform_labels[sim.VIEW]),"visible platform and sign generated")
 	var g: Dictionary=sim.spawn(false)

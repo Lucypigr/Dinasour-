@@ -81,35 +81,18 @@ func draw_buildings():
 	for n in buildings.get_children():
 		buildings.remove_child(n)
 		n.queue_free()
-	for pair in [[lab_built,Vector3(9.0,0,0.0),"研究室","4c9398"],[hatchery_built,Vector3(13.3,0,-5.5),"孵化中心","d1a15e"]]:
-		if not pair[0]: continue
-		var p: Vector3=pair[1]
-		park.shape(buildings,p+Vector3(0,.15,0),Vector3(3.1,.3,2.9),"b9b9a7")
-		park.shape(buildings,p+Vector3(0,.88,0),Vector3(2.8,1.5,2.6),"dce1d6")
-		park.shape(buildings,p+Vector3(0,1.7,0),Vector3(3.1,.25,2.9),pair[3])
-		park.shape(buildings,p+Vector3(0,.66,1.31),Vector3(.7,1.1,.06),"344e48")
-		for x in [-.93,.93]:
-			park.shape(buildings,p+Vector3(x,1.1,1.32),Vector3(.55,.48,.06),"649b9e")
-		park.shape(buildings,p+Vector3(0,1.96,0),Vector3(1.3,.25,.9),"344e48")
+	for pair in [[lab_built,Vector3(9,0,0),"lab"],[hatchery_built,Vector3(13.3,0,-5.5),"hatchery"]]:
+		if not pair[0]:continue
+		var font:Font=park.landscape.sign_font if is_instance_valid(park.landscape) else null
+		preload("res://ParkArchitecture.gd").draw(park,buildings,pair[2],pair[1],Vector3(3.1,1.15,2.9),0.0,font)
 		var label:=Label3D.new()
-		label.text="RESEARCH" if pair[2]=="研究室" else "HATCHERY"
-		label.font_size=48
-		label.pixel_size=.008
+		label.text="RESEARCH" if pair[2]=="lab" else "HATCHERY"
+		label.font_size=42
+		label.pixel_size=.007
 		label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-		label.position=p+Vector3(0,2.4,0)
+		label.position=pair[1]+Vector3(0,2.9,0)
 		buildings.add_child(label)
-		var lab: bool=pair[2]=="研究室"
-		building_signs["lab" if lab else "hatchery"]=label
-		park.shape(buildings,p+Vector3(0,.12,1.48),Vector3(1.15,.18,.25),"a0a99d")
-		park.shape(buildings,p+Vector3(0,1.48,1.53),Vector3(1.3,.14,.42),pair[3])
-		for x in [-1.28,1.28]:
-			park.shape(buildings,p+Vector3(x,.91,1.34),Vector3(.12,1.47,.12),"788f89")
-		if lab:
-			park.shape(buildings,p+Vector3(.96,2.01,-.55),Vector3(.12,.72,.12),"374e50")
-			park.shape(buildings,p+Vector3(.96,2.39,-.55),Vector3(.65,.08,.08),"374e50")
-		else:
-			for x in [-.78,.78]:
-				park.shape(buildings,p+Vector3(x,1.96,-.35),Vector3(.54,.39,.65),"e7ce99",true)
+		building_signs[pair[2]]=label
 
 func update_building_signs():
 	if building_signs.has("lab"):

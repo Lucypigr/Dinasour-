@@ -11,7 +11,9 @@ void fragment(){
 	float patch=noise2(ground*0.9)*0.7+noise2(ground*4.0)*0.3;
 	float speck=noise2(ground*40.);
 	float bank=length((ground-vec2(2.8,-1.7))/vec2(2.15,1.19))+patch*0.10;
-	vec3 grass=mix(vec3(.17,.23,.095),vec3(.44,.48,.235),patch);
+	float field=noise2(ground*.13);
+	vec3 grass=mix(vec3(.19,.30,.105),vec3(.46,.52,.25),patch*.65+field*.35);
+	grass=mix(grass,vec3(.35,.37,.18),smoothstep(.72,.92,noise2(ground*.4))*.30);
 	vec3 mud=mix(vec3(.235,.155,.085),vec3(.46,.32,.18),speck);
 	ALBEDO=mix(mud,grass,smoothstep(.97,1.21,bank))*(.92+.12*speck); ROUGHNESS=1.;
 }

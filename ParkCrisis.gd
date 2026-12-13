@@ -71,27 +71,9 @@ func draw_clinic():
 	for n in building.get_children():
 		building.remove_child(n)
 		n.queue_free()
-	if not clinic: return
-	var p:=Vector3(-9.4,0,-1.9)
-	park.shape(building,p+Vector3(0,.16,0),Vector3(3.0,.3,2.5),"b5b6ad")
-	park.shape(building,p+Vector3(0,.82,0),Vector3(2.8,1.4,2.3),"edf1e9")
-	park.shape(building,p+Vector3(0,1.58,0),Vector3(3.1,.2,2.6),"518d85")
-	park.shape(building,p+Vector3(0,.65,1.17),Vector3(.65,1.1,.08),"405b56")
-	for x in [-.92,.92]:
-		park.shape(building,p+Vector3(x,1.0,1.17),Vector3(.54,.45,.08),"8eb5c6")
-	park.shape(building,p+Vector3(0,1.82,0),Vector3(.7,.16,.22),"ac4848")
-	park.shape(building,p+Vector3(0,1.82,0),Vector3(.22,.16,.7),"ac4848")
-	var sign:=Label3D.new()
-	sign.text="VET"
-	sign.font_size=48
-	sign.pixel_size=.008
-	sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	sign.position=p+Vector3(0,2.12,0)
-	building.add_child(sign)
-	park.shape(building,p+Vector3(0,.12,1.34),Vector3(1.0,.18,.32),"a4b1a7")
-	park.shape(building,p+Vector3(0,1.33,1.39),Vector3(1.28,.14,.45),"518d85")
-	for x in [-1.23,1.23]:
-		park.shape(building,p+Vector3(x,.81,1.18),Vector3(.13,1.35,.12),"527c70")
+	if not clinic:return
+	var font:Font=park.landscape.sign_font if is_instance_valid(park.landscape) else null
+	preload("res://ParkArchitecture.gd").draw(park,building,"vet",Vector3(-9.4,0,-1.9),Vector3(3.0,1.15,2.5),0.0,font)
 
 func pay(cost: int,emergency:=false,category:="") -> bool:
 	if park.cash<cost and not emergency: return fail("資金不足")

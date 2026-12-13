@@ -50,6 +50,7 @@ var buttons := GridContainer.new()
 var hud_values:Array[Label]=[]
 var ui := Control.new()
 var ux:Node
+var minimap:PanelContainer
 var ui_touches:Dictionary={}
 var info := "選擇食槽位置，讓水豚靠近觀景步道。"
 var account := false
@@ -58,6 +59,9 @@ var price_kind := "ticket"
 var report_index := 0
 var construction := preload("res://ParkConstruction.gd").new()
 var construction_view: Node3D
+var entrance:RefCounted
+var entrance_saved:Variant=[]
+var landscape:Node3D
 var habitats := preload("res://ParkHabitatMap.gd").new(construction)
 var relocated := [false,false]
 var welfare := preload("res://ParkWelfare.gd").new()
@@ -161,7 +165,15 @@ func _ready():
 	progress=preload("res://ParkProgress.gd").new(self)
 	add_child(progress)
 	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
+	entrance=preload("res://ParkEntrance.gd").new(self)
 	restore()
+	entrance.migrate(entrance_saved)
+	landscape=preload("res://ParkLandscape.gd").new(self)
+	add_child(landscape)
+	staff.draw_buildings()
+	guests.draw_facilities()
+	crisis.draw_clinic()
+	research.draw_buildings()
 	if first_game: guide.tutorial.start(true)
 	terrain_editor.rebuild()
 	construction_view.rebuild()
@@ -173,6 +185,11 @@ func _ready():
 		info = "補料後觀察水豚。"
 	build_ui()
 	set_view(false)
+	if save_path in [SAVE,SANDBOX_SAVE] or not challenge.id.is_empty():
+		if entrance.start==entrance.EDGE:
+			camera_control.center=Vector3(-26,0,4.2)
+			camera_control.overview_size=45.0
+			camera_control.apply_overview()
 	sync_bowl()
 	draw_buttons()
 	refresh()
@@ -224,6 +241,7 @@ func build_ui():
 	theme.set_stylebox("disabled","Button",disabled)
 	theme.set_color("font_color","Button",Color("ecf4e9"))
 	theme.set_color("font_disabled_color","Button",Color("8da29b"))
+	preload("res://ParkTheme.gd").apply(theme)
 	ui.theme = theme
 	var top := PanelContainer.new()
 	ui.add_child(top)
@@ -291,6 +309,11 @@ func build_ui():
 	overview.text="全園"
 	overview.custom_minimum_size=Vector2(64,44)
 	overview.pressed.connect(fit_park)
+	var entry_button:=Button.new()
+	entry_button.text="入口定位"
+	entry_button.custom_minimum_size=Vector2(76,44)
+	entry_button.pressed.connect(locate_entrance)
+	tools.add_child(entry_button)
 	tools.add_child(overview)
 	shadow_button=Button.new()
 	shadow_button.text="陰影 開" if sun.shadow_enabled else "陰影 關"
@@ -351,6 +374,20 @@ func build_ui():
 	finance.build_ui()
 	challenge.build_ui()
 	ux.setup(bottom,controls,tools,build_scroll)
+	minimap=PanelContainer.new()
+	ui.add_child(minimap)
+	minimap.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	minimap.offset_left=-174
+	minimap.offset_right=-7
+	minimap.offset_top=104
+	minimap.offset_bottom=270
+	minimap.add_child(preload("res://ParkMiniMap.gd").new(self))
+	minimap.hide()
+	var map_button:=Button.new()
+	map_button.text="小地圖"
+	map_button.custom_minimum_size=Vector2(80,44)
+	ux.settings_row.add_child(map_button)
+	map_button.pressed.connect(func():minimap.visible=not minimap.visible)
 	set_speed(1)
 
 func build_welfare_ui():
@@ -1955,10 +1992,31 @@ func toggle_shadows():
 	sun.shadow_enabled=not sun.shadow_enabled
 	shadow_button.text="陰影 開" if sun.shadow_enabled else "陰影 關"
 
+func locate_entrance():
+	if entrance==null:return
+	camera_control.center=construction.cell_world(entrance.start)+Vector3(3,0,0)
+	camera_control.overview_size=21.0
+	camera_control.heading=2.2
+	set_view(false)
+	refresh()
+
+func retry_entrance():
+	if not visitors.is_empty():
+		info="請先等遊客離園再遷移入口。"
+		refresh()
+		return
+	if entrance.migrate():
+		landscape.rebuild_entry()
+		construction_view.rebuild()
+		info="入口已免費遷移至園區邊界。"
+		persist()
+	else:info="原入口保留；請清理西側通道後重試。"
+	refresh()
+
 func fit_park():
 	guide.camera_action("overview")
 	var area:=AABB(Vector3(-12,0,-4),Vector3(24,0,10))
-	for c in construction.paths:
+	for c in construction.paths.keys()+construction.entrance_cells.keys():
 		area=area.expand(construction.cell_world(c))
 	for e in construction.fences:
 		area=area.expand(construction.edge_center(e))
@@ -1998,6 +2056,7 @@ func persist():
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
 		file.set_value("park",key,get(key))
 	file.set_value("park","construction",construction.snapshot())
+	if entrance!=null:file.set_value("park","entrance_route",entrance.route_cells)
 	file.set_value("park","welfare",welfare.snapshot())
 	file.set_value("park","staff",staff.snapshot())
 	file.set_value("park","animal_rng",brains.map(func(b): return b.rng.state))
@@ -2045,6 +2104,7 @@ func restore():
 		if values is Array and values.size()==animals.size() and values.all(func(v):return v is float or v is int):
 			set(key,values)
 	construction.restore(file.get_value("park","construction",{}))
+	entrance_saved=file.get_value("park","entrance_route",[])
 	welfare.restore(file.get_value("park","welfare",{}))
 	habitats.rebuild()
 	var saved_relocated = file.get_value("park","relocated",[])
@@ -2087,6 +2147,15 @@ func restore():
 	crisis.restore(file.get_value("park","crisis") if file.has_section_key("park","crisis") else null)
 	habitat_art.restore(file.get_value("park","habitat_art") if file.has_section_key("park","habitat_art") else null)
 	reconcile_habitats()
+	# Reconstruct already-saved civic routes before restoring users of those roads.
+	if entrance_saved is Array and not entrance_saved.is_empty():
+		var gs:Variant=file.get_value("park","guest_sim",{})
+		if gs is Dictionary:
+			for key in ["facilities","platforms"]:
+				if gs.get(key) is Dictionary:
+					for c in gs[key]:entrance.additional_blocked[c]=true
+		entrance.migrate(entrance_saved)
+		entrance.additional_blocked.clear()
 	staff.restore(file.get_value("park","staff",{}))
 	var saved_rng = file.get_value("park","animal_rng",[])
 	if saved_rng is Array and saved_rng.size()==brains.size():

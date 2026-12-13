@@ -1,6 +1,6 @@
 extends Node3D
 ## Public-road graph. Animal habitats and staff gates are never guest routes.
-const START := Vector2i(-6,1)
+var START := Vector2i(-6,1)
 const VIEW := Vector2i(1,1)
 const DIRS := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
 const COST := {"food":45,"drink":35,"toilet":30,"bench":15,"bin":12,"restaurant":90,"souvenir":55,"pavilion":38,"education":48}
@@ -74,8 +74,9 @@ func neighbors(c: Vector2i) -> Array[Vector2i]:
 func rebuild_network():
 	cache.clear()
 	reachable.clear()
-	var queue: Array[Vector2i]=[START]
-	reachable[START]=true
+	var hub:=Vector2i(-6,1)
+	var queue: Array[Vector2i]=[hub]
+	reachable[hub]=true
 	var head:=0
 	while head<queue.size():
 		var c:=queue[head]
@@ -192,7 +193,7 @@ func can_rebuild() -> bool:
 		if not valid_platform(c):
 			return false
 	for g in park.visitors:
-		if not reachable.has(park.construction.cell(g.node.position)):
+		if not reachable.has(park.construction.cell(g.node.position)) and not g.get("entering_gate",false) and not g.get("exiting_gate",false):
 			return false
 	return true
 
@@ -200,6 +201,7 @@ func reconcile():
 	rebuild_network()
 	draw_facilities()
 	for g in park.visitors:
+		if g.get("exiting_gate",false):continue
 		g.state="choose"
 		g.path=[]
 		g.wait=0.0
@@ -286,70 +288,22 @@ func draw_facilities():
 	for c in facilities:
 		var p: Vector3=park.construction.cell_world(c)
 		var kind: String=facilities[c]
-		if kind in ["restaurant","souvenir","pavilion","education"]:
-			var n:=Node3D.new()
-			geometry.add_child(n)
-			n.position=p
-			var model=preload("res://ParkSceneryModels.gd")
-			if kind=="pavilion":
-				model.draw(park,n,"canopy",themes.get(c,"forest"))
-				model.draw(park,n,"seat",themes.get(c,"forest"))
-			elif kind=="education":
-				model.draw(park,n,"arch",themes.get(c,"forest"))
-				model.draw(park,n,"sign",themes.get(c,"forest"))
-			else:
-				var palette:Array=preload("res://ParkBuildCatalog.gd").PALETTES[themes.get(c,"forest")]
-				park.shape(n,Vector3(0,.65,0),Vector3(1.7,1.3,1.6),palette[2])
-				for x in [-.46,.46]:
-					var r:MeshInstance3D=park.shape(n,Vector3(x,1.5,0),Vector3(1.08,.15,1.9),palette[1])
-					r.rotation.z=-signf(x)*.28
-				park.shape(n,Vector3(0,.48,.82),Vector3(.52,.95,.06),palette[0])
-				for x in [-.61,.61]:
-					park.shape(n,Vector3(x,.77,.83),Vector3(.36,.52,.065),"88b9b7")
-				park.shape(n,Vector3(0,1.06,.99),Vector3(1.7,.12,.45),palette[1])
-				for x in [-.6,0,.6]: park.shape(n,Vector3(x,.25,.98),Vector3(.31,.44,.28),palette[0],kind=="souvenir")
-			service_labels[c]=sign_at(p+Vector3.UP*2.0,SIGNS[kind])
-			continue
 		if kind=="bin":
 			park.shape(geometry,p+Vector3.UP*.38,Vector3(.50,.70,.50),"58746b")
 			park.shape(geometry,p+Vector3.UP*.76,Vector3(.61,.10,.61),"374a42")
-			park.shape(geometry,p+Vector3(0,.61,.26),Vector3(.30,.12,.04),"263b33")
 			service_labels[c]=sign_at(p+Vector3.UP*1.0,"BIN")
 			continue
-		service_labels[c]=sign_at(p+Vector3.UP*(1.2 if kind=="bench" else 1.95),SIGNS[kind])
 		if kind=="bench":
-			park.shape(geometry,p+Vector3(0,0.35,0),Vector3(1.4,0.15,0.5),"bd8955")
-			park.shape(geometry,p+Vector3(0,0.65,0.22),Vector3(1.4,0.5,0.12),"bd8955")
-			for x in [-0.5,0.5]:
-				park.shape(geometry,p+Vector3(x,0.15,0),Vector3(0.12,0.3,0.45),"4e6558")
-		else:
-			var color: String={"food":"be8052","drink":"538c9c","toilet":"96aba0"}[kind]
-			var palette:Array=preload("res://ParkBuildCatalog.gd").PALETTES[themes.get(c,"forest")]
-			if themes.get(c,"forest")!="forest": color=palette[2]
-			park.shape(geometry,p+Vector3(0,0.65,0),Vector3(1.5,1.3,1.4),color)
-			park.shape(geometry,p+Vector3(0,.12,0),Vector3(1.65,.22,1.55),"91816c")
-			park.shape(geometry,p+Vector3(0,1.38,0),Vector3(1.82,0.18,1.72),palette[1])
-			park.shape(geometry,p+Vector3(0,1.51,0),Vector3(1.65,0.12,1.54),"b5a78c")
-			var entrances:=access(c)
-			if entrances.is_empty(): continue
-			var toward: Vector2i=entrances[0]-c
-			var face:=Vector3(toward.x,0,toward.y)
-			var size:=Vector3(0.75,0.65,0.06) if toward.y!=0 else Vector3(0.06,0.65,0.75)
-			park.shape(geometry,p+face*0.76+Vector3.UP*0.7,size,"253c38")
-			var side:=Vector3(-face.z,0,face.x)
-			if kind!="toilet":
-				park.shape(geometry,p+face*.86+Vector3.UP*.39,Vector3(1.08,.12,.38) if toward.y!=0 else Vector3(.38,.12,1.08),"d4b28a")
-				for j in 5:
-					park.shape(geometry,p+face*.96+side*((j-2)*.26)+Vector3.UP*1.23,Vector3(.25,.10,.55) if toward.y!=0 else Vector3(.55,.10,.25),color if j%2==0 else "e8d6b5")
-			else:
-				park.shape(geometry,p+face*.79+Vector3.UP*.95,Vector3(.20,.20,.06) if toward.y!=0 else Vector3(.06,.20,.20),"d9e5e0")
-
-			# Windows and corner trim give each miniature kiosk a readable facade.
-			for side_offset in [-.62,.62]:
-				park.shape(geometry,p+face*.72+side*side_offset+Vector3.UP*.74,Vector3(.10,1.02,.10),"e4d3ac")
-			if kind=="food" or kind=="drink":
-				for j in 3:
-					park.shape(geometry,p+face*.8+side*((j-1)*.22)+Vector3.UP*.52,Vector3(.11,.18,.11),"e9b35a" if kind=="food" else "c2e2df")
+			park.shape(geometry,p+Vector3(0,.35,0),Vector3(1.4,.15,.5),"bd8955")
+			park.shape(geometry,p+Vector3(0,.65,.22),Vector3(1.4,.5,.12),"bd8955")
+			for x in [-.5,.5]:park.shape(geometry,p+Vector3(x,.15,0),Vector3(.12,.3,.45),"4e6558")
+			service_labels[c]=sign_at(p+Vector3.UP*1.2,SIGNS[kind])
+			continue
+		var roads:=access(c)
+		var face:Vector2i=Vector2i.DOWN if roads.is_empty() else roads[0]-c
+		var font:Font=park.landscape.sign_font if is_instance_valid(park.landscape) else null
+		preload("res://ParkArchitecture.gd").draw(park,geometry,kind,p,Vector3(2,1,2),atan2(face.x,face.y),font)
+		service_labels[c]=sign_at(p+Vector3.UP*2.22,SIGNS[kind])
 	for c in platforms:
 		var p: Vector3=park.construction.cell_world(c)
 		# Flush boardwalk overlay: public road remains traversable.
@@ -382,6 +336,9 @@ func spawn(charge: bool=true) -> Dictionary:
 	g.experience=fresh_experience()
 	apply_style(g)
 	park.visitors.append(g)
+	if charge and START.x==park.construction.MIN:
+		g.node.position.x-=2.4
+		g["entering_gate"]=true
 	if charge:
 		var ticket: int=park.economy.price("ticket")
 		park.cash+=ticket
@@ -393,7 +350,7 @@ func spawn(charge: bool=true) -> Dictionary:
 	return g
 
 func goal(g: Dictionary,c: Vector2i,state: String) -> bool:
-	var p: Array=route(park.construction.cell(g.node.position),c)
+	var p: Array=route(START if g.get("entering_gate",false) else park.construction.cell(g.node.position),c)
 	if p.is_empty():
 		return false
 	g.path=p
@@ -722,7 +679,8 @@ func pose(g: Dictionary,dt: float,moving: bool,direction:=Vector3.ZERO):
 			part.rotation.x=swing*(1.0 if limb in ["LegL","ArmR"] else -1.0)
 
 func speed(c: Vector2i) -> float:
-	return 1.7/maxf(1.0,float(occupancy.get(c,0))*0.4)
+	# Civic entrance boulevard is a faster, non-congested arrival corridor.
+	return (4.2 if park.construction.entrance_cells.has(c) else 1.7)/maxf(1.0,float(occupancy.get(c,0))*0.4)
 
 func step(dt: float):
 	if dt<=0: return
@@ -734,7 +692,7 @@ func step(dt: float):
 		update_scores()
 		refresh_guide_labels()
 	park.arrival-=dt
-	if not park.crisis.closed() and park.arrival<=0 and park.visitors.size()<mini(24,12+maxi(0,reachable.size()-12)/4):
+	if not park.crisis.closed() and park.arrival<=0 and park.visitors.size()<mini(24,12+maxi(0,reachable.size()-park.construction.entrance_cells.size()-12)/4):
 		park.arrival=clampf(5.8-attraction*0.025,3.3,5.8)*park.economy.arrival_factor()
 		spawn()
 	occupancy.clear()
@@ -744,23 +702,39 @@ func step(dt: float):
 	rebuild_queues()
 	for j in range(park.visitors.size()-1,-1,-1):
 		var g: Dictionary=park.visitors[j]
-		g.age+=dt
+		if g.get("entering_gate",false):
+			var target:Vector3=park.construction.cell_world(START)
+			if park.construction.cell(g.node.position).x<park.construction.MIN:
+				pose(g,dt,true,target-g.node.position)
+				g.node.position=g.node.position.move_toward(target,2.6*dt)
+				continue
+			g.erase("entering_gate")
+		if g.get("exiting_gate",false):
+			var target:Vector3=park.construction.cell_world(START)-Vector3(2.4,0,0)
+			pose(g,dt,true,target-g.node.position)
+			g.node.position=g.node.position.move_toward(target,2.6*dt)
+			if g.node.position.distance_to(target)>.03:continue
+		var travelling_entry:bool=park.construction.entrance_cells.has(park.construction.cell(g.node.position)) and g.state not in ["service","view","idle"]
+		if not travelling_entry:g.age+=dt
 		for i in 4:
-			g.needs[i]=maxf(0.0,g.needs[i]-DECAY[i]*dt*EXP.profile(g).decay[i])
+			g.needs[i]=maxf(0.0,g.needs[i]-DECAY[i]*dt*EXP.profile(g).decay[i]*(0.0 if travelling_entry else 1.0))
 		var current: Vector2i=park.construction.cell(g.node.position)
 		var need_min: float=g.needs.min()
 		var e:=experience(g)
-		e.time+=dt
-		e.clean+=park.staff.public_cleanliness(current)*dt
+		var experience_dt:=0.0 if travelling_entry else dt
+		e.time+=experience_dt
+		e.clean+=park.staff.public_cleanliness(current)*experience_dt
 		var scenery:float=scenery_at(current)
-		e.scenery+=scenery*dt
+		e.scenery+=scenery*experience_dt
 		# Scenic enjoyment is earned only while visiting the local area.
-		g.satisfaction=clampf(g.satisfaction+dt*maxf(0,scenery-40)*.002*EXP.profile(g).scenery-dt*EXP.profile(g).comfort*(maxf(0,45-need_min)*0.025+maxi(0,occupancy.get(current,0)-3)*0.15+(100.0-park.staff.public_cleanliness(current))*.012),0,100)
+		g.satisfaction=clampf(g.satisfaction+experience_dt*maxf(0,scenery-40)*.002*EXP.profile(g).scenery-experience_dt*EXP.profile(g).comfort*(maxf(0,45-need_min)*0.025+maxi(0,occupancy.get(current,0)-3)*0.15+(100.0-park.staff.public_cleanliness(current))*.012),0,100)
 		if g.state!="exit" and g.age>EXP.profile(g).stay+30.0:
 			g.leave=true
 			goal(g,START,"exit")
 		if g.state=="choose":
-			choose(g)
+			if travelling_entry and not g.leave and g.path.is_empty():
+				goal(g,Vector2i(-6,1),"arrival_walk")
+			else:choose(g)
 		if not g.path.is_empty():
 			var c: Vector2i=g.path[0]
 			var lane:=float(g.id%3-1)*0.22
@@ -774,6 +748,9 @@ func step(dt: float):
 		if g.state!="service": g.wait+=dt
 		match g.state:
 			"exit":
+				if START.x==park.construction.MIN and park.construction.cell(g.node.position)==START and not g.get("exiting_gate",false):
+					g["exiting_gate"]=true
+					continue
 				rating=lerpf(rating,g.satisfaction,0.15)
 				departed+=1
 				record_departure(g)
@@ -843,6 +820,7 @@ func step(dt: float):
 						g.queue_ticket=0
 						g.skip_service=g.target
 						g.skip_until=g.age+12.0
+			"arrival_walk":g.state="choose"
 			"roam","idle":
 				if g.wait>=3.0:
 					g.state="choose"
@@ -859,6 +837,8 @@ func snapshot() -> Dictionary:
 		for k in ["id","needs","budget","satisfaction","age","paid","visited","observed","services","abandons","leave"]:
 			data[k]=g[k]
 		data["position"]=g.node.position
+		data["entering_gate"]=g.get("entering_gate",false)
+		data["exiting_gate"]=g.get("exiting_gate",false)
 		data["extras"]=g.get("extras",[]).duplicate()
 		data["type"]=EXP.type_of(g)
 		data["experience"]=experience(g).duplicate(true)
@@ -920,6 +900,12 @@ func restore(data: Variant,legacy: Array):
 			var pos: Variant=entry.get("position")
 			if pos is Vector3 and reachable.has(park.construction.cell(pos)):
 				g.node.position=pos
+			elif pos is Vector3 and START.x==park.construction.MIN and pos.distance_to(park.construction.cell_world(START))<=2.6:
+				g.node.position=pos
+				g["entering_gate"]=entry.get("entering_gate",false)==true
+				g["exiting_gate"]=entry.get("exiting_gate",false)==true
+				if g.exiting_gate:g.state="exit"
+				if not g.entering_gate and not g.exiting_gate:g.node.position=park.construction.cell_world(START)
 			next_id=maxi(next_id,g.id+1)
 		next_id=maxi(next_id,data.get("next_id",1))
 		restore_extra(data)

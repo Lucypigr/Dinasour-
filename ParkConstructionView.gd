@@ -126,8 +126,10 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 		var p: Vector3 = data.cell_world(c)
 		road.append(transform_at(p+Vector3.UP*(0.085 if preview else 0.035),Vector3(2.0,0.07,2.0)))
 		if not preview:
+			for seam in [-.65,0.,.65]:
+				slats.append(transform_at(p+Vector3(seam,.076,0),Vector3(.028,.014,1.94)))
 			for d: Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
-				if not data.paths.has(c+d):
+				if not data.paths.has(c+d) and not data.entrance_cells.has(c+d):
 					curbs.append(transform_at(p+Vector3(d.x*.94,.075,d.y*.94),Vector3(.12,.13,2.0) if d.x!=0 else Vector3(2.0,.13,.12)))
 	for e: Vector3i in fences:
 		if not preview and data.fence_styles.get(e,"legacy")!="legacy": continue
@@ -152,7 +154,7 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 	update_group(target.slat,slats)
 
 func rebuild():
-	geometry(groups,data.paths.keys(),data.fences.keys())
+	geometry(groups,data.paths.keys()+data.entrance_cells.keys().filter(func(c):return not data.paths.has(c)),data.fences.keys())
 	draw_styles()
 	set_open_gates(open_gates)
 	refresh_landscape()
@@ -189,6 +191,9 @@ func draw_styles():
 		var pal:Array=CATALOG.PALETTES[data.fence_themes.get(e,"forest")]
 		var axis:=Vector3.RIGHT if e.z==0 else Vector3.BACK
 		for x in [-.94,.94]: add_style(out,pal[0],p+axis*x+Vector3.UP*h*.5,Vector3(.16,h,.16))
+		for x in [-.94,.94]:
+			add_style(out,pal[2],p+axis*x+Vector3.UP*(h+.03),Vector3(.24,.11,.24))
+			add_style(out,pal[2],p+axis*x+Vector3.UP*.08,Vector3(.24,.16,.24))
 		if data.gates.has(e): continue
 		var width:=1.84
 		var depth:=.14 if style!="wall" else .32
