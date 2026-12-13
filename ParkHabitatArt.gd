@@ -136,6 +136,7 @@ func place(kind: String,c: Variant) -> bool:
 	if not ITEMS.has(kind) or not free_cell(c,CATALOG.public_prop(kind)): return fail("請選擇平坦且無設施的空格")
 	var cost: int=ITEMS[kind][1]
 	if park.cash<cost: return fail("資金不足")
+	if CATALOG.public_prop(kind) and not park.economy.allows("build",cost):return fail("建設預算不足")
 	items[c]=kind
 	themes[c]=theme
 	rotations[c]=rotation_step
@@ -150,6 +151,7 @@ func remove(c: Variant) -> bool:
 	var refund:=floori(float(paid.get(c,0))/4.0)
 	park.cash+=refund
 	park.ledger[2]-=refund
+	park.economy.extras.refunds+=refund
 	items.erase(c)
 	park.guests.directions.erase(c)
 	park.guests.refresh_guide_labels()

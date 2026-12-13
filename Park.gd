@@ -8,6 +8,7 @@ var research: Node
 var guide: Node
 var progress: Node
 var management: Node
+var finance: Node
 var crisis: Node3D
 var crisis_button: Button
 var habitat_art: Node3D
@@ -332,6 +333,9 @@ func build_ui():
 	management=preload("res://ParkManagement.gd").new(self)
 	add_child(management)
 	management.build_ui(utilities)
+	finance=preload("res://ParkFinance.gd").new(self)
+	add_child(finance)
+	finance.build_ui()
 	ux.setup(bottom,controls,tools,build_scroll)
 	set_speed(1)
 
@@ -611,6 +615,7 @@ func draw_buttons():
 	if not animals.is_empty():
 		button("動物",select_animal.bind(0))
 	button("帳本",show_book)
+	button("財務管理",func(): finance.open())
 	button("百科",func(): guide.open_encyclopedia())
 	button("管理中心",func(): management.open())
 	button("目標",func(): progress.open())
@@ -654,13 +659,14 @@ func guest_preview_valid()->bool:
 	if not guest_preview is Vector2i:return false
 	var c:Vector2i=guest_preview
 	if guest_build=="remove":return guests.facilities.has(c) or guests.platforms.has(c)
-	if guest_build=="platform":return not guests.platforms.has(c) and guests.platforms.size()<guests.PLATFORM_LIMIT and cash>=guests.PLATFORM_COST and guests.valid_platform(c)
+	if guest_build=="platform":return not guests.platforms.has(c) and guests.platforms.size()<guests.PLATFORM_LIMIT and cash>=guests.PLATFORM_COST and guests.valid_platform(c) and economy.allows("build",guests.PLATFORM_COST)
+	if guest_build in ["food","drink","restaurant","souvenir"] and not economy.allows("build",guests.COST.get(guest_build,0)):return false
 	return guests.COST.has(guest_build) and cash>=guests.COST.get(guest_build,0) and not guests.facilities.has(c) and guests.valid_site(c) and (guest_build!="bin" or guests.facilities.values().count("bin")<24)
 
 func preview_guest(p:Vector2):
 	guest_preview=construction.cell(camera_control.project_ground(p))
 	construction_view.highlight_habitat([guest_preview])
-	info="已選位置，請確認施工。" if guest_preview_valid() else "不可施工：請檢查空地、道路、容量與資金。"
+	info="已選位置，請確認施工。" if guest_preview_valid() else "不可施工：請檢查空地、道路、容量、資金與選擇性建設預算。"
 	draw_buttons()
 	refresh()
 

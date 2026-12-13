@@ -140,7 +140,7 @@ var build_theme:="forest"
 
 func build(c: Vector2i,kind: String) -> bool:
 	if kind=="platform":
-		if platforms.has(c) or platforms.size()>=PLATFORM_LIMIT or not valid_platform(c) or park.cash<PLATFORM_COST:
+		if platforms.has(c) or platforms.size()>=PLATFORM_LIMIT or not valid_platform(c) or park.cash<PLATFORM_COST or not park.economy.allows("build",PLATFORM_COST):
 			return false
 		platforms[c]=true
 		park.cash-=PLATFORM_COST
@@ -150,6 +150,7 @@ func build(c: Vector2i,kind: String) -> bool:
 		return true
 	if (kind=="bin" and facilities.values().count("bin")>=24) or not COST.has(kind) or facilities.has(c) or not valid_site(c) or park.cash<COST[kind]:
 		return false
+	if kind in ["food","drink","restaurant","souvenir"] and not park.economy.allows("build",COST[kind]):return false
 	facilities[c]=kind
 	if kind=="education": education[c]="capybara"
 	themes[c]=build_theme
@@ -169,6 +170,7 @@ func remove(c: Vector2i) -> bool:
 	facilities.erase(c)
 	education.erase(c)
 	service_stats.erase(c)
+	park.economy.facility_stats.erase(c)
 	themes.erase(c)
 	park.staff.bin_load.erase(c)
 	draw_facilities()
@@ -367,13 +369,14 @@ func draw_facilities():
 		platform_labels[c]=sign_at(p+Vector3.UP*2.15,"VIEW")
 
 func spawn(charge: bool=true) -> Dictionary:
-	if park.visitors.size()>=24 or (charge and (park.crisis.closed() or not park.economy.admit())):
+	var visitor_type:int=park.economy.visitor_type(next_id)
+	if park.visitors.size()>=24 or (charge and (park.crisis.closed() or not park.economy.admit(visitor_type))):
 		return {}
 	var id:=next_id
 	next_id+=1
 	var node: Node3D=park.visitor()
 	node.position=park.construction.cell_world(START)
-	var g: Dictionary={"type":posmod(id,6),"id":id,"node":node,"needs":[78.0+id%4*4,68.0+id%5*5,75.0,85.0],"budget":16+id%5*3,"satisfaction":70.0,"age":0.0,"paid":false,"visited":[],"observed":[],"services":0,"abandons":0,"leave":false,"state":"choose","path":[],"wait":0.0,"seen":0.0,"target":START,"destination":START,"view_key":"","queue_ticket":0,"queue_wait":0.0,"walk_phase":0.0,"skip_service":START,"skip_until":0.0}
+	var g: Dictionary={"type":visitor_type,"id":id,"node":node,"needs":[78.0+id%4*4,68.0+id%5*5,75.0,85.0],"budget":16+id%5*3,"satisfaction":70.0,"age":0.0,"paid":false,"visited":[],"observed":[],"services":0,"abandons":0,"leave":false,"state":"choose","path":[],"wait":0.0,"seen":0.0,"target":START,"destination":START,"view_key":"","queue_ticket":0,"queue_wait":0.0,"walk_phase":0.0,"skip_service":START,"skip_until":0.0}
 	g.budget+=EXP.profile(g).budget
 	g.extras=[]
 	g.experience=fresh_experience()
@@ -385,6 +388,7 @@ func spawn(charge: bool=true) -> Dictionary:
 		park.ledger[0]+=ticket
 		g.budget=maxi(0,g.budget+4-ticket)
 		g.experience.spend=ticket
+		g.experience.ticket_paid=ticket
 		g.satisfaction=clampf(g.satisfaction-float(maxi(0,ticket-4))*1.5,0,100)
 	return g
 
@@ -419,7 +423,7 @@ func choose(g: Dictionary):
 		if idx<0:
 			if kind not in ["souvenir","education"] or g.get("extras",[]).has(kind) or g.age<12 or (kind=="souvenir" and not park.economy.can_buy(kind,g,30)) or (kind=="education" and (not lesson_available(c) or profile.education<.7)): continue
 			for n in access(c):
-				var score:float=12.0*float(profile[kind])-Vector2(from-n).length()*.5-service_queues.get(c,[]).size()*3.0+guide_bonus(from,kind,c,"")
+				var score:float=12.0*float(profile[kind])-Vector2(from-n).length()*.5-service_queues.get(c,[]).size()*3.0+park.economy.price_bonus(kind)+guide_bonus(from,kind,c,"")
 				if score>best_score:
 					best_score=score
 					spot=n
@@ -428,7 +432,7 @@ func choose(g: Dictionary):
 		if g.needs[idx]>=60.0 or not park.economy.can_buy(kind,g,g.needs[idx]):
 			continue
 		for n in access(c):
-			var score: float=(60.0-g.needs[idx])*profile.service-Vector2(from-n).length()*0.5-service_queues.get(c,[]).size()*4.0+guide_bonus(from,kind,c,"")
+			var score: float=(60.0-g.needs[idx])*profile.service-Vector2(from-n).length()*0.5-service_queues.get(c,[]).size()*4.0+park.economy.price_bonus(kind)+guide_bonus(from,kind,c,"")
 			if score>best_score:
 				best_score=score
 				spot=n
@@ -489,7 +493,7 @@ func interest(g: Dictionary,view: Dictionary) -> float:
 	return minf(2.0,best+minf(.45,diversity.size()*.12))
 
 func fresh_experience()->Dictionary:
-	return {"spend":0,"quality":0.0,"views":0,"blocked":0,"species":[],"active":[],"places":[],"used":[],"wait":0.0,"services":0,"education":0,"scenery":0.0,"clean":0.0,"time":0.0}
+	return {"spend":0,"quality":0.0,"views":0,"blocked":0,"species":[],"active":[],"places":[],"used":[],"wait":0.0,"services":0,"education":0,"scenery":0.0,"clean":0.0,"time":0.0,"price_refused":0,"ticket_paid":0}
 
 func experience(g:Dictionary)->Dictionary:
 	if not g.has("experience"): g.experience=fresh_experience()
@@ -613,6 +617,8 @@ func comment(row:Dictionary)->String:
 	if e.get("used",[]).has("food"):parts.append("享用了餐飲")
 	if e.get("used",[]).has("bench"):parts.append("在休憩區休息")
 	if row.abandons>0: parts.append("排隊太久")
+	if e.get("price_refused",0)>0:parts.append("部分商品價格超出預期")
+	if e.get("ticket_paid",0)>8:parts.append("門票偏高")
 	for k in row.low: parts.append({"food":"想吃東西","drink":"口渴","toilet":"需要廁所","bench":"需要休息"}[k])
 	if e.get("time",0)>0 and e.get("scenery",0)/e.time>65: parts.append("園區景觀很漂亮")
 	if parts.is_empty(): parts.append("完成園區遊覽" if row.seen else "離開園區")
@@ -729,7 +735,7 @@ func step(dt: float):
 		refresh_guide_labels()
 	park.arrival-=dt
 	if not park.crisis.closed() and park.arrival<=0 and park.visitors.size()<mini(24,12+maxi(0,reachable.size()-12)/4):
-		park.arrival=clampf(5.8-attraction*0.025,3.3,5.8)
+		park.arrival=clampf(5.8-attraction*0.025,3.3,5.8)*park.economy.arrival_factor()
 		spawn()
 	occupancy.clear()
 	for g in park.visitors:
@@ -819,7 +825,11 @@ func step(dt: float):
 					g.wait+=dt
 					service_pose(g,facilities[g.target],true)
 					if g.wait>=(5.0 if education_job else 2.0):
-						if not consume(g):log_wait(g.target,g.queue_wait,false)
+						if not consume(g):
+							var kind:=service_kind(facilities[g.target])
+							var idx:=NEEDS.find(kind)
+							if park.economy.GOODS.has(kind) and not park.economy.affordable(kind,g,g.needs[idx] if idx>=0 else 30.0):e.price_refused=int(e.get("price_refused",0))+1
+							log_wait(g.target,g.queue_wait,false)
 						g.state="choose"
 						g.queue_ticket=0
 				else:
@@ -948,7 +958,7 @@ func number(v:Variant,low:float,high:float)->float:
 func restore_experience(value:Variant)->Dictionary:
 	var e:=fresh_experience()
 	if not value is Dictionary: return e
-	for k in ["spend","views","blocked","services","education"]: e[k]=clampi(nonnegative(value.get(k,0)),0,100000)
+	for k in ["spend","views","blocked","services","education","price_refused","ticket_paid"]: e[k]=clampi(nonnegative(value.get(k,0)),0,100000)
 	for k in ["quality","wait","scenery","clean","time"]: e[k]=number(value.get(k),0,20000)
 	for k in ["species","active"]:
 		if value.get(k) is Array: e[k]=value[k].filter(func(v):return SPECIES.has(v)).slice(0,17)
@@ -967,7 +977,9 @@ func log_service(g:Dictionary,kind:String):
 	var e:=experience(g)
 	e.services+=1
 	if not e.used.has(kind): e.used.append(kind)
-	e.spend+=park.economy.price(kind)
+	e.spend+=int(g.get("last_purchase",0))
+	g.erase("last_purchase")
+	park.economy.service_completed(g.target,g.satisfaction,kind)
 	log_wait(g.target,g.queue_wait,true)
 
 func lesson_available(c:Vector2i)->bool:

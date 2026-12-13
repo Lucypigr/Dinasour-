@@ -507,6 +507,8 @@ func alerts() -> Array[String]:
 			if role=="mechanic" and not park.crisis.gate_health.values().filter(func(x):return x<75).is_empty(): out.append("人力不足｜維修員")
 			if role=="keeper" and park.animals.size()>0: out.append("人力不足｜飼養員")
 	if park.economy.upkeep_debt>0: out.append("營運欠款 %d"%park.economy.upkeep_debt)
+	if park.economy.arrears()>0:out.append("貸款逾期 %d"%park.economy.arrears())
+	if park.economy.health()>=2:out.append("財務警告｜請查看財務管理")
 	return out
 
 func toggle_heat():

@@ -93,11 +93,12 @@ func draw_clinic():
 	for x in [-1.23,1.23]:
 		park.shape(building,p+Vector3(x,.81,1.18),Vector3(.13,1.35,.12),"527c70")
 
-func pay(cost: int,emergency:=false) -> bool:
+func pay(cost: int,emergency:=false,category:="") -> bool:
 	if park.cash<cost and not emergency: return fail("資金不足")
 	var paid:=mini(maxi(park.cash,0),cost)
 	park.cash-=paid
 	park.economy.crisis_spent+=paid
+	if category in ["treatment","clinic_build"]:park.economy.extras[category]+=paid
 	park.economy.upkeep_debt+=cost-paid
 	return true
 
@@ -114,7 +115,7 @@ func done(message: String) -> bool:
 
 func build_clinic() -> bool:
 	if clinic: return fail("獸醫中心已建")
-	if not pay(CLINIC_COST): return false
+	if not pay(CLINIC_COST,false,"clinic_build"): return false
 	clinic=true
 	draw_clinic()
 	return done("獸醫中心已啟用")
@@ -157,7 +158,7 @@ func treat(i: int) -> bool:
 	var uid:=id_at(i)
 	if not clinic or not sick.has(uid) or sick[uid].treatment>0 or escaped(i):
 		return fail("需要獸醫中心及尚未治療的患病動物")
-	if not pay(TREAT_COST,true): return false
+	if not pay(TREAT_COST,true,"treatment"): return false
 	sick[uid].treatment=18.0
 	medic(i)
 	mark(i,"+")

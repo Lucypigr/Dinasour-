@@ -45,6 +45,7 @@ func genome(k: String) -> int:
 	return 100 if park.sandbox else int(dna.get(k,0))
 
 func charge(cost: int) -> bool:
+	if not park.economy.allows("research",cost):return fail("研究預算不足")
 	if park.cash<cost:
 		return fail("資金不足")
 	park.cash-=cost

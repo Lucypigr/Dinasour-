@@ -291,7 +291,7 @@ func decorate(b:Button,title:String):
 			queue_preview(k,b)
 			break
 	if key.is_empty():
-		for pair in [["近側食槽","habitat","存放水豚飼料"],["遠側食槽","habitat","存放水豚飼料"],["大食槽","habitat","存放動物飼料"],["水槽","water","提供動物飲水"],["大水槽","water","較大飲水容量"],["休息區","rest","恢復動物體力"],["補料","habitat","補充飼料"],["步道","road","連接公共路網"],["圍欄","fence","封閉棲地"],["大門","gate","員工出入口"],["餐飲","guest","供應遊客餐點"],["飲料","water","供應遊客飲料"],["廁所","guest","滿足如廁需求"],["座椅","rest","供遊客休息"],["垃圾桶","bin","收集遊客垃圾"],["大型餐廳","guest","提供餐飲服務"],["紀念品店","guest","販售紀念品"],["休憩亭","rest","供遊客休憩"],["動物解說站","guest","提供教育活動"],["觀景台","guest","觀賞棲地"],["備料室","staff","員工補料"],["休息室","rest","員工恢復體力"],["維修站","staff","設備維護"],["清潔站","staff","清潔用品"],["確認","check",""],["取消","cancel",""],["旋轉","rotate",""],["自由建造","build",""],["市場","animal",""],["研究","manage",""],["帳本","manage",""],["棲地","habitat",""],["員工","staff",""],["遊客","guest",""],["動物","animal",""]]:
+		for pair in [["近側食槽","habitat","存放水豚飼料"],["遠側食槽","habitat","存放水豚飼料"],["大食槽","habitat","存放動物飼料"],["水槽","water","提供動物飲水"],["大水槽","water","較大飲水容量"],["休息區","rest","恢復動物體力"],["補料","habitat","補充飼料"],["步道","road","連接公共路網"],["圍欄","fence","封閉棲地"],["大門","gate","員工出入口"],["餐飲","guest","供應遊客餐點"],["飲料","water","供應遊客飲料"],["廁所","guest","滿足如廁需求"],["座椅","rest","供遊客休息"],["垃圾桶","bin","收集遊客垃圾"],["大型餐廳","guest","提供餐飲服務"],["紀念品店","guest","販售紀念品"],["休憩亭","rest","供遊客休憩"],["動物解說站","guest","提供教育活動"],["觀景台","guest","觀賞棲地"],["備料室","staff","員工補料"],["休息室","rest","員工恢復體力"],["維修站","staff","設備維護"],["清潔站","staff","清潔用品"],["確認","check",""],["取消","cancel",""],["旋轉","rotate",""],["自由建造","build",""],["市場","animal",""],["研究","manage",""],["帳本","manage",""],["財務管理","manage",""],["棲地","habitat",""],["員工","staff",""],["遊客","guest",""],["動物","animal",""]]:
 			if title.begins_with(pair[0]):
 				key=pair[1]
 				desc=pair[2] if title.contains("−") or title in ["近側食槽","遠側食槽","步道","圍欄","大門"] else ""
@@ -355,7 +355,7 @@ func sync():
 		if not active and category=="animal":
 			b.visible=title in ["市場","動物","百科","近看動物","回到全園"]
 		elif not active and category=="manage":
-			b.visible=title in ["帳本","研究","管理中心","目標"]
+			b.visible=title in ["帳本","財務管理","研究","管理中心","目標"]
 	# Do not remove or synthesize any legacy gameplay actions.
 	resize()
 
