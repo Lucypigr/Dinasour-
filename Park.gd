@@ -3,6 +3,8 @@ extends "res://Habitat.gd"
 const SAVE := "user://pond-v1.cfg"
 const SANDBOX_SAVE := "user://pond-sandbox-v1.cfg"
 static var session_sandbox:=false
+static var session_challenge:=""
+var challenge:Node
 var sandbox:=false
 var research: Node
 var guide: Node
@@ -106,7 +108,13 @@ var subject: int:
 
 
 func _ready():
-	if save_path==SAVE and session_sandbox:
+	challenge=preload("res://ParkChallenge.gd").new(self)
+	add_child(challenge)
+	if save_path==SAVE and challenge.SCENARIOS.has(session_challenge):
+		challenge.id=session_challenge
+		save_path=challenge.path(session_challenge)
+		cash=challenge.SCENARIOS[session_challenge].cash
+	elif save_path==SAVE and session_sandbox:
 		save_path=SANDBOX_SAVE
 		sandbox=true
 		cash=100000
@@ -336,6 +344,7 @@ func build_ui():
 	finance=preload("res://ParkFinance.gd").new(self)
 	add_child(finance)
 	finance.build_ui()
+	challenge.build_ui()
 	ux.setup(bottom,controls,tools,build_scroll)
 	set_speed(1)
 
@@ -619,6 +628,7 @@ func draw_buttons():
 	button("百科",func(): guide.open_encyclopedia())
 	button("管理中心",func(): management.open())
 	button("目標",func(): progress.open())
+	button("挑戰模式",challenge.open)
 	button("回到全園" if watching else "近看動物",toggle_view).disabled=animals.is_empty()
 
 func enter_guests():
@@ -1423,6 +1433,8 @@ func refresh():
 		var hint: String=guide.hint()
 		if not hint.is_empty():
 			detail=hint+"｜"+detail
+	if not challenge.id.is_empty():
+		detail="挑戰｜"+challenge.SCENARIOS[challenge.id].name+"｜"+("已完成" if challenge.status=="won" else "時間到" if challenge.status=="lost" else "剩餘 %d 秒"%ceili(challenge.SCENARIOS[challenge.id].limit-challenge.seconds))+"｜"+detail
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
 	if banner.text != message:
 		banner.text = message
@@ -1451,6 +1463,7 @@ func simulate(dt: float):
 	economy.step(dt)
 	progress.step(dt)
 	guide.tutorial.tick(dt)
+	challenge.step(dt)
 
 func _process(delta: float):
 	if clock.suspended:
@@ -1946,6 +1959,7 @@ func persist():
 	file.set_value("park","tutorial_step",guide.step)
 	file.set_value("park","tutorial_v2",guide.tutorial.snapshot())
 	file.set_value("park","progress",progress.snapshot())
+	if not challenge.id.is_empty():file.set_value("park","challenge",challenge.snapshot())
 	save_error = file.save(save_path) != OK
 
 func restore():
@@ -2014,6 +2028,7 @@ func restore():
 	research.restore(file.get_value("park","research") if file.has_section_key("park","research") else null)
 	progress.restore(file.get_value("park","progress",{}))
 	ecology.restore(file.get_value("park","ecology",{}))
+	challenge.restore(file.get_value("park","challenge",{}))
 
 func _notification(what):
 	if not is_node_ready() or camera_control == null:
@@ -2119,11 +2134,23 @@ func _unhandled_input(e: InputEvent):
 			return
 	gesture.handle(e, tap, pan, zoom)
 
+func change_challenge(key:String)->bool:
+	if save_path not in [SAVE,SANDBOX_SAVE,challenge.path(challenge.id)]:
+		return false
+	if not key.is_empty() and not challenge.SCENARIOS.has(key):return false
+	persist()
+	if save_error:return false
+	session_sandbox=false
+	session_challenge=key
+	get_tree().reload_current_scene.call_deferred()
+	return true
+
 func switch_mode():
-	if save_path not in [SAVE,SANDBOX_SAVE]:
+	if save_path not in [SAVE,SANDBOX_SAVE,challenge.path(challenge.id)]:
 		return
 	persist()
 	if save_error:
 		return
+	session_challenge=""
 	session_sandbox=not sandbox
 	get_tree().reload_current_scene.call_deferred()

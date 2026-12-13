@@ -264,6 +264,7 @@ func resize():
 
 func settle():
 	resize_queued=false
+	if not is_inside_tree() or not park.is_inside_tree():return
 	if is_instance_valid(bottom):
 		bottom.offset_top=-bottom.get_combined_minimum_size().y-4-safe.w
 		var top:Control=park.ui.get_child(0)
@@ -356,7 +357,7 @@ func sync():
 		if not active and category=="animal":
 			b.visible=title in ["市場","動物","百科","近看動物","回到全園"]
 		elif not active and category=="manage":
-			b.visible=title in ["帳本","財務管理","研究","管理中心","目標"]
+			b.visible=title in ["帳本","財務管理","研究","管理中心","目標","挑戰模式"]
 	# Do not remove or synthesize any legacy gameplay actions.
 	resize()
 
