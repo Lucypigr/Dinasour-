@@ -22,7 +22,7 @@ func run():
 	root.size=Vector2i(820,400)
 	await process_frame
 	await process_frame
-	check(park.crisis_button.get_global_rect().end.x<820 and park.buttons.get_global_rect().end.x<=820,"crisis controls fit mobile landscape")
+	check(park.crisis_button.get_global_rect().end.x<820 and park.buttons.get_parent().get_global_rect().end.x<=820,"crisis controls fit mobile landscape")
 	park.cash=20
 	check(not c.build_clinic() and park.cash==20,"unaffordable clinic rejected")
 	park.cash=3000

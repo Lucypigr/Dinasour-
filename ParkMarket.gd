@@ -19,6 +19,9 @@ var preview_key: String=""
 var preview_caption:=Label.new()
 var candidate_label:=Label.new()
 var candidate_epoch:=-1
+var responsive_grid:GridContainer
+var responsive_row:BoxContainer
+var responsive_holder:SubViewportContainer
 
 func build_ui():
 	park.ui.add_child(panel)
@@ -28,7 +31,11 @@ func build_ui():
 	panel.offset_top=-95
 	panel.offset_bottom=73
 	var layout:=VBoxContainer.new()
-	panel.add_child(layout)
+	var content_scroll:=ScrollContainer.new()
+	content_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(content_scroll)
+	content_scroll.add_child(layout)
+	layout.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var title:=Label.new()
 	title.text="物種交易所"
 	title.add_theme_color_override("font_color",Color("e8d0a2"))
@@ -37,19 +44,26 @@ func build_ui():
 	heading.add_child(title)
 	candidate_label.add_theme_font_size_override("font_size",12)
 	candidate_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	candidate_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	heading.add_child(candidate_label)
-	var row:=HBoxContainer.new()
+	var row:=BoxContainer.new()
+	responsive_row=row
 	layout.add_child(row)
 	var grid:=GridContainer.new()
+	responsive_grid=grid
 	grid.columns=4
 	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	row.add_child(grid)
+	var list:=ScrollContainer.new()
+	list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	list.custom_minimum_size.y=132
+	row.add_child(list)
+	list.add_child(grid)
 	for key in SPECIES:
 		var p: Dictionary=SPECIES[key]
 		var b:=Button.new()
 		b.text="%s  %d"%[p.name,p.price]
 		b.add_theme_color_override("font_color",Color("ffd6a2") if p.mode=="egg" else Color("ccebc9"))
-		b.custom_minimum_size=Vector2(105,27)
+		b.custom_minimum_size=Vector2(92,44)
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		b.pressed.connect(select_species.bind(key))
 		grid.add_child(b)
@@ -58,6 +72,7 @@ func build_ui():
 	col.custom_minimum_size.x=205
 	row.add_child(col)
 	var holder:=SubViewportContainer.new()
+	responsive_holder=holder
 	holder.custom_minimum_size=Vector2(205,126)
 	holder.stretch=true
 	holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -441,3 +456,20 @@ func details() -> String:
 		var warning:=mixing_warning(species,id)
 		if not warning.is_empty(): reason=warning
 	return "%s｜%s｜%s｜至少 %d 平方公尺｜建議 %d 隻｜%s\n%s"%[p.name,"草食" if p.diet=="plant" else "肉食","胎生" if p.mode=="live" else "卵生",p.area,p.social,home,status if not status.is_empty() else ("可以入住" if reason.is_empty() else reason)]+("｜"+candidate_label.text.replace("\n","｜") if not panel.visible else "")
+
+func adapt(extent:Vector2):
+	if responsive_grid==null:return
+	var narrow:=extent.x<650
+	responsive_row.vertical=narrow
+	responsive_grid.columns=3 if narrow else 4
+	panel.offset_left=-minf(336,extent.x/2-5)
+	panel.offset_right=minf(336,extent.x/2-5)
+	panel.offset_top=-minf(230 if narrow else 92,extent.y/2-5)
+	panel.offset_bottom=minf(175 if narrow else 72,extent.y/2-5)
+	responsive_holder.custom_minimum_size=Vector2(180,110 if narrow else 100)
+
+func fit_between(top:float,bottom:float):
+	if responsive_grid==null:return
+	var mid:float=park.get_viewport().get_visible_rect().size.y/2
+	panel.offset_top=top-mid
+	panel.offset_bottom=maxf(top+64,bottom)-mid

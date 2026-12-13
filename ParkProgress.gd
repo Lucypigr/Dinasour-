@@ -132,7 +132,7 @@ func restore(data: Variant):
 func button(parent: Control,title: String,callback: Callable,width:=76) -> Button:
 	var b:=Button.new()
 	b.text=title
-	b.custom_minimum_size=Vector2(width,32)
+	b.custom_minimum_size=Vector2(width,44)
 	b.pressed.connect(callback)
 	parent.add_child(b)
 	return b
@@ -150,11 +150,12 @@ func build_ui(top: Control):
 	var head:=HBoxContainer.new()
 	col.add_child(head)
 	header.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	header.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	header.add_theme_font_size_override("font_size",18)
 	head.add_child(header)
 	button(head,"返回園區",close,96)
 	var tabrow:=HBoxContainer.new()
-	col.add_child(tabrow)
+	park.ux.row_scroll(col,tabrow)
 	for i in 5:
 		var b:=button(tabrow,STAGES[i] if i<4 else "遊客報告",select_page.bind(i),100)
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -170,6 +171,7 @@ func build_ui(top: Control):
 		row.add_child(left)
 		var label:=Label.new()
 		label.add_theme_font_size_override("font_size",15)
+		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		left.add_child(label)
 		row_labels.append(label)
 		var bar:=ProgressBar.new()

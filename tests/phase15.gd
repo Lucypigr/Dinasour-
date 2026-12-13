@@ -62,7 +62,7 @@ func run():
 	root.size=Vector2i(820,400)
 	await process_frame
 	await process_frame
-	check(park.buttons.get_global_rect().end.x<=820,"eight guest tools fit mobile width")
+	check(park.buttons.get_parent().get_global_rect().end.x<=820,"eight guest tools fit mobile width")
 	park.guest_facility_selected=sim.VIEW
 	check(park.guest_details().contains("觀景台"),"deck details displayed")
 	park.persist()

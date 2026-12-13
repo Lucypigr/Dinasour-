@@ -58,7 +58,7 @@ var clip:="idle"
 func make_button(parent: Control,caption: String,action: Callable,min_width:=64) -> Button:
 	var btn:=Button.new()
 	btn.text=caption
-	btn.custom_minimum_size=Vector2(min_width,34)
+	btn.custom_minimum_size=Vector2(min_width,44)
 	btn.pressed.connect(action)
 	parent.add_child(btn)
 	return btn
@@ -73,25 +73,25 @@ func build_ui(header: HBoxContainer):
 	help_panel.offset_top=-90
 	help_panel.offset_bottom=70
 	var col:=VBoxContainer.new()
-	col.custom_minimum_size=Vector2(460,0)
+	col.custom_minimum_size=Vector2(0,0)
 	help_panel.add_child(col)
 	lesson_title.add_theme_font_size_override("font_size",20)
 	lesson_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(lesson_title)
 	lesson_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	lesson_text.custom_minimum_size=Vector2(460,55)
+	lesson_text.custom_minimum_size=Vector2(0,55)
 	lesson_text.add_theme_font_size_override("font_size",16)
 	col.add_child(lesson_text)
 	var row:=HBoxContainer.new()
 	row.alignment=BoxContainer.ALIGNMENT_CENTER
-	col.add_child(row)
+	park.ux.row_scroll(col,row)
 	previous_button=make_button(row,"上一步",manual_step.bind(-1))
 	next_button=make_button(row,"下一步",manual_step.bind(1))
 	practice_button=make_button(row,"開始操作",practice,96)
 	make_button(row,"暫停教學",pause_tutorial,96)
 	make_button(row,"略過教學",dismiss,96)
 	var bottom:=HBoxContainer.new()
-	col.add_child(bottom)
+	park.ux.row_scroll(col,bottom)
 	make_button(bottom,"重新開始",restart,96)
 	catalog_button=make_button(bottom,"赤狐百科",catalog_from_help,96)
 	context_button=make_button(bottom,"情境提示 開",toggle_context,110)
@@ -123,6 +123,8 @@ func build_ui(header: HBoxContainer):
 	build_gallery()
 	refresh_button()
 
+var gallery_row:BoxContainer
+var gallery_holder:SubViewportContainer
 func build_gallery():
 	park.ui.add_child(gallery)
 	gallery.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -133,7 +135,7 @@ func build_gallery():
 	var col:=VBoxContainer.new()
 	gallery.add_child(col)
 	var header:=HBoxContainer.new()
-	col.add_child(header)
+	park.ux.row_scroll(col,header)
 	var title:=gallery_title
 	title.text="恐龍測試｜自由觀察，不影響園區"
 	title.add_theme_font_size_override("font_size",20)
@@ -145,7 +147,8 @@ func build_gallery():
 	encyclopedia_selector.item_selected.connect(func(i): select_dino(SPECIES.keys()[i]))
 	encyclopedia_selector.hide()
 	make_button(header,"返回園區",close_gallery,96)
-	var row:=HBoxContainer.new()
+	var row:=BoxContainer.new()
+	gallery_row=row
 	row.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	col.add_child(row)
 	var cards:=card_box
@@ -160,6 +163,7 @@ func build_gallery():
 	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	row.add_child(stage)
 	var holder:=SubViewportContainer.new()
+	gallery_holder=holder
 	holder.stretch=true
 	holder.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	holder.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -199,7 +203,7 @@ func build_gallery():
 	encyclopedia_scroll.hide()
 	var tools:=HBoxContainer.new()
 	tools.alignment=BoxContainer.ALIGNMENT_CENTER
-	col.add_child(tools)
+	park.ux.row_scroll(col,tools)
 	make_button(tools,"左轉",turn.bind(-1))
 	make_button(tools,"右轉",turn.bind(1))
 	make_button(tools,"放大",zoom.bind(1.2))
@@ -540,7 +544,7 @@ func update_guidance():
 	var active:bool=step>=0 and modal.is_empty()
 	var modal_target:bool=step==4 and modal in ["help","gallery"] or step==16 and modal=="management"
 	locate_button.visible=active and step>=5 and step<=15 and tutorial.planned
-	for b in park.speed_buttons:b.custom_minimum_size.x=48 if locate_button.visible else 60
+	for b in park.speed_buttons:b.custom_minimum_size.x=48
 	world_markers.visible=active
 	if not active and not modal_target:
 		outline.hide()
@@ -563,6 +567,7 @@ func update_guidance():
 			world_markers.add_child(mark)
 			mark.position=points[j]+Vector3.UP*.3
 	var caption:=target_caption() if active else "赤狐百科" if modal=="help" else "返回園區" if modal=="gallery" else "返回" if tutorial.management_viewed else "棲地"
+	if active and not caption.is_empty():park.ux.reveal(caption)
 	var scope:Node=park.ui if active else help_panel if modal=="help" else gallery if modal=="gallery" else park.management.panel
 	var b:Button=find_button(scope,caption) if not caption.is_empty() else null
 	if b==null:
@@ -703,3 +708,12 @@ func close_gallery():
 	modal=""
 	resume_from_modal()
 	park.refresh()
+
+func adapt(extent:Vector2):
+	if gallery_row==null:return
+	var narrow:=extent.x<650
+	gallery_row.vertical=narrow
+	gallery_holder.custom_minimum_size=Vector2(160,110 if narrow else 150)
+	card_box.custom_minimum_size.x=0 if narrow else 140
+	encyclopedia_scroll.custom_minimum_size.x=0 if narrow else 260
+	encyclopedia_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL

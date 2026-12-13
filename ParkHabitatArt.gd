@@ -396,6 +396,7 @@ func preview_prop():
 
 func select_prop(kind:String):
 	pending=kind
+	status="%s −%d｜點選位置再確認"%[ITEMS[kind][0],ITEMS[kind][1]]
 	moving=null
 	preview_prop()
 	update()
@@ -453,6 +454,13 @@ func confirm_prop():
 
 func buttons():
 	park.button(LABELS[category]+" ▸",switch_category)
+	var menu:=OptionButton.new()
+	for label in LABELS:menu.add_item(label)
+	menu.select(category)
+	menu.custom_minimum_size=Vector2(100,48)
+	menu.set_meta("base_title","分類")
+	park.buttons.add_child(menu)
+	menu.item_selected.connect(func(i):category=i;page=0;cancel_prop();refresh_target();update())
 	if category==3:
 		park.button("3×3" if wide_brush else "1×1",brush_size)
 		for pair in [["升高","raise"],["降低","lower"],["平整","flat"]]:
@@ -470,7 +478,7 @@ func buttons():
 		park.button(CATALOG.THEMES[theme],next_theme)
 		if not pending.is_empty():
 			park.button("旋轉",turn_prop)
-			park.button("確認",confirm_prop).disabled=not free_cell(target,CATALOG.public_prop(pending))
+			park.button("確認 %d"% (0 if moving!=null else ITEMS[pending][1]),confirm_prop).disabled=not free_cell(target,CATALOG.public_prop(pending)) or (moving==null and park.cash<ITEMS[pending][1])
 			park.button("取消",func(): cancel_prop(); update())
 		else:
 			park.button("移動",start_move).disabled=not items.has(target)

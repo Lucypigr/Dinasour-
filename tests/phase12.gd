@@ -103,7 +103,7 @@ func run():
 	check(park.economy.daily().get("research",0)>0,"research expense in daily ledger")
 	r.close()
 	await process_frame
-	check(park.buttons.get_global_rect().end.x<=820,"main toolbar fits phone width")
+	check(park.buttons.get_parent().get_global_rect().end.x<=820,"main toolbar fits phone width")
 	park.queue_free()
 	await process_frame
 	var legacy:=ConfigFile.new()

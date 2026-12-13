@@ -1,0 +1,486 @@
+extends Node
+## Responsive presentation only: all purchases and placement remain in Park.
+const CATALOG=preload("res://ParkBuildCatalog.gd")
+const ICONS={
+"build":"<path d='M8 42L40 10 48 18 16 50Z' fill='#d3b27c'/><path d='M33 17L43 27M16 34L26 44' stroke='#473c35' stroke-width='3'/>",
+"habitat":"<path d='M7 29Q32 47 57 29L49 48H15Z' fill='#ad845c'/><ellipse cx='32' cy='29' rx='25' ry='8' fill='#a6be68'/>",
+"scenery":"<path d='M29 57V29H35V57' fill='#a77c50'/><path d='M32 4L9 39H55Z' fill='#82ad78'/>",
+"guest":"<path d='M8 30H56V53H8Z' fill='#d4af78'/><path d='M5 30L14 12H50L59 30Z' fill='#e4a16b'/><path d='M25 53V36H39V53' fill='#4b6055'/>",
+"animal":"<ellipse cx='32' cy='40' rx='16' ry='13' fill='#d6b485'/><g fill='#d6b485'><circle cx='12' cy='23' r='8'/><circle cx='26' cy='14' r='8'/><circle cx='42' cy='14' r='8'/><circle cx='54' cy='23' r='8'/></g>",
+"staff":"<circle cx='32' cy='16' r='11' fill='#d9b48d'/><path d='M13 52V37Q32 25 51 37V52Z' fill='#81a8a0'/><path d='M17 10H47V16H17Z' fill='#b5caa2'/>",
+"manage":"<rect x='12' y='9' width='40' height='47' rx='4' fill='#c5d8bc'/><path d='M21 44V34M32 44V24M43 44V18' stroke='#407367' stroke-width='6'/>",
+"water":"<path d='M32 5Q55 31 53 40A21 21 0 0 1 11 40Q9 31 32 5Z' fill='#67bdd1'/>",
+"fence":"<path d='M8 54V13M32 54V13M56 54V13M7 25H57M7 43H57' stroke='#c4a17d' stroke-width='7'/>",
+"gate":"<path d='M8 53V10H56V53M18 53V20H46V53' fill='none' stroke='#d3c3a3' stroke-width='5'/>",
+"rest":"<rect x='6' y='29' width='52' height='20' rx='7' fill='#c6a875'/><rect x='10' y='23' width='18' height='12' rx='4' fill='#f0d8ae'/>",
+"bin":"<path d='M16 18H48L44 56H20Z' fill='#86a997'/><path d='M12 18H52M25 11H39' stroke='#d1dfc4' stroke-width='5'/>",
+"road":"<path d='M9 59L24 5H40L55 59Z' fill='#baa991'/><path d='M32 12V52' stroke='#fff0c5' stroke-width='3' stroke-dasharray='9 6'/>",
+"check":"<path d='M11 33L25 47 54 15' stroke='#a5d8a1' stroke-width='8' fill='none'/>",
+"cancel":"<path d='M14 14L50 50M50 14L14 50' stroke='#efb09a' stroke-width='7'/>",
+"settings":"<circle cx='32' cy='32' r='19' fill='none' stroke='#c1d4c3' stroke-width='10'/><path d='M32 3V15M32 49V61M3 32H15M49 32H61' stroke='#c1d4c3' stroke-width='9'/>",
+"rotate":"<path d='M48 17A22 22 0 1 0 53 40M48 17V4M48 17H34' stroke='#c1d4c3' stroke-width='5' fill='none'/>"}
+const PROP_DESC={"ball":"球類豐容","log":"嗅聞豐容","feeder":"枝葉覓食豐容","tree":"植被與景觀","rock":"岩石地景","pond":"裝飾水景，非飲水","shelter":"遮蔽與舒適","grass_tuft":"低矮植被","bush":"灌木植被","flowers":"花卉植被","oak":"闊葉植被","pine":"針葉植被","palm":"熱帶植被","bamboo":"竹類植被","fern":"林下植被","cactus":"乾旱植被","reeds":"水邊植被","pebbles":"小型岩石","boulder":"大型岩石","pillar":"直立岩石","rockery":"岩石地景","cave":"提供遮蔽","lily_pool":"裝飾水景，非飲水","spring":"裝飾水景，非飲水","fountain":"裝飾水景，非飲水","seat":"純裝飾座椅","lamp":"公共裝飾","planter":"植被與景觀","sign":"設定園區導覽","flag":"公共裝飾","statue":"公共裝飾","arch":"公共裝飾","lantern":"公共裝飾","urn":"公共裝飾","fallen_tree":"探索豐容","climber":"攀爬豐容","stumps":"探索豐容","canopy":"提供遮蔽","indoor":"提供遮蔽","puzzle":"益智豐容","meat_rack":"覓食豐容","hanging":"玩耍豐容","scratch":"磨蹭豐容","nest":"提供遮蔽","sandpit":"探索豐容","tunnel":"探索豐容"}
+var park:Node
+var bottom:PanelContainer
+var categories:HBoxContainer
+var cat_scroll:ScrollContainer
+var tools_row:HBoxContainer
+var last_mode:=""
+var panel_state:="expanded"
+var scroll:ScrollContainer
+var settings_row:HBoxContainer
+var category:=""
+var collapsed:=false
+var settings_open:=false
+var scale_level:=0
+var cache:Dictionary={}
+var pending:Dictionary={}
+var preview:SubViewport
+var root:Node3D
+var camera:Camera3D
+var busy:=false
+var last_size:=Vector2.ZERO
+var safe:=Vector4.ZERO
+var resize_queued:=false
+var category_buttons:Dictionary={}
+var targets:Dictionary={}
+var zoom_button:Button
+var setting_button:Button
+var fold_button:Button
+var body:VBoxContainer
+var portrait:=false
+
+func _init(p:Node):
+	park=p
+
+func icon(key:String)->Texture2D:
+	if cache.has(key):return cache[key]
+	var art:String=ICONS.get(key,ICONS.settings)
+	if key.begins_with("service:"):art=service_art(key.trim_prefix("service:"))
+	if key.begins_with("facility:"):art=facility_art(key.trim_prefix("facility:"))
+	if key.begins_with("prop:"):
+		var kind:=key.trim_prefix("prop:")
+		art=prop_art(kind)
+	var img:=Image.new()
+	img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'>"+art+"</svg>")
+	var tex:=ImageTexture.create_from_image(img)
+	cache[key]=tex
+	return tex
+
+func prop_art(k:String)->String:
+	# Original pictograms; the single shared render viewport replaces these with
+	# actual models on a renderer, never a separate live viewport per card.
+	match k:
+		"ball":return "<circle cx='32' cy='32' r='24' fill='#cd8750'/><path d='M9 32H55M32 8V56' stroke='#efd4a1' stroke-width='4'/>"
+		"log":return "<path d='M12 43L53 22' stroke='#805d3d' stroke-width='22' stroke-linecap='round'/><circle cx='12' cy='43' r='11' fill='#c3a77b'/>"
+		"feeder":return "<path d='M32 55V8M11 8H53' stroke='#826344' stroke-width='6'/><g fill='#7da95d'><ellipse cx='17' cy='21' rx='8' ry='13'/><ellipse cx='32' cy='24' rx='8' ry='14'/><ellipse cx='47' cy='20' rx='8' ry='12'/></g>"
+		"tree","oak":
+			return "<path d='M32 59V28' stroke='#866341' stroke-width='8'/><g fill='#84ad74'><ellipse cx='32' cy='22' rx='%d' ry='%d'/><circle cx='15' cy='29' r='13'/><circle cx='49' cy='28' r='13'/></g>"%[19 if k=="oak" else 13,19 if k=="oak" else 15]
+		"grass_tuft":return "<path d='M32 57Q10 17 6 21Q25 39 32 57Q29 8 36 6L35 57Q51 19 60 25L35 57' fill='#9db86d'/>"
+		"bush":return "<g fill='#80a86d'><circle cx='16' cy='40' r='14'/><circle cx='32' cy='31' r='20'/><circle cx='48' cy='40' r='14'/></g>"
+		"flowers":return "<path d='M12 58V29M32 58V17M51 58V32' stroke='#81ae6d' stroke-width='4'/><g fill='#efc28f'><circle cx='12' cy='24' r='9'/><circle cx='32' cy='12' r='9'/><circle cx='51' cy='27' r='9'/></g><g fill='#d88c7c'><circle cx='12' cy='24' r='4'/><circle cx='32' cy='12' r='4'/><circle cx='51' cy='27' r='4'/></g>"
+		"pine":return "<path d='M32 61V39' stroke='#a17f53' stroke-width='7'/><path d='M32 4L15 29H49ZM32 17L8 43H56ZM32 29L4 54H60Z' fill='#638e72'/>"
+		"palm":return "<path d='M27 58Q34 34 32 14' stroke='#b08b55' stroke-width='8'/><path d='M32 14Q8 1 2 23Q19 12 32 14Q49 0 62 23Q43 11 32 14Q6 24 12 42Q22 23 32 14Q58 24 54 43Q44 24 32 14' fill='#81ad71'/>"
+		"bamboo":return "<path d='M15 60V10M31 60V3M47 60V17' stroke='#99b96c' stroke-width='7'/><path d='M12 20H19M12 37H19M28 15H35M28 35H35M44 29H51M44 46H51' stroke='#587f55' stroke-width='2'/><path d='M17 24L3 9 5 26ZM33 31L55 13 50 31ZM45 44L60 32 61 45Z' fill='#81ae6d'/>"
+		"fern":return "<path d='M32 59V7M32 51Q11 45 6 33M32 39Q11 25 9 17M32 30Q48 22 55 9M32 49Q54 43 60 28' stroke='#85ae71' stroke-width='5' fill='none'/><path d='M9 24L23 29M13 36L27 43M51 18L38 24M55 38L41 44' stroke='#a6c17c' stroke-width='8'/>"
+		"cactus":return "<path d='M23 58V12Q23 4 32 4Q41 4 41 12V29H48V20Q48 12 55 12Q62 12 62 20V36Q62 44 41 44V58ZM23 36H13Q4 36 4 27V16H13V25H23' fill='#76ad83'/>"
+		"reeds":return "<path d='M12 59V12M26 59V22M39 59V8M53 59V27' stroke='#86ab64' stroke-width='4'/><path d='M12 12V4M26 22V14M39 8V1M53 27V19' stroke='#ae8356' stroke-width='8' stroke-linecap='round'/>"
+		"rock","rockery","pebbles","boulder","pillar":
+			var art:=""
+			if k=="pillar":return "<path d='M19 58L16 12 25 4 44 11 48 58Z' fill='#9b9e92'/><path d='M25 4L31 58H19L16 12Z' fill='#778a81'/>"
+			var count:int={"rock":2,"rockery":4,"pebbles":6,"boulder":1}[k]
+			for i in count:
+				var x:=5+(i*19)%40
+				var y:=52-i%3*10
+				var w:=42 if count==1 else 20 if count<4 else 13
+				art+="<path d='M%d %dL%d %dL%d %dL%d %dZ' fill='#%s'/>"%[x,y,x+4,y-w/2,x+w-4,y-w/3,x+w,y,["a2a59a","808f84","b9b2a0"][i%3]]
+			return art
+		"cave":return "<path d='M3 57L8 29 23 9H43L58 33 62 57Z' fill='#9da197'/><path d='M19 57V39Q32 19 45 39V57' fill='#34433e'/>"
+		"pond","lily_pool","spring","fountain":
+			var art:="<ellipse cx='32' cy='43' rx='29' ry='16' fill='#a7aa83'/><ellipse cx='32' cy='42' rx='25' ry='12' fill='#5aa9b7'/>"
+			match k:
+				"lily_pool":art+="<g fill='#7eaa67'><ellipse cx='18' cy='42' rx='8' ry='4'/><ellipse cx='41' cy='36' rx='8' ry='4'/><ellipse cx='49' cy='46' rx='8' ry='4'/></g><circle cx='41' cy='33' r='4' fill='#e2b9bc'/>"
+				"spring":art+="<path d='M5 32L12 12 27 18 31 32Z' fill='#929a91'/><path d='M20 23Q28 16 35 42' stroke='#a4dfdd' stroke-width='4' fill='none'/>"
+				"fountain":art+="<path d='M32 42V15M32 17Q12 15 9 36M32 17Q52 15 55 36' stroke='#d4e9dc' stroke-width='4' fill='none'/>"
+			return art
+		"shelter","canopy","indoor":return "<path d='M5 30L32 10 59 30Z' fill='#c1a578'/><path d='M13 30V58M51 30V58' stroke='#a68159' stroke-width='7'/>"+("<path d='M17 33H47V58H17Z' fill='#899f8b'/>" if k=="indoor" else "<path d='M5 29H59' stroke='#7da98b' stroke-width='7'/>" if k=="canopy" else "")
+		"seat":return "<path d='M8 29H56V37H8ZM8 41H56V48H8ZM13 48V57M51 48V57' stroke='#ad8a63' stroke-width='6' fill='#bd8955'/>"
+		"lamp":return "<path d='M32 60V9H47' stroke='#697969' stroke-width='6' fill='none'/><path d='M39 10H55L59 26H35Z' fill='#f0dfaa'/>"
+		"planter":return "<path d='M6 37H58L51 58H13Z' fill='#b48466'/><g fill='#87af76'><circle cx='18' cy='30' r='10'/><circle cx='32' cy='24' r='14'/><circle cx='46' cy='30' r='10'/></g><circle cx='32' cy='21' r='5' fill='#eccb8c'/>"
+		"sign":return "<path d='M32 59V8' stroke='#95734a' stroke-width='7'/><path d='M7 15H49L59 24 49 33H7Z' fill='#d3b57a'/><path d='M17 24H42' stroke='#806844' stroke-width='4'/>"
+		"flag":return "<path d='M15 60V5' stroke='#d9c6a0' stroke-width='4'/><path d='M17 7Q39 4 57 12V35Q39 25 17 30Z' fill='#cb956c'/>"
+		"statue":return "<path d='M8 53H56V60H8Z' fill='#b4b6aa'/><path d='M24 52L20 34 26 19 38 14 47 23 41 40 43 52Z' fill='#9ba7a1'/><circle cx='37' cy='12' r='7' fill='#bfc3b1'/>"
+		"arch":return "<path d='M8 58V26Q32 0 56 26V58H45V28Q32 13 19 28V58Z' fill='#b8a280'/>"
+		"lantern":return "<path d='M32 8V2M14 16L32 8 50 16V49L32 57 14 49Z' fill='#6b8176'/><rect x='21' y='20' width='22' height='26' fill='#e8d3a0'/>"
+		"urn":return "<path d='M20 5H44V14H40Q56 35 42 57H22Q8 35 24 14H20Z' fill='#bb8e6a'/><path d='M18 34H46' stroke='#e1c59b' stroke-width='4'/>"
+		"fallen_tree":return "<path d='M5 47L56 29M28 41L19 14M43 35L52 12' stroke='#a38159' stroke-width='9' stroke-linecap='round'/><circle cx='5' cy='47' r='6' fill='#cbb18a'/>"
+		"climber":return "<path d='M8 58V10M55 58V10M8 15H55M8 28H55M8 41H55M19 58L47 10' stroke='#a98760' stroke-width='5' fill='none'/>"
+		"stumps":return "<g fill='#9d7956'><rect x='8' y='35' width='15' height='23'/><rect x='25' y='16' width='15' height='42'/><rect x='43' y='29' width='15' height='29'/></g><g fill='#ceb58a'><ellipse cx='15' cy='35' rx='8' ry='4'/><ellipse cx='32' cy='16' rx='8' ry='4'/><ellipse cx='50' cy='29' rx='8' ry='4'/></g>"
+		"puzzle":return "<path d='M10 20L33 9 55 20V48L33 59 10 48Z' fill='#ba976e'/><path d='M10 20L33 31 55 20M33 31V58' stroke='#785f45' stroke-width='3' fill='none'/><circle cx='21' cy='35' r='6' fill='#534a40'/><circle cx='43' cy='39' r='6' fill='#534a40'/>"
+		"meat_rack":return "<path d='M10 58V12H54V58M10 20H54' stroke='#9c7957' stroke-width='6' fill='none'/><g fill='#d69988'><ellipse cx='22' cy='29' rx='8' ry='11'/><ellipse cx='43' cy='35' rx='8' ry='12'/></g>"
+		"hanging":return "<path d='M32 3V22' stroke='#d0bb91' stroke-width='4'/><circle cx='32' cy='40' r='18' fill='#c69f6e'/><circle cx='32' cy='40' r='7' fill='#536a5e'/>"
+		"scratch":return "<path d='M12 54H52V60H12ZM25 5H39V55H25Z' fill='#9b7654'/><path d='M25 15L39 21M25 26L39 32M25 37L39 43' stroke='#d1b68a' stroke-width='3'/>"
+		"nest":return "<path d='M32 58V39M8 37Q32 59 56 37L49 26H15Z' fill='#ad8b62'/><ellipse cx='32' cy='28' rx='24' ry='9' fill='#c5ad79'/><ellipse cx='27' cy='26' rx='7' ry='10' fill='#e5dac0'/><ellipse cx='41' cy='29' rx='6' ry='9' fill='#e0ccaa'/>"
+		"sandpit":return "<path d='M5 23H59L53 55H11Z' fill='#ac8961'/><path d='M10 24H54L48 48H16Z' fill='#d9c89b'/><path d='M20 37Q31 29 42 37' stroke='#bcaa7e' stroke-width='3' fill='none'/>"
+		"tunnel":return "<path d='M8 56V30Q8 9 32 9Q56 9 56 30V56Z' fill='#a98964'/><path d='M18 56V32Q18 19 32 19Q46 19 46 32V56Z' fill='#3f584d'/>"
+	return ICONS.settings
+
+func row_scroll(parent:Control,row:Control, minimum:=48)->ScrollContainer:
+	var s:=ScrollContainer.new()
+	s.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	s.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	s.scroll_deadzone=10
+	s.custom_minimum_size.y=minimum
+	parent.add_child(s)
+	s.add_child(row)
+	return s
+
+func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:ScrollContainer):
+	bottom=panel
+	body=box
+	tools_row=tools
+	scroll=items
+	# Time/overview remain directly reachable; rare controls are in a separate row.
+	settings_row=HBoxContainer.new()
+	var settings_scroll:=row_scroll(body,settings_row)
+	body.move_child(settings_scroll,1)
+	for b in [park.shadow_button,park.view_button,park.crisis_button,park.art_button,park.audio_button,park.guide.dino_button]:
+		b.reparent(settings_row)
+	settings_scroll.hide()
+	settings_row.set_meta("holder",settings_scroll)
+	var setting:=Button.new()
+	setting_button=setting
+	setting.text="設定"
+	setting.icon=icon("settings")
+	setting.custom_minimum_size=Vector2(78,44)
+	tools.add_child(setting)
+	setting.pressed.connect(func():settings_open=not settings_open; settings_scroll.visible=settings_open; resize())
+	zoom_button=Button.new()
+	zoom_button.text="介面 標準"
+	settings_row.add_child(zoom_button)
+	zoom_button.pressed.connect(func():set_scale((scale_level+1)%3))
+	categories=HBoxContainer.new()
+	cat_scroll=row_scroll(body,categories)
+	body.move_child(cat_scroll,body.get_child_count()-2)
+	for pair in [["建造","build"],["棲地","habitat"],["造景","scenery"],["遊客服務","guest"],["動物","animal"],["員工","staff"],["經營","manage"]]:
+		var b:=Button.new()
+		b.text=pair[0]
+		b.icon=icon(pair[1])
+		b.custom_minimum_size=Vector2(96,48)
+		b.icon_alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_constant_override("icon_max_width",25)
+		categories.add_child(b)
+		category_buttons[pair[1]]=b
+		b.pressed.connect(open_category.bind(pair[1]))
+	fold_button=Button.new()
+	fold_button.text="收合"
+	fold_button.custom_minimum_size=Vector2(64,48)
+	tools.add_child(fold_button)
+	fold_button.pressed.connect(func():collapsed=not collapsed; sync())
+	# Place speed and fold before low-frequency entrances.
+	tools.move_child(fold_button,4)
+	if OS.has_feature("web"):
+		var dpr:Variant=JavaScriptBridge.eval("(function(){let c=document.querySelector('canvas');return c && c.getBoundingClientRect().width>0 ? Math.max(1,c.width/c.getBoundingClientRect().width) : 1})()")
+		if dpr is float or dpr is int:
+			get_window().content_scale_mode=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+			get_window().content_scale_size=Vector2i.ZERO
+			get_window().content_scale_factor=float(dpr)
+		var inset:Variant=JavaScriptBridge.eval("(function(){let e=document.createElement('div');e.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.appendChild(e);let s=getComputedStyle(e),a=[s.paddingLeft,s.paddingTop,s.paddingRight,s.paddingBottom].map(parseFloat);e.remove();return JSON.stringify(a)})()")
+		var parsed:Variant=JSON.parse_string(str(inset))
+		if parsed is Array and parsed.size()==4:safe=Vector4(parsed[0],parsed[1],parsed[2],parsed[3])
+	get_viewport().size_changed.connect(resize)
+	park.ui.get_child(0).resized.connect(func():settle.call_deferred())
+	var prefs:=ConfigFile.new()
+	if prefs.load("user://park-ui.cfg")==OK:
+		set_scale(clampi(int(prefs.get_value("ui","scale",0)),0,2))
+	else:resize()
+
+func open_category(key:String):
+	if active_mode() and category!=key:
+		if park.habitat_art.active:park.habitat_art.close()
+		if park.crisis.active:park.crisis.close()
+		if park.market.active:park.market.close()
+		if park.research.active:park.research.close()
+		if park.guest_mode:park.exit_guests()
+		if park.staff_mode:park.exit_staff()
+		if park.habitat_mode:park.exit_habitat()
+		if park.account:park.show_book()
+		if not park.build_mode.is_empty():park.exit_construction()
+	category=key
+	collapsed=false
+	match key:
+		"build":
+			if park.build_mode.is_empty():park.enter_construction()
+		"habitat":
+			if not park.habitat_mode:park.enter_habitat()
+		"scenery":
+			if not park.habitat_art.active:park.habitat_art.open()
+		"guest":
+			if not park.guest_mode:park.enter_guests()
+		"staff":
+			if not park.staff_mode:park.enter_staff()
+		_:park.draw_buttons()
+	sync()
+
+func active_mode()->bool:
+	return park.habitat_art.active or park.crisis.active or park.market.active or park.research.active or park.guest_mode or park.staff_mode or park.habitat_mode or park.account or not park.build_mode.is_empty()
+
+func resize():
+	if bottom==null:return
+	var extent:=get_viewport().get_visible_rect().size
+	park.buttons.columns=2 if extent.x<600 and scale_level<2 else 1 if extent.x<600 else 99
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if extent.x<600 else ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO if extent.x<600 else ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y=220 if extent.x<600 and panel_state!="placement" else 64 if panel_state!="placement" else 48
+	portrait=extent.x<extent.y
+	last_size=extent
+	var unit:=float([1.0,1.15,1.3][scale_level])
+	if is_instance_valid(park.guide.help_panel):
+		park.guide.adapt(extent)
+		park.guide.help_panel.offset_left=-minf(240,extent.x/2-6)
+		park.guide.help_panel.offset_right=minf(240,extent.x/2-6)
+		park.guide.help_panel.offset_top=-minf(120,extent.y/2-6)
+		park.guide.help_panel.offset_bottom=minf(120,extent.y/2-6)
+	if is_instance_valid(park.market.panel):park.market.adapt(extent)
+	if is_instance_valid(park.research.panel):park.research.adapt(extent)
+	for b in category_buttons.values():
+		b.custom_minimum_size=Vector2(96,48)*unit
+		b.add_theme_font_size_override("font_size",roundi(16*unit))
+	for b in park.buttons.get_children():
+		style_button(b)
+	bottom.offset_left=4+safe.x
+	bottom.offset_right=-4-safe.z
+	bottom.offset_bottom=-4-safe.w
+	var top:Control=park.ui.get_child(0)
+	top.offset_left=4+safe.x
+	top.offset_right=-4-safe.z
+	top.offset_top=4+safe.y
+	bottom.offset_top=-bottom.get_combined_minimum_size().y-4-safe.w
+	# Container minimum sizes may settle one frame later.
+	if not resize_queued:
+		resize_queued=true
+		call_deferred("settle")
+
+func settle():
+	resize_queued=false
+	if is_instance_valid(bottom):
+		bottom.offset_top=-bottom.get_combined_minimum_size().y-4-safe.w
+		var top:Control=park.ui.get_child(0)
+		park.welfare_panel.offset_top=top.get_global_rect().end.y+4
+		park.welfare_panel.offset_bottom=maxf(park.welfare_panel.offset_top+54,bottom.get_global_rect().position.y-4)
+		park.market.fit_between(top.get_global_rect().end.y+4,bottom.get_global_rect().position.y-4)
+		park.research.fit_between(top.get_global_rect().end.y+4,bottom.get_global_rect().position.y-4)
+
+func set_scale(value:int):
+	scale_level=clampi(value,0,2)
+	zoom_button.text="介面 "+["標準","大型","特大型"][scale_level]
+	park.ui.theme.default_font_size=[16,18,20][scale_level]
+	var prefs:=ConfigFile.new()
+	prefs.set_value("ui","scale",scale_level)
+	prefs.save("user://park-ui.cfg")
+	resize()
+
+func decorate(b:Button,title:String):
+	b.set_meta("base_title",title)
+	var desc:=""
+	var key:=""
+	for k in CATALOG.PROPS:
+		if title.begins_with(CATALOG.PROPS[k][0]+" −") and park.habitat_art.active:
+			key="prop:"+k
+			desc=PROP_DESC[k]
+			queue_preview(k,b)
+			break
+	if key.is_empty():
+		for pair in [["近側食槽","habitat","存放水豚飼料"],["遠側食槽","habitat","存放水豚飼料"],["大食槽","habitat","存放動物飼料"],["水槽","water","提供動物飲水"],["大水槽","water","較大飲水容量"],["休息區","rest","恢復動物體力"],["補料","habitat","補充飼料"],["步道","road","連接公共路網"],["圍欄","fence","封閉棲地"],["大門","gate","員工出入口"],["餐飲","guest","供應遊客餐點"],["飲料","water","供應遊客飲料"],["廁所","guest","滿足如廁需求"],["座椅","rest","供遊客休息"],["垃圾桶","bin","收集遊客垃圾"],["大型餐廳","guest","提供餐飲服務"],["紀念品店","guest","販售紀念品"],["休憩亭","rest","供遊客休憩"],["動物解說站","guest","提供教育活動"],["觀景台","guest","觀賞棲地"],["備料室","staff","員工補料"],["休息室","rest","員工恢復體力"],["維修站","staff","設備維護"],["清潔站","staff","清潔用品"],["確認","check",""],["取消","cancel",""],["旋轉","rotate",""],["自由建造","build",""],["市場","animal",""],["研究","manage",""],["帳本","manage",""],["棲地","habitat",""],["員工","staff",""],["遊客","guest",""],["動物","animal",""]]:
+			if title.begins_with(pair[0]):
+				key=pair[1]
+				desc=pair[2] if title.contains("−") or title in ["近側食槽","遠側食槽","步道","圍欄","大門"] else ""
+				break
+	for pair in [["大食槽","large_food"],["近側食槽","near_food"],["遠側食槽","far_food"],["水槽","water"],["大水槽","large_water"],["休息區","rest"],["備料室","prep"],["休息室","staff_rest"],["維修站","repair"],["清潔站","clean"]]:
+		if title.begins_with(pair[0]):key="facility:"+pair[1];break
+	if park.guest_mode and title.contains("−"):
+		for service in park.guests.LABEL:
+			if title.begins_with(park.guests.LABEL[service]+" −"):
+				key="service:"+service
+				if park.guests.SERVICE_CAPACITY.has(service):desc+="｜%d 人"%park.guests.SERVICE_CAPACITY[service]
+				break
+	if not key.is_empty():
+		if not (key.begins_with("prop:") and cache.has("render:"+key.trim_prefix("prop:"))):b.icon=icon(key)
+		b.add_theme_constant_override("icon_max_width",32)
+	b.set_meta("description",desc)
+	if not desc.is_empty():
+		b.text=title+"\n"+desc
+		b.tooltip_text=desc
+	style_button(b)
+
+func style_button(b:Button):
+	var unit:=float([1.0,1.15,1.3][scale_level])
+	var card:bool=not str(b.get_meta("description","")).is_empty()
+	b.custom_minimum_size=Vector2(150 if card else 66,(100 if portrait else 68) if card else 48)*unit
+	if portrait:
+		b.custom_minimum_size.x=minf(b.custom_minimum_size.x,(last_size.x-45)/float(park.buttons.columns))
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size",roundi((14 if card else 16)*unit))
+	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_SHRINK_CENTER
+	if card:
+		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if portrait else HORIZONTAL_ALIGNMENT_LEFT
+		b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP if portrait else VERTICAL_ALIGNMENT_CENTER
+	if card:
+		var title:String=b.get_meta("base_title",b.text)
+		var desc:String=b.get_meta("description","")
+		var reason:=""
+		if b.disabled:
+			reason="已選取" if park.guest_mode or not park.build_mode.is_empty() else "條件未滿足"
+		if portrait and desc.length()>9:desc=desc.substr(0,9)+"\n"+desc.substr(9)
+		b.text=title+("\n"+reason+("\n" if portrait else "｜")+desc if not reason.is_empty() else "\n"+desc)
+		b.tooltip_text=desc+("｜"+reason if not reason.is_empty() else "")
+
+func sync():
+	if bottom==null:return
+	var active:=active_mode()
+	if not active and category not in ["animal","manage"]:category=""
+	var placement:bool=(park.habitat_art.active and not park.habitat_art.pending.is_empty()) or (not park.build_mode.is_empty() and park.build_anchored) or (park.guest_mode and not park.guest_build.is_empty())
+	panel_state="collapsed" if collapsed else "placement" if placement else "expanded"
+	cat_scroll.visible=collapsed or not active
+	scroll.visible=not collapsed
+	fold_button.text="展開" if collapsed else "收合"
+	for b in park.buttons.get_children():
+		style_button(b)
+		var title:String=b.get_meta("base_title",b.text)
+		b.visible=true
+		if placement:
+			b.visible=title.begins_with("確認") or title in ["取消","旋轉","返回","查看","拆除"] or title.begins_with("更多")
+		if not active and category=="":
+			b.visible=title.begins_with("近側食槽") or title.begins_with("遠側食槽") or title.begins_with("補料") or title.begins_with("確認") or title=="取消"
+		if not active and category=="animal":
+			b.visible=title in ["市場","動物","百科","近看動物","回到全園"]
+		elif not active and category=="manage":
+			b.visible=title in ["帳本","研究","管理中心","目標"]
+	# Do not remove or synthesize any legacy gameplay actions.
+	resize()
+
+func reveal(caption:String):
+	# Existing tutorial locates the same real signal-connected buttons.
+	for b in park.buttons.get_children():
+		if b is Button and b.text.begins_with(caption) and not b.disabled:
+			if collapsed:
+				collapsed=false
+				sync()
+			b.show()
+			break
+	if caption=="造景" and not park.habitat_art.active:
+		category_buttons["scenery"].show()
+		cat_scroll.show()
+
+func queue_preview(kind:String,b:Button):
+	b.set_meta("preview_key",kind)
+	if cache.has("render:"+kind):
+		b.icon=cache["render:"+kind]
+		return
+	if DisplayServer.get_name()=="headless":return
+	pending[kind]=weakref(b)
+	if not busy:
+		busy=true
+		render_next.call_deferred()
+
+func render_next():
+	if pending.is_empty():
+		busy=false
+		return
+	if preview==null:
+		preview=SubViewport.new()
+		preview.size=Vector2i(96,96)
+		preview.own_world_3d=true
+		preview.transparent_bg=true
+		preview.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		add_child(preview)
+		root=Node3D.new()
+		preview.add_child(root)
+		camera=Camera3D.new()
+		camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+		camera.size=3.1
+		preview.add_child(camera)
+		camera.position=Vector3(3,2.5,3)
+		camera.look_at(Vector3(0,.65,0))
+		camera.current=true
+		var light:=DirectionalLight3D.new()
+		preview.add_child(light)
+		light.rotation_degrees=Vector3(-50,-35,0)
+		light.light_energy=1.5
+	var kind:String=pending.keys()[0]
+	for n in root.get_children():n.free()
+	park.habitat_art.model(root,kind,"forest")
+	preview.render_target_update_mode=SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(preview):return
+	var img:=preview.get_texture().get_image()
+	if img!=null and not img.is_empty():
+		var tex:=ImageTexture.create_from_image(img)
+		cache["render:"+kind]=tex
+		var b=pending[kind].get_ref()
+		if is_instance_valid(b):b.icon=tex
+	pending.erase(kind)
+	render_next.call_deferred()
+
+func style_card(b:Button,mode:String,key:String):
+	var meta:Array=(CATALOG.ROADS if mode=="path" else CATALOG.FENCES)[key]
+	var texture_key:=mode+":"+key
+	var art:=""
+	if mode=="path":
+		art="<path d='M9 55L18 9H46L55 55Z' fill='#%s'/>"%meta[2]
+		match key:
+			"boardwalk":
+				for y in range(13,55,6):art+="<path d='M17 %dH47' stroke='#634c38' stroke-width='2'/>"%y
+			"pavers":
+				for y in range(14,55,9):art+="<path d='M17 %dH47M31 %dV%d' stroke='#63736c' stroke-width='2'/>"%[y,y,y+8]
+			"gravel":
+				for i in 12:art+="<circle cx='%d' cy='%d' r='2' fill='#ddd0b6'/>"%[20+i*7%25,14+i*13%40]
+			"staff":art+="<path d='M17 10L11 54M47 10L53 54' stroke='#f4c46a' stroke-width='4'/>"
+			"concrete":art+="<path d='M32 10V54' stroke='#f3f1e4' stroke-width='2'/>"
+		b.set_meta("description","每格｜員工專用" if key=="staff" else "每格｜公共步道")
+	else:
+		var color:String="8bc9cd" if key=="glass" else "a8aea4" if key in ["wall","steel","mesh"] else "a8845a"
+		art="<path d='M6 54V8H58V54Z' fill='#%s' opacity='%s'/>"%[color,".35" if key=="glass" else "1" if key=="wall" else ".12"]
+		art+="<path d='M8 54V9M56 54V9M7 12H57M7 49H57' stroke='#%s' stroke-width='5'/>"%color
+		if key in ["mesh","steel"]:
+			for x in range(13,56,4 if key=="mesh" else 8):art+="<path d='M%d 12V49' stroke='#%s' stroke-width='%d'/>"%[x,color,1 if key=="mesh" else 4]
+		if key=="mesh" or key=="wood" or key=="legacy":art+="<path d='M8 29H56' stroke='#%s' stroke-width='3'/>"%color
+		if key=="glass":art+="<path d='M14 40L39 14M25 45L50 20' stroke='#e0fbfa' stroke-width='3'/>"
+		b.set_meta("description","安全 %d｜高度 %.1f"%[meta[3],meta[2]])
+	if not cache.has(texture_key):
+		var img:=Image.new()
+		img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'>"+art+"</svg>")
+		cache[texture_key]=ImageTexture.create_from_image(img)
+	b.icon=cache[texture_key]
+	b.add_theme_constant_override("icon_max_width",32)
+	b.text=str(b.get_meta("base_title",b.text))+"\n"+str(b.get_meta("description"))
+	style_button(b)
+
+func service_art(k:String)->String:
+	match k:
+		"bin":return ICONS.bin
+		"bench":return prop_art("seat")
+		"pavilion":return prop_art("canopy")
+		"education":return prop_art("sign")
+		"food":return "<path d='M8 28H56V55H8Z' fill='#c18c62'/><path d='M5 29L12 13H52L59 29Z' fill='#dbb78d'/><rect x='17' y='33' width='30' height='13' fill='#405b50'/><path d='M21 41H43' stroke='#e6cc8e' stroke-width='5'/>"
+		"drink":return "<path d='M15 19H49L44 56H20Z' fill='#78adbd'/><path d='M27 19V7H44' stroke='#e6c5a0' stroke-width='4' fill='none'/><path d='M12 19H52' stroke='#d9e5e1' stroke-width='5'/>"
+		"toilet":return "<rect x='12' y='10' width='40' height='48' fill='#97afa6'/><path d='M24 58V30H40V58' fill='#55786b'/><path d='M19 19H45' stroke='#e7ead6' stroke-width='5'/>"
+		"restaurant":return "<path d='M4 28H60V58H4Z' fill='#d4b38b'/><path d='M2 30L12 9H52L62 30Z' fill='#86a185'/><path d='M9 35H24V48H9ZM40 35H55V48H40Z' fill='#9bcac7'/><path d='M27 58V35H37V58' fill='#6e7966'/>"
+		"souvenir":return "<path d='M9 19H55V57H9Z' fill='#d2b08a'/><path d='M5 16H59V28H5Z' fill='#aa986f'/><rect x='18' y='33' width='28' height='20' fill='#d4a08a'/><path d='M32 32V54M18 42H46' stroke='#f0d9a6' stroke-width='4'/>"
+	return ICONS.guest
+
+func facility_art(k:String)->String:
+	match k:
+		"water","large_water":
+			return "<path d='M5 28Q32 4 59 28L52 49H12Z' fill='#a7b2a2'/><ellipse cx='32' cy='28' rx='%d' ry='10' fill='#71b8c3'/>"%[25 if k=="large_water" else 18]
+		"large_food","near_food","far_food":
+			return "<path d='M5 27Q32 7 59 27L52 50H12Z' fill='#ab8258'/><ellipse cx='32' cy='27' rx='%d' ry='10' fill='#adc17a'/>"%[25 if k=="large_food" else 18]+("<path d='M12 55H52' stroke='#d9bf8a' stroke-width='3'/>" if k=="far_food" else "")
+		"rest":return ICONS.rest
+		_:
+			var art:="<path d='M10 27H54V58H10Z' fill='#a8ac90'/><path d='M5 29L15 12H49L59 29Z' fill='#526959'/><path d='M25 58V35H39V58' fill='#63715f'/>"
+			match k:
+				"prep":art+="<circle cx='17' cy='40' r='6' fill='#e5bf84'/><circle cx='47' cy='43' r='6' fill='#e5bf84'/>"
+				"staff_rest":art+="<rect x='14' y='34' width='36' height='9' rx='3' fill='#e1dfbb'/>"
+				"repair":art+="<path d='M15 47L46 23M37 23H46V32' stroke='#dde5d5' stroke-width='5' fill='none'/>"
+				"clean":art+="<path d='M44 22L20 48M11 43L27 54' stroke='#e4d2a1' stroke-width='6'/>"
+			return art

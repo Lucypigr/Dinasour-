@@ -43,8 +43,11 @@ var save_path := SAVE
 var save_error := false
 var banner := Label.new()
 var summary := Label.new()
-var buttons := HBoxContainer.new()
+var buttons := GridContainer.new()
+var hud_values:Array[Label]=[]
 var ui := Control.new()
+var ux:Node
+var ui_touches:Dictionary={}
 var info := "選擇食槽位置，讓水豚靠近觀景步道。"
 var account := false
 var economy: RefCounted
@@ -62,6 +65,7 @@ var staff_mode := false
 var guests: Node3D
 var guest_mode := false
 var guest_build := ""
+var guest_preview:Variant=null
 var guest_selected := -1
 var guest_facility_selected: Variant=null
 var staff_selected := 0
@@ -176,6 +180,8 @@ func build_ui():
 	font.fallbacks=[extra_font]
 	theme.default_font = font
 	theme.default_font_size = 16
+	ux=preload("res://ParkUI.gd").new(self)
+	add_child(ux)
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = Color("142a25ed")
 	panel.border_color=Color("52756b")
@@ -219,14 +225,35 @@ func build_ui():
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary.add_theme_color_override("font_color",Color("e9d7a3"))
 	summary.add_theme_font_size_override("font_size",17)
+	summary.hide()
 	header.add_child(summary)
+	var hud:=HFlowContainer.new()
+	hud.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	header.add_child(hud)
+	for pair in [["現金","manage"],["飼料","habitat"],["遊客","guest"],["動物","animal"]]:
+		var chip:=HBoxContainer.new()
+		var pic:=TextureRect.new()
+		pic.texture=ux.icon(pair[1])
+		pic.custom_minimum_size=Vector2(20,20)
+		pic.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		chip.add_child(pic)
+		var value:=Label.new()
+		value.text=pair[0]+" 0"
+		chip.add_child(value)
+		hud.add_child(chip)
+		hud_values.append(value)
 	header.add_child(stats)
 	park_alert.add_theme_color_override("font_color",Color("ffcd84"))
 	header.add_child(park_alert)
+	park_alert.autowrap_mode=TextServer.AUTOWRAP_OFF
+	summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	banner.add_theme_font_size_override("font_size",15)
 	banner.add_theme_color_override("font_color",Color("d2e5dc"))
 	lines.add_child(banner)
+	banner.max_lines_visible=2
+	banner.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	var bottom := PanelContainer.new()
 	ui.add_child(bottom)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -237,18 +264,18 @@ func build_ui():
 	var controls := VBoxContainer.new()
 	bottom.add_child(controls)
 	var tools := HBoxContainer.new()
-	controls.add_child(tools)
+	ux.row_scroll(controls,tools)
 	for i in range(4):
 		var b := Button.new()
 		b.text = ["暫停", "1x", "2x", "3x"][i]
 		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(60, 40)
+		b.custom_minimum_size = Vector2(48, 44)
 		tools.add_child(b)
 		speed_buttons.append(b)
 		b.pressed.connect(set_speed.bind(i))
 	var overview:=Button.new()
 	overview.text="全園"
-	overview.custom_minimum_size=Vector2(64,40)
+	overview.custom_minimum_size=Vector2(64,44)
 	overview.pressed.connect(fit_park)
 	tools.add_child(overview)
 	shadow_button=Button.new()
@@ -258,17 +285,17 @@ func build_ui():
 	tools.add_child(shadow_button)
 	view_button=Button.new()
 	view_button.text="觀景"
-	view_button.custom_minimum_size=Vector2(64,40)
+	view_button.custom_minimum_size=Vector2(64,44)
 	view_button.pressed.connect(show_view)
 	tools.add_child(view_button)
 	crisis_button=Button.new()
 	crisis_button.text="危機"
-	crisis_button.custom_minimum_size=Vector2(64,40)
+	crisis_button.custom_minimum_size=Vector2(64,44)
 	crisis_button.pressed.connect(crisis.open)
 	tools.add_child(crisis_button)
 	art_button=Button.new()
 	art_button.text="造景"
-	art_button.custom_minimum_size=Vector2(64,40)
+	art_button.custom_minimum_size=Vector2(64,44)
 	art_button.pressed.connect(habitat_art.open)
 	tools.add_child(art_button)
 	audio_button=Button.new()
@@ -278,30 +305,34 @@ func build_ui():
 	tools.add_child(audio_button)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tools.add_child(spacer)
+	spacer.free()
 	var rotate := Button.new()
 	rotate.text = "旋轉"
-	rotate.custom_minimum_size = Vector2(74, 40)
+	rotate.custom_minimum_size = Vector2(64,44)
 	rotate.pressed.connect(rotate_camera)
 	tools.add_child(rotate)
 	var build_scroll:=ScrollContainer.new()
 	build_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	build_scroll.scroll_deadzone=10
 	build_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
 	build_scroll.custom_minimum_size.y=40
 	controls.add_child(build_scroll)
-	buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	buttons.size_flags_horizontal=Control.SIZE_SHRINK_BEGIN
 	build_scroll.add_child(buttons)
-	buttons.add_theme_constant_override("separation", 4)
+	buttons.add_theme_constant_override("h_separation", 4)
+	buttons.add_theme_constant_override("v_separation", 4)
 	debug_stats.visible = OS.is_debug_build() and OS.get_cmdline_user_args().has("--park-debug")
 	lines.add_child(debug_stats)
 	build_welfare_ui()
 	market.build_ui()
 	research.build_ui()
-	guide.build_ui(header)
-	progress.build_ui(header)
+	var utilities:=tools
+	guide.build_ui(utilities)
+	progress.build_ui(utilities)
 	management=preload("res://ParkManagement.gd").new(self)
 	add_child(management)
-	management.build_ui(header)
+	management.build_ui(utilities)
+	ux.setup(bottom,controls,tools,build_scroll)
 	set_speed(1)
 
 func build_welfare_ui():
@@ -313,7 +344,11 @@ func build_welfare_ui():
 	welfare_panel.offset_bottom = 72
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation",0)
-	welfare_panel.add_child(rows)
+	var inspector_scroll:=ScrollContainer.new()
+	inspector_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	welfare_panel.add_child(inspector_scroll)
+	inspector_scroll.add_child(rows)
+	rows.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var head := HBoxContainer.new()
 	rows.add_child(head)
 	welfare_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -322,19 +357,19 @@ func build_welfare_ui():
 	head.add_child(welfare_name)
 	var book:=Button.new()
 	book.text="百科"
-	book.custom_minimum_size=Vector2(42,30)
+	book.custom_minimum_size=Vector2(44,44)
 	head.add_child(book)
 	book.pressed.connect(func():
 		if selected>=0 and selected<animals.size(): guide.open_encyclopedia(population.records[selected].species,selected))
 	welfare_next = Button.new()
 	welfare_next.text = "切換"
-	welfare_next.custom_minimum_size = Vector2(46,30)
+	welfare_next.custom_minimum_size = Vector2(46,44)
 	head.add_child(welfare_next)
 	welfare_next.pressed.connect(func():
 		if not animals.is_empty(): select_animal((selected+1)%animals.size()))
 	var close := Button.new()
 	close.text = "關閉"
-	close.custom_minimum_size = Vector2(46,30)
+	close.custom_minimum_size = Vector2(46,44)
 	head.add_child(close)
 	close.pressed.connect(func(): selected = -1; refresh())
 	for title in WELFARE_LABELS:
@@ -459,12 +494,14 @@ func button(title: String, action: Callable) -> Button:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buttons.add_child(b)
 	b.pressed.connect(action)
+	if is_instance_valid(ux):ux.decorate(b,title)
 	return b
 
 func toggle_audio():
 	audio_button.text="音效 開" if audio_park.toggle() else "音效 關"
 
 func draw_buttons():
+	if is_instance_valid(ux):ux.sync.call_deferred()
 	for child in buttons.get_children():
 		buttons.remove_child(child)
 		child.queue_free()
@@ -499,6 +536,9 @@ func draw_buttons():
 		button("更多設施",func(): guest_page=1-guest_page; draw_buttons())
 		button(BUILD_CATALOG.THEMES[guests.build_theme],func(): var keys:=BUILD_CATALOG.THEMES.keys(); guests.build_theme=keys[(keys.find(guests.build_theme)+1)%keys.size()]; draw_buttons())
 		button("觀景台 −%d" % guests.PLATFORM_COST,select_guest_tool.bind("platform")).disabled=guest_build=="platform"
+		if not guest_build.is_empty():
+			button("確認 %d"%guests.COST.get(guest_build,guests.PLATFORM_COST if guest_build=="platform" else 0),confirm_guest).disabled=not guest_preview_valid()
+			button("取消",select_guest_tool.bind(""))
 		button("拆除",select_guest_tool.bind("remove")).disabled=guest_build=="remove"
 		button("查看",select_guest_tool.bind("")).disabled=guest_build.is_empty()
 		button("返回",exit_guests)
@@ -541,6 +581,11 @@ func draw_buttons():
 		if build_mode in ["path","fence"]:
 			var table:Dictionary=BUILD_CATALOG.ROADS if build_mode=="path" else BUILD_CATALOG.FENCES
 			button(table[build_style][0],cycle_build_style)
+			for style in table:
+				var card:=button("%s −%d"%[table[style][0],table[style][1]],choose_build_style.bind(style))
+				card.disabled=style==build_style
+				ux.style_card(card,build_mode,style)
+				card.tooltip_text="每格價格" if build_mode=="path" else "安全 %d｜透視 %d%%"%[table[style][3],roundi(table[style][4]*100)]
 			button(BUILD_CATALOG.THEMES[build_theme],cycle_build_theme)
 			button("升級" if build_replace else "新建",toggle_build_replace)
 		confirm_build = button("確認 %d" % int(build_plan.get("price",0)), apply_construction)
@@ -550,8 +595,8 @@ func draw_buttons():
 		return
 	if site < 0:
 		if preview < 0:
-			button("近側食槽",choose.bind(0))
-			button("遠側食槽",choose.bind(1))
+			button("近側食槽 −60",choose.bind(0))
+			button("遠側食槽 −60",choose.bind(1))
 		else:
 			button("確認 −60",build)
 			button("取消",choose.bind(-1))
@@ -566,6 +611,9 @@ func draw_buttons():
 	if not animals.is_empty():
 		button("動物",select_animal.bind(0))
 	button("帳本",show_book)
+	button("百科",func(): guide.open_encyclopedia())
+	button("管理中心",func(): management.open())
+	button("目標",func(): progress.open())
 	button("回到全園" if watching else "近看動物",toggle_view).disabled=animals.is_empty()
 
 func enter_guests():
@@ -581,6 +629,8 @@ func enter_guests():
 	refresh()
 
 func exit_guests():
+	guest_preview=null
+	construction_view.highlight_habitat([])
 	guest_mode=false
 	guest_selected=-1
 	guest_facility_selected=null
@@ -590,13 +640,43 @@ func exit_guests():
 	refresh()
 
 func select_guest_tool(kind: String):
+	guest_preview=null
+	construction_view.highlight_habitat([])
 	guest_build=kind
 	guest_selected=-1
 	guest_facility_selected=null
-	info="點選步道旁的空地建造設施。" if guests.COST.has(kind) else ("點選遊客服務設施拆除，不退費。" if kind=="remove" else "點選遊客查看個人需求。")
+	info="%s −%d｜點選步道旁空地，再確認。"%[guests.LABEL[kind],guests.COST[kind]] if guests.COST.has(kind) else ("點選遊客服務設施拆除，不退費。" if kind=="remove" else "點選遊客查看個人需求。")
 	if kind=="platform": info="點選棲地旁的連通觀景步道（含起始觀景點）。"
 	draw_buttons()
 	refresh()
+
+func guest_preview_valid()->bool:
+	if not guest_preview is Vector2i:return false
+	var c:Vector2i=guest_preview
+	if guest_build=="remove":return guests.facilities.has(c) or guests.platforms.has(c)
+	if guest_build=="platform":return not guests.platforms.has(c) and guests.platforms.size()<guests.PLATFORM_LIMIT and cash>=guests.PLATFORM_COST and guests.valid_platform(c)
+	return guests.COST.has(guest_build) and cash>=guests.COST.get(guest_build,0) and not guests.facilities.has(c) and guests.valid_site(c) and (guest_build!="bin" or guests.facilities.values().count("bin")<24)
+
+func preview_guest(p:Vector2):
+	guest_preview=construction.cell(camera_control.project_ground(p))
+	construction_view.highlight_habitat([guest_preview])
+	info="已選位置，請確認施工。" if guest_preview_valid() else "不可施工：請檢查空地、道路、容量與資金。"
+	draw_buttons()
+	refresh()
+
+func confirm_guest():
+	if not guest_preview_valid():return
+	var c:Vector2i=guest_preview
+	guest_preview=null
+	commit_guest_at(c)
+	construction_view.highlight_habitat([])
+	draw_buttons()
+	refresh()
+
+func commit_guest_at(c:Vector2i):
+	var success:bool=guests.remove(c) if guest_build=="remove" else guests.build(c,guest_build)
+	info="已完成。" if success else "無法施工：請檢查空地、步道與資金。"
+	if success:persist()
 
 func guest_tap(p: Vector2):
 	if guest_build.is_empty():
@@ -616,10 +696,7 @@ func guest_tap(p: Vector2):
 				guest_selected=g.id
 	else:
 		var c: Vector2i=construction.cell(camera_control.project_ground(p))
-		var success: bool=guests.remove(c) if guest_build=="remove" else guests.build(c,guest_build)
-		info="已完成。" if success else "無法施工：請檢查空地、步道與資金。"
-		if success:
-			persist()
+		commit_guest_at(c)
 	refresh()
 
 func guest_details() -> String:
@@ -747,6 +824,10 @@ func select_build_mode(mode: String):
 	build_mode = mode
 	build_style="legacy"
 	build_replace=false
+	cancel_construction()
+
+func choose_build_style(style:String):
+	build_style=style
 	cancel_construction()
 
 func cycle_build_style():
@@ -1148,6 +1229,7 @@ func update_welfare_ui():
 		if welfare_scores(i).min() < 40.0:
 			warnings += 1
 	park_alert.text = "緊急閉園" if crisis.closed() else ("患病 %d"%crisis.sick.size() if not crisis.sick.is_empty() else ("暴風雨" if crisis.storm_left>0 else ("福利警告 %d" % warnings if warnings > 0 else "")))
+	park_alert.visible=not park_alert.text.is_empty()
 	if is_instance_valid(crisis_button):
 		crisis_button.text="危機 !" if crisis.closed() or not crisis.sick.is_empty() else "危機"
 	welfare_panel.visible = selected >= 0 and selected < animals.size() and not staff_mode and not guest_mode and not habitat_mode and build_mode.is_empty() and not account
@@ -1285,13 +1367,15 @@ func refresh():
 	var total_stock := stock
 	for amount in habitat_food.values()+habitat_meat.values():
 		total_stock += int(amount)
-	var headline := ("沙盒｜" if sandbox else "")+"現金 %d   ·   飼料 %d   ·   遊客 %d   ·   動物 %d" % [cash, total_stock, visitors.size(), animals.size()]
+	var headline := ("沙盒｜" if sandbox else "")+"現金 %d  ·  飼料 %d  ·  遊客 %d  ·  動物 %d" % [cash, total_stock, visitors.size(), animals.size()]
 	if summary.text != headline:
 		summary.text = headline
 	var seconds := floori(elapsed)
 	var time_text := "%02d:%02d  %s" % [seconds / 60, seconds % 60, "暫停" if clock.speed == 0 else str(clock.speed) + "x"]
 	if stats.text != time_text:
 		stats.text = time_text
+	for i in hud_values.size():
+		hud_values[i].text="%s %d"%[["現金","飼料","遊客","動物"][i],[cash,total_stock,visitors.size(),animals.size()][i]]
 	var detail := info
 	if habitat_art.active:
 		detail=habitat_art.details()
@@ -1931,7 +2015,8 @@ func tap(p: Vector2):
 	if account:
 		return
 	if guest_mode:
-		guest_tap(p)
+		if guest_build.is_empty():guest_tap(p)
+		else:preview_guest(p)
 		return
 	if staff_mode:
 		select_staff_zone(camera_control.project_ground(p))
@@ -1972,6 +2057,14 @@ func pan(delta: Vector2):
 		track_subject()
 
 func _input(e: InputEvent):
+	if e is InputEventScreenTouch:
+		if e.pressed and ui_has_point(e.position):
+			ui_touches[e.index]=true
+			gesture.reset()
+		elif not e.pressed and ui_touches.has(e.index):
+			gesture.reset()
+			ui_touches.erase(e.index)
+			return
 	# Releases over HUD are consumed by Godot GUI, so clear their gesture state
 	# before GUI dispatch. Only scene-started gestures get handled here.
 	if e is InputEventScreenTouch and not e.pressed and gesture.touches.has(e.index):
@@ -1993,6 +2086,7 @@ func ui_has_point(p: Vector2) -> bool:
 
 func _unhandled_input(e: InputEvent):
 	if is_instance_valid(guide) and not guide.modal.is_empty(): return
+	if (e is InputEventScreenTouch or e is InputEventScreenDrag) and (not ui_touches.is_empty()):return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion:
 		if ui_has_point(e.position):
 			return

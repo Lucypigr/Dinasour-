@@ -249,6 +249,7 @@ func restore(data: Variant):
 	sample_time=clampf(float(data.get("time",0)),0,19.99)
 	draw_buildings()
 
+var responsive_grid:GridContainer
 func build_ui():
 	park.ui.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -257,17 +258,22 @@ func build_ui():
 	panel.offset_top=-115
 	panel.offset_bottom=75
 	var layout:=VBoxContainer.new()
-	panel.add_child(layout)
+	var content_scroll:=ScrollContainer.new()
+	content_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(content_scroll)
+	content_scroll.add_child(layout)
+	layout.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var title:=Label.new()
 	title.text="自然保育與古生物研究中心"
 	title.add_theme_color_override("font_color",Color("e8d0a2"))
 	layout.add_child(title)
 	var grid:=GridContainer.new()
+	responsive_grid=grid
 	grid.columns=5
 	layout.add_child(grid)
 	for k in DINOS+MODERN:
 		var b:=Button.new()
-		b.custom_minimum_size=Vector2(112,36)
+		b.custom_minimum_size=Vector2(98,44)
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		b.pressed.connect(select_species.bind(k))
 		grid.add_child(b)
@@ -388,3 +394,17 @@ func buttons():
 	park.button("保育",toggle_conservation)
 	park.button("經營模式" if park.sandbox else "沙盒模式",park.switch_mode)
 	park.button("返回",close)
+
+func adapt(extent:Vector2):
+	if responsive_grid==null:return
+	responsive_grid.columns=3 if extent.x<650 else 5
+	panel.offset_left=-minf(320,extent.x/2-5)
+	panel.offset_right=minf(320,extent.x/2-5)
+	panel.offset_top=-minf(210 if extent.x<650 else 115,extent.y/2-5)
+	panel.offset_bottom=minf(170 if extent.x<650 else 75,extent.y/2-5)
+
+func fit_between(top:float,bottom:float):
+	if responsive_grid==null:return
+	var mid:float=park.get_viewport().get_visible_rect().size.y/2
+	panel.offset_top=top-mid
+	panel.offset_bottom=maxf(top+64,bottom)-mid

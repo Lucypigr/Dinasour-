@@ -22,7 +22,7 @@ func _init(p: Node):
 func button(parent: Control, title: String, action: Callable) -> Button:
 	var b:=Button.new()
 	b.text=title
-	b.custom_minimum_size.y=34
+	b.custom_minimum_size.y=44
 	parent.add_child(b)
 	b.pressed.connect(action)
 	return b
@@ -39,7 +39,7 @@ func build_ui(parent: Control):
 	var col:=VBoxContainer.new()
 	panel.add_child(col)
 	var bar:=HBoxContainer.new()
-	col.add_child(bar)
+	park.ux.row_scroll(col,bar)
 	for i in 8:
 		button(bar,["動物","棲地","遊客","警告","員工","繁殖","族群","保育"][i],choose_tab.bind(i))
 	filter_button=button(bar,"全部",cycle_filter)
@@ -48,7 +48,7 @@ func build_ui(parent: Control):
 	button(bar,"返回",close)
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
 	col.add_child(scroll)
 	scroll.add_child(listing)
 	listing.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -184,7 +184,7 @@ func guest_page():
 	var points:Array=g.point_visits.keys()
 	points.sort_custom(func(a,b):return g.point_visits[a]>g.point_visits[b])
 	if not points.is_empty():row("熱門觀景點｜"+"／".join(points.slice(0,3).map(func(c):return str(c)+" "+str(g.point_visits[c]))))
-	var overlays:=HBoxContainer.new()
+	var overlays:=HFlowContainer.new()
 	listing.add_child(overlays)
 	for i in 3:button(overlays,["道路熱區","觀景品質","服務壅塞"][i],select_heat.bind(i))
 	row("設施使用｜目前占用／容量，累計服務及平均等待")
@@ -232,7 +232,7 @@ func select_heat(mode:int):
 
 func species_picker(key: String,action: Callable):
 	var select:=OptionButton.new()
-	select.custom_minimum_size.y=34
+	select.custom_minimum_size.y=44
 	for k in SPECIES: select.add_item(SPECIES[k].name)
 	select.select(SPECIES.keys().find(key))
 	select.item_selected.connect(func(i): action.call(SPECIES.keys()[i]))
@@ -291,7 +291,7 @@ func breeding_page():
 	row("可繁殖 %d｜懷孕或待產 %d｜蛋 %d｜幼獸 %d"%[st.eligible,st.pregnant,st.eggs,st["幼年"]])
 	var ids: Array=[]
 	var picker:=OptionButton.new()
-	picker.custom_minimum_size.y=34
+	picker.custom_minimum_size.y=44
 	listing.add_child(picker)
 	for r in pop.records+pop.history.values():
 		if r.species==breed_species:
@@ -420,12 +420,12 @@ func staff_action(action: String,index: int,arg: Variant=null):
 func staff_page():
 	var staff: Node=park.staff
 	row("員工 %d/%d｜薪資每 60 秒｜點選工作區域與優先順序"%[staff.workers.size(),staff.MAX_WORKERS])
-	var rooms:=HBoxContainer.new()
+	var rooms:=HFlowContainer.new()
 	listing.add_child(rooms)
 	button(rooms,"備料室 −45",staff_action.bind("room",-1,"prep")).disabled=staff.prep_built or park.cash<staff.PREP_COST
 	button(rooms,"休息室 −30",staff_action.bind("room",-1,"rest")).disabled=staff.rest_built or park.cash<staff.REST_COST
 	button(rooms,"獸醫中心 −80",staff_action.bind("clinic",-1)).disabled=park.crisis.clinic or park.cash<park.crisis.CLINIC_COST
-	var hires:=HBoxContainer.new()
+	var hires:=HFlowContainer.new()
 	listing.add_child(hires)
 	for role in staff.ROLES:
 		var spec: Dictionary=staff.ROLES[role]
@@ -451,7 +451,7 @@ func staff_page():
 		button(bar,"解僱",staff_action.bind("fire",i)).disabled=park.cash<w.debt
 		button(bar,"急迫優先" if w.priority=="urgent" else "鄰近優先",staff_action.bind("priority",i))
 		var choice:=OptionButton.new()
-		choice.custom_minimum_size.y=34
+		choice.custom_minimum_size.y=44
 		bar.add_child(choice)
 		var zones: Array=[null,"starter","public"]
 		choice.add_item("全園")

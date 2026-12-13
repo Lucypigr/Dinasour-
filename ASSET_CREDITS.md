@@ -41,3 +41,5 @@ Original procedural geometry: ParkLandscape.gd (woods, shrubs, rocks, entrance, 
 - Phase 22: ParkGuests.gd uses original procedural low-poly camera accessory, adult/child proportions, uniform color variants, viewing/service poses and existing themed guide sign geometry. No new external models, textures or audio. ParkExtraFont.gd extends the existing Noto Sans CJK TC Regular subset (SIL OFL 1.1; FontLicense.txt).
 
 - Phase 22.5: original UI outlines, projected 3D label markers and onboarding text; no new external model, texture or audio. ParkExtraFont.gd adds 39 glyphs from existing Noto Sans CJK TC Regular (SIL OFL 1.1; FontLicense.txt).
+
+- Phase 22.6: ParkUI.gd original SVG operation and catalog pictograms (including distinct 46 scenery silhouettes); shared on-demand rendered thumbnails reuse original existing procedural models. No new third-party images, models, scripts or textures; existing GLB credits remain. ParkExtraFont.gd adds 10 UI glyphs from existing Noto Sans CJK TC Regular (SIL OFL 1.1; FontLicense.txt).

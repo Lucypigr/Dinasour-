@@ -55,7 +55,7 @@ func run():
 	check(t.marker.visible and p.habitat_art.details().contains("1.5"),"terrain brush selection and height display")
 	await process_frame
 	await process_frame
-	check(p.buttons.get_global_rect().end.x<=820,"terrain mobile width")
+	check(p.buttons.get_parent().get_global_rect().end.x<=820,"terrain mobile width")
 	p.camera_control.center=pos
 	p.camera_control.apply_overview()
 	var screen: Vector2=p.camera.unproject_position(d.grounded(pos))
