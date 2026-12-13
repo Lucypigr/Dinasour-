@@ -366,8 +366,8 @@ func blueprint() -> Dictionary:
 			var edge:=Vector3i(x,z if row==2 else z+side,0)
 			var gate: Dictionary=copy.gate_preview(copy.edge_center(edge))
 			if not copy.commit(gate,100000): continue
-			cost+=gate.price+44+park.feed_cost(p.diet)
-			return {"data":copy.snapshot(),"cost":cost,"cell":Vector2i(x,z if row==2 else z+side-1),"water":Vector2i(x+1,z),"rest":Vector2i(x+2,z)}
+			cost+=gate.price+44+park.feed_cost(p.diet)+(75 if species=="koala" else 0)
+			return {"data":copy.snapshot(),"cost":cost,"cell":Vector2i(x,z if row==2 else z+side-1),"water":Vector2i(x+1,z),"rest":Vector2i(x+2,z),"rack":Vector2i(x+1,z+1),"tree":Vector2i(x+2,z+1)}
 	return {}
 
 var cached_plan: Dictionary={}
@@ -399,7 +399,14 @@ func quick_build() -> bool:
 	park.ledger[3]+=feed
 	park.welfare.facilities[plan.water]="water"
 	park.welfare.facilities[plan.rest]="rest"
-	park.add_habitat_food(plan.cell,SPECIES[species].diet)
+	if species=="koala":
+		for pair in [[plan.rack,"leaf_rack"],[plan.tree,"eucalyptus"]]:
+			var c:Vector2i=pair[0]
+			park.habitat_art.items[c]=pair[1]
+			park.habitat_art.paid[c]=park.habitat_art.ITEMS[pair[1]][1]
+			park.habitat_art.draw_item(c)
+		park.add_habitat_food(plan.rack,"eucalyptus")
+	else:park.add_habitat_food(plan.cell,SPECIES[species].diet)
 	park.reconcile_habitats()
 	park.staff.reconcile()
 	park.guests.reconcile()

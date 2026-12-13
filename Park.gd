@@ -83,6 +83,8 @@ var park_alert := Label.new()
 const WELFARE_LABELS := ["飽足","水分","體力","健康","舒適","空間","社交"]
 var habitat_food: Dictionary = {}
 var habitat_meat: Dictionary = {}
+var habitat_eucalyptus:Dictionary={}
+var arboreal:RefCounted
 var market: Node
 
 var habitat_mode := false
@@ -153,6 +155,7 @@ func _ready():
 	guide.tutorial=preload("res://ParkTutorial.gd").new(self)
 	add_child(guide)
 	ecology=preload("res://ParkEcology.gd").new(self)
+	arboreal=preload("res://ParkArboreal.gd").new(self)
 	progress=preload("res://ParkProgress.gd").new(self)
 	add_child(progress)
 	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
@@ -436,6 +439,7 @@ func birth_position(i: int) -> Vector3:
 func append_individual(record: Dictionary,pos: Vector3,home: bool):
 	var id: int=record.id
 	spawn_body(construction.grounded(pos),lerpf(0.8,1.12,record.genes.size),record.species)
+	animals[-1].set_meta("population_uid",id)
 	hunger.append(85.0)
 	eating.append(0.0)
 	actions.append("休息")
@@ -446,6 +450,7 @@ func append_individual(record: Dictionary,pos: Vector3,home: bool):
 	players[-1].speed_scale=0.0 if clock.suspended else float(clock.speed)
 
 func remove_individual(i: int):
+	if arboreal!=null:arboreal.release(int(animals[i].get_meta("population_uid",-1)))
 	animals[i].queue_free()
 	for list in [animals,players,hunger,eating,actions,relocated,brains,welfare.individuals]:
 		list.remove_at(i)
@@ -583,6 +588,7 @@ func draw_buttons():
 		button("轉移",transfer_animal).disabled = not destination_valid() or animals.is_empty()
 		button("補草 −12",feed_habitat.bind("plant")).disabled = not destination_valid() or habitat_starter
 		button("補肉 −18",feed_habitat.bind("meat")).disabled = not destination_valid() or habitat_starter
+		button("補桉葉 −20",feed_habitat.bind("eucalyptus")).disabled=not destination_valid() or habitat_starter or (arboreal.rack(destination_id())==null if destination_valid() and not habitat_starter else true)
 		button("設施",toggle_facilities).disabled = not destination_valid() or habitat_starter
 		button("返回",exit_habitat)
 		return
@@ -976,16 +982,19 @@ func apply_construction():
 	refresh()
 
 func reconcile_habitats():
+	if arboreal!=null:arboreal.clear()
 	if ecology!=null: ecology.invalidate()
 	if is_instance_valid(habitat_art): habitat_art.reconcile()
 	for c in welfare.facilities.keys():
 		if not habitats.usable(habitats.region_at(c)) or habitats.regions[habitats.region_at(c)].entries.has(c):
 			welfare.facilities.erase(c)
 			welfare.facility_sizes.erase(c)
-	for supply in [habitat_food,habitat_meat]:
+	for supply in [habitat_food,habitat_meat,habitat_eucalyptus]:
 		for c in supply.keys():
 			if not habitats.usable(habitats.region_at(c)):
 				supply.erase(c)
+	for c in habitat_eucalyptus.keys():
+		if habitat_art.items.get(c)!="leaf_rack":habitat_eucalyptus.erase(c)
 	for i in animals.size():
 		brains[i].reset()
 		if not relocated[i] or crisis.escaped(i):
@@ -1082,6 +1091,9 @@ func habitat_details():
 				count += 1
 		var reason := "可入住" if habitats.usable(id) else "需至少 16 平方公尺、無步道及連接外側步道的大門"
 		info = "選擇 %s｜棲地 %d｜面積 %d 平方公尺｜動物 %d｜清潔 %d｜%s" % [animal_name(habitat_animal),id+1,int(r.area),count,roundi(staff.cleanliness_zone(habitat_target)),reason]
+		if diet(habitat_animal)=="eucalyptus":
+			var rack:Variant=arboreal.rack(id)
+			info+="｜桉葉 %d"%int(habitat_eucalyptus.get(rack,0)) if rack!=null else "｜缺樹棲餵食架"
 		if relocated[habitat_animal] and habitats.region_at(construction.cell(animals[habitat_animal].position))==id: info+="｜安全 %d%%"%roundi(crisis.enclosure_safety(habitat_animal))
 	draw_buttons()
 	refresh()
@@ -1100,6 +1112,7 @@ func transfer_animal():
 		info=reason
 		refresh()
 		return
+	arboreal.release(population.records[i].id)
 	if habitat_starter:
 		relocated[i] = false
 		animals[i].position = starter_birth_slot(i)
@@ -1139,17 +1152,18 @@ func food_at(i:int,c:Vector2i)->String:
 	return feed_kind(i)
 
 func food_supply(kind: String) -> Dictionary:
-	return habitat_meat if kind=="meat" else habitat_food
+	return habitat_eucalyptus if kind=="eucalyptus" else habitat_meat if kind=="meat" else habitat_food
 
 func feed_cost(kind: String) -> int:
-	return 18 if kind=="meat" else 12
+	return 20 if kind=="eucalyptus" else 18 if kind=="meat" else 12
 
 func add_habitat_food(c: Vector2i,kind: String):
 	var supply:=food_supply(kind)
 	supply[c]=int(supply.get(c,0))+3
 	construction_view.show_food(habitat_food,habitat_meat)
 
-func feed_target(id:int)->Vector2i:
+func feed_target(id:int,kind:String="plant")->Variant:
+	if kind=="eucalyptus":return arboreal.rack(id)
 	for c in welfare.facilities:
 		if welfare.facilities[c]=="food" and habitats.region_at(c)==id and staff.serviceable(c): return c
 	return habitats.regions[id].entries[0]
@@ -1160,8 +1174,11 @@ func feed_habitat(kind: String="plant"):
 		info = "棲地不可補料或資金不足。"
 		refresh()
 		return
-	var c: Vector2i = feed_target(id)
-	if welfare.facilities.get(c)=="food" and int(food_supply(kind).get(c,0))>9:
+	var target:Variant=feed_target(id,kind)
+	if target==null:
+		info="需要樹棲專用餵食架。";refresh();return
+	var c:Vector2i=target
+	if (welfare.facilities.get(c)=="food" or kind=="eucalyptus") and int(food_supply(kind).get(c,0))>9:
 		info="大型食槽已滿。"
 		refresh()
 		return
@@ -1174,7 +1191,7 @@ func feed_habitat(kind: String="plant"):
 		if relocated[i] and habitats.region_at(construction.cell(animals[i].position)) == id:
 			brains[i].reconsider = 0.0
 	persist()
-	info = "已添加 3 份%s。" % ("肉類" if kind=="meat" else "植物飼料")
+	info = "已添加 3 份%s。" % ("桉樹葉" if kind=="eucalyptus" else "肉類" if kind=="meat" else "植物飼料")
 	refresh()
 
 func toggle_facilities():
@@ -1185,7 +1202,7 @@ func facility_valid(kind: String) -> bool:
 	if not habitat_mode or not facility_mode or habitat_starter or not habitats.usable(destination_id()):
 		return false
 	var c: Vector2i = habitat_target
-	return construction.flat_cell(c) and not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and cash >= facility_cost(kind)
+	return construction.flat_cell(c) and not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and not habitat_eucalyptus.has(c) and cash >= facility_cost(kind)
 
 func facility_cost(kind:String)->int:
 	return {"water":24,"rest":20,"large_water":48,"food":40}.get(kind,999999)
@@ -1388,7 +1405,7 @@ func economy_details() -> String:
 
 func refresh():
 	var total_stock := stock
-	for amount in habitat_food.values()+habitat_meat.values():
+	for amount in habitat_food.values()+habitat_meat.values()+habitat_eucalyptus.values():
 		total_stock += int(amount)
 	var headline := ("沙盒｜" if sandbox else "")+"現金 %d  ·  飼料 %d  ·  遊客 %d  ·  動物 %d" % [cash, total_stock, visitors.size(), animals.size()]
 	if summary.text != headline:
@@ -1425,6 +1442,7 @@ func refresh():
 			for egg in population.eggs:
 				soon=minf(soon,egg.remaining)
 			detail+="｜蛋 %d，最近孵化 %d 秒"%[population.eggs.size(),ceili(soon)]
+	if selected>=0 and selected<animals.size() and diet(selected)=="eucalyptus" and hunger[selected]<65 and arboreal.source(selected,true)==null and not arboreal.states.has(population.records[selected].id):detail+="｜桉葉不足或沒有可達餵食架"
 	if is_instance_valid(confirm_build):
 		confirm_build.disabled = not build_plan.get("valid",false) or cash < build_plan.get("price",0)
 	update_welfare_ui()
@@ -1494,6 +1512,7 @@ func starter_slot(i: int,p: Vector3) -> Vector3:
 	return Vector3(clampf(p.x,-5.25,5.25),0,clampf(p.z+(-0.4 if i%2==0 else 0.4),-2.75,2.75))
 
 func food_source(i: int) -> Variant:
+	if diet(i)=="eucalyptus":return null # arboreal controller consumes only reserved elevated rack
 	if not relocated[i]:
 		return SITES[site]+Vector3(-0.64,0,0) if site >= 0 and stock > 0 and diet(i)=="plant" else null
 	var c: Vector2i = construction.cell(animals[i].position)
@@ -1842,15 +1861,17 @@ func behavior_tick(i: int,dt: float) -> String:
 
 func step_animal(i: int,dt: float):
 	if crisis.escaped(i):
+		arboreal.release(population.records[i].id)
 		crisis.move_escaped(i,dt)
 		return
 	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
-	var active := behavior_tick(i,dt)
+	var tree:Variant=arboreal.step(i,dt)
+	var active:String=behavior_tick(i,dt) if tree==null else str(tree)
 	var visual:Node3D=animals[i].get_meta("motion_model")
 	var bathing:bool=active=="enrich" and habitat_art.items.get(brains[i].resource)=="wallow"
 	visual.position.y=move_toward(visual.position.y,float(visual.get_meta("base_y",0.0))-(.20 if bathing else 0.0),dt*.65)
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0)))
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active in ["rest","tree_rest"],active in ["social","enrich","tree_rest"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0)))
 	if brains[i].intent=="explore" and players[i].current_animation=="run":
 		welfare.individuals[i].energy=maxf(0.0,welfare.individuals[i].energy-dt*.28)
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:
@@ -1948,6 +1969,7 @@ func persist():
 	file.set_value("park","relocated",relocated)
 	file.set_value("park","habitat_food",habitat_food)
 	file.set_value("park","habitat_meat",habitat_meat)
+	file.set_value("park","habitat_eucalyptus",habitat_eucalyptus)
 	file.set_value("park","positions", animals.map(func(a):return a.position))
 	file.set_value("park","population",population.snapshot())
 	file.set_value("park","guest_sim",guests.snapshot())
@@ -2003,6 +2025,11 @@ func restore():
 		for c in saved_meat:
 			if c is Vector2i and saved_meat[c] is int and saved_meat[c]>0:
 				habitat_meat[c]=saved_meat[c]
+	var saved_leaves:Variant=file.get_value("park","habitat_eucalyptus",{})
+	if saved_leaves is Dictionary:
+		for c in saved_leaves:
+			if c is Vector2i and saved_leaves[c] is int and saved_leaves[c]>0:
+				habitat_eucalyptus[c]=saved_leaves[c]
 	var positions: Variant=file.get_value("park","positions",animals.map(func(a):return a.position))
 	for i in animals.size():
 		animals[i].position=positions[i] if positions is Array and i<positions.size() and positions[i] is Vector3 else starter_birth_slot(i)

@@ -1,0 +1,116 @@
+[
+  {
+    "species": "koala",
+    "triangles": 1160,
+    "materials": 6,
+    "bones": 16,
+    "bytes": 243936,
+    "gltf_materials": 5,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ]
+  },
+  {
+    "species": "allosaurus",
+    "triangles": 966,
+    "materials": 6,
+    "bones": 19,
+    "bytes": 269328,
+    "gltf_materials": 5,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ]
+  },
+  {
+    "species": "dilophosaurus",
+    "triangles": 986,
+    "materials": 6,
+    "bones": 19,
+    "bytes": 271340,
+    "gltf_materials": 5,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ]
+  },
+  {
+    "species": "iguanodon",
+    "triangles": 966,
+    "materials": 6,
+    "bones": 19,
+    "bytes": 269328,
+    "gltf_materials": 5,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ]
+  },
+  {
+    "species": "gallimimus",
+    "triangles": 934,
+    "materials": 6,
+    "bones": 19,
+    "bytes": 265496,
+    "gltf_materials": 4,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ]
+  },
+  {
+    "species": "brachiosaurus",
+    "triangles": 934,
+    "materials": 6,
+    "bones": 19,
+    "bytes": 265552,
+    "gltf_materials": 4,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ]
+  }
+]

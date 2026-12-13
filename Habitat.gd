@@ -122,7 +122,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	var body:=Node3D.new()
 	parent.add_child(body)
 	var model: Node3D
-	var original:=species in ["elephant","tiger","brachiosaurus","spinosaurus"] and not ResourceLoader.exists("res://art/species/%s.glb"%species)
+	var original:=species in ["elephant","tiger","spinosaurus"] and not ResourceLoader.exists("res://art/species/%s.glb"%species)
 	if original:
 		model=preload("res://ParkAnimalModels.gd").new().build(species)
 	elif species=="capybara":

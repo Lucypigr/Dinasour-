@@ -75,3 +75,18 @@ Original procedural geometry: ParkLandscape.gd (woods, shrubs, rocks, entrance, 
 | art/species/ostrich.glb | Animundo / CC BY 4.0 | [page](https://animundo.app/animals/ostrich/), [GLB](https://animundo.app/animals/ostrich/ostrich.glb) | `fc3edfb0f4f35b930cb949f39d7c917d457a593888e071cada44675ef5e216b8` | 68232 / 1000 / 1 / 8 |
 
 Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material slots across the library, not simultaneous scene totals. The model atlas is 63,193 bytes; no persistent per-card renderer.
+
+## Phase 24.1｜物種補完、原創骨架模型與樹棲系統（2026-12-14）
+- 本階段六個 GLB 和五件樹棲設施的3D模型、圖示與縮圖為本專案原創，沒有第三方美術檔案納入。Blender Python 自行產生獨立低多邊形網格、蒙皮、骨架和九種動畫（idle/walk/run/eat/drink/rest/alert/social/forage），不使用商業遊戲拆包。生成程式 tools/generate_species_models.py；實際 GLB 統計 tools/species_model_stats.json。
+- 素材檢索：Gobkit free manifest 有 CC0 無尾熊（原包僅 idle/walk/attack/dead，未採用）；其他目標未找到適用骨架。Mint 候選多為高面數靜態模型，未採用；Quaternius 現有包未有對應素材，新來源請求未成功；Sketchfab 商業遊戲拆包候選排除；GitHub 搜尋未確認適合且授權明確的完整骨架。無外部下載素材納入本次版本。
+
+| GLB | 三角面 | 材質槽／實際材質 | 骨骼 | Bytes |
+|---|---:|---:|---:|---:|
+| koala | 1160 | 6/5 | 16 | 243936 |
+| allosaurus | 966 | 6/5 | 19 | 269328 |
+| dilophosaurus | 986 | 6/5 | 19 | 271340 |
+| iguanodon | 966 | 6/5 | 19 | 269328 |
+| gallimimus | 934 | 6/4 | 19 | 265496 |
+| brachiosaurus | 934 | 6/4 | 19 | 265552 |
+
+合計 5,946 triangles / 1,584,980 bytes；所有動畫來自本次原創骨架。腕龍原暫用程序模型正式替換。Noto Sans CJK TC 字集新增缺字，授權沿用 FontLicense.txt。

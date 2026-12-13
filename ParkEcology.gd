@@ -109,6 +109,10 @@ func refresh():
 				e.enrich[kind]=int(e.enrich.get(kind,0))+1
 			"rock": e.rocks+=1
 			"shelter": e.shelter+=1
+			"arboreal":
+				if park.habitat_art.items[c]=="eucalyptus":e.trees+=1;e.shelter+=1
+				elif park.habitat_art.items[c]=="high_platform":e.shelter+=1
+				e.enrich[kind]=int(e.enrich.get(kind,0))+1
 			"ball","log","feeder": e.enrich[kind]=int(e.enrich.get(kind,0))+1
 	for c in park.welfare.facilities:
 		var id: int=park.habitats.region_at(c)
@@ -152,6 +156,11 @@ func calculate(i: int) -> Dictionary:
 	for k in parts:
 		result+=float(parts[k])*weights[n]
 		n+=1
+	if p.guild=="arboreal":
+		var tree_score:float=clampf(float(e.enrich.get("arboreal",0))*50.0,0,100)
+		parts["樹棲"]=tree_score
+		result=result*.8+tree_score*.2
+		if tree_score<50:advice.append("缺少可攀爬樹棲設施")
 	return {"score":clampf(result,0,100),"parts":parts,"count":count,"mix":mix,"advice":advice}
 
 func report(i: int) -> Dictionary:

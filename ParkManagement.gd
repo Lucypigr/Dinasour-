@@ -134,7 +134,7 @@ func rebuild():
 				for i in park.animals.size():
 					if park.relocated[i] and park.habitats.region_at(park.construction.cell(park.animals[i].position))==id: count+=1
 				for c in r.cells:
-					food+=int(park.habitat_food.get(c,0))+int(park.habitat_meat.get(c,0))
+					food+=int(park.habitat_food.get(c,0))+int(park.habitat_meat.get(c,0))+int(park.habitat_eucalyptus.get(c,0))
 				var need:=0.0
 				for i in park.animals.size():
 					if park.relocated[i] and park.habitats.region_at(park.construction.cell(park.animals[i].position))==id:

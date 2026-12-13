@@ -645,7 +645,7 @@ func open_encyclopedia(key: String="capybara",index: int=-1):
 func update_catalog(key: String):
 	var p: Dictionary=preload("res://ParkSpecies.gd").ecology(key)
 	var dinos: bool=key in DINOS
-	var labels={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地","ball":"球","log":"木樁","feeder":"覓食器","bath":"浸水池"}
+	var labels={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地","ball":"球","log":"木樁","feeder":"覓食器","bath":"浸水池","arboreal":"樹棲攀爬"}
 	var text: String="%s｜%s｜%s\n%s｜理想 %d／上限 %d\n領域 %d%%｜活動 %d%%\n攻擊傾向 %d%%｜遊客敏感 %d%%\n地表 %s｜地形 %s\n植被 %d｜水景 %d｜遮蔽 %d\n豐容 %s\n"%[SPECIES[key].name,"史前生物（遊戲推測）" if dinos else "現生動物",CATALOG.diet_label(key),"群居" if p.group else "獨居",p.ideal,p.max_group,roundi(p.territory*100),roundi(p.activity*100),roundi(p.aggression*100),roundi(p.sensitivity*100),"／".join(p.biomes.map(func(k):return labels[k])),"平坦" if p.slope=="flat" else "起伏",p.trees,p.ponds,p.shelter,"／".join(p.enrich.map(func(k):return labels[k]))]
 	var meta:Dictionary=CATALOG.META.get(key,{})
 	if not meta.is_empty():text=meta.english+"｜"+meta.scientific+"\n"+meta.region+"\n"+text

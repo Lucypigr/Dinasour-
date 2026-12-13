@@ -35,7 +35,12 @@ const DATA := {
 "ankylosaurus":{"adult":4,"elder":22,"lifespan":32,"gestation":70,"incubation":60,"mode":"egg","area":48,"space":60,"social":1,"diet":"plant","price":150,"speed":0.85,"length":4.0,"rate":0.73,"water_rate":1.1,"upkeep":2,"appeal":1.25,"name":"甲龍"},
 "carnotaurus":{"adult":4,"elder":20,"lifespan":30,"gestation":70,"incubation":60,"mode":"egg","area":56,"space":70,"social":1,"diet":"meat","price":185,"speed":1.95,"length":4.7,"rate":0.85,"water_rate":1.2,"upkeep":3,"appeal":1.4,"name":"食肉牛龍"},
 "pachycephalosaurus":{"adult":3,"elder":16,"lifespan":25,"gestation":55,"incubation":50,"mode":"egg","area":36,"space":45,"social":2,"diet":"plant","price":110,"speed":1.5,"length":3.0,"rate":0.59,"water_rate":1.0,"upkeep":1,"appeal":1.15,"name":"厚頭龍"},
-"oviraptor":{"adult":2,"elder":10,"lifespan":18,"gestation":45,"incubation":45,"mode":"egg","area":26,"space":35,"social":2,"diet":"mixed","price":105,"speed":1.8,"length":2.0,"rate":0.55,"water_rate":0.95,"upkeep":1,"appeal":1.15,"name":"竊蛋龍"}
+"oviraptor":{"adult":2,"elder":10,"lifespan":18,"gestation":45,"incubation":45,"mode":"egg","area":26,"space":35,"social":2,"diet":"mixed","price":105,"speed":1.8,"length":2.0,"rate":0.55,"water_rate":0.95,"upkeep":1,"appeal":1.15,"name":"竊蛋龍"},
+"koala":{"name":"無尾熊","adult":2,"elder":10,"lifespan":16,"gestation":50,"incubation":40,"mode":"live","area":24,"space":34,"social":1,"diet":"eucalyptus","price":90,"speed":0.85,"length":0.9,"rate":0.45,"water_rate":0.85,"upkeep":1,"appeal":1.25},
+"allosaurus":{"name":"異特龍","adult":4,"elder":22,"lifespan":32,"gestation":70,"incubation":60,"mode":"egg","area":60,"space":78,"social":1,"diet":"meat","price":195,"speed":1.5,"length":4.8,"rate":0.87,"water_rate":1.15,"upkeep":3,"appeal":1.35},
+"dilophosaurus":{"name":"雙冠龍","adult":3,"elder":15,"lifespan":23,"gestation":55,"incubation":50,"mode":"egg","area":36,"space":48,"social":1,"diet":"meat","price":125,"speed":1.8,"length":3.2,"rate":0.68,"water_rate":0.95,"upkeep":2,"appeal":1.2},
+"iguanodon":{"name":"禽龍","adult":4,"elder":21,"lifespan":30,"gestation":70,"incubation":60,"mode":"egg","area":48,"space":62,"social":2,"diet":"plant","price":145,"speed":1.2,"length":4.0,"rate":0.72,"water_rate":1.1,"upkeep":2,"appeal":1.2},
+"gallimimus":{"name":"似雞龍","adult":2,"elder":13,"lifespan":20,"gestation":48,"incubation":45,"mode":"egg","area":32,"space":42,"social":3,"diet":"mixed","price":110,"speed":2.5,"length":2.7,"rate":0.58,"water_rate":0.9,"upkeep":1,"appeal":1.18}
 }
 
 # Social/landscape preferences are game-scale values, not real zoo husbandry minima.
@@ -76,7 +81,12 @@ const ECOLOGY := {
 "ankylosaurus":[false,1,3,0.55,0.25,0.5,["grass","jungle"],2,0,1,["feeder","ball"],0.4,"flat","armoured"],
 "carnotaurus":[false,1,2,0.95,0.9,0.95,["grass","desert"],1,0,2,["log","ball"],0.55,"flat","predator"],
 "pachycephalosaurus":[true,3,5,0.65,0.65,0.55,["grass","jungle"],2,0,1,["ball","feeder"],0.7,"varied","horned"],
-"oviraptor":[true,3,6,0.4,0.85,0.4,["desert","grass"],1,0,1,["log","feeder"],0.7,"flat","omnivore"]
+"oviraptor":[true,3,6,0.4,0.85,0.4,["desert","grass"],1,0,1,["log","feeder"],0.7,"flat","omnivore"],
+"koala":[false,1,2,0.7,0.24,0.25,["jungle"],2,0,2,["arboreal"],0.85,"varied","arboreal"],
+"allosaurus":[false,1,2,0.92,0.73,0.9,["grass","jungle"],2,0,2,["log","ball"],0.62,"varied","predator"],
+"dilophosaurus":[false,1,2,0.78,0.84,0.72,["jungle","grass"],2,0,1,["log","ball"],0.8,"varied","predator"],
+"iguanodon":[true,3,6,0.37,0.54,0.32,["grass","jungle"],2,0,1,["feeder","ball"],0.55,"flat","hadrosaur"],
+"gallimimus":[true,4,8,0.26,0.96,0.22,["grass","desert"],1,0,1,["ball","feeder"],0.82,"flat","omnivore"]
 }
 const ECO_FIELDS := ["group","ideal","max_group","territory","activity","aggression","biomes","trees","ponds","shelter","enrich","sensitivity","slope","guild"]
 
@@ -104,7 +114,9 @@ static func mixing(a: String,b: String) -> Dictionary:
 
 const NEW_MODERN=["hippo","rhino","jaguar","tapir","moose","wildebeest","impala","warthog","leopard","hyena","ostrich","dingo","tasmanian_devil","wild_boar"]
 const NEW_DINOS=["ankylosaurus","carnotaurus","pachycephalosaurus","oviraptor"]
-const DINOS=["triceratops","raptor","stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","trex","spinosaurus"]+NEW_DINOS
+const EXTRA_MODERN=["koala"]
+const EXTRA_DINOS=["allosaurus","dilophosaurus","iguanodon","gallimimus"]
+const DINOS=["triceratops","raptor","stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","trex","spinosaurus"]+NEW_DINOS+EXTRA_DINOS
 const META={
 "hippo":{"english":"Hippopotamus","scientific":"Hippopotamus amphibius","region":"撒哈拉以南非洲河流與草原"},
 "rhino":{"english":"White rhinoceros","scientific":"Ceratotherium simum","region":"非洲草原"},
@@ -123,12 +135,17 @@ const META={
 "ankylosaurus":{"english":"Ankylosaurus","scientific":"Ankylosaurus magniventris","region":"晚白堊紀北美"},
 "carnotaurus":{"english":"Carnotaurus","scientific":"Carnotaurus sastrei","region":"晚白堊紀南美"},
 "pachycephalosaurus":{"english":"Pachycephalosaurus","scientific":"Pachycephalosaurus wyomingensis","region":"晚白堊紀北美"},
-"oviraptor":{"english":"Oviraptor","scientific":"Oviraptor philoceratops","region":"晚白堊紀蒙古"}
+"oviraptor":{"english":"Oviraptor","scientific":"Oviraptor philoceratops","region":"晚白堊紀蒙古"},
+"koala":{"english":"Koala","scientific":"Phascolarctos cinereus","region":"澳洲桉樹林"},
+"allosaurus":{"english":"Allosaurus","scientific":"Allosaurus fragilis","region":"晚侏羅紀北美"},
+"dilophosaurus":{"english":"Dilophosaurus","scientific":"Dilophosaurus wetherilli","region":"早侏羅紀北美"},
+"iguanodon":{"english":"Iguanodon","scientific":"Iguanodon bernissartensis","region":"早白堊紀歐洲"},
+"gallimimus":{"english":"Gallimimus","scientific":"Gallimimus bullatus","region":"晚白堊紀蒙古"}
 }
 
 const CATEGORIES=["全部","哺乳類","鳥類","草食動物","肉食動物","雜食動物","恐龍","已解鎖","未解鎖"]
 static func diet_label(key:String)->String:
-	return {"plant":"草食","meat":"肉食","mixed":"雜食"}[DATA[key].diet]
+	return {"plant":"草食","meat":"肉食","mixed":"雜食","eucalyptus":"桉葉專食"}[DATA[key].diet]
 static func is_dinosaur(key:String)->bool:
 	return key in DINOS
 static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
@@ -141,7 +158,7 @@ static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
 	match category:
 		1:return not is_dinosaur(key) and key!="ostrich"
 		2:return key=="ostrich"
-		3:return d.diet=="plant"
+		3:return d.diet in ["plant","eucalyptus"]
 		4:return d.diet=="meat"
 		5:return d.diet=="mixed"
 		6:return is_dinosaur(key)
@@ -149,7 +166,7 @@ static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
 		8:return not unlocked
 	return true
 
-const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus"]
+const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus","koala","allosaurus","dilophosaurus","iguanodon","gallimimus"]
 
 static func thumbnail(key:String)->Texture2D:
 	var i:=THUMB_KEYS.find(key)

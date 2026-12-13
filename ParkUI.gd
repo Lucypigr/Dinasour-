@@ -96,6 +96,11 @@ func prop_art(k:String)->String:
 				art+="<path d='M%d %dL%d %dL%d %dL%d %dZ' fill='#%s'/>"%[x,y,x+4,y-w/2,x+w-4,y-w/3,x+w,y,["a2a59a","808f84","b9b2a0"][i%3]]
 			return art
 		"cave":return "<path d='M3 57L8 29 23 9H43L58 33 62 57Z' fill='#9da197'/><path d='M19 57V39Q32 19 45 39V57' fill='#34433e'/>"
+		"eucalyptus":return "<path d='M32 60V16' stroke='#b5a18b' stroke-width='8'/><g fill='#799966'><ellipse cx='20' cy='18' rx='13' ry='9'/><ellipse cx='43' cy='12' rx='15' ry='9'/><ellipse cx='38' cy='30' rx='16' ry='8'/></g>"
+		"climb_trunk":return "<path d='M32 60V5M19 25H45M19 40H45M19 53H45' stroke='#947656' stroke-width='7'/>"
+		"arboreal_frame":return "<path d='M8 58V8H57V58M8 20H57M8 33H57M8 46H57' stroke='#ac8865' stroke-width='5' fill='none'/>"
+		"high_platform":return "<path d='M10 60V30M54 60V30M5 29H59M8 13H56L45 4H19Z' stroke='#a28563' stroke-width='5' fill='#647954'/>"
+		"leaf_rack":return "<path d='M32 60V30M5 30H59' stroke='#a28563' stroke-width='7'/><g fill='#86aa6e'><ellipse cx='16' cy='17' rx='10' ry='12'/><ellipse cx='34' cy='14' rx='10' ry='10'/><ellipse cx='50' cy='18' rx='9' ry='12'/></g>"
 		"wallow":return "<rect x='3' y='16' width='58' height='36' rx='5' fill='#5d8582'/><path d='M8 28Q20 20 32 28T56 28M8 40Q20 32 32 40T56 40' stroke='#b0e6e4' stroke-width='3' fill='none'/>"
 		"pond","lily_pool","spring","fountain":
 			var art:="<ellipse cx='32' cy='43' rx='29' ry='16' fill='#a7aa83'/><ellipse cx='32' cy='42' rx='25' ry='12' fill='#5aa9b7'/>"
@@ -289,7 +294,7 @@ func decorate(b:Button,title:String):
 	for k in CATALOG.PROPS:
 		if title.begins_with(CATALOG.PROPS[k][0]+" −") and park.habitat_art.active:
 			key="prop:"+k
-			desc=PROP_DESC[k]
+			desc=PROP_DESC.get(k,{"eucalyptus":"樹棲遮蔭與休息","climb_trunk":"沿樹幹攀爬","arboreal_frame":"動物攀爬活動","high_platform":"高處休息","leaf_rack":"存放專用桉葉"}.get(k,""))
 			queue_preview(k,b)
 			break
 	if key.is_empty():

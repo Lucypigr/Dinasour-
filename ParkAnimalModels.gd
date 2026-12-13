@@ -34,6 +34,8 @@ func joint(parent: Node3D,n: String,p: Vector3) -> Node3D:
 	j.position=p
 	return j
 func build(species: String) -> Node3D:
+	if species=="brachiosaurus":
+		return preload("res://art/species/brachiosaurus.glb").instantiate()
 	var root:=Node3D.new()
 	var color: String={"elephant":"8c9297","tiger":"d58835","brachiosaurus":"74936e","spinosaurus":"7e8b69"}[species]
 	skin_color=color

@@ -45,3 +45,15 @@
 | 厚頭龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/pachycephalosaurus.html) — 頭頂骨隆、植物食性；行為與群居為遊戲推測 |
 | 竊蛋龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/oviraptor.html) — 蒙古、可能雜食；群體與繁殖照護為遊戲推測 |
 
+
+## Phase 24.1｜物種補完、原創骨架模型與樹棲系統（2026-12-14）
+| 物種 | 參考與遊戲化方向 |
+|---|---|
+| 無尾熊 | [Australian Museum](https://australian.museum/learn/animals/mammals/koala/)；[Australian National Recovery Plan](https://www.legislation.gov.au/F2022L00555/asmade/2022-04-07/text/original/pdf) — 樹棲、地面移動、專門桉樹葉食性、休息及低群體需求。 |
+| 異特龍 | [Natural History Museum Dino Directory](https://www.nhm.ac.uk/discover/dino-directory/allosaurus.html) — 大型肉食、眼眶突起。 |
+| 雙冠龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/dilophosaurus.html) — 頭冠、肉食；不加入虛構頸褶及噴毒。 |
+| 禽龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/iguanodon.html) — 植食、拇指尖刺。 |
+| 似雞龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/gallimimus.html) — 修長頸部、長腿，遊戲採雜食。 |
+| 腕龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/brachiosaurus.html) — 長頸且前肢較高；本次只更新模型。 |
+
+以上 NHM 目錄為搜尋索引可見參考，部分頁面正文存取受限；史前群體、活動、繁殖期、棲地面積及數值都是遊戲化推測，非實證。無尾熊的桉葉庫存單位、料金、喂食量、群體上限、休息時長等亦僅供遊戲平衡，不代表真實照護標準。

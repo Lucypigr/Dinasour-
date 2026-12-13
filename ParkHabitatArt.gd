@@ -113,7 +113,7 @@ func decor_cell(c: Variant) -> bool:
 	return c is Vector2i and park.construction.within_cell(c) and not park.construction.protected_path(c) and not park.staff.road(c) and not park.guests.facilities.has(c) and not park.guests.platforms.has(c) and (valid_cell(c) or park.habitats.region_at(c)<0)
 
 func free_cell(c: Variant,decor:=false) -> bool:
-	if not (decor_cell(c) if decor else valid_cell(c)) or not park.construction.flat_cell(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0: return false
+	if not (decor_cell(c) if decor else valid_cell(c)) or not park.construction.flat_cell(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return false
 	for egg in park.population.eggs:
 		if egg.relocated and park.construction.cell(egg.position)==c: return false
 	return true
@@ -152,6 +152,8 @@ func remove(c: Variant) -> bool:
 	park.cash+=refund
 	park.ledger[2]-=refund
 	park.economy.extras.refunds+=refund
+	park.arboreal.invalidate_cell(c)
+	park.habitat_eucalyptus.erase(c)
 	items.erase(c)
 	park.guests.directions.erase(c)
 	park.guests.refresh_guide_labels()
@@ -215,6 +217,31 @@ func model(n:Node3D,kind:String,style:String):
 		"rock":
 			piece(n,Vector3(-.22,.23,0),Vector3(.8,.46,.74),"969184",true)
 			piece(n,Vector3(.30,.15,.15),Vector3(.56,.31,.47),"b4ab91",true)
+		"eucalyptus","climb_trunk","arboreal_frame","high_platform","leaf_rack":
+			var height:float=preload("res://ParkArboreal.gd").HEIGHTS[kind]
+			var wood:="9d8162"
+			piece(n,Vector3(0,height*.5,0),Vector3(.24,height,.26),wood)
+			if kind=="eucalyptus":
+				piece(n,Vector3(0,height*.75,0),Vector3(.22,height*1.1,.24),"b5a18b")
+				for j in 5:
+					var branch:=piece(n,Vector3(cos(j*2.4)*.36,height*.85+j*.13,sin(j*2.4)*.36),Vector3(.85,.38,.75),"799966",true)
+					branch.rotation.y=j*2.4
+			elif kind=="climb_trunk":
+				for j in 4:
+					piece(n,Vector3(.18,.35+j*.29,0),Vector3(.45,.10,.25),wood)
+			else:
+				for z in [-.55,.55]:
+					piece(n,Vector3(-.45,height*.5,z),Vector3(.16,height,.16),wood)
+				for j in 4:
+					piece(n,Vector3(.03,.28+j*height*.18,0),Vector3(.34,.09,.74),wood)
+				piece(n,Vector3(.15,height,0),Vector3(1.12,.12,1.02),wood)
+				if kind=="leaf_rack":
+					for j in 5:
+						piece(n,Vector3(.31,height+.13,-.35+j*.17),Vector3(.26,.22,.30),"86aa6e",true)
+				elif kind=="arboreal_frame":
+					piece(n,Vector3(0,height*.66,.48),Vector3(1.1,.12,.14),wood)
+				else:
+					piece(n,Vector3(-.23,height+.52,0),Vector3(1.17,.12,1.1),"647954")
 		"wallow":
 			piece(n,Vector3(0,-.025,0),Vector3(1.98,.05,1.98),"6d8178")
 			var water:=piece(n,Vector3(0,.015,0),Vector3(1.98,.025,1.98),"438e98")
@@ -261,6 +288,7 @@ func reconcile():
 
 func compatible(kind: String,i: int) -> bool:
 	if i<0 or i>=park.animals.size(): return false
+	if preload("res://ParkArboreal.gd").HEIGHTS.has(kind):return false
 	if kind=="wallow":return park.population.records[i].species in ["hippo","tapir"]
 	return SPECIES.ecology(park.population.records[i].species).enrich.has(CATALOG.group(kind))
 
@@ -444,6 +472,10 @@ func start_move():
 
 func move_prop(from:Vector2i,to:Vector2i)->bool:
 	if park.crisis.closed() or not items.has(from) or not free_cell(to,CATALOG.public_prop(items[from])): return false
+	park.arboreal.invalidate_cell(from)
+	if park.habitat_eucalyptus.has(from):
+		park.habitat_eucalyptus[to]=park.habitat_eucalyptus[from]
+		park.habitat_eucalyptus.erase(from)
 	items[to]=items[from]
 	if park.guests.directions.has(from):
 		park.guests.directions[to]=park.guests.directions[from]

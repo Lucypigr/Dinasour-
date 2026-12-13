@@ -352,10 +352,12 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 			if id<0 or not park.habitats.usable(id):continue
 			var kinds:Array=["plant","meat"] if park.diet(i)=="mixed" else [park.diet(i)]
 			for kind:String in kinds:
-				var key:=Vector3i(id,0 if kind=="plant" else 1,0)
+				var key:=Vector3i(id,2 if kind=="eucalyptus" else 0 if kind=="plant" else 1,0)
 				if seen.has(key):continue
 				seen[key]=true
-				var c:Vector2i=park.feed_target(id)
+				var target:Variant=park.feed_target(id,kind)
+				if target==null:continue
+				var c:Vector2i=target
 				var amount:=0
 				var supply:Dictionary=park.food_supply(kind)
 				for f in supply:
@@ -488,7 +490,7 @@ func job_valid(job: Dictionary) -> bool:
 						return true
 				return false
 			var id: int=park.habitats.region_at(c)
-			if not park.habitats.usable(id) or c!=park.feed_target(id):
+			if not park.habitats.usable(id) or c!=park.feed_target(id,str(job.get("diet","plant"))):
 				return false
 			var total:=0
 			var kind: String=job.get("diet","plant")

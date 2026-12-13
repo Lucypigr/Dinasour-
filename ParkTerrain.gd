@@ -31,7 +31,7 @@ func blocked(v: Vector2i) -> bool:
 	if data.vertex_protected(v): return true
 	for offset: Vector2i in data.CORNERS:
 		var c:=v-offset
-		if park.guests.facilities.has(c) or park.welfare.facilities.has(c) or park.habitat_art.items.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0: return true
+		if park.guests.facilities.has(c) or park.welfare.facilities.has(c) or park.habitat_art.items.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return true
 		for egg in park.population.eggs:
 			if data.cell(egg.position)==c: return true
 	return false
