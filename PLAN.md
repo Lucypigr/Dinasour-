@@ -67,3 +67,5 @@
 | 27 | V1.0 發布 | UI 一致、平衡、舊檔遷移、全回歸、Web 匯出、實機測試與正式發布 |
 
 Phase 17 本地驗收：修復 ParkManagement.gd 警告分頁 match 語法縮排，tests/phase20.gd 15 項及全套 774 項 PASS；Godot import、啟動、Web PCK 匯出及 pack 啟動通過。完整 Web HTML/JS/WASM 及 Pages 由既有 CI 確認；iPhone 真機仍待測。
+
+Phase 18（專業員工與工作區）本地驗收：四職業、共用派工、垃圾桶與遊客清潔度、水槽供水、原診療與大門維修、管理中心員工頁及經濟／存檔相容。新增 tests/phase21.gd 47 項，全套 821 項 PASS；import、啟動 smoke、Web PCK 匯出及 pack 啟動通過，完整 Web 與 Pages 以 Actions 為準；iPhone 真機待測。未開始 Phase 19。

@@ -28,3 +28,6 @@ Original procedural geometry: ParkLandscape.gd (woods, shrubs, rocks, entrance, 
 - ParkTerrain.gd: original heightfield and sculpting; existing biome shaders reused.
 - ParkAnimalMotion.gd: runtime aliases of existing licensed Animundo and Quaternius GLB animation clips, plus original derived head/neck tracks based on their rigs. ParkAnimalModels.gd adds original movement clips to the four procedural species. Original GLB files and license attribution retained. No new external models or audio.
 - art/animal_shadow.gdshader: original procedural soft contact-shadow shader. ParkExtraFont.gd updated Noto Sans CJK TC subset under the same SIL OFL license.
+
+## Phase 18
+- ParkStaff.gd and ParkGuests.gd: original low-poly role uniforms, tools, litter, bins and procedural work motion; no external models, textures or recordings. ParkExtraFont.gd expands the existing SIL OFL Noto Sans CJK TC subset (FontLicense.txt).

@@ -59,7 +59,8 @@ func metrics() -> Dictionary:
 					count+=1
 					break
 	var services: Dictionary={}
-	for k in park.guests.facilities.values(): services[k]=true
+	for k in park.guests.facilities.values():
+		if park.guests.NEEDS.has(k): services[k]=true
 	var dna:=0
 	for k in park.research.dna:
 		if park.research.dna[k]>=100: dna+=1

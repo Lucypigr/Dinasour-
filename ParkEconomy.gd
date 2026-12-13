@@ -6,7 +6,7 @@ const DEFAULTS := {"ticket":4,"food":6,"drink":4}
 const MAX_PRICE := {"ticket":24,"food":18,"drink":14}
 const LABEL := {"ticket":"門票","food":"餐飲","drink":"飲料"}
 const GOODS := {"food":2,"drink":1}
-const UPKEEP := {"food":4,"drink":3,"toilet":2,"bench":1}
+const UPKEEP := {"food":4,"drink":3,"toilet":2,"bench":1,"bin":1}
 const CATEGORIES := ["tickets","donations","shops","construction","feed","wages","repairs","goods","upkeep","acquisitions","research","crisis","animal_sales","grants","attempts","refused"]
 var park: Node
 var prices := DEFAULTS.duplicate()

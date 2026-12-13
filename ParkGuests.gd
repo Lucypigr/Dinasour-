@@ -3,12 +3,12 @@ extends Node3D
 const START := Vector2i(-6,1)
 const VIEW := Vector2i(1,1)
 const DIRS := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
-const COST := {"food":45,"drink":35,"toilet":30,"bench":15}
+const COST := {"food":45,"drink":35,"toilet":30,"bench":15,"bin":12}
 const PLATFORM_COST := 38
 const PLATFORM_LIMIT := 24
 const SERVICE_CAPACITY := {"food":1,"drink":1,"toilet":1,"bench":2}
 const PRICE := {"food":6,"drink":4,"toilet":0,"bench":0}
-const LABEL := {"food":"餐飲","drink":"飲料","toilet":"廁所","bench":"座椅"}
+const LABEL := {"food":"餐飲","drink":"飲料","toilet":"廁所","bench":"座椅","bin":"垃圾桶"}
 const NEEDS := ["food","drink","toilet","bench"]
 const DECAY := [0.65,0.85,0.62,0.48]
 var park: Node
@@ -128,7 +128,7 @@ func build(c: Vector2i,kind: String) -> bool:
 		draw_facilities()
 		refresh_views()
 		return true
-	if not COST.has(kind) or facilities.has(c) or not valid_site(c) or park.cash<COST[kind]:
+	if (kind=="bin" and facilities.values().count("bin")>=24) or not COST.has(kind) or facilities.has(c) or not valid_site(c) or park.cash<COST[kind]:
 		return false
 	facilities[c]=kind
 	park.cash-=COST[kind]
@@ -145,6 +145,7 @@ func remove(c: Vector2i) -> bool:
 	if not facilities.has(c):
 		return false
 	facilities.erase(c)
+	park.staff.bin_load.erase(c)
 	draw_facilities()
 	for g in park.visitors:
 		if g.state=="service" and g.target==c:
@@ -243,6 +244,12 @@ func draw_facilities():
 	for c in facilities:
 		var p: Vector3=park.construction.cell_world(c)
 		var kind: String=facilities[c]
+		if kind=="bin":
+			park.shape(geometry,p+Vector3.UP*.38,Vector3(.50,.70,.50),"58746b")
+			park.shape(geometry,p+Vector3.UP*.76,Vector3(.61,.10,.61),"374a42")
+			park.shape(geometry,p+Vector3(0,.61,.26),Vector3(.30,.12,.04),"263b33")
+			service_labels[c]=sign_at(p+Vector3.UP*1.0,"BIN")
+			continue
 		service_labels[c]=sign_at(p+Vector3.UP*(1.2 if kind=="bench" else 1.95),{"food":"FOOD","drink":"CAFE","toilet":"WC","bench":"REST"}[kind])
 		if kind=="bench":
 			park.shape(geometry,p+Vector3(0,0.35,0),Vector3(1.4,0.15,0.5),"bd8955")
@@ -336,6 +343,7 @@ func choose(g: Dictionary):
 		if c==g.skip_service and g.age<g.skip_until: continue
 		var kind: String=facilities[c]
 		var idx: int=NEEDS.find(kind)
+		if idx<0: continue
 		if g.needs[idx]>=60.0 or not park.economy.can_buy(kind,g,g.needs[idx]):
 			continue
 		for n in access(c):
@@ -456,7 +464,7 @@ func rebuild_queues():
 func queue_total() -> int:
 	var total:=0
 	for c in service_queues:
-		if facilities.has(c):
+		if facilities.has(c) and SERVICE_CAPACITY.has(facilities[c]):
 			total+=maxi(0,queue_count(c)-SERVICE_CAPACITY[facilities[c]])
 	return total
 
@@ -464,6 +472,9 @@ func update_signs():
 	for c in service_labels:
 		var label: Label3D=service_labels[c]
 		var kind: String=facilities[c]
+		if kind=="bin":
+			label.text="BIN %d/6"%int(park.staff.bin_load.get(c,0))
+			continue
 		var count:=queue_count(c)
 		label.text={"food":"FOOD","drink":"CAFE","toilet":"WC","bench":"REST"}[kind]+"  %d/%d" % [count,SERVICE_CAPACITY[kind]]
 		label.modulate=Color("ffd19a") if count>SERVICE_CAPACITY[kind] else Color("ffffff")
@@ -508,7 +519,7 @@ func step(dt: float):
 			g.needs[i]=maxf(0.0,g.needs[i]-DECAY[i]*dt)
 		var current: Vector2i=park.construction.cell(g.node.position)
 		var need_min: float=g.needs.min()
-		g.satisfaction=clampf(g.satisfaction-dt*(maxf(0,45-need_min)*0.025+maxi(0,occupancy.get(current,0)-3)*0.15),0,100)
+		g.satisfaction=clampf(g.satisfaction-dt*(maxf(0,45-need_min)*0.025+maxi(0,occupancy.get(current,0)-3)*0.15+(100.0-park.staff.public_cleanliness(current))*.012),0,100)
 		if g.state=="choose":
 			choose(g)
 		if not g.path.is_empty():
