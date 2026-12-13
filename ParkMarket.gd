@@ -241,6 +241,7 @@ func buy() -> bool:
 	park.append_individual(r,pos,id>=0)
 	park.population.last_event="已引入%s"%r.name
 	park.population_changed()
+	park.guide.tutorial.purchase(uid)
 	park.persist()
 	status="已購買%s，請留意飼料、水及休息區。"%r.name
 	panel.hide()

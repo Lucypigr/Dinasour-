@@ -520,6 +520,7 @@ func complete_job(w: Dictionary):
 		release(w)
 		return
 	var c: Vector2i=job.target
+	var completed:=true
 	match job.kind:
 		"feed":
 			var kind: String=job.get("diet","plant")
@@ -534,6 +535,7 @@ func complete_job(w: Dictionary):
 					park.add_habitat_food(c,kind)
 				for b in park.brains:
 					b.reconsider=0.0
+			else:completed=false
 		"clean":
 			waste.erase(c)
 			draw_waste()
@@ -544,6 +546,7 @@ func complete_job(w: Dictionary):
 				condition[c]=100.0
 				for b in park.brains:
 					b.reconsider=0.0
+			else:completed=false
 		"water":
 			water_stock[c]=park.welfare.water_capacity(c)
 			for b in park.brains: b.reconsider=0.0
@@ -557,6 +560,7 @@ func complete_job(w: Dictionary):
 		"patrol":
 			w.patrol_due=patrol_clock+30.0
 			w.last_patrol=c
+	if completed:park.guide.tutorial.staff_event(w,c,job.kind)
 	release(w)
 	park.persist()
 

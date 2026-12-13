@@ -137,13 +137,14 @@ func _ready():
 	add_child(audio_park)
 	guide=preload("res://ParkGuide.gd").new()
 	guide.park=self
+	guide.tutorial=preload("res://ParkTutorial.gd").new(self)
 	add_child(guide)
 	ecology=preload("res://ParkEcology.gd").new(self)
 	progress=preload("res://ParkProgress.gd").new(self)
 	add_child(progress)
 	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
-	guide.step=0 if first_game else -1
 	restore()
+	if first_game: guide.tutorial.start(true)
 	terrain_editor.rebuild()
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food,habitat_meat)
@@ -159,6 +160,7 @@ func _ready():
 	refresh()
 	if first_game:
 		guide.open_help()
+		persist()
 
 func build_ui():
 	var layer := CanvasLayer.new()
@@ -440,6 +442,7 @@ func recover_population():
 	persist()
 
 func select_animal(i: int):
+	if i>=0 and i<animals.size() and population.records[i].species=="capybara": guide.tutorial.inspected=true
 	if i<0 or i>=animals.size():
 		return
 	var changed: bool=subject!=i
@@ -1262,6 +1265,7 @@ func adjust_price(delta: int):
 	refresh()
 
 func cycle_report():
+	if account and guide.step==16: guide.tutorial.ledger_viewed=true
 	report_index=(report_index+1)%(economy.history.size()+1)
 	refresh()
 
@@ -1272,6 +1276,7 @@ func economy_details() -> String:
 		header+="｜結算 %d 秒" % ceili(economy.DAY_SECONDS-economy.day_time)
 	var income: String="門票 %d 捐款 %d 商店 %d 動物交易 %d｜拒絕入園 %d/%d" % [row.get("tickets",0),row.get("donations",0),row.get("shops",0),row.get("animal_sales",0),row.get("refused",0),row.get("attempts",0)]
 	if row.get("grants",0)>0: income+=" 補助 %d"%row.grants
+	if guide.tutorial.subsidy: income+="｜累計教學補助 600"
 	var expense: String="建造 %d 飼料 %d 員工 %d 維護 %d 商品 %d 營運 %d 引入 %d" % [row.get("construction",0),row.get("feed",0),row.get("wages",0),row.get("repairs",0),row.get("goods",0),row.get("upkeep",0),row.get("acquisitions",0)]
 	return header+"\n"+income+"\n"+expense+" 研究 %d 危機 %d"%[row.get("research",0),row.get("crisis",0)]
 
@@ -1319,7 +1324,7 @@ func refresh():
 	if is_instance_valid(guide) and is_instance_valid(guide.help_button):
 		guide.observe()
 		var hint: String=guide.hint()
-		if not hint.is_empty() and not market.active and not research.active and not crisis.active and not habitat_art.active:
+		if not hint.is_empty():
 			detail=hint+"｜"+detail
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
 	if banner.text != message:
@@ -1348,6 +1353,7 @@ func simulate(dt: float):
 	research.step(dt)
 	economy.step(dt)
 	progress.step(dt)
+	guide.tutorial.tick(dt)
 
 func _process(delta: float):
 	if clock.suspended:
@@ -1587,6 +1593,7 @@ func use_food(i: int):
 	else:
 		stock -= 1
 		sync_bowl()
+	guide.tutorial.animal_event(i,"food")
 	hunger[i] = minf(100,hunger[i]+38)
 	eating[i] = 3.0
 	b.intent = "food"
@@ -1725,6 +1732,7 @@ func step_animal(i: int,dt: float):
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:
 		staff.wear(brains[i].resource,dt)
 		if active=="water": staff.use_water(brains[i].resource,dt)
+		guide.tutorial.animal_event(i,active)
 
 func animate(i: int, clip: String):
 	if players[i].current_animation != clip:
@@ -1735,7 +1743,6 @@ func animate(i: int, clip: String):
 
 func toggle_view():
 	set_view(not watching)
-	guide.camera_action()
 	draw_buttons()
 	refresh()
 
@@ -1760,7 +1767,7 @@ func track_subject():
 
 func zoom(factor: float):
 	camera_control.zoom(factor)
-	guide.camera_action()
+	guide.camera_action("zoom")
 	if watching:
 		track_subject()
 
@@ -1769,6 +1776,7 @@ func toggle_shadows():
 	shadow_button.text="陰影 開" if sun.shadow_enabled else "陰影 關"
 
 func fit_park():
+	guide.camera_action("overview")
 	var area:=AABB(Vector3(-12,0,-4),Vector3(24,0,10))
 	for c in construction.paths:
 		area=area.expand(construction.cell_world(c))
@@ -1788,7 +1796,7 @@ func fit_park():
 
 func rotate_camera():
 	camera_control.rotate_view()
-	guide.camera_action()
+	guide.camera_action("rotate")
 	if watching:
 		track_subject()
 
@@ -1825,6 +1833,7 @@ func persist():
 	file.set_value("park","ecology",ecology.snapshot())
 	file.set_value("park","habitat_art",habitat_art.snapshot())
 	file.set_value("park","tutorial_step",guide.step)
+	file.set_value("park","tutorial_v2",guide.tutorial.snapshot())
 	file.set_value("park","progress",progress.snapshot())
 	save_error = file.save(save_path) != OK
 
@@ -1832,8 +1841,7 @@ func restore():
 	var file := ConfigFile.new()
 	if file.load(save_path)!=OK:
 		return
-	var saved_step: Variant=file.get_value("park","tutorial_step",-1)
-	guide.step=clampi(saved_step,-1,guide.STEPS.size()-1) if saved_step is int else -1
+	guide.tutorial.restore(file.get_value("park","tutorial_v2",{}))
 	if population.restore(file.get_value("park","population",{})):
 		for a in animals:
 			a.queue_free()
@@ -1959,7 +1967,7 @@ func animal_focus_point(i: int) -> Vector3:
 
 func pan(delta: Vector2):
 	camera_control.pan(delta)
-	if delta.length()>1: guide.camera_action()
+	if delta.length()>1: guide.camera_action("pan")
 	if watching:
 		track_subject()
 
@@ -1979,7 +1987,7 @@ func _input(e: InputEvent):
 
 func ui_has_point(p: Vector2) -> bool:
 	for child in ui.get_children():
-		if child is Control and child.visible and child.get_global_rect().has_point(p):
+		if child is Control and child.visible and child.mouse_filter!=Control.MOUSE_FILTER_IGNORE and child.get_global_rect().has_point(p):
 			return true
 	return false
 

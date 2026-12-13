@@ -571,6 +571,7 @@ func record_observation(g: Dictionary):
 	var sample:=observation(g)
 	if sample.quality<0: return
 	g.observed.append(g.view_key)
+	park.guide.tutorial.guest_event(sample.index,sample.quality)
 	sightings+=1
 	var e:=experience(g)
 	e.views+=1

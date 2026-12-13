@@ -73,6 +73,8 @@ func open_catalog():
 	park.guide.open_encyclopedia()
 
 func choose_tab(i: int):
+	if park.guide.step==16 and i in [1,2]: park.guide.tutorial.management_viewed=true
+	if i==7: park.guide.context("conservation","保育：真實繁殖、族群多樣及野放里程碑可領一次獎勵。")
 	tab=i
 	rebuild()
 
@@ -361,6 +363,8 @@ func claim_plan(key: String,task: int):
 	rebuild()
 
 func conservation_page():
+	if park.guide.tutorial.contextual_enabled and park.guide.tutorial.contexts.has("conservation"):
+		row(park.guide.tutorial.contexts["conservation"])
 	var pop: RefCounted=park.population
 	species_picker(conservation_species,choose_conservation)
 	var key:=conservation_species

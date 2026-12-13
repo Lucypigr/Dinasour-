@@ -39,3 +39,5 @@ Original procedural geometry: ParkLandscape.gd (woods, shrubs, rocks, entrance, 
 - Phase 21: ParkSceneryModels.gd, ParkConstructionView.gd, ParkGuests.gd and ParkStaff.gd implement original procedural low-poly scenery/structures (46 placeable scenery entries including 7 existing); native Godot primitives and existing pond/biome shaders. No new external model, texture, script or third-party download. Existing licensed GLBs are unchanged. ParkExtraFont.gd adds 69 UI glyphs from Noto Sans CJK TC Regular under SIL OFL 1.1 (FontLicense.txt).
 
 - Phase 22: ParkGuests.gd uses original procedural low-poly camera accessory, adult/child proportions, uniform color variants, viewing/service poses and existing themed guide sign geometry. No new external models, textures or audio. ParkExtraFont.gd extends the existing Noto Sans CJK TC Regular subset (SIL OFL 1.1; FontLicense.txt).
+
+- Phase 22.5: original UI outlines, projected 3D label markers and onboarding text; no new external model, texture or audio. ParkExtraFont.gd adds 39 glyphs from existing Noto Sans CJK TC Regular (SIL OFL 1.1; FontLicense.txt).
