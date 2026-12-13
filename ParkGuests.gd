@@ -3,12 +3,13 @@ extends Node3D
 const START := Vector2i(-6,1)
 const VIEW := Vector2i(1,1)
 const DIRS := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
-const COST := {"food":45,"drink":35,"toilet":30,"bench":15,"bin":12}
+const COST := {"food":45,"drink":35,"toilet":30,"bench":15,"bin":12,"restaurant":90,"souvenir":55,"pavilion":38,"education":48}
 const PLATFORM_COST := 38
 const PLATFORM_LIMIT := 24
-const SERVICE_CAPACITY := {"food":1,"drink":1,"toilet":1,"bench":2}
+const SERVICE_CAPACITY := {"food":1,"drink":1,"toilet":1,"bench":2,"restaurant":4,"souvenir":2,"pavilion":4,"education":3}
 const PRICE := {"food":6,"drink":4,"toilet":0,"bench":0}
-const LABEL := {"food":"餐飲","drink":"飲料","toilet":"廁所","bench":"座椅","bin":"垃圾桶"}
+const LABEL := {"food":"餐飲","drink":"飲料","toilet":"廁所","bench":"座椅","bin":"垃圾桶","restaurant":"大型餐廳","souvenir":"紀念品店","pavilion":"休憩亭","education":"動物解說站"}
+const SIGNS={"food":"FOOD","drink":"CAFE","toilet":"WC","bench":"REST","restaurant":"DINING","souvenir":"GIFTS","pavilion":"PAVILION","education":"INFO"}
 const NEEDS := ["food","drink","toilet","bench"]
 const DECAY := [0.65,0.85,0.62,0.48]
 var park: Node
@@ -44,7 +45,7 @@ func _ready():
 	rebuild_network()
 
 func road(c: Vector2i) -> bool:
-	return park.staff.road(c) and park.habitats.region_at(c)<0
+	return (park.staff.starter_road(c) or park.construction.public_path(c)) and park.habitats.region_at(c)<0
 
 func neighbors(c: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i]=[]
@@ -105,7 +106,7 @@ func access(c: Vector2i) -> Array[Vector2i]:
 	return out
 
 func valid_site(c: Vector2i) -> bool:
-	return park.construction.within_cell(c) and not park.construction.protected_path(c) and park.construction.flat_cell(c) and not road(c) and (park.habitat_art==null or not park.habitat_art.items.has(c)) and park.habitats.region_at(c)<0 and not access(c).is_empty()
+	return park.construction.within_cell(c) and not park.construction.protected_path(c) and park.construction.flat_cell(c) and not park.staff.road(c) and (park.habitat_art==null or not park.habitat_art.items.has(c)) and park.habitats.region_at(c)<0 and not access(c).is_empty()
 
 func valid_platform(c: Vector2i) -> bool:
 	if not reachable.has(c):
@@ -117,6 +118,9 @@ func valid_platform(c: Vector2i) -> bool:
 		if park.habitats.usable(park.habitats.region_at(c+d)) and park.construction.fences.has(edge) and not park.construction.gates.has(edge):
 			return true
 	return false
+
+var themes:Dictionary={}
+var build_theme:="forest"
 
 func build(c: Vector2i,kind: String) -> bool:
 	if kind=="platform":
@@ -131,6 +135,7 @@ func build(c: Vector2i,kind: String) -> bool:
 	if (kind=="bin" and facilities.values().count("bin")>=24) or not COST.has(kind) or facilities.has(c) or not valid_site(c) or park.cash<COST[kind]:
 		return false
 	facilities[c]=kind
+	themes[c]=build_theme
 	park.cash-=COST[kind]
 	park.ledger[2]+=COST[kind]
 	draw_facilities()
@@ -145,6 +150,7 @@ func remove(c: Vector2i) -> bool:
 	if not facilities.has(c):
 		return false
 	facilities.erase(c)
+	themes.erase(c)
 	park.staff.bin_load.erase(c)
 	draw_facilities()
 	for g in park.visitors:
@@ -199,7 +205,7 @@ func refresh_views():
 			for c in park.habitats.regions[id].cells:
 				for d: Vector2i in DIRS:
 					var n: Vector2i=c+d
-					if reachable.has(n) and park.construction.fences.has(park.habitats.edge(c,n)) and not cells.has(n):
+					if reachable.has(n) and park.construction.fences.has(park.habitats.edge(c,n)) and park.construction.transparency(park.habitats.edge(c,n))>.1 and not cells.has(n):
 						cells.append(n)
 			regions[key]={"animals":[],"cells":cells}
 		regions[key].animals.append(i)
@@ -244,13 +250,37 @@ func draw_facilities():
 	for c in facilities:
 		var p: Vector3=park.construction.cell_world(c)
 		var kind: String=facilities[c]
+		if kind in ["restaurant","souvenir","pavilion","education"]:
+			var n:=Node3D.new()
+			geometry.add_child(n)
+			n.position=p
+			var model=preload("res://ParkSceneryModels.gd")
+			if kind=="pavilion":
+				model.draw(park,n,"canopy",themes.get(c,"forest"))
+				model.draw(park,n,"seat",themes.get(c,"forest"))
+			elif kind=="education":
+				model.draw(park,n,"arch",themes.get(c,"forest"))
+				model.draw(park,n,"sign",themes.get(c,"forest"))
+			else:
+				var palette:Array=preload("res://ParkBuildCatalog.gd").PALETTES[themes.get(c,"forest")]
+				park.shape(n,Vector3(0,.65,0),Vector3(1.7,1.3,1.6),palette[2])
+				for x in [-.46,.46]:
+					var r:MeshInstance3D=park.shape(n,Vector3(x,1.5,0),Vector3(1.08,.15,1.9),palette[1])
+					r.rotation.z=-signf(x)*.28
+				park.shape(n,Vector3(0,.48,.82),Vector3(.52,.95,.06),palette[0])
+				for x in [-.61,.61]:
+					park.shape(n,Vector3(x,.77,.83),Vector3(.36,.52,.065),"88b9b7")
+				park.shape(n,Vector3(0,1.06,.99),Vector3(1.7,.12,.45),palette[1])
+				for x in [-.6,0,.6]: park.shape(n,Vector3(x,.25,.98),Vector3(.31,.44,.28),palette[0],kind=="souvenir")
+			service_labels[c]=sign_at(p+Vector3.UP*2.0,SIGNS[kind])
+			continue
 		if kind=="bin":
 			park.shape(geometry,p+Vector3.UP*.38,Vector3(.50,.70,.50),"58746b")
 			park.shape(geometry,p+Vector3.UP*.76,Vector3(.61,.10,.61),"374a42")
 			park.shape(geometry,p+Vector3(0,.61,.26),Vector3(.30,.12,.04),"263b33")
 			service_labels[c]=sign_at(p+Vector3.UP*1.0,"BIN")
 			continue
-		service_labels[c]=sign_at(p+Vector3.UP*(1.2 if kind=="bench" else 1.95),{"food":"FOOD","drink":"CAFE","toilet":"WC","bench":"REST"}[kind])
+		service_labels[c]=sign_at(p+Vector3.UP*(1.2 if kind=="bench" else 1.95),SIGNS[kind])
 		if kind=="bench":
 			park.shape(geometry,p+Vector3(0,0.35,0),Vector3(1.4,0.15,0.5),"bd8955")
 			park.shape(geometry,p+Vector3(0,0.65,0.22),Vector3(1.4,0.5,0.12),"bd8955")
@@ -258,9 +288,11 @@ func draw_facilities():
 				park.shape(geometry,p+Vector3(x,0.15,0),Vector3(0.12,0.3,0.45),"4e6558")
 		else:
 			var color: String={"food":"be8052","drink":"538c9c","toilet":"96aba0"}[kind]
+			var palette:Array=preload("res://ParkBuildCatalog.gd").PALETTES[themes.get(c,"forest")]
+			if themes.get(c,"forest")!="forest": color=palette[2]
 			park.shape(geometry,p+Vector3(0,0.65,0),Vector3(1.5,1.3,1.4),color)
 			park.shape(geometry,p+Vector3(0,.12,0),Vector3(1.65,.22,1.55),"91816c")
-			park.shape(geometry,p+Vector3(0,1.38,0),Vector3(1.82,0.18,1.72),"496859")
+			park.shape(geometry,p+Vector3(0,1.38,0),Vector3(1.82,0.18,1.72),palette[1])
 			park.shape(geometry,p+Vector3(0,1.51,0),Vector3(1.65,0.12,1.54),"b5a78c")
 			var entrances:=access(c)
 			if entrances.is_empty(): continue
@@ -341,9 +373,17 @@ func choose(g: Dictionary):
 	var target:=START
 	for c in facilities:
 		if c==g.skip_service and g.age<g.skip_until: continue
-		var kind: String=facilities[c]
+		var kind: String=service_kind(facilities[c])
 		var idx: int=NEEDS.find(kind)
-		if idx<0: continue
+		if idx<0:
+			if kind not in ["souvenir","education"] or g.get("extras",[]).has(kind) or g.age<20 or (kind=="souvenir" and not park.economy.can_buy(kind,g,30)): continue
+			for n in access(c):
+				var score:float=12.0-Vector2(from-n).length()*.5
+				if score>best_score:
+					best_score=score
+					spot=n
+					target=c
+			continue
 		if g.needs[idx]>=60.0 or not park.economy.can_buy(kind,g,g.needs[idx]):
 			continue
 		for n in access(c):
@@ -429,11 +469,23 @@ func feedback() -> Dictionary:
 func visible(g: Dictionary) -> bool:
 	return visible_quality(g)>=0
 
+func service_kind(kind:String)->String:
+	return {"restaurant":"food","pavilion":"bench","souvenir":"souvenir","education":"education"}.get(kind,kind)
+
 func consume(g: Dictionary) -> bool:
 	if not facilities.has(g.target) or not access(g.target).has(g.destination) or not g.path.is_empty() or park.construction.cell(g.node.position)!=g.destination:
 		return false
-	var kind: String=facilities[g.target]
+	var kind: String=service_kind(facilities[g.target])
 	var idx: int=NEEDS.find(kind)
+	if idx<0:
+		if kind not in ["souvenir","education"] or g.get("extras",[]).has(kind): return false
+		if kind=="souvenir" and not park.economy.sale("souvenir",g,30.0): return false
+		if not g.has("extras"): g.extras=[]
+		g.extras.append(kind)
+		g.satisfaction=minf(100,g.satisfaction+8)
+		g.services+=1
+		service_visits+=1
+		return true
 	if not park.economy.can_buy(kind,g,g.needs[idx]) or g.needs[idx]>=60.0:
 		return false
 	if not park.economy.sale(kind,g,g.needs[idx]):
@@ -476,7 +528,7 @@ func update_signs():
 			label.text="BIN %d/6"%int(park.staff.bin_load.get(c,0))
 			continue
 		var count:=queue_count(c)
-		label.text={"food":"FOOD","drink":"CAFE","toilet":"WC","bench":"REST"}[kind]+"  %d/%d" % [count,SERVICE_CAPACITY[kind]]
+		label.text=SIGNS[kind]+"  %d/%d" % [count,SERVICE_CAPACITY[kind]]
 		label.modulate=Color("ffd19a") if count>SERVICE_CAPACITY[kind] else Color("ffffff")
 	for c in platform_labels:
 		var count:=0
@@ -606,8 +658,9 @@ func snapshot() -> Dictionary:
 		for k in ["id","needs","budget","satisfaction","age","paid","visited","observed","services","abandons","leave"]:
 			data[k]=g[k]
 		data["position"]=g.node.position
+		data["extras"]=g.get("extras",[]).duplicate()
 		people.append(data)
-	return {"facilities":facilities,"platforms":platforms,"people":people,"next_id":next_id,"income":shop_income,"rating":rating,"departed":departed,"sightings":sightings,"satisfied":satisfied_departures,"service_visits":service_visits,"reports":reports.duplicate(true)}
+	return {"facilities":facilities,"themes":themes,"platforms":platforms,"people":people,"next_id":next_id,"income":shop_income,"rating":rating,"departed":departed,"sightings":sightings,"satisfied":satisfied_departures,"service_visits":service_visits,"reports":reports.duplicate(true)}
 
 func restore(data: Variant,legacy: Array):
 	rebuild_network()
@@ -618,6 +671,7 @@ func restore(data: Variant,legacy: Array):
 		for c in data.get("facilities",{}):
 			if c is Vector2i and COST.has(data.facilities[c]) and valid_site(c):
 				facilities[c]=data.facilities[c]
+				themes[c]=preload("res://ParkBuildCatalog.gd").theme(data.get("themes",{}).get(c,"forest") if data.get("themes",{}) is Dictionary else "forest")
 		var saved_platforms: Variant=data.get("platforms",{})
 		if saved_platforms is Dictionary:
 			for c in saved_platforms:
@@ -653,6 +707,7 @@ func restore(data: Variant,legacy: Array):
 						g.observed=entry[k].filter(func(v):return v is String).slice(0,128)
 					elif k in ["services","abandons"]: g[k]=nonnegative(entry[k])
 					else: g[k]=entry[k]
+			g.extras=entry.get("extras",[]).filter(func(v):return v in ["souvenir","education"]) if entry.get("extras",[]) is Array else []
 			var pos: Variant=entry.get("position")
 			if pos is Vector3 and reachable.has(park.construction.cell(pos)):
 				g.node.position=pos

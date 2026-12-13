@@ -1,6 +1,7 @@
 extends RefCounted
 ## Simulation values are gameplay tuning, not real-world care standards.
 const MIN_AREA_PER_ANIMAL := 32.0
+var facility_sizes:Dictionary={}
 const WATER_COST := 24
 const REST_COST := 20
 const DEFAULT := {"water":88.0,"energy":90.0,"health":100.0,"stress":8.0}
@@ -41,7 +42,7 @@ func overall(values: Array[float]) -> float:
 	return minf(sum/values.size(),float(values.min())+45.0)
 
 func snapshot() -> Dictionary:
-	return {"individuals":individuals.duplicate(true),"facilities":facilities.duplicate()}
+	return {"individuals":individuals.duplicate(true),"facilities":facilities.duplicate(),"facility_sizes":facility_sizes.duplicate()}
 
 func restore(data: Variant):
 	if not data is Dictionary:
@@ -56,8 +57,13 @@ func restore(data: Variant):
 				if (v is float or v is int) and is_finite(float(v)):
 					individuals[i][k] = clampf(float(v),0,100)
 	facilities.clear()
+	facility_sizes.clear()
 	var f = data.get("facilities",{})
 	if f is Dictionary:
 		for c in f:
-			if c is Vector2i and f[c] in ["water","rest"]:
+			if c is Vector2i and f[c] in ["water","rest","food"]:
 				facilities[c] = f[c]
+				if data.get("facility_sizes",{}) is Dictionary and data.get("facility_sizes",{}).get(c)=="large": facility_sizes[c]="large"
+
+func water_capacity(c:Vector2i)->float:
+	return 200.0 if facility_sizes.get(c)=="large" else 100.0

@@ -30,6 +30,8 @@ var park: Node
 var workers: Array[Dictionary] = []
 var prep_built := false
 var rest_built := false
+var maintenance_built:=false
+var cleaning_built:=false
 var wage_spent := 0
 var repairs_spent := 0
 var next_id := 1
@@ -147,6 +149,15 @@ func reconcile():
 	update_gate_access()
 
 func build(kind: String) -> bool:
+	if kind in ["maintenance","cleaning"]:
+		var extra_cost:=60 if kind=="maintenance" else 45
+		if park.cash<extra_cost or (maintenance_built if kind=="maintenance" else cleaning_built): return false
+		park.cash-=extra_cost
+		park.ledger[2]+=extra_cost
+		if kind=="maintenance": maintenance_built=true
+		else: cleaning_built=true
+		draw_buildings()
+		return true
 	var cost := PREP_COST if kind=="prep" else REST_COST
 	if kind not in ["prep","rest"] or park.cash<cost or (prep_built if kind=="prep" else rest_built):
 		return false
@@ -232,6 +243,24 @@ func draw_buildings():
 				park.shape(geometry_root,p+Vector3(x,.24,-.78),Vector3(.45,.45,.25),"aa8252")
 		else:
 			park.shape(geometry_root,p+Vector3(-.56,.38,.88),Vector3(.42,.52,.15),"68836a")
+
+	for kind in ["maintenance","cleaning"]:
+		if not (maintenance_built if kind=="maintenance" else cleaning_built): continue
+		var p:=Vector3(-13.2,0,-5.5 if kind=="maintenance" else -8.0)
+		var n:=Node3D.new()
+		geometry_root.add_child(n)
+		n.position=p
+		park.shape(n,Vector3(0,.65,0),Vector3(1.7,1.3,1.6),"8e9d96" if kind=="maintenance" else "789b70")
+		park.shape(n,Vector3(0,1.40,0),Vector3(1.9,.18,1.8),"526959")
+		park.shape(n,Vector3(0,.55,.83),Vector3(1.22,1.02,.08),"475c56")
+		for j in 5: park.shape(n,Vector3(0,.2+j*.18,.9),Vector3(1.18,.05,.05),"b9c4b8")
+		var sign:=Label3D.new()
+		sign.text="REPAIR" if kind=="maintenance" else "CLEAN"
+		sign.position=Vector3(0,1.85,0)
+		sign.font_size=42
+		sign.pixel_size=.006
+		sign.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		n.add_child(sign)
 
 func draw_waste():
 	var items: Array=[]
@@ -324,7 +353,7 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 			if id<0 or seen.has(key) or not park.habitats.usable(id):
 				continue
 			seen[key]=true
-			var c: Vector2i=park.habitats.regions[id].entries[0]
+			var c: Vector2i=park.feed_target(id)
 			var amount:=0
 			var kind: String=park.diet(i)
 			var supply: Dictionary=park.food_supply(kind)
@@ -340,8 +369,8 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 		if condition[c]<60 and park.welfare.facilities.has(c) and park.cash>=REPAIR_COST and same_zone(c,zone):
 			result.append({"kind":"repair","target":c,"priority":100-int(condition[c])})
 	for c in park.welfare.facilities:
-		if park.welfare.facilities[c]=="water" and water_stock.get(c,100.0)<45 and same_zone(c,zone) and serviceable(c):
-			result.append({"kind":"water","target":c,"priority":102 if water_stock.get(c,100.0)<=5 else 72})
+		if park.welfare.facilities[c]=="water" and water_stock.get(c,park.welfare.water_capacity(c))<45 and same_zone(c,zone) and serviceable(c):
+			result.append({"kind":"water","target":c,"priority":102 if water_stock.get(c,park.welfare.water_capacity(c))<=5 else 72})
 	for i in park.animals.size():
 		if park.population.needs_keeper(i):
 			var c:=vet_target(i)
@@ -459,7 +488,7 @@ func job_valid(job: Dictionary) -> bool:
 						return true
 				return false
 			var id: int=park.habitats.region_at(c)
-			if not park.habitats.usable(id) or not park.habitats.regions[id].entries.has(c):
+			if not park.habitats.usable(id) or c!=park.feed_target(id):
 				return false
 			var total:=0
 			var kind: String=job.get("diet","plant")
@@ -473,7 +502,7 @@ func job_valid(job: Dictionary) -> bool:
 			return false
 		"clean": return waste.get(c,0)>0
 		"repair": return park.welfare.facilities.has(c) and condition.get(c,100)<60
-		"water": return park.welfare.facilities.get(c)=="water" and water_stock.get(c,100)<45 and serviceable(c)
+		"water": return park.welfare.facilities.get(c)=="water" and water_stock.get(c,park.welfare.water_capacity(c))<45 and serviceable(c)
 		"vet":
 			var i: int=park.population.index_of(job.uid)
 			return i>=0 and park.crisis.clinic and not park.crisis.escaped(i) and park.crisis.sick.has(job.uid) and park.crisis.sick[job.uid].treatment<=0 and vet_target(i)==c
@@ -516,7 +545,7 @@ func complete_job(w: Dictionary):
 				for b in park.brains:
 					b.reconsider=0.0
 		"water":
-			water_stock[c]=100.0
+			water_stock[c]=park.welfare.water_capacity(c)
 			for b in park.brains: b.reconsider=0.0
 		"vet": park.crisis.treat(park.population.index_of(job.uid))
 		"gate": park.crisis.repair(job.edge)
@@ -532,11 +561,11 @@ func complete_job(w: Dictionary):
 	park.persist()
 
 func water_available(c: Vector2i) -> bool:
-	return water_stock.get(c,100.0)>0
+	return water_stock.get(c,park.welfare.water_capacity(c))>0
 
 func use_water(c: Vector2i,dt: float):
 	if park.welfare.facilities.get(c)=="water":
-		water_stock[c]=maxf(0.0,float(water_stock.get(c,100.0))-dt*.65)
+		water_stock[c]=maxf(0.0,float(water_stock.get(c,park.welfare.water_capacity(c)))-dt*.65)
 
 func public_cleanliness(c: Vector2i) -> float:
 	return clampf(100.0-18.0*float(litter.get(c,0)),0,100)
@@ -609,7 +638,7 @@ func step(dt: float):
 			if walk(w,dt):
 				match w.state:
 					"to_prep": w.state="prep"; w.wait=2.0
-					"to_job": w.state="work"; w.wait=float(ROLES[w.role].work)
+					"to_job": w.state="work"; w.wait=float(ROLES[w.role].work)*(0.65 if (maintenance_built and w.job.kind in ["repair","gate"]) or (cleaning_built and w.job.kind in ["clean","litter"]) else 1.0)
 					"to_rest": w.state="rest"
 		elif w.state=="prep":
 			w.wait-=dt
@@ -671,7 +700,7 @@ func snapshot() -> Dictionary:
 	var saved: Array=[]
 	for w in workers:
 		saved.append({"id":w.id,"energy":w.energy,"pay":w.pay,"debt":w.debt,"zone":w.zone,"role":w.role,"priority":w.priority,"pos":w.node.position})
-	return {"prep":prep_built,"rest":rest_built,"wages":wage_spent,"repairs":repairs_spent,"next":next_id,"workers":saved,"waste":waste.duplicate(),"condition":condition.duplicate(),"waste_clock":waste_clock,"water_stock":water_stock.duplicate(),"litter":litter.duplicate(),"bin_load":bin_load.duplicate()}
+	return {"prep":prep_built,"rest":rest_built,"maintenance":maintenance_built,"cleaning":cleaning_built,"wages":wage_spent,"repairs":repairs_spent,"next":next_id,"workers":saved,"waste":waste.duplicate(),"condition":condition.duplicate(),"waste_clock":waste_clock,"water_stock":water_stock.duplicate(),"litter":litter.duplicate(),"bin_load":bin_load.duplicate()}
 
 func numeric(value: Variant, fallback: float=0.0) -> float:
 	if (value is int or value is float) and is_finite(float(value)):
@@ -683,6 +712,8 @@ func restore(data: Variant):
 		return
 	prep_built=data.get("prep",false)==true
 	rest_built=data.get("rest",false)==true
+	maintenance_built=data.get("maintenance",false)==true
+	cleaning_built=data.get("cleaning",false)==true
 	wage_spent=maxi(0,int(numeric(data.get("wages",0))))
 	repairs_spent=maxi(0,int(numeric(data.get("repairs",0))))
 	next_id=maxi(1,int(numeric(data.get("next",1),1)))
@@ -727,7 +758,7 @@ func restore(data: Variant):
 			workers.append(w)
 	var saved_water_stock: Variant=data.get("water_stock",{})
 	for c in saved_water_stock if saved_water_stock is Dictionary else {}:
-		if c is Vector2i and park.welfare.facilities.get(c)=="water": water_stock[c]=clampf(numeric(data.water_stock[c],100),0,100)
+		if c is Vector2i and park.welfare.facilities.get(c)=="water": water_stock[c]=clampf(numeric(data.water_stock[c],park.welfare.water_capacity(c)),0,park.welfare.water_capacity(c))
 	var saved_litter: Variant=data.get("litter",{})
 	for c in saved_litter if saved_litter is Dictionary else {}:
 		if c is Vector2i and road(c): litter[c]=clampi(int(numeric(data.litter[c])),0,6)

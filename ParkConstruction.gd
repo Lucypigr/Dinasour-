@@ -10,6 +10,11 @@ const GATE_PRICE := 8
 const LIMIT := 1024
 const MAX_STROKE := 64
 const PROTECTED := [Rect2(-12.0, -4.0, 24.0, 9.2), Rect2(-18.0, -16.0, 36.0, 13.0)]
+const CATALOG=preload("res://ParkBuildCatalog.gd")
+var path_styles: Dictionary={}
+var fence_styles: Dictionary={}
+var path_themes: Dictionary={}
+var fence_themes: Dictionary={}
 var paths: Dictionary = {}
 var fences: Dictionary = {}
 var gates: Dictionary = {}
@@ -131,7 +136,7 @@ func route(a: Vector2i,b: Vector2i) -> Array[Vector2i]:
 		result.append(current)
 	return result
 
-func path_preview(a: Vector2i,b: Vector2i) -> Dictionary:
+func path_preview(a: Vector2i,b: Vector2i,style: String="legacy",theme: String="forest",replace:=false) -> Dictionary:
 	var cells := route(a,b)
 	var items: Array = []
 	var valid := not cells.is_empty()
@@ -145,11 +150,12 @@ func path_preview(a: Vector2i,b: Vector2i) -> Dictionary:
 				var other := pair[1] if pair[0] == c else pair[0]
 				if paths.has(other) or cells.has(other):
 					valid = false
-		if not paths.has(c):
+		if paths.has(c)==replace and (not replace or path_styles.get(c,"legacy")!=style or path_themes.get(c,"forest")!=theme):
 			items.append(c)
-	return result("path",items,valid and paths.size()+items.size() <= LIMIT,PATH_PRICE)
+		elif replace and not paths.has(c): valid=false
+	return styled("replace_path" if replace else "path",items,valid and (replace or paths.size()+items.size() <= LIMIT),style,theme,CATALOG.ROADS)
 
-func fence_preview(a: Vector2i,b: Vector2i) -> Dictionary:
+func fence_preview(a: Vector2i,b: Vector2i,style: String="legacy",theme: String="forest",replace:=false) -> Dictionary:
 	var points := route(a,b)
 	var items: Array = []
 	var valid := points.size() >= 2
@@ -160,9 +166,25 @@ func fence_preview(a: Vector2i,b: Vector2i) -> Dictionary:
 		var pair := adjacent_cells(e)
 		if not valid_edge(e) or (paths.has(pair[0]) and paths.has(pair[1])):
 			valid = false
-		if not fences.has(e):
+		if fences.has(e)==replace and (not replace or fence_styles.get(e,"legacy")!=style or fence_themes.get(e,"forest")!=theme):
 			items.append(e)
-	return result("fence",items,valid and fences.size()+items.size() <= LIMIT,FENCE_PRICE)
+		elif replace and not fences.has(e): valid=false
+	return styled("replace_fence" if replace else "fence",items,valid and (replace or fences.size()+items.size() <= LIMIT),style,theme,CATALOG.FENCES)
+
+func styled(kind:String,items:Array,valid:bool,style:String,theme:String,table:Dictionary)->Dictionary:
+	var p:=result(kind,items,valid and table.has(style) and CATALOG.THEMES.has(theme),int(table.get(style,["",0])[1]))
+	p.style=style
+	p.theme=theme
+	return p
+
+func public_path(c:Vector2i)->bool:
+	return paths.has(c) and path_styles.get(c,"legacy")!="staff"
+
+func security(e:Vector3i)->int:
+	return CATALOG.FENCES[fence_styles.get(e,"legacy")][3]
+
+func transparency(e:Vector3i)->float:
+	return CATALOG.FENCES[fence_styles.get(e,"legacy")][4]
 
 func result(kind: String,items: Array,valid: bool,unit_price: int) -> Dictionary:
 	return {"kind":kind,"items":items,"valid":valid and not items.is_empty(),"price":items.size()*unit_price}
@@ -202,7 +224,11 @@ func commit(plan: Dictionary, cash: int) -> bool:
 	var items: Array = plan.get("items",[])
 	if items.is_empty() or items.size() > MAX_STROKE+1:
 		return false
-	var unit := PATH_PRICE if kind == "path" else FENCE_PRICE if kind == "fence" else GATE_PRICE if kind == "gate" else 0
+	var style:String=plan.get("style","legacy")
+	var theme:String=plan.get("theme","forest")
+	var table:Dictionary=CATALOG.ROADS if kind.ends_with("path") else CATALOG.FENCES
+	if not table.has(style) or not CATALOG.THEMES.has(theme): return false
+	var unit:int=table[style][1] if kind in ["path","fence","replace_path","replace_fence"] else GATE_PRICE if kind=="gate" else 0
 	if plan.get("price",-1) != items.size()*unit or cash < items.size()*unit:
 		return false
 	var unique := {}
@@ -230,6 +256,12 @@ func commit(plan: Dictionary, cash: int) -> bool:
 				var pair := adjacent_cells(e)
 				if paths.has(pair[0]) and paths.has(pair[1]):
 					return false
+		"replace_path","replace_fence":
+			var existing:Dictionary=paths if kind=="replace_path" else fences
+			for item in items:
+				if not existing.has(item): return false
+				if kind=="replace_path" and path_styles.get(item,"legacy")==style and path_themes.get(item,"forest")==theme: return false
+				if kind=="replace_fence" and fence_styles.get(item,"legacy")==style and fence_themes.get(item,"forest")==theme: return false
 		"gate":
 			if items.size() != 1 or not fences.has(items[0]) or gates.has(items[0]):
 				return false
@@ -242,23 +274,38 @@ func commit(plan: Dictionary, cash: int) -> bool:
 		_: return false
 	for item in items:
 		match kind:
-			"path": paths[item] = true
-			"fence": fences[item] = true
-			"remove_path": paths.erase(item)
+			"path","replace_path":
+				paths[item] = true
+				path_styles[item]=style
+				path_themes[item]=theme
+			"fence","replace_fence":
+				fences[item] = true
+				fence_styles[item]=style
+				fence_themes[item]=theme
+			"remove_path":
+				paths.erase(item)
+				path_styles.erase(item)
+				path_themes.erase(item)
 			"gate": gates[item] = true
 			"remove_fence":
 				fences.erase(item)
+				fence_styles.erase(item)
+				fence_themes.erase(item)
 				gates.erase(item)
 	return true
 
 func snapshot() -> Dictionary:
-	return {"paths":paths.keys(),"fences":fences.keys(),"gates":gates.keys(),"elevations":elevations.duplicate()}
+	return {"paths":paths.keys(),"fences":fences.keys(),"gates":gates.keys(),"elevations":elevations.duplicate(),"path_styles":path_styles.duplicate(),"fence_styles":fence_styles.duplicate(),"path_themes":path_themes.duplicate(),"fence_themes":fence_themes.duplicate()}
 
 func restore(data: Variant):
 	paths.clear()
 	fences.clear()
 	gates.clear()
 	elevations.clear()
+	path_styles.clear()
+	fence_styles.clear()
+	path_themes.clear()
+	fence_themes.clear()
 	if not data is Dictionary:
 		return
 	var saved_paths = data.get("paths",[])
@@ -291,3 +338,9 @@ func restore(data: Variant):
 			if v is Vector2i and saved_heights[v] is int and absi(saved_heights[v])<=HEIGHT_LIMIT and saved_heights[v]!=0 and not vertex_protected(v):
 				clean[v]=saved_heights[v]
 		if valid_slope(clean): elevations=clean
+
+	for pair in [["path_styles",path_styles,paths,CATALOG.ROADS],["fence_styles",fence_styles,fences,CATALOG.FENCES],["path_themes",path_themes,paths,CATALOG.THEMES],["fence_themes",fence_themes,fences,CATALOG.THEMES]]:
+		var saved:Variant=data.get(pair[0],{})
+		if saved is Dictionary:
+			for k in saved:
+				if pair[2].has(k) and pair[3].has(saved[k]): pair[1][k]=saved[k]

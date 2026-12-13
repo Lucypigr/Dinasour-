@@ -1,9 +1,21 @@
 extends Node3D
 ## Editable habitat scenery and species-compatible behavioral enrichment.
 const BIOMES={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地"}
-const ITEMS={"ball":["玩具球",18],"log":["氣味木",22],"feeder":["枝葉架",25],"tree":["樹木",14],"rock":["岩石",10],"pond":["水景",30],"shelter":["遮蔭棚",28]}
-const ITEM_LIMIT=64
-const CATEGORIES=[["grass","jungle","desert","alpine"],["ball","log","feeder"],["tree","rock","pond","shelter"]]
+const CATALOG=preload("res://ParkBuildCatalog.gd")
+const MODELS=preload("res://ParkSceneryModels.gd")
+const ITEMS=CATALOG.PROPS
+const ITEM_LIMIT=160
+const CATEGORIES=CATALOG.PAGES
+const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景"]
+var themes:Dictionary={}
+var rotations:Dictionary={}
+var paid:Dictionary={}
+var theme:="forest"
+var rotation_step:=0
+var page:=0
+var pending:=""
+var moving:Variant=null
+var ghost:Node3D
 var park: Node
 var active:=false
 var category:=0
@@ -98,7 +110,7 @@ func valid_cell(c: Variant) -> bool:
 	return park.habitats.usable(id) and not park.habitats.regions[id].entries.has(c)
 
 func decor_cell(c: Variant) -> bool:
-	return c is Vector2i and park.construction.within_cell(c) and not park.construction.protected_path(c) and not park.staff.road(c) and not park.guests.facilities.has(c) and (valid_cell(c) or park.habitats.region_at(c)<0)
+	return c is Vector2i and park.construction.within_cell(c) and not park.construction.protected_path(c) and not park.staff.road(c) and not park.guests.facilities.has(c) and not park.guests.platforms.has(c) and (valid_cell(c) or park.habitats.region_at(c)<0)
 
 func free_cell(c: Variant,decor:=false) -> bool:
 	if not (decor_cell(c) if decor else valid_cell(c)) or not park.construction.flat_cell(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0: return false
@@ -120,11 +132,14 @@ func fail(msg: String) -> bool:
 
 func place(kind: String,c: Variant) -> bool:
 	if park.crisis.closed(): return fail("閉園期間不能施工")
-	if items.size()>=ITEM_LIMIT: return fail("已達景物上限 64")
-	if not ITEMS.has(kind) or not free_cell(c,kind in CATEGORIES[2]): return fail("請選擇平坦且無設施的空格")
+	if items.size()>=ITEM_LIMIT: return fail("已達景物上限 160")
+	if not ITEMS.has(kind) or not free_cell(c,CATALOG.public_prop(kind)): return fail("請選擇平坦且無設施的空格")
 	var cost: int=ITEMS[kind][1]
 	if park.cash<cost: return fail("資金不足")
 	items[c]=kind
+	themes[c]=theme
+	rotations[c]=rotation_step
+	paid[c]=cost
 	park.cash-=cost
 	park.ledger[2]+=cost
 	draw_item(c)
@@ -132,7 +147,13 @@ func place(kind: String,c: Variant) -> bool:
 
 func remove(c: Variant) -> bool:
 	if park.crisis.closed() or not items.has(c): return fail("此處沒有可移除景物")
+	var refund:=floori(float(paid.get(c,0))/4.0)
+	park.cash+=refund
+	park.ledger[2]-=refund
 	items.erase(c)
+	themes.erase(c)
+	rotations.erase(c)
+	paid.erase(c)
 	drop_node(c)
 	return finish("已移除")
 
@@ -167,8 +188,12 @@ func draw_item(c: Vector2i):
 	var n:=Node3D.new()
 	prop_root.add_child(n)
 	n.position=park.construction.cell_world(c)
+	n.rotation.y=float(rotations.get(c,0))*PI/2
 	nodes[c]=n
-	match items[c]:
+	model(n,items[c],themes.get(c,"forest"))
+
+func model(n:Node3D,kind:String,style:String):
+	match kind:
 		"ball":
 			piece(n,Vector3(0,.31,0),Vector3.ONE*.62,"c47846",true)
 			piece(n,Vector3(0,.31,0),Vector3(.65,.09,.65),"efc984",true)
@@ -195,6 +220,7 @@ func draw_item(c: Vector2i):
 			for j in 4:
 				piece(n,Vector3(cos(j*PI/2)*.73,.14,sin(j*PI/2)*.67),Vector3(.24,.23,.21),"81975b",true)
 		"shelter": make_shelter(n)
+		_: MODELS.draw(park,n,kind,style)
 
 func draw_terrain():
 	update_biome_mix()
@@ -208,8 +234,11 @@ func draw_terrain():
 func reconcile():
 	var changed:=false
 	for c in items.keys():
-		if not (decor_cell(c) if items[c] in CATEGORIES[2] else valid_cell(c)) or park.welfare.facilities.has(c):
+		if not (decor_cell(c) if CATALOG.public_prop(items[c]) else valid_cell(c)) or park.welfare.facilities.has(c):
 			items.erase(c)
+			themes.erase(c)
+			rotations.erase(c)
+			paid.erase(c)
 			drop_node(c)
 	for c in terrain.keys():
 		if not park.habitats.usable(park.habitats.region_at(c)):
@@ -222,7 +251,7 @@ func reconcile():
 
 func compatible(kind: String,i: int) -> bool:
 	if i<0 or i>=park.animals.size(): return false
-	return SPECIES.ecology(park.population.records[i].species).enrich.has(kind)
+	return SPECIES.ecology(park.population.records[i].species).enrich.has(CATALOG.group(kind))
 
 func source(i: int) -> Variant:
 	if not park.relocated[i] or park.crisis.escaped(i) or park.crisis.ill(i): return null
@@ -249,15 +278,21 @@ func interaction(i: int,c: Vector2i,dt: float):
 		n.rotation.z+=dt*1.8
 
 func snapshot() -> Dictionary:
-	return {"items":items.duplicate(),"terrain":terrain.duplicate(),"uses":uses}
+	return {"items":items.duplicate(),"terrain":terrain.duplicate(),"uses":uses,"themes":themes.duplicate(),"rotations":rotations.duplicate(),"paid":paid.duplicate()}
 
 func restore(data: Variant):
 	if not data is Dictionary: return
 	uses=maxi(0,int(data.get("uses",0)))
+	var saved_themes:Dictionary=data.get("themes",{}) if data.get("themes",{}) is Dictionary else {}
+	var saved_rotations:Dictionary=data.get("rotations",{}) if data.get("rotations",{}) is Dictionary else {}
+	var saved_paid:Dictionary=data.get("paid",{}) if data.get("paid",{}) is Dictionary else {}
 	if data.get("items") is Dictionary:
 		for c in data.items:
-			if items.size()<ITEM_LIMIT and ITEMS.has(data.items[c]) and not park.welfare.facilities.has(c) and (decor_cell(c) if data.items[c] in CATEGORIES[2] else valid_cell(c)) and park.construction.flat_cell(c):
+			if items.size()<ITEM_LIMIT and ITEMS.has(data.items[c]) and not park.welfare.facilities.has(c) and (decor_cell(c) if CATALOG.public_prop(data.items[c]) else valid_cell(c)) and park.construction.flat_cell(c):
 				items[c]=data.items[c]
+				themes[c]=CATALOG.theme(saved_themes.get(c,"forest"))
+				rotations[c]=posmod(int(saved_rotations.get(c,0)) if saved_rotations.get(c,0) is int else 0,4)
+				paid[c]=clampi(int(saved_paid.get(c,0)) if saved_paid.get(c,0) is int else 0,0,ITEMS[items[c]][1])
 				draw_item(c)
 	if data.get("terrain") is Dictionary:
 		for c in data.terrain:
@@ -275,13 +310,16 @@ func open():
 
 func close():
 	active=false
+	cancel_prop()
 	park.terrain_editor.select(null)
 	park.construction_view.highlight_habitat([])
 	park.draw_buttons()
 	park.refresh()
 
 func switch_category():
-	category=(category+1)%4
+	category=(category+1)%CATEGORIES.size()
+	page=0
+	cancel_prop()
 	refresh_target()
 	update()
 
@@ -293,6 +331,7 @@ func brush_size():
 func tap(p: Vector3):
 	target=park.construction.cell(p)
 	refresh_target()
+	preview_prop()
 	update()
 
 func refresh_target():
@@ -302,16 +341,16 @@ func refresh_target():
 		status="選擇地格後升降或平整" if target is Vector2i else "請點選地面"
 	else:
 		park.terrain_editor.select(null)
-		var valid: bool=decor_cell(target) if category==2 else park.habitats.usable(region())
+		var valid: bool=decor_cell(target) if category==2 or category>=4 else park.habitats.usable(region())
 		park.construction_view.highlight_habitat([target] if valid else [])
-		status="已選擇地格" if valid else "點選園區空地" if category==2 else "請選擇封閉新棲地"
+		status="已選擇地格" if valid else "點選園區空地" if category==2 or category>=4 else "請選擇封閉新棲地"
 
 func details() -> String:
 	if category==3:
 		var height: float=park.construction.height_at(park.construction.cell_world(target)) if target is Vector2i else 0.0
 		return "地形工具｜高度 %.1f m｜每次 0.5 m｜平整回到原地面\n%s｜道路、圍欄與設施周圍受保護"%[height,status]
-	var spot: String="尚未選擇" if not (decor_cell(target) if category==2 else park.habitats.usable(region())) else "%s｜%s"%[BIOMES[terrain.get(target,"grass")],ITEMS[items[target]][0] if items.has(target) else "未放置景物"]
-	var heading: String="棲地造景｜%s｜動物豐容互動 %d"%[["地表","豐容","裝飾","地形"][category],uses]
+	var spot: String="尚未選擇" if not (decor_cell(target) if category==2 or category>=4 else park.habitats.usable(region())) else "%s｜%s"%[BIOMES[terrain.get(target,"grass")],ITEMS[items[target]][0] if items.has(target) else "未放置景物"]
+	var heading: String="棲地造景｜%s｜動物豐容互動 %d"%[LABELS[category],uses]
 	if category==0 and park.habitats.usable(region()):
 		for i in park.animals.size():
 			if park.relocated[i] and park.habitats.region_at(park.construction.cell(park.animals[i].position))==region():
@@ -325,8 +364,89 @@ func update():
 		park.draw_buttons()
 		park.refresh()
 
+func cancel_prop():
+	pending=""
+	moving=null
+	clear_ghost()
+
+func clear_ghost():
+	if is_instance_valid(ghost):
+		ghost.hide()
+		ghost.queue_free()
+	ghost=null
+
+func preview_prop():
+	clear_ghost()
+	if pending.is_empty() or not target is Vector2i: return
+	ghost=Node3D.new()
+	add_child(ghost)
+	ghost.position=park.construction.cell_world(target)
+	ghost.rotation.y=rotation_step*PI/2
+	model(ghost,pending,theme)
+	var ok:bool=free_cell(target,CATALOG.public_prop(pending)) and (moving!=null or park.cash>=ITEMS[pending][1])
+	for child in ghost.get_children():
+		if child is MeshInstance3D:
+			var m:=StandardMaterial3D.new()
+			m.albedo_color=Color(.35,1,.5,.55) if ok else Color(1,.25,.22,.6)
+			m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+			child.material_override=m
+	status="%s｜%s｜%s"%[ITEMS[pending][0],"純裝飾" if CATALOG.group(pending)=="decor" else "棲地景物","可確認" if ok else "位置或資金不符"]
+
+func select_prop(kind:String):
+	pending=kind
+	moving=null
+	preview_prop()
+	update()
+
+func turn_prop():
+	rotation_step=(rotation_step+1)%4
+	preview_prop()
+	update()
+
+func next_theme():
+	var keys:=CATALOG.THEMES.keys()
+	theme=keys[(keys.find(theme)+1)%keys.size()]
+	preview_prop()
+	update()
+
+func next_page():
+	page=(page+1)%maxi(1,ceili(CATEGORIES[category].size()/4.0))
+	update()
+
+func start_move():
+	if not items.has(target): return
+	moving=target
+	pending=items[target]
+	rotation_step=rotations.get(target,0)
+	theme=themes.get(target,"forest")
+	preview_prop()
+	update()
+
+func move_prop(from:Vector2i,to:Vector2i)->bool:
+	if park.crisis.closed() or not items.has(from) or not free_cell(to,CATALOG.public_prop(items[from])): return false
+	items[to]=items[from]
+	themes[to]=theme
+	rotations[to]=rotation_step
+	paid[to]=paid.get(from,0)
+	items.erase(from)
+	themes.erase(from)
+	rotations.erase(from)
+	paid.erase(from)
+	drop_node(from)
+	draw_item(to)
+	return finish("已移動")
+
+func confirm_prop():
+	if pending.is_empty() or not target is Vector2i: return
+	if moving!=null:
+		if move_prop(moving,target): cancel_prop()
+	else:
+		place(pending,target)
+	preview_prop()
+	update()
+
 func buttons():
-	park.button(["地表","豐容","裝飾","地形"][category]+" ▸",switch_category)
+	park.button(LABELS[category]+" ▸",switch_category)
 	if category==3:
 		park.button("3×3" if wide_brush else "1×1",brush_size)
 		for pair in [["升高","raise"],["降低","lower"],["平整","flat"]]:
@@ -334,10 +454,19 @@ func buttons():
 			park.button("%s −%d"%[pair[0],cost],park.terrain_editor.sculpt.bind(target,pair[1],wide_brush)).disabled=park.terrain_editor.plan(target,pair[1],wide_brush).is_empty() or park.cash<cost
 		park.button("返回",close)
 		return
-	for key in CATEGORIES[category]:
+	for key in CATEGORIES[category].slice(page*4,page*4+4):
 		if category==0:
 			park.button(BIOMES[key]+(" −28" if key!="grass" else ""),paint.bind(key,target)).disabled=not park.habitats.usable(region())
 		else:
-			park.button("%s −%d"%ITEMS[key],place.bind(key,target)).disabled=not free_cell(target,category==2)
-	if category!=0: park.button("移除",remove.bind(target)).disabled=not items.has(target)
+			park.button("%s −%d"%[ITEMS[key][0],ITEMS[key][1]],select_prop.bind(key))
+	if category!=0:
+		if CATEGORIES[category].size()>4: park.button("下一頁",next_page)
+		park.button(CATALOG.THEMES[theme],next_theme)
+		if not pending.is_empty():
+			park.button("旋轉",turn_prop)
+			park.button("確認",confirm_prop).disabled=not free_cell(target,CATALOG.public_prop(pending))
+			park.button("取消",func(): cancel_prop(); update())
+		else:
+			park.button("移動",start_move).disabled=not items.has(target)
+			park.button("拆除",remove.bind(target)).disabled=not items.has(target)
 	park.button("返回",close)

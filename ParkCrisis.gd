@@ -177,6 +177,19 @@ func gate_for(i: int) -> Variant:
 func condition(e: Variant) -> float:
 	return float(gate_health.get(e,100.0))
 
+func enclosure_safety(i:int)->float:
+	var id:=home_id(i)
+	if id<0 or not park.habitats.usable(id): return 100.0
+	var record:Dictionary=park.population.records[i]
+	var profile:Dictionary=park.population.profile(record)
+	var required:float=clampf(20+profile.length*10+float(profile.ecology.aggression)*25+(15 if profile.diet=="meat" else 0),20,100)
+	var strength:=100
+	for c in park.habitats.regions[id].cells:
+		for d in park.habitats.DIRECTIONS:
+			if park.habitats.region_at(c+d)!=id:
+				strength=mini(strength,park.construction.security(park.habitats.edge(c,c+d)))
+	return minf(100.0,100.0*strength/required)
+
 func capable(i: int) -> bool:
 	if i<0 or i>=park.animals.size(): return false
 	var r: Dictionary=park.population.records[i]
@@ -357,8 +370,10 @@ func step(dt: float):
 		if not closed() and capable(i):
 			var e: Variant=gate_for(i)
 			if e!=null:
-				if park.welfare.individuals[i].stress>=55 or park.hunger[i]<25:
-					gate_health[e]=maxf(0,condition(e)-span*.75)
+				var safety:=enclosure_safety(i)
+				if safety<100: status="圍欄強度不足，建議升級"
+				if park.welfare.individuals[i].stress>=55 or park.hunger[i]<25 or safety<100:
+					gate_health[e]=maxf(0,condition(e)-span*(.75+(100-safety)*.02))
 				if condition(e)<=0: trigger_escape(i,e)
 	if active: update()
 

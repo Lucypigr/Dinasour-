@@ -3,6 +3,8 @@ extends Node3D
 var data: RefCounted
 var grid: MeshInstance3D
 var groups := {}
+var styled_groups:Dictionary={}
+const CATALOG=preload("res://ParkBuildCatalog.gd")
 var ghost_groups := {}
 var cursor: MeshInstance3D
 var gate_group: MultiMeshInstance3D
@@ -120,6 +122,7 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 	var caps: Array=[]
 	var slats: Array=[]
 	for c in paths:
+		if not preview and data.path_styles.get(c,"legacy")!="legacy": continue
 		var p: Vector3 = data.cell_world(c)
 		road.append(transform_at(p+Vector3.UP*(0.085 if preview else 0.035),Vector3(2.0,0.07,2.0)))
 		if not preview:
@@ -127,6 +130,7 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 				if not data.paths.has(c+d):
 					curbs.append(transform_at(p+Vector3(d.x*.94,.075,d.y*.94),Vector3(.12,.13,2.0) if d.x!=0 else Vector3(2.0,.13,.12)))
 	for e: Vector3i in fences:
+		if not preview and data.fence_styles.get(e,"legacy")!="legacy": continue
 		var p: Vector3 = data.edge_center(e)
 		var size := Vector3(2,0.12,0.1) if e.z == 0 else Vector3(0.1,0.12,2)
 		for h in [0.30,0.82] if preview or not data.gates.has(e) else []:
@@ -149,8 +153,59 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 
 func rebuild():
 	geometry(groups,data.paths.keys(),data.fences.keys())
+	draw_styles()
 	set_open_gates(open_gates)
 	refresh_landscape()
+
+func add_style(out:Dictionary,color:String,p:Vector3,s:Vector3):
+	if not out.has(color): out[color]=[]
+	out[color].append(transform_at(p,s))
+
+func draw_styles():
+	var out:Dictionary={}
+	for c in data.paths:
+		var style:String=data.path_styles.get(c,"legacy")
+		if style=="legacy": continue
+		var p:Vector3=data.cell_world(c)
+		var pal:Array=CATALOG.PALETTES[data.path_themes.get(c,"forest")]
+		add_style(out,CATALOG.ROADS[style][2],p+Vector3.UP*.035,Vector3(1.98,.07,1.98))
+		match style:
+			"boardwalk":
+				for i in 8: add_style(out,pal[0],p+Vector3((i-3.5)*.24,.08,0),Vector3(.22,.035,1.96))
+			"pavers":
+				for x in 3:
+					for z in 3: add_style(out,pal[2],p+Vector3((x-1)*.65,.077,(z-1)*.65),Vector3(.62,.025,.62))
+			"gravel":
+				for i in 8: add_style(out,pal[2],p+Vector3(posmod(i*7,17)*.1-.8,.08,posmod(i*11,17)*.1-.8),Vector3(.12,.02,.09))
+			"staff":
+				for x in [-.72,.72]: add_style(out,"e3bd5a",p+Vector3(x,.08,0),Vector3(.10,.025,1.9))
+			"concrete":
+				add_style(out,pal[2],p+Vector3.UP*.076,Vector3(.04,.016,1.98))
+	for e in data.fences:
+		var style:String=data.fence_styles.get(e,"legacy")
+		if style=="legacy": continue
+		var p:Vector3=data.edge_center(e)
+		var h:float=CATALOG.FENCES[style][2]
+		var pal:Array=CATALOG.PALETTES[data.fence_themes.get(e,"forest")]
+		var axis:=Vector3.RIGHT if e.z==0 else Vector3.BACK
+		for x in [-.94,.94]: add_style(out,pal[0],p+axis*x+Vector3.UP*h*.5,Vector3(.16,h,.16))
+		if data.gates.has(e): continue
+		var width:=1.84
+		var depth:=.14 if style!="wall" else .32
+		if style in ["glass","wall"]:
+			add_style(out,"8bc9cd70" if style=="glass" else pal[2],p+Vector3.UP*h*.5,Vector3(width,h-.12,depth) if e.z==0 else Vector3(depth,h-.12,width))
+		for y in [.15,h-.09]:
+			add_style(out,pal[0],p+Vector3.UP*y,Vector3(2,.12,.16) if e.z==0 else Vector3(.16,.12,2))
+		if style=="wood":
+			add_style(out,pal[0],p+Vector3.UP*h*.53,Vector3(1.9,.18,.16) if e.z==0 else Vector3(.16,.18,1.9))
+		elif style in ["mesh","steel"]:
+			var num:=13 if style=="mesh" else 7
+			for i in num: add_style(out,pal[1],p+axis*((i+1)*2.0/(num+1)-1)+Vector3.UP*h*.5,Vector3(.035 if style=="mesh" else .10,h,.035 if style=="mesh" else .10))
+			if style=="mesh":
+				for j in 5: add_style(out,pal[1],p+Vector3.UP*(j+1)*h/6,Vector3(1.9,.025,.035) if e.z==0 else Vector3(.035,.025,1.9))
+	for color in out:
+		if not styled_groups.has(color): styled_groups[color]=batch(Color(color))
+	for color in styled_groups: update_group(styled_groups[color],out.get(color,[]))
 
 func refresh_landscape():
 	# Only visual floor and small boundary plants; never change collisions or pathfinding.
@@ -216,9 +271,13 @@ func show_facilities(facilities: Dictionary):
 	var rest: Array = []
 	for c in facilities:
 		var p: Vector3 = data.cell_world(c)
+		var scale_factor:float=1.65 if get_parent().welfare.facility_sizes.get(c)=="large" else 1.0
 		if facilities[c] == "water":
-			trough.append(transform_at(p+Vector3.UP*0.14,Vector3(0.86,0.28,0.86)))
-			water.append(transform_at(p+Vector3.UP*0.29,Vector3(0.68,0.05,0.68)))
+			trough.append(transform_at(p+Vector3.UP*0.14,Vector3(0.86*scale_factor,0.28,0.86)))
+			water.append(transform_at(p+Vector3.UP*0.29,Vector3(0.68*scale_factor,0.05,0.68)))
+		elif facilities[c] == "food":
+			trough.append(transform_at(p+Vector3.UP*.14,Vector3(1.68,.28,.91)))
+			for x in [-.72,.72]: trough.append(transform_at(p+Vector3(x,.31,0),Vector3(.12,.34,.91)))
 		elif facilities[c] == "rest":
 			rest.append(transform_at(p+Vector3.UP*0.07,Vector3(1.25,0.14,1.15)))
 	update_group(water_group,water)

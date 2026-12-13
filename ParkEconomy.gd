@@ -5,8 +5,8 @@ const HISTORY_LIMIT := 7
 const DEFAULTS := {"ticket":4,"food":6,"drink":4}
 const MAX_PRICE := {"ticket":24,"food":18,"drink":14}
 const LABEL := {"ticket":"門票","food":"餐飲","drink":"飲料"}
-const GOODS := {"food":2,"drink":1}
-const UPKEEP := {"food":4,"drink":3,"toilet":2,"bench":1,"bin":1}
+const GOODS := {"food":2,"drink":1,"souvenir":3}
+const UPKEEP := {"food":4,"drink":3,"toilet":2,"bench":1,"bin":1,"restaurant":8,"souvenir":4,"pavilion":2,"education":3}
 const CATEGORIES := ["tickets","donations","shops","construction","feed","wages","repairs","goods","upkeep","acquisitions","research","crisis","animal_sales","grants","attempts","refused"]
 var park: Node
 var prices := DEFAULTS.duplicate()
@@ -38,7 +38,7 @@ func start():
 	baseline=total()
 
 func price(kind: String) -> int:
-	return prices.get(kind,0)
+	return prices.get(kind,8 if kind=="souvenir" else 0)
 
 func change(kind: String,delta: int) -> bool:
 	if not prices.has(kind):
@@ -59,7 +59,7 @@ func admit() -> bool:
 	return true
 
 func shop_limit(kind: String,id: int,need: float) -> int:
-	return DEFAULTS.get(kind,0)+posmod(id*3,5)+int(maxf(0.0,60.0-need)/12.0)
+	return DEFAULTS.get(kind,8 if kind=="souvenir" else 0)+posmod(id*3,5)+int(maxf(0.0,60.0-need)/12.0)
 
 func can_buy(kind: String,g: Dictionary,need: float) -> bool:
 	if not GOODS.has(kind):
@@ -97,6 +97,13 @@ func upkeep_rate() -> int:
 	# Staff facilities and animal welfare amenities also incur operating costs.
 	amount+=2*int(park.staff.prep_built)+2*int(park.staff.rest_built)
 	amount+=park.welfare.facilities.size()
+	amount+=2*int(park.staff.maintenance_built)+2*int(park.staff.cleaning_built)
+	var units:=0
+	for e in park.construction.fences:
+		units+=int(park.BUILD_CATALOG.FENCES[park.construction.fence_styles.get(e,"legacy")][5])
+	for c in park.construction.paths:
+		units+=int(park.BUILD_CATALOG.ROADS[park.construction.path_styles.get(c,"legacy")][3])
+	amount+=ceili(units/10.0)
 	return amount
 
 func settle_debt():

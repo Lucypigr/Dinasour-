@@ -82,6 +82,11 @@ var habitat_mode := false
 var habitat_animal := 0
 var habitat_target: Variant = null
 var habitat_starter := false
+const BUILD_CATALOG=preload("res://ParkBuildCatalog.gd")
+var build_style:="legacy"
+var build_theme:="forest"
+var build_replace:=false
+var guest_page:=0
 var build_mode := ""
 var build_anchor := Vector2i.ZERO
 var build_anchored := false
@@ -277,7 +282,13 @@ func build_ui():
 	rotate.custom_minimum_size = Vector2(74, 40)
 	rotate.pressed.connect(rotate_camera)
 	tools.add_child(rotate)
-	controls.add_child(buttons)
+	var build_scroll:=ScrollContainer.new()
+	build_scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	build_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	build_scroll.custom_minimum_size.y=40
+	controls.add_child(build_scroll)
+	buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	build_scroll.add_child(buttons)
 	buttons.add_theme_constant_override("separation", 4)
 	debug_stats.visible = OS.is_debug_build() and OS.get_cmdline_user_args().has("--park-debug")
 	lines.add_child(debug_stats)
@@ -480,8 +491,10 @@ func draw_buttons():
 		button("返回",show_book)
 		return
 	if guest_mode:
-		for kind in ["food","drink","toilet","bench","bin"]:
+		for kind in (["food","drink","toilet","bench","bin"] if guest_page==0 else ["restaurant","souvenir","pavilion","education"]):
 			button("%s −%d" % [guests.LABEL[kind],guests.COST[kind]],select_guest_tool.bind(kind)).disabled = guest_build==kind
+		button("更多設施",func(): guest_page=1-guest_page; draw_buttons())
+		button(BUILD_CATALOG.THEMES[guests.build_theme],func(): var keys:=BUILD_CATALOG.THEMES.keys(); guests.build_theme=keys[(keys.find(guests.build_theme)+1)%keys.size()]; draw_buttons())
 		button("觀景台 −%d" % guests.PLATFORM_COST,select_guest_tool.bind("platform")).disabled=guest_build=="platform"
 		button("拆除",select_guest_tool.bind("remove")).disabled=guest_build=="remove"
 		button("查看",select_guest_tool.bind("")).disabled=guest_build.is_empty()
@@ -493,6 +506,8 @@ func draw_buttons():
 		button("切換",cycle_staff).disabled = staff.workers.size()<2
 		button("備料室 −45" if not staff.prep_built else "備料室已建",build_staff_room.bind("prep")).disabled = staff.prep_built
 		button("休息室 −30" if not staff.rest_built else "休息室已建",build_staff_room.bind("rest")).disabled = staff.rest_built
+		button("維修站 −60" if not staff.maintenance_built else "維修站已建",build_staff_room.bind("maintenance")).disabled=staff.maintenance_built
+		button("清潔站 −45" if not staff.cleaning_built else "清潔站已建",build_staff_room.bind("cleaning")).disabled=staff.cleaning_built
 		button("全園",assign_staff.bind(null)).disabled = staff.workers.is_empty()
 		button("返回",exit_staff)
 		return
@@ -500,7 +515,9 @@ func draw_buttons():
 		if facility_mode:
 			button("水槽 −24",place_facility.bind("water")).disabled = not facility_valid("water")
 			button("休息區 −20",place_facility.bind("rest")).disabled = not facility_valid("rest")
-			button("補水",refill_water).disabled = welfare.facilities.get(habitat_target)!="water" or not staff.serviceable(habitat_target) or staff.water_stock.get(habitat_target,100)>=100
+			button("大水槽 −48",place_facility.bind("large_water")).disabled=not facility_valid("large_water")
+			button("大食槽 −40",place_facility.bind("food")).disabled=not facility_valid("food")
+			button("補水",refill_water).disabled = welfare.facilities.get(habitat_target)!="water" or not staff.serviceable(habitat_target) or staff.water_stock.get(habitat_target,welfare.water_capacity(habitat_target))>=welfare.water_capacity(habitat_target)
 			button("移除設施",remove_facility).disabled = not welfare.facilities.has(habitat_target)
 			button("返回棲地",toggle_facilities)
 			return
@@ -518,6 +535,11 @@ func draw_buttons():
 		button("圍欄", select_build_mode.bind("fence")).disabled = build_mode == "fence"
 		button("大門", select_build_mode.bind("gate")).disabled = build_mode == "gate"
 		button("拆除", select_build_mode.bind("remove")).disabled = build_mode == "remove"
+		if build_mode in ["path","fence"]:
+			var table:Dictionary=BUILD_CATALOG.ROADS if build_mode=="path" else BUILD_CATALOG.FENCES
+			button(table[build_style][0],cycle_build_style)
+			button(BUILD_CATALOG.THEMES[build_theme],cycle_build_theme)
+			button("升級" if build_replace else "新建",toggle_build_replace)
 		confirm_build = button("確認 %d" % int(build_plan.get("price",0)), apply_construction)
 		confirm_build.disabled = not build_plan.get("valid",false) or cash < build_plan.get("price",0)
 		button("取消", cancel_construction)
@@ -719,6 +741,22 @@ func enter_construction():
 
 func select_build_mode(mode: String):
 	build_mode = mode
+	build_style="legacy"
+	build_replace=false
+	cancel_construction()
+
+func cycle_build_style():
+	var keys:Array=(BUILD_CATALOG.ROADS if build_mode=="path" else BUILD_CATALOG.FENCES).keys()
+	build_style=keys[(keys.find(build_style)+1)%keys.size()]
+	cancel_construction()
+
+func cycle_build_theme():
+	var keys:=BUILD_CATALOG.THEMES.keys()
+	build_theme=keys[(keys.find(build_theme)+1)%keys.size()]
+	cancel_construction()
+
+func toggle_build_replace():
+	build_replace=not build_replace
 	cancel_construction()
 
 func cancel_construction():
@@ -727,8 +765,8 @@ func cancel_construction():
 	build_plan = {}
 	construction_view.clear_preview()
 	match build_mode:
-		"path": info = "步道每格 4 元。點選起點，再選終點；確認建造。"
-		"fence": info = "圍欄每段 6 元。點選兩個格線交點；確認建造。"
+		"path": info = "%s 每格 %d 元。選擇起點及終點。"%[BUILD_CATALOG.ROADS[build_style][0],BUILD_CATALOG.ROADS[build_style][1]]
+		"fence": info = "%s 每段 %d 元。選擇起點及終點。"%[BUILD_CATALOG.FENCES[build_style][0],BUILD_CATALOG.FENCES[build_style][1]]
 		"gate": info = "大門 8 元。點選已建好的圍欄，確認改建。"
 		"remove": info = "點選要拆除的新步道或圍欄，確認後拆除，不退費。"
 	draw_buttons()
@@ -756,8 +794,8 @@ func construction_tap(p: Vector3):
 			build_end_selected = false
 		else:
 			build_end_selected = true
-		build_plan = construction.path_preview(build_anchor,point) if build_mode == "path" else construction.fence_preview(build_anchor,point)
-	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c)):
+		build_plan = construction.path_preview(build_anchor,point,build_style,build_theme,build_replace) if build_mode == "path" else construction.fence_preview(build_anchor,point,build_style,build_theme,build_replace)
+	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
 		build_plan.valid=false
 	var anchor: Vector3 = construction.cell_world(build_anchor) if build_mode == "path" else construction.vertex_world(build_anchor)
 	var price: int = build_plan.get("price",0)
@@ -780,7 +818,7 @@ func apply_construction():
 		info="緊急閉園期間請先修復大門及捕捉動物。"
 		refresh()
 		return
-	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c)):
+	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
 		return
 	var before := construction.snapshot()
 	if not construction.commit(build_plan,cash):
@@ -842,6 +880,7 @@ func reconcile_habitats():
 	for c in welfare.facilities.keys():
 		if not habitats.usable(habitats.region_at(c)) or habitats.regions[habitats.region_at(c)].entries.has(c):
 			welfare.facilities.erase(c)
+			welfare.facility_sizes.erase(c)
 	for supply in [habitat_food,habitat_meat]:
 		for c in supply.keys():
 			if not habitats.usable(habitats.region_at(c)):
@@ -916,10 +955,10 @@ func habitat_details():
 	var id := destination_id()
 	if facility_mode:
 		var existing: String = welfare.facilities.get(habitat_target,"")
-		var description := "水槽" if existing == "water" else "休息區" if existing == "rest" else "空位"
+		var description := "水槽" if existing == "water" else "休息區" if existing == "rest" else "大食槽" if existing=="food" else "空位"
 		if not existing.is_empty():
 			description += "｜設備狀態 %d"%roundi(staff.condition.get(habitat_target,100.0))
-			if existing=="water": description += "｜水量 %d"%roundi(staff.water_stock.get(habitat_target,100.0))
+			if existing=="water": description += "｜水量 %d"%roundi(staff.water_stock.get(habitat_target,welfare.water_capacity(habitat_target)))
 		info = "選擇棲地內非出入口格子。選中：%s" % description
 		draw_buttons()
 		refresh()
@@ -942,6 +981,7 @@ func habitat_details():
 				count += 1
 		var reason := "可入住" if habitats.usable(id) else "需至少 16 平方公尺、無步道及連接外側步道的大門"
 		info = "選擇 %s｜棲地 %d｜面積 %d 平方公尺｜動物 %d｜清潔 %d｜%s" % [animal_name(habitat_animal),id+1,int(r.area),count,roundi(staff.cleanliness_zone(habitat_target)),reason]
+		if relocated[habitat_animal] and habitats.region_at(construction.cell(animals[habitat_animal].position))==id: info+="｜安全 %d%%"%roundi(crisis.enclosure_safety(habitat_animal))
 	draw_buttons()
 	refresh()
 
@@ -1001,13 +1041,22 @@ func add_habitat_food(c: Vector2i,kind: String):
 	supply[c]=int(supply.get(c,0))+3
 	construction_view.show_food(habitat_food,habitat_meat)
 
+func feed_target(id:int)->Vector2i:
+	for c in welfare.facilities:
+		if welfare.facilities[c]=="food" and habitats.region_at(c)==id and staff.serviceable(c): return c
+	return habitats.regions[id].entries[0]
+
 func feed_habitat(kind: String="plant"):
 	var id := destination_id()
 	if habitat_starter or not habitats.usable(id) or cash < feed_cost(kind):
 		info = "棲地不可補料或資金不足。"
 		refresh()
 		return
-	var c: Vector2i = habitats.regions[id].entries[0]
+	var c: Vector2i = feed_target(id)
+	if welfare.facilities.get(c)=="food" and int(food_supply(kind).get(c,0))>9:
+		info="大型食槽已滿。"
+		refresh()
+		return
 	add_habitat_food(c,kind)
 	cash -= feed_cost(kind)
 	ledger[3] += feed_cost(kind)
@@ -1028,13 +1077,17 @@ func facility_valid(kind: String) -> bool:
 	if not habitat_mode or not facility_mode or habitat_starter or not habitats.usable(destination_id()):
 		return false
 	var c: Vector2i = habitat_target
-	return construction.flat_cell(c) and not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and cash >= (welfare.WATER_COST if kind == "water" else welfare.REST_COST)
+	return construction.flat_cell(c) and not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and cash >= facility_cost(kind)
+
+func facility_cost(kind:String)->int:
+	return {"water":24,"rest":20,"large_water":48,"food":40}.get(kind,999999)
 
 func place_facility(kind: String):
-	if kind not in ["water","rest"] or not facility_valid(kind):
+	if kind not in ["water","rest","large_water","food"] or not facility_valid(kind):
 		return
-	var cost: int = welfare.WATER_COST if kind == "water" else welfare.REST_COST
-	welfare.facilities[habitat_target] = kind
+	var cost:int=facility_cost(kind)
+	welfare.facilities[habitat_target]="water" if kind=="large_water" else kind
+	if kind in ["large_water","food"]: welfare.facility_sizes[habitat_target]="large"
 	ecology.invalidate()
 	for brain in brains:
 		brain.reconsider = 0.0
@@ -1046,7 +1099,7 @@ func place_facility(kind: String):
 
 func refill_water():
 	if not facility_mode or welfare.facilities.get(habitat_target)!="water" or not staff.serviceable(habitat_target): return
-	staff.water_stock[habitat_target]=100.0
+	staff.water_stock[habitat_target]=welfare.water_capacity(habitat_target)
 	ecology.invalidate()
 	for b in brains: b.reconsider=0.0
 	persist()
@@ -1056,6 +1109,7 @@ func remove_facility():
 	if not facility_mode or not welfare.facilities.has(habitat_target):
 		return
 	welfare.facilities.erase(habitat_target)
+	welfare.facility_sizes.erase(habitat_target)
 	ecology.invalidate()
 	staff.condition.erase(habitat_target)
 	staff.water_stock.erase(habitat_target)

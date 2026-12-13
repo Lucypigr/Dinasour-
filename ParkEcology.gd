@@ -67,7 +67,7 @@ func refresh():
 		if not groups.has(k): groups[k]=[]
 		groups[k].append(i)
 		if not environment.has(id):
-			environment[id]={"trees":0,"ponds":0,"shelter":0,"enrich":{},"water":0,"slope":0.0,"area":79.2 if id<0 else float(park.habitats.regions[id].area),"need":0.0,"animals":0,"members":[]}
+			environment[id]={"trees":0,"ponds":0,"shelter":0,"enrich":{},"water":0,"slope":0.0,"area":79.2 if id<0 else float(park.habitats.regions[id].area),"need":0.0,"animals":0,"members":[],"exposure":.7,"security":100,"rocks":0}
 		var e: Dictionary=environment[id]
 		e.need+=float(park.population.profile(park.population.records[i]).space)
 		e.animals+=1
@@ -84,14 +84,27 @@ func refresh():
 				var h: float=park.construction.level(base)
 				if park.construction.level(base+Vector2i.RIGHT)!=h or park.construction.level(base+Vector2i.DOWN)!=h or park.construction.level(base+Vector2i.ONE)!=h: varied+=1
 			e.slope=float(varied)/maxi(1,cells.size())
+			var perimeter:=0
+			var exposure:=0.0
+			for c in cells:
+				for d in park.habitats.DIRECTIONS:
+					if park.habitats.region_at(c+d)==id: continue
+					var edge:Vector3i=park.habitats.edge(c,c+d)
+					if park.construction.fences.has(edge):
+						perimeter+=1
+						exposure+=park.construction.transparency(edge)
+						e.security=mini(e.security,park.construction.security(edge))
+			e.exposure=exposure/maxi(1,perimeter)
 	for c in park.habitat_art.items:
 		var id: int=park.habitats.region_at(c)
 		if id<0 or not environment.has(id): continue
 		var e: Dictionary=environment[id]
 		var kind: String=park.habitat_art.items[c]
+		kind=preload("res://ParkBuildCatalog.gd").group(kind)
 		match kind:
 			"tree": e.trees+=1
 			"pond": e.ponds+=1
+			"rock": e.rocks+=1
 			"shelter": e.shelter+=1
 			"ball","log","feeder": e.enrich[kind]=int(e.enrich.get(kind,0))+1
 	for c in park.welfare.facilities:
@@ -114,13 +127,13 @@ func calculate(i: int) -> Dictionary:
 	var enrich:=0.0
 	for k in p.enrich:
 		if e.enrich.get(k,0)>0: enrich+=100.0/float(p.enrich.size())
-	var slope: float=100.0-e.slope*75 if p.slope=="flat" else minf(100.0,75+e.slope*100)
+	var slope: float=100.0-e.slope*75 if p.slope=="flat" else minf(100.0,75+e.slope*100+minf(15.0,e.rocks*4.0))
 	var biome: float=park.habitat_art.biome_fit(i)
 	var social:=social_score(i,count,space)
 	var crowd:=0
 	for g in park.visitors:
 		if g.node.position.distance_squared_to(park.animals[i].position)<36: crowd+=1
-	var privacy:=clampf(100.0-crowd*p.sensitivity*7.0*(1.0-shade*.007),0,100)
+	var privacy:=clampf(100.0-crowd*p.sensitivity*7.0*(.45+e.exposure/.7*.55)*(1.0-shade*.007),0,100)
 	var mix:=100.0
 	var advice: Array[String]=[]
 	for j in e.members:
