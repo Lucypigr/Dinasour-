@@ -31,6 +31,13 @@ var gallery_camera:=Camera3D.new()
 var gallery_model: Node3D
 var gallery_label:=Label.new()
 var gallery_cards: Dictionary={}
+var gallery_title:=Label.new()
+var card_box:=VBoxContainer.new()
+var encyclopedia_mode:=false
+var encyclopedia_selector:=OptionButton.new()
+var encyclopedia_scroll:=ScrollContainer.new()
+var encyclopedia_label:=Label.new()
+var encyclopedia_uid:=-1
 var species:="trex"
 var angle:=.85
 var elevation:=.35
@@ -93,16 +100,21 @@ func build_gallery():
 	gallery.add_child(col)
 	var header:=HBoxContainer.new()
 	col.add_child(header)
-	var title:=Label.new()
+	var title:=gallery_title
 	title.text="恐龍測試｜自由觀察，不影響園區"
 	title.add_theme_font_size_override("font_size",20)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(title)
+	header.add_child(encyclopedia_selector)
+	encyclopedia_selector.custom_minimum_size.x=140
+	for key in SPECIES: encyclopedia_selector.add_item(SPECIES[key].name)
+	encyclopedia_selector.item_selected.connect(func(i): select_dino(SPECIES.keys()[i]))
+	encyclopedia_selector.hide()
 	make_button(header,"返回園區",close_gallery,96)
 	var row:=HBoxContainer.new()
 	row.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	col.add_child(row)
-	var cards:=VBoxContainer.new()
+	var cards:=card_box
 	cards.custom_minimum_size.x=140
 	row.add_child(cards)
 	for key in DINOS:
@@ -143,6 +155,14 @@ func build_gallery():
 	gallery_camera.current=true
 	gallery_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	stage.add_child(gallery_label)
+	encyclopedia_scroll.custom_minimum_size.x=260
+	encyclopedia_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	row.add_child(encyclopedia_scroll)
+	encyclopedia_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	encyclopedia_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	encyclopedia_label.add_theme_font_size_override("font_size",14)
+	encyclopedia_scroll.add_child(encyclopedia_label)
+	encyclopedia_scroll.hide()
 	var tools:=HBoxContainer.new()
 	tools.alignment=BoxContainer.ALIGNMENT_CENTER
 	col.add_child(tools)
@@ -256,8 +276,44 @@ func hint() -> String:
 		6: return "教學：開啟帳本"
 	return ""
 
+func set_catalog_mode(value: bool):
+	encyclopedia_mode=value
+	card_box.visible=not value
+	encyclopedia_selector.visible=value
+	encyclopedia_scroll.visible=value
+	gallery_title.text="物種百科｜遊戲生態" if value else "恐龍測試｜自由觀察，不影響園區"
+
+func open_encyclopedia(key: String="capybara",index: int=-1):
+	if not modal.is_empty(): return
+	pause_for_modal()
+	modal="gallery"
+	park.set_speed(0)
+	encyclopedia_uid=park.population.records[index].id if index>=0 and index<park.animals.size() else -1
+	set_catalog_mode(true)
+	gallery.show()
+	gallery_view.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
+	select_dino(key)
+
+func update_catalog(key: String):
+	var p: Dictionary=preload("res://ParkSpecies.gd").ecology(key)
+	var dinos: bool=key in DINOS
+	var labels={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地","ball":"球","log":"木樁","feeder":"覓食器"}
+	var text: String="%s｜%s｜%s\n%s｜理想 %d／上限 %d\n領域 %d%%｜活動 %d%%\n攻擊傾向 %d%%｜遊客敏感 %d%%\n地表 %s｜地形 %s\n植被 %d｜水景 %d｜遮蔽 %d\n豐容 %s\n"%[SPECIES[key].name,"史前生物（遊戲推測）" if dinos else "現生動物","草食" if SPECIES[key].diet=="plant" else "肉食","群居" if p.group else "獨居",p.ideal,p.max_group,roundi(p.territory*100),roundi(p.activity*100),roundi(p.aggression*100),roundi(p.sensitivity*100),"／".join(p.biomes.map(func(k):return labels[k])),"平坦" if p.slope=="flat" else "起伏",p.trees,p.ponds,p.shelter,"／".join(p.enrich.map(func(k):return labels[k]))]
+	var index: int=park.population.index_of(encyclopedia_uid)
+	if index>=0 and park.population.records[index].species==key:
+		text+="\n目前個體｜"+park.ecology.advice(index)+"\n"
+		for reason in park.ecology.report(index).advice: text+=reason+"\n"
+	text+="\n混養建議（遊戲規則）\n"
+	for k in SPECIES:
+		if k==key: continue
+		var mix: Dictionary=preload("res://ParkSpecies.gd").mixing(key,k)
+		text+="%s｜%s：%s\n"%[SPECIES[k].name,["適合","有條件","不適合"][mix.level],mix.reason]
+	encyclopedia_label.text=text
+	encyclopedia_scroll.scroll_vertical=0
+
 func open_gallery():
 	if not modal.is_empty(): return
+	set_catalog_mode(false)
 	pause_for_modal()
 	modal="gallery"
 	park.set_speed(0)
@@ -266,9 +322,12 @@ func open_gallery():
 	select_dino("trex")
 
 func select_dino(key: String):
-	if modal!="gallery" or key not in DINOS: return
+	if modal!="gallery" or not SPECIES.has(key) or (not encyclopedia_mode and key not in DINOS): return
 	if is_instance_valid(gallery_model): gallery_model.free()
 	species=key
+	if encyclopedia_mode:
+		encyclopedia_selector.select(SPECIES.keys().find(key))
+		update_catalog(key)
 	angle=.85
 	elevation=.35
 	gallery_gesture.reset()

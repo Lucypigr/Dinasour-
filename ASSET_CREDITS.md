@@ -31,3 +31,5 @@ Original procedural geometry: ParkLandscape.gd (woods, shrubs, rocks, entrance, 
 
 ## Phase 18
 - ParkStaff.gd and ParkGuests.gd: original low-poly role uniforms, tools, litter, bins and procedural work motion; no external models, textures or recordings. ParkExtraFont.gd expands the existing SIL OFL Noto Sans CJK TC subset (FontLicense.txt).
+
+- Phase 19: ecology and group behavior reuse existing animal models and original/derived animations; no new externally sourced assets. ParkExtraFont.gd adds glyphs from the same Noto Sans CJK TC Regular under SIL OFL 1.1. Ecological research references (not imported assets) are in ECOLOGY_SOURCES.md.

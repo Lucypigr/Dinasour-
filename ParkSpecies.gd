@@ -19,3 +19,48 @@ const DATA := {
 "parasaurolophus":{"name":"副櫛龍","adult":3.0,"elder":20.0,"lifespan":30.0,"gestation":60.0,"incubation":50.0,"mode":"egg","area":44.0,"space":52.0,"social":2,"diet":"plant","price":120,"speed":1.4,"length":3.8,"rate":0.65},
 "spinosaurus":{"name":"棘龍","adult":5.0,"elder":24.0,"lifespan":34.0,"gestation":75.0,"incubation":65.0,"mode":"egg","area":64.0,"space":88.0,"social":1,"diet":"meat","price":210,"speed":1.3,"length":5.2,"rate":0.9}
 }
+
+# Social/landscape preferences are game-scale values, not real zoo husbandry minima.
+# [group, ideal, max adults, territory, activity, aggression, biomes, trees, ponds,
+#  shelter, enrichments, visitor sensitivity, slope preference, habitat guild]
+const ECOLOGY := {
+	"capybara":[true,3,7,.25,.45,.20,["grass","jungle"],1,1,1,["ball","feeder"],.45,"flat","wet"],
+	"wolf":[true,4,6,.75,.85,.65,["grass","alpine"],2,0,1,["log","ball"],.55,"varied","predator"],
+	"deer":[true,4,7,.30,.75,.25,["grass","jungle"],2,0,1,["feeder","ball"],.85,"varied","wood"],
+	"fox":[false,1,2,.70,.90,.45,["grass","alpine"],1,0,1,["log","ball"],.70,"varied","predator"],
+	"lion":[true,3,5,.80,.50,.75,["grass","desert"],1,0,2,["log","ball"],.35,"flat","predator"],
+	"tiger":[false,1,2,.95,.70,.90,["jungle","grass"],3,1,2,["log","ball"],.75,"varied","predator"],
+	"elephant":[true,3,5,.35,.60,.40,["grass","jungle"],2,1,1,["ball","feeder"],.35,"flat","large"],
+	"giraffe":[true,3,6,.20,.65,.20,["grass","desert"],3,0,1,["feeder","ball"],.55,"flat","savanna"],
+	"zebra":[true,4,8,.30,.85,.40,["grass","desert"],1,0,1,["ball","feeder"],.60,"flat","savanna"],
+	"triceratops":[true,3,5,.55,.45,.55,["grass","jungle"],1,0,1,["ball","feeder"],.45,"flat","horned"],
+	"apatosaurus":[true,3,5,.20,.30,.15,["jungle","grass"],3,1,1,["feeder"],.30,"flat","sauropod"],
+	"brachiosaurus":[true,2,4,.25,.30,.20,["jungle","grass"],4,0,1,["feeder"],.25,"flat","sauropod"],
+	"stegosaurus":[true,2,4,.45,.40,.45,["grass","alpine"],2,0,1,["ball","feeder"],.60,"varied","armoured"],
+	"trex":[false,1,2,1.0,.65,.95,["grass","jungle"],1,0,2,["log"],.50,"flat","predator"],
+	"raptor":[true,3,5,.75,.95,.75,["desert","grass"],1,0,1,["ball","log"],.80,"varied","predator"],
+	"parasaurolophus":[true,4,7,.20,.70,.20,["grass","jungle"],2,1,1,["ball","feeder"],.65,"flat","hadrosaur"],
+	"spinosaurus":[false,1,2,.90,.55,.85,["jungle","grass"],2,2,1,["log"],.60,"flat","predator"]
+}
+const ECO_FIELDS := ["group","ideal","max_group","territory","activity","aggression","biomes","trees","ponds","shelter","enrich","sensitivity","slope","guild"]
+
+static func ecology(key: String) -> Dictionary:
+	var values: Array=ECOLOGY.get(key,ECOLOGY.capybara)
+	var result: Dictionary={}
+	for i in ECO_FIELDS.size(): result[ECO_FIELDS[i]]=values[i]
+	return result
+
+# 0 safe, 1 conditional (monitor), 2 forbidden. Existing predator restriction remains absolute.
+static func mixing(a: String,b: String) -> Dictionary:
+	if not DATA.has(a) or not DATA.has(b): return {"level":2,"reason":"未知物種"}
+	var x:=ecology(a)
+	var y:=ecology(b)
+	if a==b:
+		return {"level":0,"reason":"同類群居"} if x.group else {"level":1,"reason":"獨居領域，僅短期配對或親代照護"}
+	if DATA[a].diet=="meat" or DATA[b].diet=="meat":
+		return {"level":2,"reason":"肉食物種不得與其他物種混養"}
+	if (x.guild in ["large","sauropod"] and y.guild=="wet") or (y.guild in ["large","sauropod"] and x.guild=="wet"):
+		return {"level":2,"reason":"體型差異及水域空間需求過大"}
+	if x.guild==y.guild and maxf(x.aggression,y.aggression)<.5:
+		return {"level":0,"reason":"環境與群體需求相近"}
+	return {"level":1,"reason":"地表、體型或領域需求不同；增加空間及遮蔽"}

@@ -16,6 +16,7 @@ var audio_park: Node
 var art_button: Button
 var audio_button: Button
 var population: RefCounted
+var ecology: RefCounted
 var cash := 160
 var ledger := [0,0,0,0]
 var hunger := [28.0,72.0]
@@ -132,6 +133,7 @@ func _ready():
 	guide=preload("res://ParkGuide.gd").new()
 	guide.park=self
 	add_child(guide)
+	ecology=preload("res://ParkEcology.gd").new(self)
 	progress=preload("res://ParkProgress.gd").new(self)
 	add_child(progress)
 	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
@@ -292,7 +294,7 @@ func build_ui():
 func build_welfare_ui():
 	ui.add_child(welfare_panel)
 	welfare_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	welfare_panel.offset_left = -238
+	welfare_panel.offset_left = -250
 	welfare_panel.offset_right = -8
 	welfare_panel.offset_top = 72
 	welfare_panel.offset_bottom = 72
@@ -302,7 +304,15 @@ func build_welfare_ui():
 	var head := HBoxContainer.new()
 	rows.add_child(head)
 	welfare_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	welfare_name.clip_text=true
+	welfare_name.add_theme_font_size_override("font_size",14)
 	head.add_child(welfare_name)
+	var book:=Button.new()
+	book.text="百科"
+	book.custom_minimum_size=Vector2(42,30)
+	head.add_child(book)
+	book.pressed.connect(func():
+		if selected>=0 and selected<animals.size(): guide.open_encyclopedia(population.records[selected].species,selected))
 	welfare_next = Button.new()
 	welfare_next.text = "切換"
 	welfare_next.custom_minimum_size = Vector2(46,30)
@@ -396,6 +406,7 @@ func remove_individual(i: int):
 	population_changed()
 
 func population_changed():
+	if ecology!=null: ecology.invalidate()
 	guests.refresh_views()
 	draw_buttons()
 	refresh()
@@ -826,6 +837,7 @@ func apply_construction():
 	refresh()
 
 func reconcile_habitats():
+	if ecology!=null: ecology.invalidate()
 	if is_instance_valid(habitat_art): habitat_art.reconcile()
 	for c in welfare.facilities.keys():
 		if not habitats.usable(habitats.region_at(c)) or habitats.regions[habitats.region_at(c)].entries.has(c):
@@ -966,6 +978,7 @@ func transfer_animal():
 		relocated[i] = true
 		animals[i].position = cell_slot(i,entry)
 	eating[i] = 0.0
+	ecology.invalidate()
 	brains[i].reset()
 	actions[i] = "休息"
 	animate(i,"idle")
@@ -1022,6 +1035,7 @@ func place_facility(kind: String):
 		return
 	var cost: int = welfare.WATER_COST if kind == "water" else welfare.REST_COST
 	welfare.facilities[habitat_target] = kind
+	ecology.invalidate()
 	for brain in brains:
 		brain.reconsider = 0.0
 	cash -= cost
@@ -1033,6 +1047,7 @@ func place_facility(kind: String):
 func refill_water():
 	if not facility_mode or welfare.facilities.get(habitat_target)!="water" or not staff.serviceable(habitat_target): return
 	staff.water_stock[habitat_target]=100.0
+	ecology.invalidate()
 	for b in brains: b.reconsider=0.0
 	persist()
 	habitat_details()
@@ -1041,6 +1056,7 @@ func remove_facility():
 	if not facility_mode or not welfare.facilities.has(habitat_target):
 		return
 	welfare.facilities.erase(habitat_target)
+	ecology.invalidate()
 	staff.condition.erase(habitat_target)
 	staff.water_stock.erase(habitat_target)
 	for i in animals.size():
@@ -1053,14 +1069,16 @@ func habitat_needs(i: int) -> Vector2:
 	var id := habitats.region_at(construction.cell(animals[i].position)) if relocated[i] else -1
 	var need:=0.0
 	var count:=0
+	var adults:=0
 	var profile: Dictionary=population.profile(population.records[i])
 	for j in animals.size():
 		if same_habitat(i,j):
 			need+=population.profile(population.records[j]).space
 			if population.records[i].species==population.records[j].species:
 				count+=1
+				if population.stage(population.records[j])!="幼年": adults+=1
 	var area := float(habitats.regions[id].area) if id >= 0 else (79.2 if not relocated[i] else 0.0)
-	return Vector2(clampf(area/maxf(need,1)*100,0,100),100.0 if count>=profile.social else 35.0)
+	return Vector2(clampf(area/maxf(need,1)*100,0,100),ecology.social_score(i,count,clampf(area/maxf(need,1)*100,0,100),adults) if ecology!=null else (100.0 if count>=profile.social else 35.0))
 
 func welfare_scores(i: int) -> Array[float]:
 	var needs := habitat_needs(i)
@@ -1095,6 +1113,8 @@ func update_welfare_ui():
 			welfare_warning.text += "｜休息區故障" if find_facility(selected,"rest",true)!=null else "｜缺休息區"
 	if staff.cleanliness(selected)<70:
 		welfare_warning.text += "｜清潔 %d"%roundi(staff.cleanliness(selected))
+	welfare_name.tooltip_text=ecology.advice(selected)
+	if weak.is_empty() and staff.cleanliness(selected)>=70: welfare_warning.text="適合度 %d%%｜百科查看改善"%roundi(ecology.report(selected).score)
 
 func find_facility(i: int,kind: String,allow_broken:=false) -> Variant:
 	if not relocated[i]:
@@ -1262,6 +1282,7 @@ func set_speed(value: int):
 
 func simulate(dt: float):
 	elapsed += dt
+	ecology.step(dt)
 	for i in animals.size():
 		step_animal(i, dt)
 	population.step(dt)
@@ -1327,7 +1348,7 @@ func valid_goal(i: int) -> bool:
 			return stock>0 and site>=0 and diet(i)=="plant"
 		"water","rest":
 			return not relocated[i] or (welfare.facilities.get(b.resource,"")==b.intent and staff.serviceable(b.resource) and (b.intent!="water" or staff.water_available(b.resource)))
-		"social":
+		"social","herd":
 			return b.companion>=0 and same_habitat(i,b.companion) and population.records[i].species==population.records[b.companion].species
 	return true
 
@@ -1375,8 +1396,10 @@ func decide_animal(i: int):
 	if not next.is_empty():
 		plan_goal(i,next,sources[next])
 		return
+	if ecology.essential(i) and (b.intent in ["herd","avoid"] or b.activity in ["group_rest","group_forage"]): b.reset()
 	if not b.intent.is_empty() and valid_goal(i):
 		return
+	if ecology.group_goal(i): return
 	if b.enrichment_cooldown<=0 and a.stress>=12:
 		var source: Variant=habitat_art.source(i)
 		if source!=null:
@@ -1391,7 +1414,9 @@ func decide_animal(i: int):
 			if distance < nearest:
 				nearest = distance
 				companion = j
-	var leisure: String = b.leisure(companion>=0)
+	var eco: Dictionary=ecology.profile(i)
+	var leisure: String = b.leisure(companion>=0 and eco.group)
+	if leisure=="explore" and eco.activity<.45 and b.rng.randf()<.25: leisure="idle"
 	if leisure == "social":
 		if relocated[i]:
 			plan_goal(i,"social",construction.cell(animals[companion].position),companion)
@@ -1403,7 +1428,7 @@ func decide_animal(i: int):
 		b.remaining = 10.0
 	elif leisure == "explore":
 		var species: String=population.records[i].species
-		var kind: String="patrol" if diet(i)=="meat" else "browse"
+		var kind: String="patrol" if diet(i)=="meat" or eco.territory>=.55 else "browse"
 		# Healthy, relatively agile animals occasionally trot during free exploration.
 		# Needs, illness, enclosure paths and the normal collision guard still take priority.
 		var can_run: bool=species!="capybara" and b.speed>=1.25 and a.energy>=75 and a.water>=70 and hunger[i]>=70 and not crisis.ill(i)
@@ -1417,7 +1442,7 @@ func decide_animal(i: int):
 					if not border.is_empty(): target=border[b.rng.randi_range(0,border.size()-1)]
 				plan_goal(i,"explore",target)
 				if b.intent=="explore":
-					b.activity="run" if can_run and b.waypoints.size()>=3 and b.rng.randf()<.40 else kind
+					b.activity="run" if can_run and b.waypoints.size()>=3 and b.rng.randf()<(.25+eco.activity*.30) else kind
 		else:
 			plan_goal(i,"explore",Vector3(b.rng.randf_range(-4.5,4.5),0,b.rng.randf_range(-2.2,2.2)))
 			b.activity=kind
@@ -1557,9 +1582,28 @@ func behavior_tick(i: int,dt: float) -> String:
 			var target: Variant = construction.cell(animals[j].position) if relocated[i] else animals[j].position
 			plan_goal(i,"social",target,j)
 			b.remaining = time
+	if b.intent in ["herd","avoid"]:
+		b.remaining-=dt
+		if b.remaining<=0:
+			b.social_cooldown=7.0
+			b.reset()
+			return ""
+		if b.intent=="herd" and near_companion(i,b.companion):
+			b.waypoints.clear()
+			b.state="active"
+			actions[i]={"parent":"靠近親代","gather":"重新聚集","group_rest":"集體休息","group_forage":"群體覓食","follow":"結伴移動"}.get(b.activity,"跟隨同類")
+			animate(i,"rest" if b.activity=="group_rest" else "forage" if b.activity=="group_forage" else "social")
+			return "social"
+		if b.intent=="herd" and b.waypoints.is_empty():
+			var time: float=b.remaining
+			var activity: String=b.activity
+			var j: int=b.companion
+			plan_goal(i,"herd",ecology.target(i,animals[j].position),j)
+			b.remaining=time
+			b.activity=activity
 	if not b.waypoints.is_empty():
 		b.state = "travel"
-		actions[i] = {"food":"前往食物","water":"前往水槽","rest":"前往休息區","explore":"探索棲地","social":"接近同伴","enrich":"接近豐容設施"}.get(b.intent,"四處走動")
+		actions[i] = {"food":"前往食物","water":"前往水槽","rest":"前往休息區","explore":"探索棲地","social":"接近同伴","enrich":"接近豐容設施","herd":"結伴移動","avoid":"迴避衝突"}.get(b.intent,"四處走動")
 		if b.intent=="explore":
 			if b.activity=="run" and (welfare.individuals[i].energy<55 or crisis.ill(i)):
 				b.activity="patrol" if diet(i)=="meat" else "browse"
@@ -1572,6 +1616,12 @@ func behavior_tick(i: int,dt: float) -> String:
 			return ""
 	b.state = "active"
 	match b.intent:
+		"herd":
+			actions[i]="跟隨同類"
+			animate(i,"social")
+		"avoid":
+			actions[i]="迴避衝突"
+			animate(i,"alert")
 		"enrich":
 			actions[i]="探索豐容設施"
 			animate(i,"forage")
@@ -1598,9 +1648,10 @@ func behavior_tick(i: int,dt: float) -> String:
 				b.remaining = b.rng.randf_range(1.0,2.8)
 				b.activity="forage" if diet(i)=="plant" else "alert"
 			b.remaining -= dt
-			actions[i] = "尋找食物：食槽已空" if hunger[i]<58 and food_source(i)==null else {"forage":"嗅聞地面","alert":"觀察周圍","relax":"短暫休息"}.get(b.activity,"休息")
-			animate(i,{"forage":"forage","alert":"alert","relax":"rest"}.get(b.activity,"idle"))
+			actions[i] = "尋找食物：食槽已空" if hunger[i]<58 and food_source(i)==null else {"forage":"嗅聞地面","alert":"觀察周圍","relax":"短暫休息","group_rest":"集體休息","group_forage":"群體覓食"}.get(b.activity,"休息")
+			animate(i,{"forage":"forage","alert":"alert","relax":"rest","group_rest":"rest","group_forage":"forage"}.get(b.activity,"idle"))
 			if b.remaining<=0:
+				if b.activity in ["group_rest","group_forage"]: b.social_cooldown=7.0
 				b.reset()
 	return ""
 
@@ -1611,7 +1662,7 @@ func step_animal(i: int,dt: float):
 	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
 	var active := behavior_tick(i,dt)
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i),habitat_art.biome_fit(i))
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i),ecology.report(i).score)
 	if brains[i].intent=="explore" and players[i].current_animation=="run":
 		welfare.individuals[i].energy=maxf(0.0,welfare.individuals[i].energy-dt*.28)
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:
@@ -1714,6 +1765,7 @@ func persist():
 	file.set_value("park","economy",economy.snapshot())
 	file.set_value("park","research",research.snapshot())
 	file.set_value("park","crisis",crisis.snapshot())
+	file.set_value("park","ecology",ecology.snapshot())
 	file.set_value("park","habitat_art",habitat_art.snapshot())
 	file.set_value("park","tutorial_step",guide.step)
 	file.set_value("park","progress",progress.snapshot())
@@ -1785,6 +1837,7 @@ func restore():
 	economy.restore(file.get_value("park","economy",{}))
 	research.restore(file.get_value("park","research") if file.has_section_key("park","research") else null)
 	progress.restore(file.get_value("park","progress",{}))
+	ecology.restore(file.get_value("park","ecology",{}))
 
 func _notification(what):
 	if not is_node_ready() or camera_control == null:

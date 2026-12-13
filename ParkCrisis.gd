@@ -122,9 +122,17 @@ func build_clinic() -> bool:
 func infect(i: int) -> bool:
 	var uid:=id_at(i)
 	if uid<0 or sick.has(uid) or immunity.has(uid) or escaped(i): return false
-	sick[uid]={"severity":12.0,"time":0.0,"treatment":0.0}
+	sick[uid]={"severity":12.0,"time":0.0,"treatment":0.0,"kind":"infection"}
 	mark(i,"+")
 	status=park.animal_name(i)+" 出現感染"
+	return true
+
+func injure(i: int,severity: float) -> bool:
+	var uid:=id_at(i)
+	if uid<0 or sick.has(uid) or escaped(i): return false
+	sick[uid]={"severity":clampf(severity,12,100),"time":0.0,"treatment":0.0,"kind":"injury"}
+	mark(i,"!")
+	status=park.animal_name(i)+" 受傷，須診療"
 	return true
 
 func medic(i: int):
@@ -342,7 +350,7 @@ func step(dt: float):
 			var vulnerable: bool=park.welfare.individuals[i].health<32
 			var contagious:=false
 			for j in park.animals.size():
-				if ill(j) and sick[id_at(j)].treatment<=0 and sick[id_at(j)].time>=16 and park.same_habitat(i,j):
+				if ill(j) and sick[id_at(j)].get("kind","infection")!="injury" and sick[id_at(j)].treatment<=0 and sick[id_at(j)].time>=16 and park.same_habitat(i,j):
 					contagious=true
 					break
 			if dirty or vulnerable or contagious: infect(i)
@@ -364,7 +372,7 @@ func restore(data: Variant):
 	for uid in data.get("sick",{}):
 		var d: Variant=data.sick[uid]
 		if uid is int and park.population.index_of(uid)>=0 and d is Dictionary and d.get("severity") is float and d.get("time") is float and d.get("treatment") is float:
-			sick[uid]={"severity":clampf(d.severity,0,100),"time":maxf(0,d.time),"treatment":clampf(d.treatment,0,18)}
+			sick[uid]={"severity":clampf(d.severity,0,100),"time":maxf(0,d.time),"treatment":clampf(d.treatment,0,18),"kind":"injury" if d.get("kind")=="injury" else "infection"}
 			mark(park.population.index_of(uid),"+")
 			if sick[uid].treatment>0: medic(park.population.index_of(uid))
 	for uid in data.get("immunity",{}):

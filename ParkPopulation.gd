@@ -17,6 +17,7 @@ var scan_time:=0.0
 
 func _init(p: Node):
 	park=p
+	for key in profiles: profiles[key]["ecology"]=preload("res://ParkSpecies.gd").ecology(key)
 	rng.seed=938271
 	records.append(founder(1,"栗子","F",2.6,0.5))
 	records.append(founder(2,"阿栗","M",2.2,0.0))

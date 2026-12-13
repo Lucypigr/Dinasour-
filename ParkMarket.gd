@@ -180,14 +180,14 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 		if home!=id: continue
 		var r: Dictionary=park.population.records[i]
 		var other: Dictionary=SPECIES[r.species]
-		if (p.diet=="meat" or other.diet=="meat") and key!=r.species:
-			return "禁止混養不同肉食物種或草食動物"
+		var mix: Dictionary=preload("res://ParkSpecies.gd").mixing(key,r.species)
+		if mix.level==2: return "禁止混養："+mix.reason
 		required+=other.area*(1 if r.pregnancy.is_empty() else 2)
 	for egg in park.population.eggs:
 		var home: int=park.habitats.region_at(park.construction.cell(egg.position)) if egg.relocated else -1
 		if home!=id: continue
 		var other: Dictionary=SPECIES[egg.child.species]
-		if (p.diet=="meat" or other.diet=="meat") and key!=egg.child.species:
+		if preload("res://ParkSpecies.gd").mixing(key,egg.child.species).level==2:
 			return "棲地內有不相容的蛋"
 		required+=other.area
 	var area: float=79.2 if id<0 else park.habitats.regions[id].area
@@ -396,6 +396,13 @@ func buttons():
 		park.button("出售",sell_mode)
 		park.button("返回",close)
 
+func mixing_warning(key: String,id: int) -> String:
+	for i in park.animals.size():
+		if park.crisis.home_id(i)!=id: continue
+		var mix: Dictionary=preload("res://ParkSpecies.gd").mixing(key,park.population.records[i].species)
+		if mix.level==1: return "有條件混養："+mix.reason
+	return ""
+
 func details() -> String:
 	if selling:
 		var i: int=park.population.index_of(sale_id)
@@ -405,4 +412,7 @@ func details() -> String:
 	var home:="原棲地" if target==null else "棲地 %d"%(id+1) if id>=0 else "未選棲地"
 	var reason:=rejection(species,id) if target==null or id>=0 else "請選棲地"
 	if not park.research.unlocked(species): reason="請先完成物種研究"
+	elif reason.is_empty():
+		var warning:=mixing_warning(species,id)
+		if not warning.is_empty(): reason=warning
 	return "%s｜%s｜%s｜至少 %d 平方公尺｜建議 %d 隻｜%s\n%s"%[p.name,"草食" if p.diet=="plant" else "肉食","胎生" if p.mode=="live" else "卵生",p.area,p.social,home,status if not status.is_empty() else ("可以入住" if reason.is_empty() else reason)]

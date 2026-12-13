@@ -38,6 +38,7 @@ func build_ui(parent: Control):
 		button(bar,["動物","棲地","遊客","警告","員工"][i],choose_tab.bind(i))
 	filter_button=button(bar,"全部",cycle_filter)
 	button(bar,"熱區",toggle_heat)
+	button(bar,"百科",open_catalog)
 	button(bar,"返回",close)
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -60,6 +61,10 @@ func close():
 	panel.hide()
 	park.guide.modal=""
 	park.guide.resume_from_modal()
+
+func open_catalog():
+	close()
+	park.guide.open_encyclopedia()
 
 func choose_tab(i: int):
 	tab=i
@@ -108,8 +113,11 @@ func rebuild():
 				var score: int=roundi(park.welfare.overall(park.welfare_scores(i)))
 				var state: String="逃脫" if park.crisis.escaped(i) else "患病" if park.crisis.ill(i) else park.actions[i]
 				button(listing,"%s｜%s｜福利 %d%%｜%s"%[park.animal_name(i),park.population.description(i),score,state],locate.bind(i))
+				row(park.ecology.advice(i))
 		1:
 			row("原棲地｜清潔 %d｜飼料 %d"%[roundi(park.staff.cleanliness_zone("starter")),park.stock])
+			for i in park.animals.size():
+				if not park.relocated[i]: row(park.animal_name(i)+"｜"+park.ecology.advice(i))
 			for id in park.habitats.regions.size():
 				if not park.habitats.usable(id): continue
 				var r: Dictionary=park.habitats.regions[id]
@@ -128,6 +136,8 @@ func rebuild():
 					if park.welfare.facilities.has(c) and not park.staff.serviceable(c): broken+=1
 				row("空間使用 %d%%｜故障設備 %d"%[roundi(100.0*need/maxf(1.0,float(r.area))),broken])
 				row("棲地 %d｜面積 %d｜動物 %d｜飼料 %d｜清潔 %d"%[id+1,int(r.area),count,food,roundi(park.staff.cleanliness_zone(r.cells[0]))])
+				for i in park.animals.size():
+					if park.ecology.home(i)==id and not park.crisis.escaped(i): row(park.animal_name(i)+"｜"+park.ecology.advice(i))
 		2:
 			row("遊客 %d｜排隊 %d｜滿意 %d%%｜垃圾 %d 處"%[park.visitors.size(),park.guests.queue_total(),roundi(park.guests.rating),park.staff.litter.size()])
 			for c in park.guests.facilities:
@@ -223,7 +233,10 @@ func alerts() -> Array[String]:
 	for i in park.animals.size():
 		var title: String=park.animal_name(i)
 		if park.crisis.escaped(i): out.append(title+"｜逃脫")
-		if park.crisis.ill(i): out.append(title+"｜患病")
+		if park.crisis.ill(i): out.append(title+("｜受傷" if park.crisis.sick[park.population.records[i].id].get("kind")=="injury" else "｜患病"))
+		var eco: Dictionary=park.ecology.report(i)
+		if eco.score<65: out.append(title+"｜"+park.ecology.advice(i))
+		for reason in eco.advice: out.append(title+"｜混養："+reason)
 		if park.welfare_scores(i).min()<40: out.append(title+"｜福利警告")
 		if park.hunger[i]<58 and park.food_source(i)==null: out.append(title+"｜缺飼料")
 		if park.find_facility(i,"water")==null: out.append(title+"｜缺水槽或故障")

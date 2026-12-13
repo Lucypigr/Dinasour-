@@ -17,12 +17,7 @@ var groups: Dictionary={}
 var uses:=0
 var biome_mix: Dictionary={}
 # Gameplay preferences, not scientific animal husbandry or dinosaur paleoecology.
-const PREFERRED={
-	"capybara":["grass","jungle"],"wolf":["grass","alpine"],"deer":["grass","jungle"],"fox":["grass","alpine"],
-	"lion":["grass","desert"],"tiger":["jungle","grass"],"elephant":["grass","jungle"],"giraffe":["grass","desert"],
-	"zebra":["grass","desert"],"triceratops":["grass","jungle"],"apatosaurus":["jungle","grass"],"brachiosaurus":["jungle","grass"],
-	"stegosaurus":["grass","alpine"],"trex":["grass","jungle"],"raptor":["desert","grass"],"parasaurolophus":["grass","jungle"],"spinosaurus":["jungle","grass"]
-}
+const SPECIES=preload("res://ParkSpecies.gd")
 func update_biome_mix():
 	biome_mix.clear()
 	for id in park.habitats.regions.size():
@@ -38,7 +33,7 @@ func biome_fit(i: int) -> float:
 	var id: int=park.habitats.region_at(park.construction.cell(park.animals[i].position))
 	if not biome_mix.has(id): return 100.0
 	var counts: Dictionary=biome_mix[id]
-	var likes: Array=PREFERRED.get(park.population.records[i].species,["grass"])
+	var likes: Array=SPECIES.ecology(park.population.records[i].species).biomes
 	var fit:=0.0
 	var total:=0
 	for key in counts:
@@ -113,6 +108,7 @@ func free_cell(c: Variant,decor:=false) -> bool:
 
 func finish(msg: String) -> bool:
 	status=msg
+	if park.ecology!=null: park.ecology.invalidate()
 	park.persist()
 	update()
 	return true
@@ -226,12 +222,7 @@ func reconcile():
 
 func compatible(kind: String,i: int) -> bool:
 	if i<0 or i>=park.animals.size(): return false
-	var r: Dictionary=park.population.records[i]
-	match kind:
-		"ball": return r.species not in ["brachiosaurus","apatosaurus","trex","spinosaurus"]
-		"log": return park.diet(i)=="meat"
-		"feeder": return park.diet(i)=="plant"
-	return false
+	return SPECIES.ecology(park.population.records[i].species).enrich.has(kind)
 
 func source(i: int) -> Variant:
 	if not park.relocated[i] or park.crisis.escaped(i) or park.crisis.ill(i): return null
@@ -324,7 +315,7 @@ func details() -> String:
 	if category==0 and park.habitats.usable(region()):
 		for i in park.animals.size():
 			if park.relocated[i] and park.habitats.region_at(park.construction.cell(park.animals[i].position))==region():
-				var likes: Array=PREFERRED.get(park.population.records[i].species,["grass"])
+				var likes: Array=SPECIES.ecology(park.population.records[i].species).biomes
 				heading="%s｜地表 %d%%｜偏好 %s"%[park.animal_name(i),roundi(biome_fit(i)),"／".join(likes.map(func(k):return BIOMES[k]))]
 				break
 	return "%s\n%s｜%s"%[heading,spot,status]

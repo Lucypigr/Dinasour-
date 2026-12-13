@@ -1,0 +1,22 @@
+# Phase 19 — 生態設計參考（2026-12-13）
+現生物種的定性社交及棲地傾向參考下列資料；數字（數量、面積、壓力、攻擊及敏感係數）皆為手機遊戲平衡，不是動物園照護標準。鹿使用馬鹿作為泛稱物種的設計參考；長頸鹿與斑馬同樣使用代表性分類。混養表是遊戲安全規則，不是現實混養許可。
+
+| 物種 | 參考與設計方向 |
+| --- | --- |
+| 水豚 | [Animal Diversity Web](https://animaldiversity.org/accounts/Hydrochoerus_hydrochaeris/) — 群居、近水 |
+| 灰狼 | [ADW](https://animaldiversity.org/accounts/Canis_lupus/) — 群體、領域 |
+| 鹿 | [ADW 馬鹿](https://animaldiversity.org/accounts/Cervus_elaphus/) — 社交隨季節及性別變動；遊戲採群居 |
+| 赤狐 | [ADW](https://animaldiversity.org/accounts/Vulpes_vulpes/) — 領域、獨自活動與家庭照護 |
+| 獅子 | [ADW](https://animaldiversity.org/accounts/Panthera_leo/) — 獅群、領域 |
+| 老虎 | [ADW](https://animaldiversity.org/accounts/Panthera_tigris/) — 獨居與領域 |
+| 大象 | [ADW 非洲象](https://animaldiversity.org/accounts/Loxodonta_africana/) — 家庭群體及親代照護，遊戲不模擬性別與族群差異 |
+| 長頸鹿 | [ADW](https://animaldiversity.org/accounts/Giraffa_camelopardalis/) — 鬆散群體、植食 |
+| 斑馬 | [ADW 平原斑馬](https://animaldiversity.org/accounts/Equus_burchellii/) — 家庭群體、草地 |
+
+史前生物：化石能提供形態、食性及部分環境或聚集證據，但無法直接確定日常社交、領域尺度、群體容量、豐容或遊客敏感度。本遊戲全部史前生態數值是推測性的設計。
+
+- 三角龍：[NHM](https://www.nhm.ac.uk/discover/dino-directory/Triceratops.html)、[AMNH 幼年聚集研究介紹](https://www.amnh.org/explore/news-blogs/triceratops-social-behavior-study)。幼年聚集證據不等於成年固定群居；遊戲以小群呈現。
+- 迅猛龍：[NHM](https://www.nhm.ac.uk/discover/velociraptor-facts.html)。群體捕獵未獲充分證實，遊戲小群是推測。
+- 迷惑龍、腕龍、劍龍、副櫛龍：[NHM Apatosaurus](https://www.nhm.ac.uk/discover/dino-directory/apatosaurus.html)、[Brachiosaurus](https://www.nhm.ac.uk/discover/dino-directory/brachiosaurus.html)、[Stegosaurus](https://www.nhm.ac.uk/discover/dino-directory/stegosaurus.html)、[Parasaurolophus](https://www.nhm.ac.uk/discover/dino-directory/parasaurolophus.html)。草食及體型為差異設計依據；群體與偏好為遊戲推測。
+- 暴龍、棘龍：[NHM 恐龍與影視迷思](https://www.nhm.ac.uk/discover/debunking-dinosaur-myths-and-movie-misconceptions.html)、[Spinosaurus](https://www.nhm.ac.uk/discover/dino-directory/Spinosaurus.html)。獨居及領域規則為遊戲推測；棘龍的水域偏好為遊戲化設計。
+- [NHM 恐龍足跡](https://www.nhm.ac.uk/discover/dinosaur-footprints.html)：足跡是推論行動及聚集的證據之一，不代表所有物種固定群居。
