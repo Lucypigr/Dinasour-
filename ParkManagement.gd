@@ -133,7 +133,7 @@ func rebuild():
 			for c in park.guests.facilities:
 				var kind: String=park.guests.facilities[c]
 				row("%s %s｜現場 %d／容量 %d"%[park.guests.LABEL[kind],str(c),park.guests.queue_count(c),park.guests.SERVICE_CAPACITY[kind]])
-			3:
+		3:
 			for message in alerts(): row(message)
 	if listing.get_child_count()==0: row("無資料")
 
