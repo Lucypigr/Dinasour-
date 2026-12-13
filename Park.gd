@@ -627,6 +627,7 @@ func guest_details() -> String:
 		if guests.facilities.has(c):
 			var kind: String=guests.facilities[c]
 			if kind=="bin": return head+"\n垃圾桶 %d/6"%int(staff.bin_load.get(c,0))
+			if kind=="education": return head+"\n"+guests.lesson_text(c)+"｜"+("活動開放" if guests.lesson_available(c) else "等待下一場")+"｜管理設定物種"
 			return head+"\n%s｜現場 %d 人｜同時服務 %d 人" % [guests.LABEL[kind],guests.queue_count(c),guests.SERVICE_CAPACITY[kind]]
 		if guests.platforms.has(c):
 			return head+"\n觀景台｜視野 6m｜位置 %s" % str(c)

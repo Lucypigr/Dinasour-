@@ -151,6 +151,8 @@ func remove(c: Variant) -> bool:
 	park.cash+=refund
 	park.ledger[2]-=refund
 	items.erase(c)
+	park.guests.directions.erase(c)
+	park.guests.refresh_guide_labels()
 	themes.erase(c)
 	rotations.erase(c)
 	paid.erase(c)
@@ -425,6 +427,9 @@ func start_move():
 func move_prop(from:Vector2i,to:Vector2i)->bool:
 	if park.crisis.closed() or not items.has(from) or not free_cell(to,CATALOG.public_prop(items[from])): return false
 	items[to]=items[from]
+	if park.guests.directions.has(from):
+		park.guests.directions[to]=park.guests.directions[from]
+		park.guests.directions.erase(from)
 	themes[to]=theme
 	rotations[to]=rotation_step
 	paid[to]=paid.get(from,0)
@@ -434,6 +439,7 @@ func move_prop(from:Vector2i,to:Vector2i)->bool:
 	paid.erase(from)
 	drop_node(from)
 	draw_item(to)
+	park.guests.refresh_guide_labels()
 	return finish("已移動")
 
 func confirm_prop():

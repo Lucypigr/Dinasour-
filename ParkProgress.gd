@@ -44,6 +44,7 @@ func metrics() -> Dictionary:
 	var viewable: Dictionary={}
 	var dinosaur: Dictionary={}
 	for view in park.guests.views:
+		if view.get("opaque",false): continue
 		for i in view.animals:
 			if i<0 or i>=park.population.records.size() or park.crisis.escaped(i): continue
 			var species: String=park.population.records[i].species
@@ -60,7 +61,7 @@ func metrics() -> Dictionary:
 					break
 	var services: Dictionary={}
 	for k in park.guests.facilities.values():
-		if park.guests.NEEDS.has(k): services[k]=true
+		if park.guests.NEEDS.has(park.guests.service_kind(k)): services[park.guests.service_kind(k)]=true
 	var dna:=0
 	for k in park.research.dna:
 		if park.research.dna[k]>=100: dna+=1

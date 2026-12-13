@@ -49,7 +49,7 @@ func change(kind: String,delta: int) -> bool:
 
 func ticket_limit(sequence: int, attraction: float) -> int:
 	# Different visitor willingness to pay; high appeal supports a higher price.
-	return 4+int(clampf(attraction,0,100)/10.0)+posmod(sequence*7,9)
+	return mini(23,4+int(clampf(attraction,0,100)/10.0)+posmod(sequence*7,9)+int(park.guests.stars()>=4.0))
 
 func admit() -> bool:
 	attempts+=1
@@ -64,7 +64,7 @@ func shop_limit(kind: String,id: int,need: float) -> int:
 func can_buy(kind: String,g: Dictionary,need: float) -> bool:
 	if not GOODS.has(kind):
 		return true
-	return g.budget>=price(kind) and price(kind)<=shop_limit(kind,g.id,need) and park.cash+price(kind)>=GOODS[kind]
+	return g.budget>=price(kind) and price(kind)<=shop_limit(kind,g.id,need)+int(park.guests.stars()>=4.0)+int(park.guests.EXP.profile(g).souvenir>=1.5 if kind=="souvenir" else park.guests.EXP.profile(g).service>=1.4) and park.cash+price(kind)>=GOODS[kind]
 
 func sale(kind: String,g: Dictionary,need: float) -> bool:
 	if not can_buy(kind,g,need):

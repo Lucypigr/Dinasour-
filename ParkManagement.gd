@@ -8,6 +8,7 @@ var filters := ["全部","恐龍","動物","低福利","患病","幼年"]
 var filter_button: Button
 var heat := Node3D.new()
 var heat_on := false
+var heat_mode:=0
 var heat_snapshot: Dictionary = {}
 var breed_species:="capybara"
 var family_uid:=-1
@@ -144,11 +145,7 @@ func rebuild():
 				for i in park.animals.size():
 					if park.ecology.home(i)==id and not park.crisis.escaped(i): row(park.animal_name(i)+"｜"+park.ecology.advice(i))
 		2:
-			row("遊客 %d｜排隊 %d｜滿意 %d%%｜垃圾 %d 處"%[park.visitors.size(),park.guests.queue_total(),roundi(park.guests.rating),park.staff.litter.size()])
-			for c in park.guests.facilities:
-				var kind: String=park.guests.facilities[c]
-				if kind=="bin": row("垃圾桶 %s｜%d/6"%[str(c),park.staff.bin_load.get(c,0)])
-				else: row("%s %s｜現場 %d／容量 %d"%[park.guests.LABEL[kind],str(c),park.guests.queue_count(c),park.guests.SERVICE_CAPACITY[kind]])
+			guest_page()
 		3:
 			for message in alerts(): row(message)
 		4: staff_page()
@@ -156,6 +153,80 @@ func rebuild():
 		6: population_page()
 		7: conservation_page()
 	if listing.get_child_count()==0: row("無資料")
+
+func guest_page():
+	var g:Node=park.guests
+	var stats:Dictionary=g.statistics()
+	var fb:Dictionary=g.feedback()
+	row("遊客 %d｜排隊 %d｜滿意 %d%%｜垃圾 %d 處"%[park.visitors.size(),g.queue_total(),roundi(g.rating),park.staff.litter.size()])
+	row("園區五星評價 %.1f／5｜聲望 %d｜吸引 %d%%"%[g.stars(),roundi(park.research.reputation),roundi(g.attraction)])
+	for i in 6:
+		var line:=HBoxContainer.new()
+		listing.add_child(line)
+		var label:=Label.new()
+		label.text=g.EXP.SCORE_NAMES[i]
+		label.custom_minimum_size.x=160
+		line.add_child(label)
+		var bar:=ProgressBar.new()
+		bar.max_value=100
+		bar.value=g.scores[i]
+		bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		line.add_child(bar)
+	var types:Array[String]=[]
+	for i in 6:types.append("%s %d%%"%[g.EXP.TYPES[i],roundi(100.0*stats.types[i]/maxi(1,park.visitors.size()))])
+	row("遊客類型｜"+"／".join(types))
+	row("近期離園 %d 人｜平均停留 %.1f 秒｜平均消費 %.1f 元"%[stats.sample,stats.age,stats.spend] if stats.sample>0 else "尚無新版離園體驗紀錄")
+	var popular:Array=g.species_visits.keys()
+	popular.sort_custom(func(a,b):return g.species_visits[a]>g.species_visits[b])
+	if not popular.is_empty():row("熱門物種｜"+"／".join(popular.slice(0,3).map(func(k):return SPECIES[k].name+" "+str(g.species_visits[k]))))
+	var points:Array=g.point_visits.keys()
+	points.sort_custom(func(a,b):return g.point_visits[a]>g.point_visits[b])
+	if not points.is_empty():row("熱門觀景點｜"+"／".join(points.slice(0,3).map(func(c):return str(c)+" "+str(g.point_visits[c]))))
+	var overlays:=HBoxContainer.new()
+	listing.add_child(overlays)
+	for i in 3:button(overlays,["道路熱區","觀景品質","服務壅塞"][i],select_heat.bind(i))
+	row("設施使用｜目前占用／容量，累計服務及平均等待")
+	for c in g.facilities:
+		var kind:String=g.facilities[c]
+		if kind=="bin":row("垃圾桶 %s｜%d/6"%[str(c),park.staff.bin_load.get(c,0)]);continue
+		var ss:Dictionary=g.service_stats.get(c,{"visits":0,"attempts":0,"wait":0.0})
+		row("%s %s｜現場 %d／容量 %d｜使用率 %d%%｜完成 %d｜等待 %.1f 秒"%[g.LABEL[kind],str(c),g.queue_count(c),g.SERVICE_CAPACITY[kind],mini(100,roundi(100.0*g.queue_count(c)/g.SERVICE_CAPACITY[kind])),ss.visits,ss.wait/maxi(1,ss.attempts)])
+		if kind=="education":
+			row(g.lesson_text(c)+"｜"+("活動開放" if g.lesson_available(c) else "等待下一場"))
+			var picker:=OptionButton.new()
+			for k in SPECIES:picker.add_item(SPECIES[k].name)
+			picker.select(SPECIES.keys().find(g.education.get(c,"capybara")))
+			picker.item_selected.connect(func(i):g.set_education(c,SPECIES.keys()[i]);park.persist();rebuild())
+			listing.add_child(picker)
+	row("導覽牌設定｜先從造景放置導覽牌，須鄰接連通步道")
+	for c in park.habitat_art.items:
+		if park.habitat_art.items[c]!="sign" or g.access(c).is_empty():continue
+		row("導覽牌 "+str(c))
+		var targets:Dictionary=g.guide_options()
+		var picker:=OptionButton.new()
+		picker.add_item("未設定")
+		for k in targets:picker.add_item(targets[k])
+		picker.select(targets.keys().find(g.directions.get(c,""))+1)
+		picker.item_selected.connect(func(i):
+			if i==0:g.directions.erase(c);g.refresh_guide_labels()
+			else:g.set_direction(c,targets.keys()[i-1])
+			park.persist())
+		listing.add_child(picker)
+	row("遊客評論｜近 %d 人｜好評 %d%%"%[fb.sample,roundi(100.0*fb.happy/maxi(1,fb.sample))])
+	var issues:Dictionary={"food":"增設餐飲或降低價格","drink":"增加飲水服務","toilet":"增設廁所","bench":"增設休憩區","queue":"增加服務容量、疏通步道","view":"改善圍欄透明度及視線"}
+	var ranked:Array=stats.reasons.keys()
+	ranked.sort_custom(func(a,b):return stats.reasons[a]>stats.reasons[b])
+	for k in ranked:row("改善建議｜%s（%d 人）"%[issues[k],stats.reasons[k]])
+	if ranked.is_empty():row("改善建議｜目前未有足夠不滿紀錄")
+	for r in g.reports:
+		row("%s｜%s｜%d 分｜%s"%[g.EXP.TYPES[r.type],g.review_category(r),r.rating,r.get("comment",g.comment(r))])
+
+func select_heat(mode:int):
+	heat_mode=mode
+	heat_on=true
+	heat_snapshot={}
+	refresh_heat()
+	close()
 
 func species_picker(key: String,action: Callable):
 	var select:=OptionButton.new()
@@ -440,18 +511,28 @@ func toggle_heat():
 	close()
 
 func refresh_heat():
-	var current: Dictionary={}
+	var current:Dictionary={}
 	if heat_on:
-		for c in park.guests.occupancy:
-			var count: int=park.guests.occupancy[c]
-			current[c]=2 if count>=4 else 1 if count>=2 else 0
-	if current==heat_snapshot: return
+		match heat_mode:
+			0:
+				for c in park.guests.occupancy:
+					var count:int=park.guests.occupancy[c]
+					current[c]=2 if count>=4 else 1 if count>=2 else 0
+			1:
+				for c in park.guests.quality_by_cell:
+					var q:float=park.guests.quality_by_cell[c]
+					current[c]=0 if q>=65 else 1 if q>=35 else 2
+			2:
+				for c in park.guests.facilities:
+					var k:String=park.guests.facilities[c]
+					if not park.guests.SERVICE_CAPACITY.has(k):continue
+					var ratio:float=float(park.guests.queue_count(c))/park.guests.SERVICE_CAPACITY[k]
+					for n in park.guests.access(c): current[n]=maxi(current.get(n,0),2 if ratio>1 else 1 if ratio>=.5 else 0)
+	if current==heat_snapshot:return
 	heat_snapshot=current
 	for n in heat.get_children():
 		heat.remove_child(n)
 		n.queue_free()
-	if not heat_on: return
-	for c in park.guests.occupancy:
-		var count: int=park.guests.occupancy[c]
-		var color: String="d76a50" if count>=4 else "e0be58" if count>=2 else "83bd75"
-		park.shape(heat,park.construction.cell_world(c)+Vector3.UP*.14,Vector3(1.6,.035,1.6),color)
+	if not heat_on:return
+	for c in current:
+		park.shape(heat,park.construction.cell_world(c)+Vector3.UP*.14,Vector3(1.6,.035,1.6),["83bd75","e0be58","d76a50"][current[c]])
