@@ -71,3 +71,5 @@ Phase 17 本地驗收：修復 ParkManagement.gd 警告分頁 match 語法縮排
 Phase 18（專業員工與工作區）本地驗收：四職業、共用派工、垃圾桶與遊客清潔度、水槽供水、原診療與大門維修、管理中心員工頁及經濟／存檔相容。新增 tests/phase21.gd 47 項，全套 821 項 PASS；import、啟動 smoke、Web PCK 匯出及 pack 啟動通過，完整 Web 與 Pages 以 Actions 為準；iPhone 真機待測。未開始 Phase 19。
 
 Phase 19（動物生態與群體行為，2026-12-13）已完成本地實作及驗收：17 種生態資料、群體跟隨／親代／休息／覓食／分散、獨居迴避及領域衝突，嚴重受傷接既有獸醫；11 因素棲地評分進入既有福利壓力，資料驅動混養安全與管理警報；管理及個體入口共用 3D 物種百科。來源見 ECOLOGY_SOURCES.md，史前習性與全部數值為遊戲推測／平衡。新增 tests/phase22.gd 72 項，原 821 項皆通過共 893；Godot import、smoke、Web PCK 匯出及 pack 啟動通過。完整 Web 由既有 CI 驗證，iPhone 真機仍待測。容量維持 24，未實作 Phase 20。
+
+Phase 20（血統、繁殖與保育管理，2026-12-13）已完成本地實作及驗收：五項可遺傳特性、三代共同祖先查核、512 筆有界歷史（保護活體及預留幼獸祖先）、繁殖開關／優先配對、親代及飼養員育幼、物種族群統計與五項一次性保育計畫、固定市場候選及交易價值。原 893 項與新增 tests/phase23.gd 87 項全通過，共 980；Godot import、smoke、Web PCK 匯出、pack 啟動及新增測試通過；完整 HTML/JS/WASM 由既有 CI 驗證。容量仍 24，iPhone 真機及 FPS 待測；未實作 Phase 21。

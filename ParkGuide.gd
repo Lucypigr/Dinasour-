@@ -301,7 +301,9 @@ func update_catalog(key: String):
 	var text: String="%s｜%s｜%s\n%s｜理想 %d／上限 %d\n領域 %d%%｜活動 %d%%\n攻擊傾向 %d%%｜遊客敏感 %d%%\n地表 %s｜地形 %s\n植被 %d｜水景 %d｜遮蔽 %d\n豐容 %s\n"%[SPECIES[key].name,"史前生物（遊戲推測）" if dinos else "現生動物","草食" if SPECIES[key].diet=="plant" else "肉食","群居" if p.group else "獨居",p.ideal,p.max_group,roundi(p.territory*100),roundi(p.activity*100),roundi(p.aggression*100),roundi(p.sensitivity*100),"／".join(p.biomes.map(func(k):return labels[k])),"平坦" if p.slope=="flat" else "起伏",p.trees,p.ponds,p.shelter,"／".join(p.enrich.map(func(k):return labels[k]))]
 	var index: int=park.population.index_of(encyclopedia_uid)
 	if index>=0 and park.population.records[index].species==key:
-		text+="\n目前個體｜"+park.ecology.advice(index)+"\n"
+		text+="\n目前個體｜"+park.ecology.advice(index)+"\n"+park.population.genetic_text(index)+"\n"
+		var family: Dictionary=park.population.family(encyclopedia_uid)
+		text+="父母："+("血統未知" if family.parents.is_empty() else "、".join(family.parents.map(func(uid):return str(uid))))+"｜管理→繁殖 查看完整血統\n"
 		for reason in park.ecology.report(index).advice: text+=reason+"\n"
 	text+="\n混養建議（遊戲規則）\n"
 	for k in SPECIES:

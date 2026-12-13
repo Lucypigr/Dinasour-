@@ -174,10 +174,8 @@ func restore(data: Variant):
 func leader(i: int) -> int:
 	var record: Dictionary=park.population.records[i]
 	# Young choose a living parent even for normally solitary species.
-	if park.population.stage(record)=="幼年":
-		for uid in record.parents:
-			var j: int=park.population.index_of(uid)
-			if j>=0 and park.same_habitat(i,j): return j
+	var parent: int=park.population.parent_index(i)
+	if parent>=0: return parent
 	if not profile(i).group: return -1
 	var best:=-1
 	var lowest:=2147483647
@@ -220,7 +218,7 @@ func group_goal(i: int) -> bool:
 		return false
 	var b=park.brains[i]
 	var distance: float=park.animals[i].position.distance_to(park.animals[j].position)
-	var parent: bool=park.population.records[i].parents.has(park.population.records[j].id)
+	var parent: bool=park.population.dependency(i)>0 and park.population.records[i].parents.has(park.population.records[j].id)
 	var phase:=posmod(int(elapsed/9.0)+int(park.population.records[j].id),4)
 	if parent or phase!=3:
 		var kind: String="parent" if parent else "gather" if distance>2.6 else "group_rest" if phase==1 else "group_forage" if phase==2 else "follow"

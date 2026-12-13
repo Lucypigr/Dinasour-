@@ -17,20 +17,27 @@ var preview_camera:=Camera3D.new()
 var preview_model: Node3D
 var preview_key: String=""
 var preview_caption:=Label.new()
+var candidate_label:=Label.new()
+var candidate_epoch:=-1
 
 func build_ui():
 	park.ui.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.offset_left=-336
 	panel.offset_right=336
-	panel.offset_top=-109
+	panel.offset_top=-95
 	panel.offset_bottom=73
 	var layout:=VBoxContainer.new()
 	panel.add_child(layout)
 	var title:=Label.new()
-	title.text="物種交易所  /  現生與史前生物"
+	title.text="物種交易所"
 	title.add_theme_color_override("font_color",Color("e8d0a2"))
-	layout.add_child(title)
+	var heading:=HBoxContainer.new()
+	layout.add_child(heading)
+	heading.add_child(title)
+	candidate_label.add_theme_font_size_override("font_size",12)
+	candidate_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	heading.add_child(candidate_label)
 	var row:=HBoxContainer.new()
 	layout.add_child(row)
 	var grid:=GridContainer.new()
@@ -42,7 +49,7 @@ func build_ui():
 		var b:=Button.new()
 		b.text="%s  %d"%[p.name,p.price]
 		b.add_theme_color_override("font_color",Color("ffd6a2") if p.mode=="egg" else Color("ccebc9"))
-		b.custom_minimum_size=Vector2(105,28)
+		b.custom_minimum_size=Vector2(105,27)
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		b.pressed.connect(select_species.bind(key))
 		grid.add_child(b)
@@ -224,7 +231,9 @@ func buy() -> bool:
 				best=nearest
 		pos=park.cell_slot(park.animals.size(),cell)
 	var uid: int=park.population.next_id
-	var r: Dictionary=park.population.founder(uid,"%s %d"%[p.name,uid],sex,p.adult+0.2,park.population.rng.randf(),species)
+	var r: Dictionary=park.population.candidate(species,sex)
+	r.name="%s %d"%[p.name,uid]
+	park.population.consume_candidate(species,sex)
 	park.population.next_id+=1
 	park.cash-=p.price
 	park.economy.acquisitions+=p.price
@@ -260,7 +269,10 @@ func sale_value(i: int) -> int:
 	if i<0 or i>=park.animals.size() or park.crisis.ill(i) or park.crisis.escaped(i): return 0
 	var r: Dictionary=park.population.records[i]
 	if park.population.stage(r)!="成年" or not r.pregnancy.is_empty(): return 0
-	return maxi(1,roundi(SPECIES[r.species].price*(0.4+0.3*park.welfare.overall(park.welfare_scores(i))/100.0)))
+	var genetic:=0.0
+	for k in park.population.GENE_KEYS: genetic+=float(r.genes.get(k,.5))/5.0
+	var age_factor:=clampf(1.0-(r.age-park.population.profile(r).adult)/maxf(1.0,park.population.profile(r).elder-park.population.profile(r).adult),0,1)
+	return maxi(1,mini(int(SPECIES[r.species].price*.79),roundi(SPECIES[r.species].price*(0.35+0.25*park.welfare.overall(park.welfare_scores(i))/100.0+.1*genetic+.08*age_factor))))
 
 func sell() -> bool:
 	var i: int=park.population.index_of(sale_id)
@@ -272,7 +284,9 @@ func sell() -> bool:
 	var name: String=park.population.records[i].name
 	park.cash+=price
 	park.economy.animal_sales+=price
+	park.population.archive(park.population.records[i],"出售")
 	park.population.records.remove_at(i)
+	park.population.prune_history()
 	park.remove_individual(i)
 	sale_id=park.population.records[mini(i,park.animals.size()-1)].id if not park.animals.is_empty() else -1
 	status="已出售%s，收入 %d"%[name,price]
@@ -371,8 +385,18 @@ func quick_build() -> bool:
 	update()
 	return true
 
+func tick_candidate():
+	if active and not selling and candidate_epoch!=int(park.population.market_age/park.population.MARKET_PERIOD): update_candidate()
+
+func update_candidate():
+	candidate_epoch=int(park.population.market_age/park.population.MARKET_PERIOD)
+	var r: Dictionary=park.population.candidate(species,sex)
+	var g: Dictionary=r.genes
+	candidate_label.text="%s %.1f 歲｜候選｜體型 %d 活力 %d 生育 %d 抗病 %d 適應 %d"%["雌性" if sex=="F" else "雄性",r.age,roundi(g.size*100),roundi(g.vitality*100),roundi(g.fertility*100),roundi(g.resistance*100),roundi(g.adaptation*100)]
+
 func update():
 	update_preview()
+	update_candidate()
 	for k in cards:
 		cards[k].disabled=k==species
 		cards[k].text="%s  %s"%[SPECIES[k].name,str(SPECIES[k].price) if park.research.unlocked(k) else "鎖定"]
@@ -415,4 +439,4 @@ func details() -> String:
 	elif reason.is_empty():
 		var warning:=mixing_warning(species,id)
 		if not warning.is_empty(): reason=warning
-	return "%s｜%s｜%s｜至少 %d 平方公尺｜建議 %d 隻｜%s\n%s"%[p.name,"草食" if p.diet=="plant" else "肉食","胎生" if p.mode=="live" else "卵生",p.area,p.social,home,status if not status.is_empty() else ("可以入住" if reason.is_empty() else reason)]
+	return "%s｜%s｜%s｜至少 %d 平方公尺｜建議 %d 隻｜%s\n%s"%[p.name,"草食" if p.diet=="plant" else "肉食","胎生" if p.mode=="live" else "卵生",p.area,p.social,home,status if not status.is_empty() else ("可以入住" if reason.is_empty() else reason)]+("｜"+candidate_label.text.replace("\n","｜") if not panel.visible else "")

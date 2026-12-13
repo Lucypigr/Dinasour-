@@ -1286,6 +1286,7 @@ func simulate(dt: float):
 	for i in animals.size():
 		step_animal(i, dt)
 	population.step(dt)
+	market.tick_candidate()
 	step_visitors(dt)
 	staff.step(dt)
 	crisis.step(dt)
@@ -1399,6 +1400,7 @@ func decide_animal(i: int):
 	if ecology.essential(i) and (b.intent in ["herd","avoid"] or b.activity in ["group_rest","group_forage"]): b.reset()
 	if not b.intent.is_empty() and valid_goal(i):
 		return
+	if population.parental_goal(i): return
 	if ecology.group_goal(i): return
 	if b.enrichment_cooldown<=0 and a.stress>=12:
 		var source: Variant=habitat_art.source(i)
@@ -1591,7 +1593,7 @@ func behavior_tick(i: int,dt: float) -> String:
 		if b.intent=="herd" and near_companion(i,b.companion):
 			b.waypoints.clear()
 			b.state="active"
-			actions[i]={"parent":"靠近親代","gather":"重新聚集","group_rest":"集體休息","group_forage":"群體覓食","follow":"結伴移動"}.get(b.activity,"跟隨同類")
+			actions[i]={"parent":"靠近親代","parent_care":"照護幼獸","gather":"重新聚集","group_rest":"集體休息","group_forage":"群體覓食","follow":"結伴移動"}.get(b.activity,"跟隨同類")
 			animate(i,"rest" if b.activity=="group_rest" else "forage" if b.activity=="group_forage" else "social")
 			return "social"
 		if b.intent=="herd" and b.waypoints.is_empty():
@@ -1662,7 +1664,7 @@ func step_animal(i: int,dt: float):
 	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
 	var active := behavior_tick(i,dt)
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i),ecology.report(i).score)
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i))
 	if brains[i].intent=="explore" and players[i].current_animation=="run":
 		welfare.individuals[i].energy=maxf(0.0,welfare.individuals[i].energy-dt*.28)
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:

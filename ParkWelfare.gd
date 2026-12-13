@@ -17,11 +17,11 @@ func spatial(area: float,count: int) -> float:
 func social(count: int) -> float:
 	return 100.0 if count >= 2 else 35.0
 
-func advance(i: int, dt: float, hunger: float, space: float, company: float, drinking: bool, resting: bool, socializing := false, cleanliness := 100.0, biome_fit := 100.0):
+func advance(i: int, dt: float, hunger: float, space: float, company: float, drinking: bool, resting: bool, socializing := false, cleanliness := 100.0, biome_fit := 100.0,adaptation:=.5,care_modifier:=0.0):
 	var a := individuals[i]
 	a.water = clampf(a.water + dt*(18.0 if drinking else -0.28),0,100)
 	a.energy = clampf(a.energy + dt*(12.0 if resting else -0.20),0,100)
-	var stress_target := (100.0-minf(space,company))*0.65 + (100.0-minf(hunger,a.water))*0.25 - (12.0 if socializing else 0.0) + (100.0-cleanliness)*0.28 + (100.0-biome_fit)*0.18
+	var stress_target := (100.0-minf(space,company))*0.65 + (100.0-minf(hunger,a.water))*0.25 - (12.0 if socializing else 0.0) + (100.0-cleanliness)*0.28 + (100.0-biome_fit)*lerpf(.24,.12,adaptation)+care_modifier
 	a.stress = move_toward(a.stress,clampf(stress_target,0,100),dt*1.4)
 	var danger := minf(hunger,minf(a.water,a.energy))
 	if danger < 20.0 or a.stress > 80.0 or cleanliness < 25.0:

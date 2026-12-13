@@ -14,7 +14,7 @@ const ROLES := {
 	"cleaner":{"label":"清潔員","hire":22,"wage":8,"speed":2.0,"work":1.5,"energy":.25,"color":"548a72"},
 	"mechanic":{"label":"維修員","hire":35,"wage":14,"speed":1.9,"work":2.0,"energy":.35,"color":"527fbc"}
 }
-const JOB_LABEL := {"feed":"補料","clean":"清潔","repair":"維護","gate":"大門維修","vet":"診療","litter":"垃圾清理","water":"補水","patrol":"巡查"}
+const JOB_LABEL := {"feed":"補料","clean":"清潔","repair":"維護","gate":"大門維修","vet":"診療","litter":"垃圾清理","water":"補水","patrol":"巡查","nursery":"育幼"}
 var water_stock: Dictionary = {}
 var litter: Dictionary = {}
 var bin_load: Dictionary = {}
@@ -289,7 +289,7 @@ func has_specialist(role: String, target: Vector2i) -> bool:
 	return false
 
 func supports(w: Dictionary, job: Dictionary) -> bool:
-	var role: String={"feed":"keeper","water":"keeper","clean":"cleaner","litter":"cleaner","repair":"mechanic","gate":"mechanic","vet":"vet","patrol":w.get("role","keeper")}[job.kind]
+	var role: String={"feed":"keeper","water":"keeper","clean":"cleaner","litter":"cleaner","repair":"mechanic","gate":"mechanic","vet":"vet","nursery":"keeper","patrol":w.get("role","keeper")}[job.kind]
 	# A basic keeper retains emergency habitat cleaning/maintenance in small or migrated parks.
 	return w.get("role","keeper")==role or (w.get("role","keeper")=="keeper" and job.kind in ["clean","repair"] and not has_specialist(role,job.target))
 
@@ -342,6 +342,10 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 	for c in park.welfare.facilities:
 		if park.welfare.facilities[c]=="water" and water_stock.get(c,100.0)<45 and same_zone(c,zone) and serviceable(c):
 			result.append({"kind":"water","target":c,"priority":102 if water_stock.get(c,100.0)<=5 else 72})
+	for i in park.animals.size():
+		if park.population.needs_keeper(i):
+			var c:=vet_target(i)
+			if same_zone(c,zone): result.append({"kind":"nursery","target":c,"uid":park.population.records[i].id,"priority":95})
 	for uid in park.crisis.sick:
 		var i: int=park.population.index_of(uid)
 		var d: Dictionary=park.crisis.sick[uid]
@@ -475,6 +479,9 @@ func job_valid(job: Dictionary) -> bool:
 			return i>=0 and park.crisis.clinic and not park.crisis.escaped(i) and park.crisis.sick.has(job.uid) and park.crisis.sick[job.uid].treatment<=0 and vet_target(i)==c
 		"gate": return park.construction.gates.has(job.edge) and park.crisis.condition(job.edge)<75 and gate_target(job.edge)==c
 		"litter": return bin_load.get(job.bin,0)>=3 and park.guests.facilities.get(job.bin)=="bin" if job.has("bin") else road(c) and litter.get(c,0)>0
+		"nursery":
+			var i: int=park.population.index_of(job.uid)
+			return i>=0 and park.population.needs_keeper(i) and vet_target(i)==c
 		"patrol": return walkable(c)
 	return false
 
@@ -517,6 +524,7 @@ func complete_job(w: Dictionary):
 			if job.has("bin"): bin_load.erase(job.bin)
 			else: litter.erase(c)
 			draw_litter()
+		"nursery": park.population.tend(park.population.index_of(job.uid))
 		"patrol":
 			w.patrol_due=patrol_clock+30.0
 			w.last_patrol=c

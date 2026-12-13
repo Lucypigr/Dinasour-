@@ -182,7 +182,10 @@ func release(i: int) -> bool:
 	var reason:=release_reason(i)
 	if not reason.is_empty(): return fail(reason)
 	var name_: String=park.population.records[i].name
+	park.population.record_evidence(park.population.records[i],"released")
+	park.population.archive(park.population.records[i],"野放")
 	park.population.records.remove_at(i)
+	park.population.prune_history()
 	conservation+=5
 	released+=1
 	release_index=clampi(release_index,0,maxi(0,park.population.records.size()-1))

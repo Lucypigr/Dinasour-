@@ -312,7 +312,7 @@ func step(dt: float):
 				if active: update()
 				continue
 		else:
-			d.severity=minf(100,d.severity+dt*.32)
+			d.severity=minf(100,d.severity+dt*.32*(1.0 if d.get("kind")=="injury" else lerpf(1.25,.75,float(park.population.records[i].genes.get("resistance",.5)))))
 			park.welfare.individuals[i].health=maxf(0,park.welfare.individuals[i].health-dt*(.2+d.severity*.008))
 		mark(i,"+" if d.treatment>0 else "!")
 	if closed():
@@ -347,7 +347,7 @@ func step(dt: float):
 	for i in park.animals.size():
 		if not escaped(i) and not ill(i):
 			var dirty: bool=park.staff.cleanliness(i)<45 and park.welfare.individuals[i].health<80
-			var vulnerable: bool=park.welfare.individuals[i].health<32
+			var vulnerable: bool=park.welfare.individuals[i].health<lerpf(40.0,24.0,float(park.population.records[i].genes.get("resistance",.5)))
 			var contagious:=false
 			for j in park.animals.size():
 				if ill(j) and sick[id_at(j)].get("kind","infection")!="injury" and sick[id_at(j)].treatment<=0 and sick[id_at(j)].time>=16 and park.same_habitat(i,j):

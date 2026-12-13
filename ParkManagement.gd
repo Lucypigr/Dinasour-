@@ -9,6 +9,11 @@ var filter_button: Button
 var heat := Node3D.new()
 var heat_on := false
 var heat_snapshot: Dictionary = {}
+var breed_species:="capybara"
+var family_uid:=-1
+var conservation_species:="capybara"
+var pop_status:=""
+const SPECIES=preload("res://ParkSpecies.gd").DATA
 
 func _init(p: Node):
 	park=p
@@ -34,8 +39,8 @@ func build_ui(parent: Control):
 	panel.add_child(col)
 	var bar:=HBoxContainer.new()
 	col.add_child(bar)
-	for i in 5:
-		button(bar,["動物","棲地","遊客","警告","員工"][i],choose_tab.bind(i))
+	for i in 8:
+		button(bar,["動物","棲地","遊客","警告","員工","繁殖","族群","保育"][i],choose_tab.bind(i))
 	filter_button=button(bar,"全部",cycle_filter)
 	button(bar,"熱區",toggle_heat)
 	button(bar,"百科",open_catalog)
@@ -147,7 +152,170 @@ func rebuild():
 		3:
 			for message in alerts(): row(message)
 		4: staff_page()
+		5: breeding_page()
+		6: population_page()
+		7: conservation_page()
 	if listing.get_child_count()==0: row("無資料")
+
+func species_picker(key: String,action: Callable):
+	var select:=OptionButton.new()
+	select.custom_minimum_size.y=34
+	for k in SPECIES: select.add_item(SPECIES[k].name)
+	select.select(SPECIES.keys().find(key))
+	select.item_selected.connect(func(i): action.call(SPECIES.keys()[i]))
+	listing.add_child(select)
+
+func choose_breed_species(key: String):
+	breed_species=key
+	family_uid=-1
+	pop_status=""
+	rebuild()
+
+func view_family(uid: int):
+	family_uid=uid
+	pop_status=""
+	rebuild()
+
+func gene_bars(r: Dictionary):
+	var labels:=["體型","活力","生育","抗病","適應"]
+	for n in labels.size():
+		var line:=HBoxContainer.new()
+		listing.add_child(line)
+		var label:=Label.new()
+		label.custom_minimum_size.x=96
+		label.text="%s %d"%[labels[n],roundi(float(r.genes.get(park.population.GENE_KEYS[n],.5))*100)]
+		line.add_child(label)
+		var bar:=ProgressBar.new()
+		bar.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		bar.show_percentage=false
+		bar.value=float(r.genes.get(park.population.GENE_KEYS[n],.5))*100
+		bar.custom_minimum_size.y=12
+		line.add_child(bar)
+
+func family_members(title: String,ids: Array):
+	row(title+"："+("血統未知或無紀錄" if ids.is_empty() else "%d 位"%ids.size()))
+	for uid in ids:
+		var r: Dictionary=park.population.lookup(uid)
+		if r.is_empty(): row("#%d 血統未知"%uid)
+		else:
+			var b:=button(listing,"%s #%d｜%s"%[r.name,uid,r.get("status","園內")],view_family.bind(uid))
+			b.tooltip_text=park.population.member_text(uid)
+
+func toggle_breeding(uid: int):
+	var r: Dictionary=park.population.lookup(uid)
+	if park.population.set_breeding(uid,not r.get("breeding",true)): park.persist()
+	rebuild()
+
+func prefer_pair(uid: int,other: int):
+	pop_status="優先配對已設定" if park.population.set_preferred(uid,other) else "配對不符血統或性別要求"
+	park.persist()
+	rebuild()
+
+func breeding_page():
+	var pop: RefCounted=park.population
+	species_picker(breed_species,choose_breed_species)
+	var st: Dictionary=pop.stats(breed_species)
+	row("可繁殖 %d｜懷孕或待產 %d｜蛋 %d｜幼獸 %d"%[st.eligible,st.pregnant,st.eggs,st["幼年"]])
+	var ids: Array=[]
+	var picker:=OptionButton.new()
+	picker.custom_minimum_size.y=34
+	listing.add_child(picker)
+	for r in pop.records+pop.history.values():
+		if r.species==breed_species:
+			ids.append(r.id)
+			picker.add_item("%s #%d｜%s"%[r.name,r.id,r.get("status","園內")])
+	# stable ID selection includes archived family, not a stale array index.
+	if ids.is_empty(): row("尚無此物種紀錄"); picker.hide()
+	else:
+		if family_uid not in ids: family_uid=ids[0]
+		picker.select(ids.find(family_uid))
+		picker.item_selected.connect(func(n): view_family(ids[n]))
+		var r: Dictionary=pop.lookup(family_uid)
+		var i: int=pop.index_of(family_uid)
+		row("%s #%d｜%s｜%s 世代"%[r.name,r.id,"雌性" if r.sex=="F" else "雄性",str(r.get("generation",0)) if r.get("generation",0)>0 else "創始／祖先未知"])
+		gene_bars(r)
+		if i>=0:
+			row(pop.description(i)+"｜"+("可繁殖" if pop.breed_reason(i).is_empty() else pop.breed_reason(i)))
+			if pop.dependency(i)>0:
+				row("幼獸依附 %d%%｜健康 %.0f｜%s"%[roundi(pop.dependency(i)*100),park.welfare.individuals[i].health,"需飼養員育幼" if pop.needs_keeper(i) else "已有親代或照護"])
+			button(listing,"停用繁殖" if r.get("breeding",true) else "啟用繁殖",toggle_breeding.bind(r.id))
+			var preference: int=r.get("preferred",-1)
+			row("優先配對："+("自動" if preference<0 else pop.member_text(preference)))
+			button(listing,"取消優先配對",prefer_pair.bind(r.id,-1))
+			for j in pop.records.size():
+				var other: Dictionary=pop.records[j]
+				if other.species!=r.species or other.sex==r.sex: continue
+				var reason: String=pop.pair_reason(i,j)
+				row("%s #%d｜%s｜%s"%[other.name,other.id,"近親" if pop.related(r,other) else "未發現共同祖先",reason if not reason.is_empty() else "可配對"])
+				row(pop.gene_text(other.genes))
+				button(listing,"指定 "+other.name,prefer_pair.bind(r.id,other.id)).disabled=pop.related(r,other)
+			if not pop_status.is_empty(): row(pop_status)
+		var family: Dictionary=pop.family(family_uid)
+		family_members("父母",family.parents)
+		family_members("祖父母",family.grandparents)
+		family_members("子女",family.children)
+	for egg in pop.eggs:
+		if egg.child.species==breed_species: row("蛋 #%d｜孵化剩餘 %.0f 秒"%[egg.child.id,maxf(0,egg.remaining)])
+
+func population_page():
+	var pop: RefCounted=park.population
+	row("園內及預留 %d / %d｜多樣性為遊戲血統與基因分散程度指標"%[pop.pending_count(),pop.MAX_ANIMALS])
+	for key in SPECIES:
+		var st: Dictionary=pop.stats(key)
+		if st.count==0 and st.eggs==0: continue
+		row("%s %d｜雄 %d 雌 %d｜幼 %d 成 %d 老 %d"%[SPECIES[key].name,st.count,st.M,st.F,st["幼年"],st["成年"],st["老年"]])
+		row("繁殖中 %d｜蛋 %d｜可繁殖 %d｜多樣性 %d%%｜近親配對 %d/%d"%[st.pregnant,st.eggs,st.eligible,roundi(st.diversity),st.risk,st.pairs])
+		var p: Dictionary=preload("res://ParkSpecies.gd").ecology(key)
+		if st.count<int(p.ideal): row("族群不足：合適棲地引進不同血統")
+		if st.count>int(p.max_group): row("族群過多：擴建棲地或停止繁殖")
+		if st.risk>0 or (st.count>=2 and st.diversity<65): row("建議引進新血統、調整配對")
+		if st.F==0 or st.M==0: row("缺少可配對性別")
+		for i in pop.records.size():
+			if pop.records[i].species==key and not pop.room(i):
+				row("空間不足：增加棲地面積")
+				break
+		button(listing,"管理 "+SPECIES[key].name+" 血統",go_breed.bind(key))
+
+func go_breed(key: String):
+	breed_species=key
+	family_uid=-1
+	choose_tab(5)
+
+func choose_conservation(key: String):
+	conservation_species=key
+	rebuild()
+
+func claim_plan(key: String,task: int):
+	if park.population.claim(key,task): park.persist()
+	rebuild()
+
+func conservation_page():
+	var pop: RefCounted=park.population
+	species_picker(conservation_species,choose_conservation)
+	var key:=conservation_species
+	var dino: bool=key in park.research.DINOS
+	row("保育 %d 點｜聲望 %.0f｜%s"%[park.research.conservation,park.research.reputation,"虛構史前保育計畫" if dino else "現生物種保育計畫"])
+	var labels:=["園內繁殖出生","培育健康下一代","遺傳多樣族群（3 隻、雙性別、65%，維持30秒）","健康成年史前族群" if dino else "完成合格園內繁殖個體野放","完成物種計畫"]
+	row("多樣族群維持 %.0f / 30 秒"%float(pop.diversity_time.get(key,0)))
+	var status: Array=pop.conservation_status(key)
+	var all_claimed:=true
+	for task in 4:
+		if not pop.claimed.has(key+":"+str(task)): all_claimed=false
+	status.append(all_claimed)
+	for task in 5:
+		var done: bool=pop.claimed.has(key+":"+str(task))
+		var btn:=button(listing,labels[task]+"｜"+("已領取" if done else "領取 %d 點"%(3 if task<4 else 5) if status[task] else "未達成"),claim_plan.bind(key,task))
+		btn.disabled=done or not status[task]
+	if not dino:
+		for i in pop.records.size():
+			if pop.records[i].species==key:
+				var reason: String=park.research.release_reason(i)
+				row(park.animal_name(i)+"｜"+("符合野放" if reason.is_empty() else reason))
+				button(listing,"野放 "+park.animal_name(i),release_from_plan.bind(pop.records[i].id)).disabled=not reason.is_empty()
+
+func release_from_plan(uid: int):
+	park.research.release(park.population.index_of(uid))
+	rebuild()
 
 func staff_action(action: String,index: int,arg: Variant=null):
 	var staff: Node=park.staff
@@ -238,6 +406,7 @@ func alerts() -> Array[String]:
 		if eco.score<65: out.append(title+"｜"+park.ecology.advice(i))
 		for reason in eco.advice: out.append(title+"｜混養："+reason)
 		if park.welfare_scores(i).min()<40: out.append(title+"｜福利警告")
+		if park.population.needs_keeper(i): out.append(title+"｜幼獸需要飼養員育幼")
 		if park.hunger[i]<58 and park.food_source(i)==null: out.append(title+"｜缺飼料")
 		if park.find_facility(i,"water")==null: out.append(title+"｜缺水槽或故障")
 	for c in park.welfare.facilities:
