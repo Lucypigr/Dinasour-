@@ -145,6 +145,8 @@ func upkeep_rate() -> int:
 	for c in park.construction.paths:
 		units+=int(park.BUILD_CATALOG.ROADS[park.construction.path_styles.get(c,"legacy")][3])
 	amount+=ceili(units/10.0)
+	for prop in park.habitat_art.items.values():
+		if prop in ["cool_zone","warm_zone"]:amount+=2
 	for r in park.population.records: amount+=int(park.population.profile(r).get("upkeep",0))
 	return amount
 

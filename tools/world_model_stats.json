@@ -1,0 +1,394 @@
+[
+  {
+    "species": "giant_panda",
+    "triangles": 1658,
+    "materials": 5,
+    "bones": 18,
+    "bytes": 316920,
+    "sha256": "556f76235e0c0227af00308d5b33d84169188ba5e3842118d34e5871390d0cd6",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "red_panda",
+    "triangles": 1694,
+    "materials": 6,
+    "bones": 18,
+    "bytes": 318800,
+    "sha256": "b343a1602b85d6ead8ff35d46ee44c4438dd57adffb3a5f293fa31a620f78a88",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "snow_leopard",
+    "triangles": 2478,
+    "materials": 5,
+    "bones": 18,
+    "bytes": 393600,
+    "sha256": "d526e741ab4dd5051c7a829d5dc294662511c7b9c5b2760aa5ea0a3c7e68cce8",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "sun_bear",
+    "triangles": 1278,
+    "materials": 5,
+    "bones": 18,
+    "bytes": 282944,
+    "sha256": "9ca5903aa67965824b47391731167e8cabf20898de897253966e20c836189097",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "japanese_macaque",
+    "triangles": 1306,
+    "materials": 5,
+    "bones": 18,
+    "bytes": 285424,
+    "sha256": "35b02f3322bd382443b813153c6fc1f854a62de60be6b22946b3705144549cdb",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "bactrian_camel",
+    "triangles": 1394,
+    "materials": 5,
+    "bones": 18,
+    "bytes": 293052,
+    "sha256": "daa53ca16d91c5e5becb6e5dc031bc211b019b0fb95fb82732603ea5ba0ac08d",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "gorilla",
+    "triangles": 1082,
+    "materials": 5,
+    "bones": 16,
+    "bytes": 238436,
+    "sha256": "c15777252716e9b14f29e9546a49f0e71f84fa825d22dbc1acda80aec0d4639c",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "chimpanzee",
+    "triangles": 1082,
+    "materials": 5,
+    "bones": 16,
+    "bytes": 238204,
+    "sha256": "fc2c2db2fe8084100233c6953c0f7110238b1c4f1a3f0a96135406a4c284ef9c",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "orangutan",
+    "triangles": 1234,
+    "materials": 5,
+    "bones": 16,
+    "bytes": 252068,
+    "sha256": "14b24adb7877c5a7c3b22da386e8fea3e9debb83a966866a2b75e6e9d1a02924",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "ring_tailed_lemur",
+    "triangles": 1306,
+    "materials": 5,
+    "bones": 18,
+    "bytes": 285388,
+    "sha256": "ce7d393a6ae732d5c8d9785208d9656218d68b7407c5fbc1e7abbdb799963339",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "proboscis_monkey",
+    "triangles": 1402,
+    "materials": 5,
+    "bones": 18,
+    "bytes": 294016,
+    "sha256": "95db6e9684fc4302f03f89d51b32596eaaa0d61f68bd2725c44a6945f9902493",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "tufted_capuchin",
+    "triangles": 1000,
+    "materials": 1,
+    "bones": 12,
+    "bytes": 81180,
+    "sha256": "584571160f77af75be7959ec200f2b8a2e4ee7e06176ec9553f79a5f73a6daab",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/tufted_capuchin/"
+  },
+  {
+    "species": "cheetah",
+    "triangles": 1499,
+    "materials": 1,
+    "bones": 12,
+    "bytes": 111532,
+    "sha256": "b4dbde542491ac514ac3dd0e0a482b2a6a8f4943baf03184ab5fdc702a40fd3d",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/cheetah/"
+  },
+  {
+    "species": "cape_buffalo",
+    "triangles": 1500,
+    "materials": 1,
+    "bones": 11,
+    "bytes": 95740,
+    "sha256": "4302232b0baaec7bc65898d90e630fddf6ec96391034c507367781ad24398e19",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/cape_buffalo/"
+  },
+  {
+    "species": "meerkat",
+    "triangles": 1098,
+    "materials": 5,
+    "bones": 18,
+    "bytes": 266516,
+    "sha256": "51f067a8b3a8bcd8bc55b6d8f71dc7defe744489649e129085eabba59a5c2d99",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "red_kangaroo",
+    "triangles": 1008,
+    "materials": 5,
+    "bones": 18,
+    "bytes": 259560,
+    "sha256": "e5967bb6aea8a9ffd6ddd17fbfb8fbc64b7ae2de5ba47222581f330bf8e2ca0a",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage"
+    ],
+    "source": "original Blender",
+    "url": null
+  },
+  {
+    "species": "tree_kangaroo",
+    "triangles": 800,
+    "materials": 1,
+    "bones": 10,
+    "bytes": 64556,
+    "sha256": "42a531f02007f7cc7757829c1f86030fbad81904e11c6fa7b690ffdc53e22e4b",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/lumholtz_tree_kangaroo/"
+  },
+  {
+    "species": "eurasian_lynx",
+    "triangles": 1499,
+    "materials": 1,
+    "bones": 12,
+    "bytes": 106712,
+    "sha256": "d12c9462d94ab869cad1d6b0e85a0e37b28fddb4b51ea8ea8e881f4dc276f041",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/lynx/"
+  },
+  {
+    "species": "cassowary",
+    "triangles": 1000,
+    "materials": 1,
+    "bones": 8,
+    "bytes": 64472,
+    "sha256": "4bbd61568d8c79404f851f299794f6013be06b12f480a84acfd16196504c6674",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/southern_cassowary/"
+  },
+  {
+    "species": "thomson_gazelle",
+    "triangles": 1500,
+    "materials": 1,
+    "bones": 12,
+    "bytes": 122472,
+    "sha256": "67920c1d0e23647ccb5e9cd8deb7eaca4d265c48f418d40898c6ba6f0f92b0c8",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/gazelle/"
+  }
+]

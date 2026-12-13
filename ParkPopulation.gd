@@ -72,6 +72,9 @@ func lookup(uid: int) -> Dictionary:
 	return records[i] if i>=0 else history.get(uid,{})
 
 func normalize(r: Dictionary):
+	if r.get("species")=="tapir" and str(r.get("name","")).begins_with("馬來貘 "):
+		var suffix:String=str(r.name).trim_prefix("馬來貘 ")
+		if suffix.is_valid_int():r.name="低地貘 "+suffix
 	for k in GENE_KEYS:
 		var value: Variant=r.genes.get(k,.5)
 		r.genes[k]=clampf(float(value),0,1) if (value is float or value is int) and is_finite(float(value)) else .5

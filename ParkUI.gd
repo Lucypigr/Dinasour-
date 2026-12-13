@@ -19,7 +19,7 @@ const ICONS={
 "cancel":"<path d='M14 14L50 50M50 14L14 50' stroke='#efb09a' stroke-width='7'/>",
 "settings":"<circle cx='32' cy='32' r='19' fill='none' stroke='#c1d4c3' stroke-width='10'/><path d='M32 3V15M32 49V61M3 32H15M49 32H61' stroke='#c1d4c3' stroke-width='9'/>",
 "rotate":"<path d='M48 17A22 22 0 1 0 53 40M48 17V4M48 17H34' stroke='#c1d4c3' stroke-width='5' fill='none'/>"}
-const PROP_DESC={"wallow":"動物浸水休息，非飲用水","ball":"球類豐容","log":"嗅聞豐容","feeder":"枝葉覓食豐容","tree":"植被與景觀","rock":"岩石地景","pond":"裝飾水景，非飲水","shelter":"遮蔽與舒適","grass_tuft":"低矮植被","bush":"灌木植被","flowers":"花卉植被","oak":"闊葉植被","pine":"針葉植被","palm":"熱帶植被","bamboo":"竹類植被","fern":"林下植被","cactus":"乾旱植被","reeds":"水邊植被","pebbles":"小型岩石","boulder":"大型岩石","pillar":"直立岩石","rockery":"岩石地景","cave":"提供遮蔽","lily_pool":"裝飾水景，非飲水","spring":"裝飾水景，非飲水","fountain":"裝飾水景，非飲水","seat":"純裝飾座椅","lamp":"公共裝飾","planter":"植被與景觀","sign":"設定園區導覽","flag":"公共裝飾","statue":"公共裝飾","arch":"公共裝飾","lantern":"公共裝飾","urn":"公共裝飾","fallen_tree":"探索豐容","climber":"攀爬豐容","stumps":"探索豐容","canopy":"提供遮蔽","indoor":"提供遮蔽","puzzle":"益智豐容","meat_rack":"覓食豐容","hanging":"玩耍豐容","scratch":"磨蹭豐容","nest":"提供遮蔽","sandpit":"探索豐容","tunnel":"探索豐容"}
+const PROP_DESC={"rope_high":"高處繩索攀爬","tree_bridge":"相鄰平台安全跨越","climb_tower":"多層攀爬與休息","hanging_feeder":"樹棲專用食物","primate_nest":"高架巢台休息","puzzle_feeder":"互動覓食減壓","cool_zone":"局部降溫，持續營運費","warm_zone":"局部升溫，持續營運費","wallow":"動物浸水休息，非飲用水","ball":"球類豐容","log":"嗅聞豐容","feeder":"枝葉覓食豐容","tree":"植被與景觀","rock":"岩石地景","pond":"裝飾水景，非飲水","shelter":"遮蔽與舒適","grass_tuft":"低矮植被","bush":"灌木植被","flowers":"花卉植被","oak":"闊葉植被","pine":"針葉植被","palm":"熱帶植被","bamboo":"竹類植被","fern":"林下植被","cactus":"乾旱植被","reeds":"水邊植被","pebbles":"小型岩石","boulder":"大型岩石","pillar":"直立岩石","rockery":"岩石地景","cave":"提供遮蔽","lily_pool":"裝飾水景，非飲水","spring":"裝飾水景，非飲水","fountain":"裝飾水景，非飲水","seat":"純裝飾座椅","lamp":"公共裝飾","planter":"植被與景觀","sign":"設定園區導覽","flag":"公共裝飾","statue":"公共裝飾","arch":"公共裝飾","lantern":"公共裝飾","urn":"公共裝飾","fallen_tree":"探索豐容","climber":"攀爬豐容","stumps":"探索豐容","canopy":"提供遮蔽","indoor":"提供遮蔽","puzzle":"益智豐容","meat_rack":"覓食豐容","hanging":"玩耍豐容","scratch":"磨蹭豐容","nest":"提供遮蔽","sandpit":"探索豐容","tunnel":"探索豐容"}
 var park:Node
 var bottom:PanelContainer
 var categories:HBoxContainer
@@ -100,6 +100,14 @@ func prop_art(k:String)->String:
 		"climb_trunk":return "<path d='M32 60V5M19 25H45M19 40H45M19 53H45' stroke='#947656' stroke-width='7'/>"
 		"arboreal_frame":return "<path d='M8 58V8H57V58M8 20H57M8 33H57M8 46H57' stroke='#ac8865' stroke-width='5' fill='none'/>"
 		"high_platform":return "<path d='M10 60V30M54 60V30M5 29H59M8 13H56L45 4H19Z' stroke='#a28563' stroke-width='5' fill='#647954'/>"
+		"rope_high":return "<path d='M9 56V9M55 56V9M9 15Q32 39 55 15' stroke='#bf966c' stroke-width='6' fill='none'/>"
+		"tree_bridge":return "<path d='M6 57V12M58 57V12M6 31Q32 43 58 31M6 16Q32 28 58 16' stroke='#a28563' stroke-width='6' fill='none'/>"
+		"climb_tower":return "<path d='M14 60V7M50 60V7M8 11H56M8 30H56M8 49H56' stroke='#a28563' stroke-width='6' fill='none'/>"
+		"hanging_feeder":return "<path d='M32 5V18M7 18H57M15 24L20 52H44L49 24Z' fill='#92ad72' stroke='#a28563' stroke-width='5'/>"
+		"primate_nest":return "<path d='M12 59V29M52 59V29M10 29Q32 57 54 29' stroke='#ab9368' stroke-width='8' fill='none'/><ellipse cx='32' cy='27' rx='20' ry='9' fill='#d3c39c'/>"
+		"puzzle_feeder":return "<rect x='6' y='18' width='52' height='34' rx='4' fill='#997449'/><g fill='#ddbd70'><circle cx='18' cy='35' r='6'/><circle cx='32' cy='35' r='6'/><circle cx='46' cy='35' r='6'/></g>"
+		"cool_zone":return "<path d='M8 25H56L48 12H16ZM13 25V54M51 25V54M8 54H56' stroke='#78a8c4' stroke-width='6' fill='#a7d1df'/><path d='M32 29V48M23 39H41' stroke='#e9f8ff' stroke-width='3'/>"
+		"warm_zone":return "<path d='M8 25H56L48 12H16ZM13 25V54M51 25V54M8 54H56' stroke='#b77c58' stroke-width='6' fill='#e5a46f'/><path d='M25 48Q18 41 25 32M39 48Q32 41 39 32' stroke='#fff0bd' stroke-width='3' fill='none'/>"
 		"leaf_rack":return "<path d='M32 60V30M5 30H59' stroke='#a28563' stroke-width='7'/><g fill='#86aa6e'><ellipse cx='16' cy='17' rx='10' ry='12'/><ellipse cx='34' cy='14' rx='10' ry='10'/><ellipse cx='50' cy='18' rx='9' ry='12'/></g>"
 		"wallow":return "<rect x='3' y='16' width='58' height='36' rx='5' fill='#5d8582'/><path d='M8 28Q20 20 32 28T56 28M8 40Q20 32 32 40T56 40' stroke='#b0e6e4' stroke-width='3' fill='none'/>"
 		"pond","lily_pool","spring","fountain":

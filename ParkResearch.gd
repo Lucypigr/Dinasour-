@@ -2,9 +2,9 @@ extends Node
 ## Fossil and conservation progression shares the simulation clock and population.
 const SPECIES=preload("res://ParkSpecies.gd").DATA
 const DINOS=preload("res://ParkSpecies.gd").DINOS
-const MODERN=["tiger","elephant","rhino","jaguar","hippo","koala"]
+const MODERN=["tiger","elephant","rhino","jaguar","hippo","koala"]+preload("res://ParkSpecies.gd").PHASE242
 const OLD_LOCKED=["stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","spinosaurus","tiger","elephant"]
-const LOCKED=OLD_LOCKED+preload("res://ParkSpecies.gd").NEW_DINOS+preload("res://ParkSpecies.gd").EXTRA_DINOS+["rhino","jaguar","hippo","koala"]
+const LOCKED=OLD_LOCKED+preload("res://ParkSpecies.gd").NEW_DINOS+preload("res://ParkSpecies.gd").EXTRA_DINOS+["rhino","jaguar","hippo","koala"]+preload("res://ParkSpecies.gd").PHASE242
 const LAB_COST=90
 const HATCHERY_COST=75
 const EXPEDITION_COST=24
@@ -276,6 +276,7 @@ func build_ui():
 	for k in DINOS+MODERN:
 		var b:=Button.new()
 		b.custom_minimum_size=Vector2(98,44)
+		b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		b.pressed.connect(select_species.bind(k))
 		grid.add_child(b)
@@ -399,7 +400,7 @@ func buttons():
 
 func adapt(extent:Vector2):
 	if responsive_grid==null:return
-	responsive_grid.columns=3 if extent.x<650 else 5
+	responsive_grid.columns=2 if extent.x<450 else 3 if extent.x<650 else 5
 	panel.offset_left=-minf(320,extent.x/2-5)
 	panel.offset_right=minf(320,extent.x/2-5)
 	panel.offset_top=-minf(210 if extent.x<650 else 115,extent.y/2-5)

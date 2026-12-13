@@ -205,7 +205,7 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 	if not SPECIES.has(key):
 		return "未知物種"
 	var p: Dictionary=SPECIES[key]
-	if id<0 and (p.diet!="plant" or key in park.research.DINOS or key in ["ostrich","hippo","tapir"]):
+	if id<0 and (p.diet!="plant" or key in park.research.DINOS or key in ["ostrich","hippo","tapir"] or key in CATALOG.PHASE242):
 		return "此物種需要獨立新棲地"
 	if id>=0 and not park.habitats.usable(id):
 		return "棲地尚未完成"

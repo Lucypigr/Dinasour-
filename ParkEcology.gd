@@ -157,10 +157,16 @@ func calculate(i: int) -> Dictionary:
 		result+=float(parts[k])*weights[n]
 		n+=1
 	if p.guild=="arboreal":
-		var tree_score:float=clampf(float(e.enrich.get("arboreal",0))*50.0,0,100)
+		var requirement:float=4.0 if park.population.records[i].species in ["orangutan","tree_kangaroo"] else 2.0
+		var tree_score:float=clampf(float(e.enrich.get("arboreal",0))*100.0/requirement,0,100)
 		parts["樹棲"]=tree_score
 		result=result*.8+tree_score*.2
 		if tree_score<50:advice.append("缺少可攀爬樹棲設施")
+	if park.population.records[i].species in SPECIES.PHASE242:
+		var thermal:=temperature_fit(i)
+		parts["溫度"]=thermal
+		result=result*.90+thermal*.10
+		if thermal<65:advice.append("調整地表或提供冷暖休息區")
 	return {"score":clampf(result,0,100),"parts":parts,"count":count,"mix":mix,"advice":advice}
 
 func report(i: int) -> Dictionary:
@@ -310,3 +316,18 @@ func step(dt: float):
 		for a in members.size():
 			for b in range(a+1,members.size()):
 				if conflict(members[a],members[b]): return
+
+func temperature_fit(i:int)->float:
+	if not park.relocated[i]:return 100.0
+	var c:Vector2i=park.construction.cell(park.animals[i].position)
+	var id:int=park.habitats.region_at(c)
+	var temp:float={"grass":21.0,"jungle":26.0,"desert":31.0,"alpine":8.0}.get(park.habitat_art.terrain.get(c,"grass"),21.0)
+	var target:float=SPECIES.preferred_temperature(park.population.records[i].species)
+	# Local influence only, no immediate injury or legacy penalties. Facilities incur upkeep.
+	var best:=absf(temp-target)
+	for cell in park.habitat_art.items:
+		if park.habitats.region_at(cell)!=id or cell.distance_squared_to(c)>4:continue
+		var kind:String=park.habitat_art.items[cell]
+		if kind in ["warm_zone","cool_zone"]:
+			best=minf(best,absf(temp+ (10.0 if kind=="warm_zone" else -10.0)-target))
+	return clampf(100.0-best*4.0,45.0,100.0)

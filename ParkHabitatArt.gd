@@ -114,6 +114,8 @@ func decor_cell(c: Variant) -> bool:
 
 func free_cell(c: Variant,decor:=false) -> bool:
 	if not (decor_cell(c) if decor else valid_cell(c)) or not park.construction.flat_cell(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return false
+	for supply in park.specialist_food.values():
+		if supply.get(c,0)>0:return false
 	for egg in park.population.eggs:
 		if egg.relocated and park.construction.cell(egg.position)==c: return false
 	return true
@@ -154,6 +156,7 @@ func remove(c: Variant) -> bool:
 	park.economy.extras.refunds+=refund
 	park.arboreal.invalidate_cell(c)
 	park.habitat_eucalyptus.erase(c)
+	for supply in park.specialist_food.values():supply.erase(c)
 	items.erase(c)
 	park.guests.directions.erase(c)
 	park.guests.refresh_guide_labels()
@@ -217,6 +220,33 @@ func model(n:Node3D,kind:String,style:String):
 		"rock":
 			piece(n,Vector3(-.22,.23,0),Vector3(.8,.46,.74),"969184",true)
 			piece(n,Vector3(.30,.15,.15),Vector3(.56,.31,.47),"b4ab91",true)
+		"rope_high","tree_bridge","climb_tower","hanging_feeder","primate_nest":
+			var h:float=preload("res://ParkArboreal.gd").HEIGHTS[kind]
+			for x in [-.58,.58]:
+				piece(n,Vector3(x,h*.5,0),Vector3(.15,h,.15),"927455")
+			if kind=="rope_high":
+				for q in 6:piece(n,Vector3(-.6+q*.24,h-.13*sin(q*PI/5),0),Vector3(.25,.08,.08),"d3b77e")
+			elif kind=="tree_bridge":
+				for q in 6:piece(n,Vector3(-.6+q*.24,h,0),Vector3(.24,.12,.68),"aa906e")
+				for z in [-.37,.37]:piece(n,Vector3(0,h+.25,z),Vector3(1.4,.075,.075),"b29c73")
+			elif kind=="climb_tower":
+				for q in 4:piece(n,Vector3(0,.4+q*.44,0),Vector3(1.10,.1,.8),"a9865d")
+			elif kind=="hanging_feeder":
+				piece(n,Vector3(0,h+.35,0),Vector3(1.4,.1,.10),"8c7452")
+				piece(n,Vector3(0,h+.13,0),Vector3(.06,.42,.06),"bba27e")
+				piece(n,Vector3(0,h,0),Vector3(.72,.24,.6),"809451")
+			else:
+				piece(n,Vector3(0,h,0),Vector3(1.3,.13,1.0),"9b8258")
+				for q in 8:piece(n,Vector3(cos(q*PI/4)*.48,h+.14,sin(q*PI/4)*.39),Vector3(.38,.23,.28),"c2b594",true)
+		"puzzle_feeder":
+			piece(n,Vector3(0,.24,0),Vector3(.86,.48,.68),"89664b")
+			for q in 4:piece(n,Vector3(-.29+q*.19,.5,0),Vector3(.12,.08,.38),["d6ac58","799459","d88458","7796a9"][q])
+		"cool_zone","warm_zone":
+			var color: String="75afb9" if kind=="cool_zone" else "bc7f5c"
+			piece(n,Vector3(0,.07,0),Vector3(1.4,.14,1.23),color)
+			for x in [-.61,.61]:piece(n,Vector3(x,.57,-.43),Vector3(.12,1.14,.12),"81705c")
+			piece(n,Vector3(0,1.14,0),Vector3(1.48,.15,1.3),color)
+			for q in 4:piece(n,Vector3(-.45+q*.3,1.24,0),Vector3(.14,.08,1.1),"e7d6b4")
 		"eucalyptus","climb_trunk","arboreal_frame","high_platform","leaf_rack":
 			var height:float=preload("res://ParkArboreal.gd").HEIGHTS[kind]
 			var wood:="9d8162"
@@ -290,6 +320,7 @@ func compatible(kind: String,i: int) -> bool:
 	if i<0 or i>=park.animals.size(): return false
 	if preload("res://ParkArboreal.gd").HEIGHTS.has(kind):return false
 	if kind=="wallow":return park.population.records[i].species in ["hippo","tapir"]
+	if kind in ["cool_zone","warm_zone"]:return park.population.records[i].species in SPECIES.PHASE242
 	return SPECIES.ecology(park.population.records[i].species).enrich.has(CATALOG.group(kind))
 
 func source(i: int,bath_only:=false) -> Variant:
@@ -318,7 +349,8 @@ func valid_goal(i: int,c: Variant) -> bool:
 func interaction(i: int,c: Vector2i,dt: float):
 	# Active play is an animation/relaxation behavior, not a free food supply.
 	var a: Dictionary=park.welfare.individuals[i]
-	a.stress=maxf(0,a.stress-dt*(3.0 if items.get(c)=="wallow" else 1.7))
+	a.stress=maxf(0,a.stress-dt*(3.0 if items.get(c)=="wallow" else 2.6 if items.get(c)=="puzzle_feeder" else 1.7))
+	if items.get(c) in ["warm_zone","cool_zone"]:a.energy=minf(100.0,a.energy+dt*.6)
 	if items.get(c)=="wallow":a.energy=minf(100.0,a.energy+dt*.7)
 	var n: Node3D=nodes.get(c)
 	if is_instance_valid(n) and items.get(c)=="ball":
@@ -476,6 +508,8 @@ func move_prop(from:Vector2i,to:Vector2i)->bool:
 	if park.habitat_eucalyptus.has(from):
 		park.habitat_eucalyptus[to]=park.habitat_eucalyptus[from]
 		park.habitat_eucalyptus.erase(from)
+	for supply in park.specialist_food.values():
+		if supply.has(from):supply[to]=supply[from];supply.erase(from)
 	items[to]=items[from]
 	if park.guests.directions.has(from):
 		park.guests.directions[to]=park.guests.directions[from]

@@ -90,3 +90,34 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 | brachiosaurus | 934 | 6/4 | 19 | 265552 |
 
 合計 5,946 triangles / 1,584,980 bytes；所有動畫來自本次原創骨架。腕龍原暫用程序模型正式替換。Noto Sans CJK TC 字集新增缺字，授權沿用 FontLicense.txt。
+
+## Phase 24.2｜現生動物大型擴充（2026-12-14）
+- Animundo 公開單件來源頁、實際下載連結及 CC BY 4.0 已逐件核對，七件學名與目標完全一致。作者 Animundo (animundo.app)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。GLB 原檔不修改；Godot 執行階段統一比例、動作別名及補製四種骨架動作（drink/alert/social/forage）；原生 eat/idle/run/sleep/walk。
+- 其餘13件由本專案原創 Blender 網格、獨立輪廓、蒙皮、骨架、材質和九動畫；tools/generate_world_animals.py 沿用 tools/generate_species_models.py。tools/render_world_atlas.py 以實際最終 GLB 重新渲染20格，擴展共享 atlas 至512×512；未同時建立60個3D預覽。五件攀爬器及益智餵食箱、冷暖區的模型與圖示由本專案原創。
+- Gobkit [公開 API](https://gobkit.com/api/free) 找到長鼻猴與幼年大猩猩候選，未採用（現有包照護動畫有限、幼獸不是成年模型），Quaternius 現有包及搜尋未取得符合需求的其他確切物種。沒有使用商業拆包或未授權素材。原貘來源 Animundo 明列 Tapirus terrestris，修正百科及自動生成的舊名，保留 tapir ID、原模型、血統、玩家自訂名稱與存檔。
+- Noto Sans CJK TC 原字型授權沿用 FontLicense.txt，補足UI缺字。
+
+| GLB | 來源 | triangles | 材質 | 骨骼 | bytes | SHA256 |
+|---|---|---:|---:|---:|---:|---|
+| art/species/giant_panda.glb | 原創 Blender | 1658 | 5 | 18 | 316920 | `556f76235e0c0227af00308d5b33d84169188ba5e3842118d34e5871390d0cd6` |
+| art/species/red_panda.glb | 原創 Blender | 1694 | 6 | 18 | 318800 | `b343a1602b85d6ead8ff35d46ee44c4438dd57adffb3a5f293fa31a620f78a88` |
+| art/species/snow_leopard.glb | 原創 Blender | 2478 | 5 | 18 | 393600 | `d526e741ab4dd5051c7a829d5dc294662511c7b9c5b2760aa5ea0a3c7e68cce8` |
+| art/species/sun_bear.glb | 原創 Blender | 1278 | 5 | 18 | 282944 | `9ca5903aa67965824b47391731167e8cabf20898de897253966e20c836189097` |
+| art/species/japanese_macaque.glb | 原創 Blender | 1306 | 5 | 18 | 285424 | `35b02f3322bd382443b813153c6fc1f854a62de60be6b22946b3705144549cdb` |
+| art/species/bactrian_camel.glb | 原創 Blender | 1394 | 5 | 18 | 293052 | `daa53ca16d91c5e5becb6e5dc031bc211b019b0fb95fb82732603ea5ba0ac08d` |
+| art/species/gorilla.glb | 原創 Blender | 1082 | 5 | 16 | 238436 | `c15777252716e9b14f29e9546a49f0e71f84fa825d22dbc1acda80aec0d4639c` |
+| art/species/chimpanzee.glb | 原創 Blender | 1082 | 5 | 16 | 238204 | `fc2c2db2fe8084100233c6953c0f7110238b1c4f1a3f0a96135406a4c284ef9c` |
+| art/species/orangutan.glb | 原創 Blender | 1234 | 5 | 16 | 252068 | `14b24adb7877c5a7c3b22da386e8fea3e9debb83a966866a2b75e6e9d1a02924` |
+| art/species/ring_tailed_lemur.glb | 原創 Blender | 1306 | 5 | 18 | 285388 | `ce7d393a6ae732d5c8d9785208d9656218d68b7407c5fbc1e7abbdb799963339` |
+| art/species/proboscis_monkey.glb | 原創 Blender | 1402 | 5 | 18 | 294016 | `95db6e9684fc4302f03f89d51b32596eaaa0d61f68bd2725c44a6945f9902493` |
+| art/species/tufted_capuchin.glb | [Animundo CC BY 4.0](https://animundo.app/animals/tufted_capuchin/)；[GLB](https://animundo.app/animals/tufted_capuchin/tufted_capuchin.glb) | 1000 | 1 | 12 | 81180 | `584571160f77af75be7959ec200f2b8a2e4ee7e06176ec9553f79a5f73a6daab` |
+| art/species/cheetah.glb | [Animundo CC BY 4.0](https://animundo.app/animals/cheetah/)；[GLB](https://animundo.app/animals/cheetah/cheetah.glb) | 1499 | 1 | 12 | 111532 | `b4dbde542491ac514ac3dd0e0a482b2a6a8f4943baf03184ab5fdc702a40fd3d` |
+| art/species/cape_buffalo.glb | [Animundo CC BY 4.0](https://animundo.app/animals/cape_buffalo/)；[GLB](https://animundo.app/animals/cape_buffalo/cape_buffalo.glb) | 1500 | 1 | 11 | 95740 | `4302232b0baaec7bc65898d90e630fddf6ec96391034c507367781ad24398e19` |
+| art/species/meerkat.glb | 原創 Blender | 1098 | 5 | 18 | 266516 | `51f067a8b3a8bcd8bc55b6d8f71dc7defe744489649e129085eabba59a5c2d99` |
+| art/species/red_kangaroo.glb | 原創 Blender | 1008 | 5 | 18 | 259560 | `e5967bb6aea8a9ffd6ddd17fbfb8fbc64b7ae2de5ba47222581f330bf8e2ca0a` |
+| art/species/tree_kangaroo.glb | [Animundo CC BY 4.0](https://animundo.app/animals/lumholtz_tree_kangaroo/)；[GLB](https://animundo.app/animals/lumholtz_tree_kangaroo/lumholtz_tree_kangaroo.glb) | 800 | 1 | 10 | 64556 | `42a531f02007f7cc7757829c1f86030fbad81904e11c6fa7b690ffdc53e22e4b` |
+| art/species/eurasian_lynx.glb | [Animundo CC BY 4.0](https://animundo.app/animals/lynx/)；[GLB](https://animundo.app/animals/lynx/lynx.glb) | 1499 | 1 | 12 | 106712 | `d12c9462d94ab869cad1d6b0e85a0e37b28fddb4b51ea8ea8e881f4dc276f041` |
+| art/species/cassowary.glb | [Animundo CC BY 4.0](https://animundo.app/animals/southern_cassowary/)；[GLB](https://animundo.app/animals/southern_cassowary/southern_cassowary.glb) | 1000 | 1 | 8 | 64472 | `4bbd61568d8c79404f851f299794f6013be06b12f480a84acfd16196504c6674` |
+| art/species/thomson_gazelle.glb | [Animundo CC BY 4.0](https://animundo.app/animals/gazelle/)；[GLB](https://animundo.app/animals/gazelle/gazelle.glb) | 1500 | 1 | 12 | 122472 | `67920c1d0e23647ccb5e9cd8deb7eaca4d265c48f418d40898c6ba6f0f92b0c8` |
+
+合計 26,818 triangles / 4,371,592 bytes。逐件原生動畫名與雜湊見 tools/world_model_stats.json。

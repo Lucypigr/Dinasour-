@@ -81,6 +81,18 @@ class Animal:
      if n=='jaw':b.rotation_euler.x=(.18+.12*sin(phase)) if clip=='eat' else .015
      if n.startswith('tail'):b.rotation_euler.z=.13*sin(phase)
      if n=='body' and clip=='rest':b.location.z=-.12
+     # Phase 24.2 locomotion profile; keep earlier species' animation unchanged.
+     if self.key=='red_kangaroo' and clip in ('walk','run'):
+      if n.startswith('leg') and len(n)==4:b.rotation_euler.x=.48*cos(phase)
+      if n.endswith('shin'):b.rotation_euler.x=.45*max(0,sin(phase))
+      if n=='body':b.location.z=.08*sin(phase)**2
+     if self.key in ('gorilla','chimpanzee','orangutan','japanese_macaque','ring_tailed_lemur','proboscis_monkey') and n.startswith('armfront') and not n.endswith(('shin','foot')):
+      if clip=='social':b.rotation_euler.x=.30+.22*sin(phase);b.rotation_euler.z=.24*cos(phase)
+      if clip in ('walk','run'):b.rotation_euler.x=(-1 if 'R' in n else 1)*.45*cos(phase)
+     if self.key=='meerkat' and clip=='alert':
+      if n=='body':b.rotation_euler.x=-.55
+      if n in ('neck','head'):b.rotation_euler.x=.28
+
      b.keyframe_insert('rotation_euler',frame=f+1,group=n);b.keyframe_insert('location',frame=f+1,group=n)
    track=rig.animation_data.nla_tracks.new();track.name=clip;track.strips.new(clip,1,act);rig.animation_data.action=None
   for tr in rig.animation_data.nla_tracks:tr.mute=True

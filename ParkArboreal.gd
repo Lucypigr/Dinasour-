@@ -1,6 +1,6 @@
 extends RefCounted
 ## Reusable one-cell tree nodes with stable animal IDs, reservations and routes.
-const HEIGHTS={"eucalyptus":1.75,"climb_trunk":1.45,"arboreal_frame":1.35,"high_platform":1.65,"leaf_rack":1.20}
+const HEIGHTS={"eucalyptus":1.75,"climb_trunk":1.45,"arboreal_frame":1.35,"high_platform":1.65,"leaf_rack":1.20,"rope_high":1.40,"tree_bridge":1.40,"climb_tower":1.80,"hanging_feeder":1.30,"primate_nest":1.50}
 var park:Node
 var states:Dictionary={}
 var reservations:Dictionary={}
@@ -15,7 +15,8 @@ func ground(i:int):
 func release(uid:int):
 	if states.has(uid):
 		var state:Dictionary=states[uid]
-		if reservations.get(state.cell)==uid:reservations.erase(state.cell)
+		for c in reservations.keys():
+			if reservations[c]==uid:reservations.erase(c)
 		states.erase(uid)
 		var i:int=park.population.index_of(uid)
 		if i>=0:
@@ -29,10 +30,16 @@ func valid(i:int,c:Vector2i)->bool:
 	if not eligible(i) or not HEIGHTS.has(park.habitat_art.items.get(c,"")):return false
 	var home:int=park.habitats.region_at(park.construction.cell(park.animals[i].position))
 	return park.habitats.usable(home) and park.habitats.region_at(c)==home
-func rack(id:int)->Variant:
+func rack(id:int,kind:String="eucalyptus")->Variant:
 	for c in park.habitat_art.items:
-		if park.habitat_art.items[c]=="leaf_rack" and park.habitats.region_at(c)==id and park.staff.serviceable(c):return c
+		if park.habitat_art.items[c]==("leaf_rack" if kind=="eucalyptus" else "hanging_feeder") and park.habitats.region_at(c)==id and park.staff.serviceable(c):return c
 	return null
+func food_kind(i:int,c:Vector2i)->String:
+	return park.food_at(i,c)
+func edible(i:int,c:Vector2i)->bool:
+	var kind:String=park.habitat_art.items.get(c,"")
+	if park.diet(i)=="eucalyptus":return kind=="leaf_rack" and park.habitat_eucalyptus.get(c,0)>0
+	return kind=="hanging_feeder" and park.diet(i) in park.specialist_food and park.food_supply(food_kind(i,c)).get(c,0)>0
 func source(i:int,food:bool)->Variant:
 	var uid:int=park.population.records[i].id
 	var from:Vector2i=park.construction.cell(park.animals[i].position)
@@ -41,14 +48,14 @@ func source(i:int,food:bool)->Variant:
 	for c:Vector2i in park.habitat_art.items:
 		if not valid(i,c) or reservations.get(c,uid)!=uid:continue
 		var kind:String=park.habitat_art.items[c]
-		if food and (kind!="leaf_rack" or park.habitat_eucalyptus.get(c,0)<=0):continue
-		if not food and kind=="leaf_rack":continue
+		if food and not edible(i,c):continue
+		if not food and kind in ["leaf_rack","hanging_feeder"]:continue
 		if park.habitats.route(from,c).is_empty():continue
 		var d:=from.distance_squared_to(c)
 		if d<distance:best=c;distance=d
 	return best
 func start(i:int,c:Vector2i,food:bool)->bool:
-	if not valid(i,c) or (food and (park.habitat_art.items.get(c)!="leaf_rack" or park.habitat_eucalyptus.get(c,0)<=0)):return false
+	if not valid(i,c) or (food and not edible(i,c)):return false
 	var uid:int=park.population.records[i].id
 	if states.has(uid) or reservations.has(c):return false
 	var route:Array[Vector2i]=park.habitats.route(park.construction.cell(park.animals[i].position),c)
@@ -103,9 +110,11 @@ func step(i:int,dt:float)->Variant:
 			state.phase="perch";state.remaining=4.0 if state.food else 8.0
 			animal.rotation.z=0
 			if state.food:
-				if park.habitat_eucalyptus.get(cell,0)<=0:state.phase="down"
+				if not edible(i,cell):state.phase="down"
 				else:
-					park.habitat_eucalyptus[cell]-=1
+					var food_type:String=food_kind(i,cell)
+					park.food_supply(food_type)[cell]-=1
+					park.population.records[i]["last_food"]=food_type
 					park.hunger[i]=minf(100,park.hunger[i]+38)
 					park.guide.tutorial.animal_event(i,"food")
 					park.persist()
@@ -114,8 +123,29 @@ func step(i:int,dt:float)->Variant:
 		park.actions[i]="樹上進食" if state.food else "樹上休息"
 		park.animate(i,"eat" if state.food else "rest")
 		state.remaining-=dt
-		if state.remaining<=0 or welfare.water<35:state.phase="down"
+		if state.remaining<=0 or welfare.water<35:
+			state.phase="down"
+			if not state.food and welfare.water>=45 and park.population.records[i].species!="koala" and not state.get("crossed",false):
+				for offset in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]:
+					var next:Vector2i=cell+offset
+					var kind:String=park.habitat_art.items.get(next,"")
+					if kind not in ["tree_bridge","rope_high"] or not valid(i,next) or reservations.has(next):continue
+					if absf(float(HEIGHTS[kind])-state.height)>.25 or not park.safe_step(i,base,park.construction.cell_world(next)):continue
+					reservations[next]=uid;state.next=next;state.phase="cross";state.crossed=true;break
 		return "" if state.food else "tree_rest"
+	if state.phase=="cross":
+		var next:Vector2i=state.next
+		if not valid(i,next) or reservations.get(next)!=uid:
+			release(uid);return null
+		var next_base:Vector3=park.construction.grounded(park.construction.cell_world(next)+Vector3(.28,0,0))
+		if not park.safe_step(i,base,next_base):
+			release(uid);return null
+		var dest:=next_base+Vector3.UP*float(HEIGHTS[park.habitat_art.items[next]])
+		park.actions[i]="跨越高架平台";park.animate(i,"walk")
+		animal.position=animal.position.move_toward(dest,dt*.8)
+		if animal.position.distance_to(dest)<.025:
+			reservations.erase(cell);state.cell=next;state.height=HEIGHTS[park.habitat_art.items[next]];state.phase="perch";state.remaining=3.0
+		return ""
 	if state.phase=="down":
 		park.actions[i]="安全爬下樹"
 		animal.rotation.z=PI*.38

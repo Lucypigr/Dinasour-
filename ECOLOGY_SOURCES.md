@@ -57,3 +57,31 @@
 | 腕龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/brachiosaurus.html) — 長頸且前肢較高；本次只更新模型。 |
 
 以上 NHM 目錄為搜尋索引可見參考，部分頁面正文存取受限；史前群體、活動、繁殖期、棲地面積及數值都是遊戲化推測，非實證。無尾熊的桉葉庫存單位、料金、喂食量、群體上限、休息時長等亦僅供遊戲平衡，不代表真實照護標準。
+
+## Phase 24.2｜20種現生動物（2026-12-14）
+以下是遊戲化的定性參照，生理需求、價格、群數、溫度、繁殖時間、照護數值等不是現實標準。竹葉作熊貓主食，小熊貓可補蔬果且不能以蔬果代替竹葉；蔬果飼料表示依物種調整的蔬果／嫩葉及營養配方，馬來熊含適當動物性補充的抽象配方、樹袋鼠以嫩葉為主的配方，不能視為實際食譜。靈長混合飼料代表物種別植物、果蔬、葉食及適合的營養補充；長鼻猴偏葉食，大猩猩以地面為主。狐獴肉食分類抽象代表以昆蟲及其他小型動物為主的飼料。
+
+| 物種 | 定性生態參考 |
+|---|---|
+| 大熊貓 | [Smithsonian](https://nationalzoo.si.edu/animals/giant-panda-faqs) — 山地竹林、獨居、竹葉 |
+| 小熊貓 | [Smithsonian](https://nationalzoo.si.edu/animals/red-panda) — 竹食、樹棲、冷涼 |
+| 雪豹 | [ADW](https://animaldiversity.org/accounts/Uncia_uncia/) — 高山、肉食、領域性 |
+| 馬來熊 | [IBA](https://www.bearbiology.org/the-eight-bear-species/helarctos-malayanus-sun-bear/) — 熱帶森林、雜食及攀爬 |
+| 日本獼猴 | [東京動物園](https://www.tokyo-zoo.net/ueno/encyclopedia/japanese-macaque/index.html) — 群居、森林、耐寒及雜食 |
+| 雙峰駱駝 | [Edinburgh Zoo](https://www.edinburghzoo.org.uk/animals/animal-inhabitants/bactrian-camels) — 乾旱環境、草葉 |
+| 西部低地大猩猩 | [Smithsonian](https://nationalzoo.si.edu/animals/western-lowland-gorilla) — 地面活動、群居、葉果食 |
+| 黑猩猩 | [ADW](https://animaldiversity.org/accounts/Pan_troglodytes/) — 熱帶森林與社交 |
+| 婆羅洲紅毛猩猩 | [香港動植物公園](https://www.hkzbg.gov.hk/en/animals/mammals/animals_5.html) — 樹棲、築巢、多獨居 |
+| 環尾狐猴 | [Smithsonian](https://nationalzoo.si.edu/animals/ring-tailed-lemur) — 群居、森林與地面活動 |
+| 長鼻猴 | [ADW](https://animaldiversity.org/accounts/Nasalis_larvatus/) — 河岸及紅樹林、樹棲 |
+| 黑帽懸猴 | [ADW](https://animaldiversity.org/accounts/Cebus_apella/)（舊學名）— 樹冠及地面覓食 |
+| 獵豹 | [ADW](https://animaldiversity.org/accounts/Acinonyx_jubatus/) — 草原、奔跑捕食 |
+| 非洲水牛 | [ADW](https://animaldiversity.org/accounts/Syncerus_caffer/) — 群體與警戒 |
+| 狐獴 | [ADW](https://animaldiversity.org/accounts/Suricata_suricatta/) — 乾旱、群體、警戒 |
+| 紅袋鼠 | [Australian Museum](https://australian.museum/learn/animals/mammals/red-kangaroo/) — 草原、半荒漠、跳躍 |
+| 苧麻樹袋鼠 | [ADW](https://animaldiversity.org/accounts/Dendrolagus_lumholtzi/) — 樹棲長尾、雨林嫩葉 |
+| 歐亞猞猁 | [ADW](https://animaldiversity.org/accounts/Lynx_lynx/) — 森林、肉食 |
+| 南方食火雞 | [Smithsonian](https://nationalzoo.si.edu/animals/southern-cassowary) — 果食、雨林、卵生 |
+| 湯氏瞪羚 | [ADW](https://animaldiversity.org/accounts/Eudorcas_thomsonii/) — 群居草原、草食 |
+| 原 tapir | [Animundo 原模型](https://animundo.app/animals/tapir/) — Tapirus terrestris（低地貘），非馬來貘；保留 ID。 |
+
