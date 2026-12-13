@@ -67,7 +67,7 @@ func refresh():
 		if not groups.has(k): groups[k]=[]
 		groups[k].append(i)
 		if not environment.has(id):
-			environment[id]={"trees":0,"ponds":0,"shelter":0,"enrich":{},"water":0,"slope":0.0,"area":79.2 if id<0 else float(park.habitats.regions[id].area),"need":0.0,"animals":0,"members":[],"exposure":.7,"security":100,"rocks":0}
+			environment[id]={"trees":0,"ponds":0,"shelter":0,"enrich":{},"water":0,"baths":0,"slope":0.0,"area":79.2 if id<0 else float(park.habitats.regions[id].area),"need":0.0,"animals":0,"members":[],"exposure":.7,"security":100,"rocks":0}
 		var e: Dictionary=environment[id]
 		e.need+=float(park.population.profile(park.population.records[i]).space)
 		e.animals+=1
@@ -104,6 +104,9 @@ func refresh():
 		match kind:
 			"tree": e.trees+=1
 			"pond": e.ponds+=1
+			"bath":
+				if park.habitat_art.pool_usable(c):e.baths+=1
+				e.enrich[kind]=int(e.enrich.get(kind,0))+1
 			"rock": e.rocks+=1
 			"shelter": e.shelter+=1
 			"ball","log","feeder": e.enrich[kind]=int(e.enrich.get(kind,0))+1
@@ -122,11 +125,12 @@ func calculate(i: int) -> Dictionary:
 	var factor:=maxf(1.0,float(count)/float(p.ideal))
 	var trees:=clampf(float(e.trees)/maxf(1.0,p.trees*factor)*100,0,100)
 	var water:=100.0 if e.water>0 else 0.0
-	var ponds:=100.0 if p.ponds==0 else clampf(float(e.ponds)/maxf(1.0,p.ponds*factor)*100,0,100)
+	var pool_count:float=e.baths if park.population.records[i].species in ["hippo","tapir"] else e.ponds+e.baths
+	var ponds:=100.0 if p.ponds==0 else clampf(pool_count/maxf(1.0,p.ponds*factor)*100,0,100)
 	var shade:=clampf(float(e.shelter)/maxf(1.0,p.shelter*factor)*100,0,100)
 	var enrich:=0.0
 	for k in p.enrich:
-		if e.enrich.get(k,0)>0: enrich+=100.0/float(p.enrich.size())
+		if e.enrich.get(k,0)>0 and (k!="bath" or e.baths>0): enrich+=100.0/float(p.enrich.size())
 	var slope: float=100.0-e.slope*75 if p.slope=="flat" else minf(100.0,75+e.slope*100+minf(15.0,e.rocks*4.0))
 	var biome: float=park.habitat_art.biome_fit(i)
 	var social:=social_score(i,count,space)

@@ -122,7 +122,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	var body:=Node3D.new()
 	parent.add_child(body)
 	var model: Node3D
-	var original:=species in ["elephant","tiger","brachiosaurus","spinosaurus"]
+	var original:=species in ["elephant","tiger","brachiosaurus","spinosaurus"] and not ResourceLoader.exists("res://art/species/%s.glb"%species)
 	if original:
 		model=preload("res://ParkAnimalModels.gd").new().build(species)
 	elif species=="capybara":
@@ -130,6 +130,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	else:
 		model=load("res://art/species/%s.glb"%species).instantiate()
 	body.add_child(model)
+	model.set_meta("procedural",original)
 	if not original:
 		model.rotation.y=PI/2
 	if species=="capybara":
@@ -150,6 +151,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 		model.scale=Vector3.ONE*factor
 		model.position.y=-bounds.position.y*factor
 		body.set_meta("focus_height",bounds.size.y*factor*0.45)
+	model.set_meta("base_y",model.position.y)
 	var player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 	body.set_meta("animation_player",player)
 	preload("res://ParkAnimalMotion.gd").install(model,player,species)

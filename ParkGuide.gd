@@ -1,7 +1,8 @@
 extends Node
 ## Optional hands-on onboarding and a read-only dinosaur model viewer.
 const SPECIES=preload("res://ParkSpecies.gd").DATA
-const DINOS=["triceratops","apatosaurus","brachiosaurus","stegosaurus","trex","raptor","parasaurolophus","spinosaurus"]
+const DINOS=preload("res://ParkSpecies.gd").DINOS
+const CATALOG=preload("res://ParkSpecies.gd")
 const TUTORIAL=preload("res://ParkTutorial.gd")
 var park: Node
 var tutorial: RefCounted
@@ -43,6 +44,9 @@ var gallery_title:=Label.new()
 var card_box:=VBoxContainer.new()
 var encyclopedia_mode:=false
 var encyclopedia_selector:=OptionButton.new()
+var catalog_filter:=OptionButton.new()
+var catalog_search:=LineEdit.new()
+var card_scroll:=ScrollContainer.new()
 var encyclopedia_scroll:=ScrollContainer.new()
 var encyclopedia_label:=Label.new()
 var encyclopedia_uid:=-1
@@ -65,7 +69,7 @@ func make_button(parent: Control,caption: String,action: Callable,min_width:=64)
 
 func build_ui(header: HBoxContainer):
 	help_button=make_button(header,"教學",open_help)
-	dino_button=make_button(header,"恐龍測試",open_gallery,86)
+	dino_button=make_button(header,"動物觀察室",open_gallery,86)
 	park.ui.add_child(help_panel)
 	help_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	help_panel.offset_left=-240
@@ -137,26 +141,36 @@ func build_gallery():
 	var header:=HBoxContainer.new()
 	park.ux.row_scroll(col,header)
 	var title:=gallery_title
-	title.text="恐龍測試｜自由觀察，不影響園區"
+	title.text="動物觀察室｜不影響園區"
 	title.add_theme_font_size_override("font_size",20)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(title)
+	make_button(header,"返回園區",close_gallery,96)
 	header.add_child(encyclopedia_selector)
 	encyclopedia_selector.custom_minimum_size.x=140
-	for key in SPECIES: encyclopedia_selector.add_item(SPECIES[key].name)
-	encyclopedia_selector.item_selected.connect(func(i): select_dino(SPECIES.keys()[i]))
-	encyclopedia_selector.hide()
-	make_button(header,"返回園區",close_gallery,96)
+	for label in CATALOG.CATEGORIES:catalog_filter.add_item(label)
+	header.add_child(catalog_filter)
+	catalog_search.placeholder_text="名稱／棲地／價格"
+	catalog_search.custom_minimum_size.x=125
+	header.add_child(catalog_search)
+	encyclopedia_selector.item_selected.connect(func(i): select_dino(str(encyclopedia_selector.get_item_metadata(i))))
+	catalog_filter.item_selected.connect(func(_i):refresh_catalog_filter())
+	catalog_search.text_changed.connect(func(_s):refresh_catalog_filter())
+	refresh_catalog_filter()
 	var row:=BoxContainer.new()
 	gallery_row=row
 	row.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	col.add_child(row)
 	var cards:=card_box
 	cards.custom_minimum_size.x=140
-	row.add_child(cards)
+	row.add_child(card_scroll)
+	card_scroll.add_child(cards)
+	card_scroll.custom_minimum_size.x=145
 	for key in DINOS:
 		var b:=make_button(cards,SPECIES[key].name,select_dino.bind(key),130)
-		b.custom_minimum_size.y=29
+		b.custom_minimum_size.y=44
+		b.icon=CATALOG.thumbnail(key)
+		b.add_theme_constant_override("icon_max_width",32)
 		b.size_flags_vertical=Control.SIZE_EXPAND_FILL
 		gallery_cards[key]=b
 	var stage:=VBoxContainer.new()
@@ -215,6 +229,8 @@ func build_gallery():
 	make_button(tools,"飲水",play_clip.bind("drink"))
 	make_button(tools,"休息",play_clip.bind("rest"))
 	make_button(tools,"警戒",play_clip.bind("alert"))
+	make_button(tools,"社交",play_clip.bind("social"))
+	make_button(tools,"覓食",play_clip.bind("forage"))
 	gallery.hide()
 
 func refresh_button():
@@ -597,10 +613,22 @@ func ensure_visible(scroll:ScrollContainer,b:Button):
 
 func set_catalog_mode(value: bool):
 	encyclopedia_mode=value
-	card_box.visible=not value
-	encyclopedia_selector.visible=value
+	card_scroll.visible=not value and not gallery_row.vertical
+	encyclopedia_selector.visible=true
+	catalog_filter.select(0)
+	catalog_search.text=""
+	refresh_catalog_filter()
 	encyclopedia_scroll.visible=value
-	gallery_title.text="物種百科｜遊戲生態" if value else "恐龍測試｜自由觀察，不影響園區"
+	gallery_title.text="物種百科｜遊戲生態" if value else "動物觀察室｜不影響園區"
+
+func refresh_catalog_filter():
+	encyclopedia_selector.clear()
+	for k in SPECIES:
+		if CATALOG.matches(k,catalog_filter.selected,catalog_search.text,park.research.unlocked(k)):
+			encyclopedia_selector.add_icon_item(CATALOG.thumbnail(k),SPECIES[k].name)
+			encyclopedia_selector.set_item_metadata(encyclopedia_selector.item_count-1,k)
+	for i in encyclopedia_selector.item_count:
+		if encyclopedia_selector.get_item_metadata(i)==species:encyclopedia_selector.select(i)
 
 func open_encyclopedia(key: String="capybara",index: int=-1):
 	if not modal.is_empty(): return
@@ -617,8 +645,11 @@ func open_encyclopedia(key: String="capybara",index: int=-1):
 func update_catalog(key: String):
 	var p: Dictionary=preload("res://ParkSpecies.gd").ecology(key)
 	var dinos: bool=key in DINOS
-	var labels={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地","ball":"球","log":"木樁","feeder":"覓食器"}
-	var text: String="%s｜%s｜%s\n%s｜理想 %d／上限 %d\n領域 %d%%｜活動 %d%%\n攻擊傾向 %d%%｜遊客敏感 %d%%\n地表 %s｜地形 %s\n植被 %d｜水景 %d｜遮蔽 %d\n豐容 %s\n"%[SPECIES[key].name,"史前生物（遊戲推測）" if dinos else "現生動物","草食" if SPECIES[key].diet=="plant" else "肉食","群居" if p.group else "獨居",p.ideal,p.max_group,roundi(p.territory*100),roundi(p.activity*100),roundi(p.aggression*100),roundi(p.sensitivity*100),"／".join(p.biomes.map(func(k):return labels[k])),"平坦" if p.slope=="flat" else "起伏",p.trees,p.ponds,p.shelter,"／".join(p.enrich.map(func(k):return labels[k]))]
+	var labels={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地","ball":"球","log":"木樁","feeder":"覓食器","bath":"浸水池"}
+	var text: String="%s｜%s｜%s\n%s｜理想 %d／上限 %d\n領域 %d%%｜活動 %d%%\n攻擊傾向 %d%%｜遊客敏感 %d%%\n地表 %s｜地形 %s\n植被 %d｜水景 %d｜遮蔽 %d\n豐容 %s\n"%[SPECIES[key].name,"史前生物（遊戲推測）" if dinos else "現生動物",CATALOG.diet_label(key),"群居" if p.group else "獨居",p.ideal,p.max_group,roundi(p.territory*100),roundi(p.activity*100),roundi(p.aggression*100),roundi(p.sensitivity*100),"／".join(p.biomes.map(func(k):return labels[k])),"平坦" if p.slope=="flat" else "起伏",p.trees,p.ponds,p.shelter,"／".join(p.enrich.map(func(k):return labels[k]))]
+	var meta:Dictionary=CATALOG.META.get(key,{})
+	if not meta.is_empty():text=meta.english+"｜"+meta.scientific+"\n"+meta.region+"\n"+text
+	text+="價格 %d｜面積 %d｜建議空間 %d｜%s\n"%[SPECIES[key].price,SPECIES[key].area,SPECIES[key].space,"已解鎖" if park.research.unlocked(key) else "未解鎖"]
 	var index: int=park.population.index_of(encyclopedia_uid)
 	if index>=0 and park.population.records[index].species==key:
 		text+="\n目前個體｜"+park.ecology.advice(index)+"\n"+park.population.genetic_text(index)+"\n"
@@ -644,13 +675,13 @@ func open_gallery():
 	select_dino("trex")
 
 func select_dino(key: String):
-	if modal!="gallery" or not SPECIES.has(key) or (not encyclopedia_mode and key not in DINOS): return
+	if modal!="gallery" or not SPECIES.has(key): return
 	if is_instance_valid(gallery_model): gallery_model.free()
 	species=key
 	if encyclopedia_mode and key=="fox" and tutorial.status=="active": tutorial.encyclopedia=true
-	if encyclopedia_mode:
-		encyclopedia_selector.select(SPECIES.keys().find(key))
-		update_catalog(key)
+	for i in encyclopedia_selector.item_count:
+		if encyclopedia_selector.get_item_metadata(i)==key:encyclopedia_selector.select(i)
+	if encyclopedia_mode:update_catalog(key)
 	angle=.85
 	elevation=.35
 	gallery_gesture.reset()
@@ -687,7 +718,7 @@ func zoom(factor: float):
 	frame_model()
 
 func play_clip(name: String):
-	if not is_instance_valid(gallery_model) or name not in ["idle","walk","eat","run","drink","rest","alert"]: return
+	if not is_instance_valid(gallery_model) or name not in preload("res://ParkAnimalMotion.gd").CLIPS: return
 	var player: AnimationPlayer=gallery_model.get_meta("animation_player")
 	if not player.has_animation(name): return
 	clip=name
@@ -695,7 +726,7 @@ func play_clip(name: String):
 	player.speed_scale=preload("res://ParkAnimalMotion.gd").playback_rate(name)
 	var source: String=gallery_model.get_meta("motion_sources").get(name,"derived")
 	var source_label: String={"native":"原生動作","procedural":"自製動作","derived":"補製動作","walk_variant":"延伸動作"}.get(source,"")
-	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,"草食" if SPECIES[species].diet=="plant" else "肉食",{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒"}[name],source_label]
+	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食"}[name],source_label]
 
 func close_gallery():
 	if modal!="gallery": return
@@ -715,5 +746,6 @@ func adapt(extent:Vector2):
 	gallery_row.vertical=narrow
 	gallery_holder.custom_minimum_size=Vector2(160,110 if narrow else 150)
 	card_box.custom_minimum_size.x=0 if narrow else 140
+	card_scroll.visible=not encyclopedia_mode and not narrow
 	encyclopedia_scroll.custom_minimum_size.x=0 if narrow else 260
 	encyclopedia_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL

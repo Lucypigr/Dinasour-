@@ -145,6 +145,7 @@ func upkeep_rate() -> int:
 	for c in park.construction.paths:
 		units+=int(park.BUILD_CATALOG.ROADS[park.construction.path_styles.get(c,"legacy")][3])
 	amount+=ceili(units/10.0)
+	for r in park.population.records: amount+=int(park.population.profile(r).get("upkeep",0))
 	return amount
 
 func settle_debt():

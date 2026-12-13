@@ -1,9 +1,10 @@
 extends Node
 ## Fossil and conservation progression shares the simulation clock and population.
 const SPECIES=preload("res://ParkSpecies.gd").DATA
-const DINOS=["triceratops","raptor","stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","trex","spinosaurus"]
-const MODERN=["tiger","elephant"]
-const LOCKED=["stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","spinosaurus","tiger","elephant"]
+const DINOS=preload("res://ParkSpecies.gd").DINOS
+const MODERN=["tiger","elephant","rhino","jaguar","hippo"]
+const OLD_LOCKED=["stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","spinosaurus","tiger","elephant"]
+const LOCKED=OLD_LOCKED+preload("res://ParkSpecies.gd").NEW_DINOS+["rhino","jaguar","hippo"]
 const LAB_COST=90
 const HATCHERY_COST=75
 const EXPEDITION_COST=24
@@ -39,7 +40,7 @@ func _ready():
 	park.add_child.call_deferred(buildings)
 
 func unlocked(k: String) -> bool:
-	return park.sandbox or legacy_market or k not in LOCKED or (dna.get(k,0)>=100 if k in DINOS else researched.get(k,false))
+	return park.sandbox or (legacy_market and k in OLD_LOCKED) or k not in LOCKED or (dna.get(k,0)>=100 if k in DINOS else researched.get(k,false))
 
 func genome(k: String) -> int:
 	return 100 if park.sandbox else int(dna.get(k,0))

@@ -20,3 +20,28 @@
 - 迷惑龍、腕龍、劍龍、副櫛龍：[NHM Apatosaurus](https://www.nhm.ac.uk/discover/dino-directory/apatosaurus.html)、[Brachiosaurus](https://www.nhm.ac.uk/discover/dino-directory/brachiosaurus.html)、[Stegosaurus](https://www.nhm.ac.uk/discover/dino-directory/stegosaurus.html)、[Parasaurolophus](https://www.nhm.ac.uk/discover/dino-directory/parasaurolophus.html)。草食及體型為差異設計依據；群體與偏好為遊戲推測。
 - 暴龍、棘龍：[NHM 恐龍與影視迷思](https://www.nhm.ac.uk/discover/debunking-dinosaur-myths-and-movie-misconceptions.html)、[Spinosaurus](https://www.nhm.ac.uk/discover/dino-directory/Spinosaurus.html)。獨居及領域規則為遊戲推測；棘龍的水域偏好為遊戲化設計。
 - [NHM 恐龍足跡](https://www.nhm.ac.uk/discover/dinosaur-footprints.html)：足跡是推論行動及聚集的證據之一，不代表所有物種固定群居。
+
+## Phase 24 — 新增物種（2026-12-14）
+以下採可信動物分類、食性與棲地資料的定性方向；數值、價格、活動速度及資源消耗均為本遊戲獨立平衡。混養規則不是現實許可。現生物種按代表種；性別、季節、族群差異簡化。浸水池為遊戲化淺水休息，不代表真實水深或動物園標準。
+
+| 物種 | 來源／設計方向 |
+|---|---|
+| 河馬 | [ADW](https://animaldiversity.org/accounts/Hippopotamus_amphibius/) — 水陸活動、植食、領域；獨立池與群體需求 |
+| 白犀牛 | [ADW](https://animaldiversity.org/accounts/Ceratotherium_simum/) — 草地、體型及安全、社交簡化 |
+| 美洲豹 | [ADW](https://animaldiversity.org/accounts/Panthera_onca/) — 獨居、肉食、森林、水域偏好 |
+| 馬來貘 | [ADW](https://animaldiversity.org/accounts/Tapirus_indicus/) — 森林、植食、水域與遮蔽 |
+| 駝鹿 | [ADW](https://animaldiversity.org/accounts/Alces_americanus/) — 北方森林、獨自活動；採廣義駝鹿分類 |
+| 牛羚 | [ADW](https://animaldiversity.org/accounts/Connochaetes_taurinus/) — 草地、群體行動 |
+| 黑斑羚 | [ADW](https://animaldiversity.org/accounts/Aepyceros_melampus/) — 稀樹草原、群體警戒 |
+| 疣豬 | [ADW](https://animaldiversity.org/accounts/Phacochoerus_africanus/) — 草原、社交；主要植食兼機會性雜食 |
+| 花豹 | [ADW](https://animaldiversity.org/accounts/Panthera_pardus/) — 獨居、領域、林地遮蔽 |
+| 斑鬣狗 | [ADW](https://animaldiversity.org/accounts/Crocuta_crocuta/) — 肉食、群體與領域 |
+| 鴕鳥 | [ADW](https://animaldiversity.org/accounts/Struthio_camelus/) — 地棲、卵生、快速移動；主要植食兼少量動物性食物 |
+| 澳洲野犬 | [Australian Museum](https://australian.museum/learn/animals/mammals/dingo/) — 機會性肉食、領域與群體；分類可作 Canis familiaris dingo |
+| 袋獾 | [ADW](https://animaldiversity.org/accounts/Sarcophilus_harrisii/) — 塔斯馬尼亞、肉食、獨自活動 |
+| 野豬 | [ADW](https://animaldiversity.org/accounts/Sus_scrofa/) — 雜食、林地，社交依性別而異 |
+| 甲龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/ankylosaurus.html) — 甲冑、植食；低活動與領域為遊戲推測 |
+| 食肉牛龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/carnotaurus.html) — 晚白堊紀南美、肉食；奔跑、獨居及安全需求為遊戲平衡 |
+| 厚頭龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/pachycephalosaurus.html) — 頭頂骨隆、植物食性；行為與群居為遊戲推測 |
+| 竊蛋龍 | [NHM](https://www.nhm.ac.uk/discover/dino-directory/oviraptor.html) — 蒙古、可能雜食；群體與繁殖照護為遊戲推測 |
+

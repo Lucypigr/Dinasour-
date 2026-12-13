@@ -489,7 +489,7 @@ func interest(g: Dictionary,view: Dictionary) -> float:
 			3: value=1.5 if key in ["capybara","fox","deer"] else .4
 			4: value=1.25 if view.platform else .7
 			5: value=.8+float(park.research.released)*.03
-		best=maxf(best,value)
+		best=maxf(best,value*float(SPECIES[key].get("appeal",1.0)))
 	return minf(2.0,best+minf(.45,diversity.size()*.12))
 
 func fresh_experience()->Dictionary:
@@ -961,7 +961,7 @@ func restore_experience(value:Variant)->Dictionary:
 	for k in ["spend","views","blocked","services","education","price_refused","ticket_paid"]: e[k]=clampi(nonnegative(value.get(k,0)),0,100000)
 	for k in ["quality","wait","scenery","clean","time"]: e[k]=number(value.get(k),0,20000)
 	for k in ["species","active"]:
-		if value.get(k) is Array: e[k]=value[k].filter(func(v):return SPECIES.has(v)).slice(0,17)
+		if value.get(k) is Array: e[k]=value[k].filter(func(v):return SPECIES.has(v)).slice(0,SPECIES.size())
 	if value.get("used") is Array: e.used=value.used.filter(func(v):return v in ["food","drink","toilet","bench","education","souvenir"]).slice(0,6)
 	if value.get("places") is Array: e.places=value.places.filter(func(v):return v is Vector2i).slice(0,24)
 	return e

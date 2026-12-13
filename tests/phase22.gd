@@ -35,7 +35,7 @@ func run():
 		var profile:=SPECIES.ecology(key)
 		check(profile.size()==14 and profile.ideal<=profile.max_group and not profile.enrich.is_empty(),"profile "+key)
 		profiles[str(profile)]=true
-	check(profiles.size()==17 and p.population.MAX_ANIMALS==24,"17 distinct profiles; capacity unchanged")
+	check(profiles.size()==p.population.SPECIES.size() and p.population.MAX_ANIMALS==24,"17 distinct profiles; capacity unchanged")
 	check(SPECIES.mixing("zebra","giraffe").level==0,"compatible savanna animals")
 	check(SPECIES.mixing("deer","zebra").level==1,"conditional herbivores")
 	check(SPECIES.mixing("capybara","elephant").level==2,"incompatible size and water")
@@ -144,7 +144,7 @@ func run():
 		check(is_instance_valid(p.guide.gallery_model) and p.guide.encyclopedia_label.text.contains(SPECIES.DATA[key].name),"3D encyclopedia "+key)
 	p.guide.close_gallery()
 	p.guide.open_gallery()
-	check(not p.guide.encyclopedia_mode and p.guide.gallery_cards.size()==8,"original dinosaur observation unchanged")
+	check(not p.guide.encyclopedia_mode and p.guide.gallery_cards.size()==p.guide.DINOS.size(),"original dinosaur observation unchanged")
 	p.guide.close_gallery()
 	p.management.open()
 	p.management.open_catalog()

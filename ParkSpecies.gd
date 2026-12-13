@@ -1,6 +1,7 @@
 extends RefCounted
 # Gameplay-adjusted space, lifespan and prices; not zoological minimum standards.
 const DATA := {
+"hippo":{"name":"河馬","adult":5.0,"elder":32.0,"lifespan":45.0,"gestation":85.0,"incubation":40.0,"mode":"live","area":60.0,"space":76.0,"social":2,"diet":"plant","price":160,"speed":1.0,"length":3.6,"rate":.86,"water_rate":1.25,"upkeep":3,"appeal":1.3},
 "capybara":{"name":"水豚","adult":1.5,"elder":9.0,"lifespan":12.0,"gestation":45.0,"incubation":40.0,"mode":"live","area":24.0,"space":32.0,"social":2,"diet":"plant","price":45,"speed":1.2,"length":1.5,"rate":0.52},
 "wolf":{"name":"灰狼","adult":2.0,"elder":10.0,"lifespan":14.0,"gestation":55.0,"incubation":40.0,"mode":"live","area":32.0,"space":40.0,"social":2,"diet":"meat","price":75,"speed":1.8,"length":1.9,"rate":0.65},
 "deer":{"name":"鹿","adult":2.0,"elder":12.0,"lifespan":18.0,"gestation":65.0,"incubation":40.0,"mode":"live","area":28.0,"space":36.0,"social":2,"diet":"plant","price":55,"speed":1.8,"length":2.1,"rate":0.54},
@@ -17,13 +18,31 @@ const DATA := {
 "trex":{"name":"暴龍","adult":5.0,"elder":23.0,"lifespan":32.0,"gestation":75.0,"incubation":65.0,"mode":"egg","area":64.0,"space":88.0,"social":1,"diet":"meat","price":220,"speed":1.35,"length":5.2,"rate":0.95},
 "raptor":{"name":"迅猛龍","adult":2.0,"elder":12.0,"lifespan":18.0,"gestation":45.0,"incubation":45.0,"mode":"egg","area":32.0,"space":44.0,"social":2,"diet":"meat","price":95,"speed":2.0,"length":2.8,"rate":0.7},
 "parasaurolophus":{"name":"副櫛龍","adult":3.0,"elder":20.0,"lifespan":30.0,"gestation":60.0,"incubation":50.0,"mode":"egg","area":44.0,"space":52.0,"social":2,"diet":"plant","price":120,"speed":1.4,"length":3.8,"rate":0.65},
-"spinosaurus":{"name":"棘龍","adult":5.0,"elder":24.0,"lifespan":34.0,"gestation":75.0,"incubation":65.0,"mode":"egg","area":64.0,"space":88.0,"social":1,"diet":"meat","price":210,"speed":1.3,"length":5.2,"rate":0.9}
+"spinosaurus":{"name":"棘龍","adult":5.0,"elder":24.0,"lifespan":34.0,"gestation":75.0,"incubation":65.0,"mode":"egg","area":64.0,"space":88.0,"social":1,"diet":"meat","price":210,"speed":1.3,"length":5.2,"rate":0.9},
+"rhino":{"adult":5,"elder":30,"lifespan":45,"gestation":95,"incubation":40,"mode":"live","area":60,"space":78,"social":1,"diet":"plant","price":165,"speed":1.35,"length":4.1,"rate":0.86,"water_rate":1.35,"upkeep":3,"appeal":1.3,"name":"白犀牛"},
+"jaguar":{"adult":3,"elder":13,"lifespan":20,"gestation":65,"incubation":40,"mode":"live","area":42,"space":55,"social":1,"diet":"meat","price":125,"speed":1.65,"length":2.6,"rate":0.7,"water_rate":1.0,"upkeep":2,"appeal":1.2,"name":"美洲豹"},
+"tapir":{"adult":3,"elder":20,"lifespan":30,"gestation":80,"incubation":40,"mode":"live","area":32,"space":45,"social":1,"diet":"plant","price":85,"speed":1.25,"length":2.5,"rate":0.64,"water_rate":1.15,"upkeep":1,"appeal":1.1,"name":"馬來貘"},
+"moose":{"adult":3,"elder":15,"lifespan":24,"gestation":75,"incubation":40,"mode":"live","area":42,"space":54,"social":1,"diet":"plant","price":100,"speed":1.55,"length":3.2,"rate":0.72,"water_rate":1.2,"upkeep":2,"appeal":1.1,"name":"駝鹿"},
+"wildebeest":{"adult":2,"elder":15,"lifespan":22,"gestation":70,"incubation":40,"mode":"live","area":32,"space":40,"social":3,"diet":"plant","price":65,"speed":1.95,"length":2.5,"rate":0.63,"water_rate":1.0,"upkeep":1,"appeal":1.0,"name":"牛羚"},
+"impala":{"adult":2,"elder":12,"lifespan":18,"gestation":60,"incubation":40,"mode":"live","area":26,"space":34,"social":3,"diet":"plant","price":58,"speed":2.15,"length":1.8,"rate":0.53,"water_rate":0.9,"upkeep":1,"appeal":1.0,"name":"黑斑羚"},
+"warthog":{"adult":2,"elder":11,"lifespan":17,"gestation":50,"incubation":40,"mode":"live","area":26,"space":34,"social":2,"diet":"mixed","price":55,"speed":1.6,"length":1.8,"rate":0.55,"water_rate":0.9,"upkeep":1,"appeal":0.95,"name":"疣豬"},
+"leopard":{"adult":3,"elder":13,"lifespan":19,"gestation":60,"incubation":40,"mode":"live","area":42,"space":52,"social":1,"diet":"meat","price":115,"speed":1.8,"length":2.4,"rate":0.68,"water_rate":1.0,"upkeep":2,"appeal":1.18,"name":"花豹"},
+"hyena":{"adult":3,"elder":16,"lifespan":24,"gestation":65,"incubation":40,"mode":"live","area":38,"space":48,"social":3,"diet":"meat","price":95,"speed":1.8,"length":2.1,"rate":0.65,"water_rate":1.0,"upkeep":2,"appeal":1.1,"name":"斑鬣狗"},
+"ostrich":{"adult":3,"elder":30,"lifespan":44,"gestation":40,"incubation":55,"mode":"egg","area":36,"space":45,"social":2,"diet":"mixed","price":85,"speed":2.5,"length":2.7,"rate":0.6,"water_rate":0.85,"upkeep":1,"appeal":1.15,"name":"鴕鳥"},
+"dingo":{"adult":2,"elder":9,"lifespan":14,"gestation":45,"incubation":40,"mode":"live","area":30,"space":38,"social":2,"diet":"meat","price":65,"speed":1.9,"length":1.8,"rate":0.56,"water_rate":0.9,"upkeep":1,"appeal":1.0,"name":"澳洲野犬"},
+"tasmanian_devil":{"adult":2,"elder":5,"lifespan":8,"gestation":35,"incubation":40,"mode":"live","area":20,"space":28,"social":1,"diet":"meat","price":60,"speed":1.4,"length":1.15,"rate":0.5,"water_rate":0.85,"upkeep":1,"appeal":1.0,"name":"袋獾"},
+"wild_boar":{"adult":2,"elder":10,"lifespan":16,"gestation":50,"incubation":40,"mode":"live","area":30,"space":40,"social":2,"diet":"mixed","price":60,"speed":1.6,"length":1.9,"rate":0.58,"water_rate":0.95,"upkeep":1,"appeal":0.95,"name":"野豬"},
+"ankylosaurus":{"adult":4,"elder":22,"lifespan":32,"gestation":70,"incubation":60,"mode":"egg","area":48,"space":60,"social":1,"diet":"plant","price":150,"speed":0.85,"length":4.0,"rate":0.73,"water_rate":1.1,"upkeep":2,"appeal":1.25,"name":"甲龍"},
+"carnotaurus":{"adult":4,"elder":20,"lifespan":30,"gestation":70,"incubation":60,"mode":"egg","area":56,"space":70,"social":1,"diet":"meat","price":185,"speed":1.95,"length":4.7,"rate":0.85,"water_rate":1.2,"upkeep":3,"appeal":1.4,"name":"食肉牛龍"},
+"pachycephalosaurus":{"adult":3,"elder":16,"lifespan":25,"gestation":55,"incubation":50,"mode":"egg","area":36,"space":45,"social":2,"diet":"plant","price":110,"speed":1.5,"length":3.0,"rate":0.59,"water_rate":1.0,"upkeep":1,"appeal":1.15,"name":"厚頭龍"},
+"oviraptor":{"adult":2,"elder":10,"lifespan":18,"gestation":45,"incubation":45,"mode":"egg","area":26,"space":35,"social":2,"diet":"mixed","price":105,"speed":1.8,"length":2.0,"rate":0.55,"water_rate":0.95,"upkeep":1,"appeal":1.15,"name":"竊蛋龍"}
 }
 
 # Social/landscape preferences are game-scale values, not real zoo husbandry minima.
 # [group, ideal, max adults, territory, activity, aggression, biomes, trees, ponds,
 #  shelter, enrichments, visitor sensitivity, slope preference, habitat guild]
 const ECOLOGY := {
+"hippo":[true,3,5,.85,.35,.85,["grass","jungle"],1,2,1,["bath","feeder"],.60,"flat","wet"],
 	"capybara":[true,3,7,.25,.45,.20,["grass","jungle"],1,1,1,["ball","feeder"],.45,"flat","wet"],
 	"wolf":[true,4,6,.75,.85,.65,["grass","alpine"],2,0,1,["log","ball"],.55,"varied","predator"],
 	"deer":[true,4,7,.30,.75,.25,["grass","jungle"],2,0,1,["feeder","ball"],.85,"varied","wood"],
@@ -40,7 +59,24 @@ const ECOLOGY := {
 	"trex":[false,1,2,1.0,.65,.95,["grass","jungle"],1,0,2,["log"],.50,"flat","predator"],
 	"raptor":[true,3,5,.75,.95,.75,["desert","grass"],1,0,1,["ball","log"],.80,"varied","predator"],
 	"parasaurolophus":[true,4,7,.20,.70,.20,["grass","jungle"],2,1,1,["ball","feeder"],.65,"flat","hadrosaur"],
-	"spinosaurus":[false,1,2,.90,.55,.85,["jungle","grass"],2,2,1,["log"],.60,"flat","predator"]
+	"spinosaurus":[false,1,2,.90,.55,.85,["jungle","grass"],2,2,1,["log"],.60,"flat","predator"],
+"rhino":[false,1,2,0.8,0.45,0.75,["grass","desert"],1,1,1,["ball","feeder"],0.5,"flat","large"],
+"jaguar":[false,1,2,0.95,0.75,0.9,["jungle"],3,1,2,["log","ball"],0.8,"varied","predator"],
+"tapir":[false,1,2,0.65,0.6,0.3,["jungle"],3,1,2,["bath","log","feeder"],0.85,"flat","wood"],
+"moose":[false,1,2,0.7,0.6,0.55,["alpine","jungle"],3,1,2,["feeder","log"],0.75,"varied","wood"],
+"wildebeest":[true,4,8,0.2,0.85,0.25,["grass","desert"],1,0,1,["feeder","ball"],0.55,"flat","savanna"],
+"impala":[true,5,9,0.25,0.95,0.2,["grass"],2,0,2,["feeder","ball"],0.8,"flat","savanna"],
+"warthog":[true,3,6,0.5,0.7,0.45,["grass","desert"],1,1,1,["log","feeder"],0.45,"flat","omnivore"],
+"leopard":[false,1,2,0.95,0.8,0.85,["jungle","grass"],3,0,2,["log","ball"],0.8,"varied","predator"],
+"hyena":[true,4,7,0.7,0.85,0.7,["grass","desert"],1,0,1,["log","ball"],0.5,"flat","predator"],
+"ostrich":[true,3,6,0.45,0.95,0.5,["grass","desert"],1,0,1,["ball","feeder"],0.6,"flat","omnivore"],
+"dingo":[true,3,5,0.7,0.85,0.65,["grass","desert"],1,0,1,["log","ball"],0.6,"varied","predator"],
+"tasmanian_devil":[false,1,2,0.75,0.75,0.7,["jungle","alpine"],3,0,2,["log","ball"],0.9,"varied","predator"],
+"wild_boar":[true,3,6,0.6,0.75,0.55,["jungle","grass"],3,1,1,["log","feeder"],0.65,"varied","omnivore"],
+"ankylosaurus":[false,1,3,0.55,0.25,0.5,["grass","jungle"],2,0,1,["feeder","ball"],0.4,"flat","armoured"],
+"carnotaurus":[false,1,2,0.95,0.9,0.95,["grass","desert"],1,0,2,["log","ball"],0.55,"flat","predator"],
+"pachycephalosaurus":[true,3,5,0.65,0.65,0.55,["grass","jungle"],2,0,1,["ball","feeder"],0.7,"varied","horned"],
+"oviraptor":[true,3,6,0.4,0.85,0.4,["desert","grass"],1,0,1,["log","feeder"],0.7,"flat","omnivore"]
 }
 const ECO_FIELDS := ["group","ideal","max_group","territory","activity","aggression","biomes","trees","ponds","shelter","enrich","sensitivity","slope","guild"]
 
@@ -57,10 +93,68 @@ static func mixing(a: String,b: String) -> Dictionary:
 	var y:=ecology(b)
 	if a==b:
 		return {"level":0,"reason":"同類群居"} if x.group else {"level":1,"reason":"獨居領域，僅短期配對或親代照護"}
-	if DATA[a].diet=="meat" or DATA[b].diet=="meat":
-		return {"level":2,"reason":"肉食物種不得與其他物種混養"}
+	if a=="hippo" or b=="hippo":return {"level":2,"reason":"河馬領域與水域安全需求，不宜混養"}
+	if DATA[a].diet!="plant" or DATA[b].diet!="plant":
+		return {"level":2,"reason":"肉食及雜食物種不得與其他物種混養"}
 	if (x.guild in ["large","sauropod"] and y.guild=="wet") or (y.guild in ["large","sauropod"] and x.guild=="wet"):
 		return {"level":2,"reason":"體型差異及水域空間需求過大"}
 	if x.guild==y.guild and maxf(x.aggression,y.aggression)<.5:
 		return {"level":0,"reason":"環境與群體需求相近"}
 	return {"level":1,"reason":"地表、體型或領域需求不同；增加空間及遮蔽"}
+
+const NEW_MODERN=["hippo","rhino","jaguar","tapir","moose","wildebeest","impala","warthog","leopard","hyena","ostrich","dingo","tasmanian_devil","wild_boar"]
+const NEW_DINOS=["ankylosaurus","carnotaurus","pachycephalosaurus","oviraptor"]
+const DINOS=["triceratops","raptor","stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","trex","spinosaurus"]+NEW_DINOS
+const META={
+"hippo":{"english":"Hippopotamus","scientific":"Hippopotamus amphibius","region":"撒哈拉以南非洲河流與草原"},
+"rhino":{"english":"White rhinoceros","scientific":"Ceratotherium simum","region":"非洲草原"},
+"jaguar":{"english":"Jaguar","scientific":"Panthera onca","region":"中南美洲森林"},
+"tapir":{"english":"Malayan tapir","scientific":"Tapirus indicus","region":"東南亞森林"},
+"moose":{"english":"Moose","scientific":"Alces alces","region":"北半球森林"},
+"wildebeest":{"english":"Blue wildebeest","scientific":"Connochaetes taurinus","region":"非洲草原"},
+"impala":{"english":"Impala","scientific":"Aepyceros melampus","region":"非洲稀樹草原"},
+"warthog":{"english":"Common warthog","scientific":"Phacochoerus africanus","region":"非洲草原"},
+"leopard":{"english":"Leopard","scientific":"Panthera pardus","region":"非洲及亞洲森林"},
+"hyena":{"english":"Spotted hyena","scientific":"Crocuta crocuta","region":"非洲草原"},
+"ostrich":{"english":"Common ostrich","scientific":"Struthio camelus","region":"非洲草原及半乾旱地區"},
+"dingo":{"english":"Dingo","scientific":"Canis dingo","region":"澳洲森林及草原"},
+"tasmanian_devil":{"english":"Tasmanian devil","scientific":"Sarcophilus harrisii","region":"塔斯馬尼亞"},
+"wild_boar":{"english":"Wild boar","scientific":"Sus scrofa","region":"歐亞森林"},
+"ankylosaurus":{"english":"Ankylosaurus","scientific":"Ankylosaurus magniventris","region":"晚白堊紀北美"},
+"carnotaurus":{"english":"Carnotaurus","scientific":"Carnotaurus sastrei","region":"晚白堊紀南美"},
+"pachycephalosaurus":{"english":"Pachycephalosaurus","scientific":"Pachycephalosaurus wyomingensis","region":"晚白堊紀北美"},
+"oviraptor":{"english":"Oviraptor","scientific":"Oviraptor philoceratops","region":"晚白堊紀蒙古"}
+}
+
+const CATEGORIES=["全部","哺乳類","鳥類","草食動物","肉食動物","雜食動物","恐龍","已解鎖","未解鎖"]
+static func diet_label(key:String)->String:
+	return {"plant":"草食","meat":"肉食","mixed":"雜食"}[DATA[key].diet]
+static func is_dinosaur(key:String)->bool:
+	return key in DINOS
+static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
+	var d:Dictionary=DATA[key]
+	var m:Dictionary=META.get(key,{})
+	var e:Dictionary=ecology(key)
+	var terrain_text: String=" ".join(e.biomes.map(func(v):return {"grass":"草地 草原","jungle":"雨林 森林","desert":"沙漠 乾旱","alpine":"高山 高地"}[v]))
+	var hay: String=(terrain_text+" "+d.name+" "+key+" "+str(m.get("english",""))+" "+str(m.get("scientific",""))+" "+str(m.get("region",""))+" "+str(d.price)+" "+str(e.biomes)+" "+str(e.guild)).to_lower()
+	if not query.strip_edges().is_empty() and not hay.contains(query.strip_edges().to_lower()):return false
+	match category:
+		1:return not is_dinosaur(key) and key!="ostrich"
+		2:return key=="ostrich"
+		3:return d.diet=="plant"
+		4:return d.diet=="meat"
+		5:return d.diet=="mixed"
+		6:return is_dinosaur(key)
+		7:return unlocked
+		8:return not unlocked
+	return true
+
+const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus"]
+
+static func thumbnail(key:String)->Texture2D:
+	var i:=THUMB_KEYS.find(key)
+	if i<0:return null
+	var t:=AtlasTexture.new()
+	t.atlas=load("res://art/species_atlas.png")
+	t.region=Rect2((i%8)*64,(i/8)*64,64,64)
+	return t

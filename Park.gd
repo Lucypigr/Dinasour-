@@ -1121,6 +1121,13 @@ func transfer_animal():
 func diet(i: int) -> String:
 	return population.profile(population.records[i]).diet
 
+func feed_kind(i:int)->String:
+	return "plant" if diet(i)=="mixed" else diet(i)
+
+func food_at(i:int,c:Vector2i)->String:
+	if diet(i)=="mixed" and int(habitat_meat.get(c,0))>0 and (int(habitat_food.get(c,0))<=0 or population.records[i].get("last_food","plant")=="plant"):return "meat"
+	return feed_kind(i)
+
 func food_supply(kind: String) -> Dictionary:
 	return habitat_meat if kind=="meat" else habitat_food
 
@@ -1480,7 +1487,9 @@ func food_source(i: int) -> Variant:
 	var id := habitats.region_at(c)
 	var best: Variant = null
 	var dist := 999999
-	var supply:=food_supply(diet(i))
+	var supply:=food_supply(feed_kind(i)).duplicate() if diet(i)=="mixed" else food_supply(diet(i))
+	if diet(i)=="mixed":
+		for f in habitat_meat: supply[f]=int(supply.get(f,0))+int(habitat_meat[f])
 	for f in supply:
 		if supply[f] > 0 and habitats.region_at(f) == id and id >= 0:
 			var d: int = absi(c.x-f.x)+absi(c.y-f.y)
@@ -1496,7 +1505,7 @@ func valid_goal(i: int) -> bool:
 			return habitat_art.valid_goal(i,b.resource)
 		"food":
 			if relocated[i]:
-				return food_supply(diet(i)).get(b.resource,0)>0 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
+				return food_supply(food_at(i,b.resource)).get(b.resource,0)>0 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
 			return stock>0 and site>=0 and diet(i)=="plant"
 		"water","rest":
 			return not relocated[i] or (welfare.facilities.get(b.resource,"")==b.intent and staff.serviceable(b.resource) and (b.intent!="water" or staff.water_available(b.resource)))
@@ -1552,8 +1561,14 @@ func decide_animal(i: int):
 	if not b.intent.is_empty() and valid_goal(i):
 		return
 	if population.parental_goal(i): return
+	if b.enrichment_cooldown<=0 and population.records[i].species in ["hippo","tapir"]:
+		var pool:Variant=habitat_art.source(i,true)
+		if pool!=null:
+			plan_goal(i,"enrich",pool)
+			b.remaining=4.0
+			return
 	if ecology.group_goal(i): return
-	if b.enrichment_cooldown<=0 and a.stress>=12:
+	if b.enrichment_cooldown<=0 and (a.stress>=12 or population.records[i].species in ["hippo","tapir"]):
 		var source: Variant=habitat_art.source(i)
 		if source!=null:
 			plan_goal(i,"enrich",source)
@@ -1678,7 +1693,9 @@ func use_food(i: int):
 		b.reset()
 		return
 	if relocated[i]:
-		food_supply(diet(i))[b.resource] -= 1
+		var kind:=food_at(i,b.resource)
+		food_supply(kind)[b.resource] -= 1
+		if diet(i)=="mixed":population.records[i]["last_food"]=kind
 		construction_view.show_food(habitat_food,habitat_meat)
 	else:
 		stock -= 1
@@ -1777,8 +1794,9 @@ func behavior_tick(i: int,dt: float) -> String:
 			actions[i]="迴避衝突"
 			animate(i,"alert")
 		"enrich":
-			actions[i]="探索豐容設施"
-			animate(i,"forage")
+			var bathing:bool=habitat_art.items.get(b.resource)=="wallow"
+			actions[i]="浸水休息" if bathing else "探索豐容設施"
+			animate(i,"rest" if bathing else "forage")
 			habitat_art.interaction(i,b.resource,dt)
 			b.remaining-=dt
 			if b.remaining<=0:
@@ -1816,7 +1834,10 @@ func step_animal(i: int,dt: float):
 	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
 	var active := behavior_tick(i,dt)
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i))
+	var visual:Node3D=animals[i].get_meta("motion_model")
+	var bathing:bool=active=="enrich" and habitat_art.items.get(brains[i].resource)=="wallow"
+	visual.position.y=move_toward(visual.position.y,float(visual.get_meta("base_y",0.0))-(.20 if bathing else 0.0),dt*.65)
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active=="rest",active in ["social","enrich"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0)))
 	if brains[i].intent=="explore" and players[i].current_animation=="run":
 		welfare.individuals[i].energy=maxf(0.0,welfare.individuals[i].energy-dt*.28)
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:

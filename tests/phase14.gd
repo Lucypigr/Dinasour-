@@ -88,7 +88,9 @@ func run():
 		var shader:=false
 		for mesh in model.find_children("*","MeshInstance3D",true,false):
 			if mesh.material_override is ShaderMaterial: shader=true
-		check(clips and shader and model.find_children("*","MeshInstance3D",true,false).size()>20,"upgraded model and animations "+species)
+		var meshes:=model.find_children("*","MeshInstance3D",true,false)
+		var native_rig:bool=not model.find_children("*","Skeleton3D",true,false).is_empty() and model.get_meta("motion_sources").idle=="native" and meshes.size()>1
+		check(clips and ((shader and meshes.size()>20) or native_rig),"upgraded model and animations "+species)
 		model.queue_free()
 	p.queue_free()
 	await process_frame

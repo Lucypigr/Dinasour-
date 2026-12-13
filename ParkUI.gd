@@ -19,7 +19,7 @@ const ICONS={
 "cancel":"<path d='M14 14L50 50M50 14L14 50' stroke='#efb09a' stroke-width='7'/>",
 "settings":"<circle cx='32' cy='32' r='19' fill='none' stroke='#c1d4c3' stroke-width='10'/><path d='M32 3V15M32 49V61M3 32H15M49 32H61' stroke='#c1d4c3' stroke-width='9'/>",
 "rotate":"<path d='M48 17A22 22 0 1 0 53 40M48 17V4M48 17H34' stroke='#c1d4c3' stroke-width='5' fill='none'/>"}
-const PROP_DESC={"ball":"球類豐容","log":"嗅聞豐容","feeder":"枝葉覓食豐容","tree":"植被與景觀","rock":"岩石地景","pond":"裝飾水景，非飲水","shelter":"遮蔽與舒適","grass_tuft":"低矮植被","bush":"灌木植被","flowers":"花卉植被","oak":"闊葉植被","pine":"針葉植被","palm":"熱帶植被","bamboo":"竹類植被","fern":"林下植被","cactus":"乾旱植被","reeds":"水邊植被","pebbles":"小型岩石","boulder":"大型岩石","pillar":"直立岩石","rockery":"岩石地景","cave":"提供遮蔽","lily_pool":"裝飾水景，非飲水","spring":"裝飾水景，非飲水","fountain":"裝飾水景，非飲水","seat":"純裝飾座椅","lamp":"公共裝飾","planter":"植被與景觀","sign":"設定園區導覽","flag":"公共裝飾","statue":"公共裝飾","arch":"公共裝飾","lantern":"公共裝飾","urn":"公共裝飾","fallen_tree":"探索豐容","climber":"攀爬豐容","stumps":"探索豐容","canopy":"提供遮蔽","indoor":"提供遮蔽","puzzle":"益智豐容","meat_rack":"覓食豐容","hanging":"玩耍豐容","scratch":"磨蹭豐容","nest":"提供遮蔽","sandpit":"探索豐容","tunnel":"探索豐容"}
+const PROP_DESC={"wallow":"動物浸水休息，非飲用水","ball":"球類豐容","log":"嗅聞豐容","feeder":"枝葉覓食豐容","tree":"植被與景觀","rock":"岩石地景","pond":"裝飾水景，非飲水","shelter":"遮蔽與舒適","grass_tuft":"低矮植被","bush":"灌木植被","flowers":"花卉植被","oak":"闊葉植被","pine":"針葉植被","palm":"熱帶植被","bamboo":"竹類植被","fern":"林下植被","cactus":"乾旱植被","reeds":"水邊植被","pebbles":"小型岩石","boulder":"大型岩石","pillar":"直立岩石","rockery":"岩石地景","cave":"提供遮蔽","lily_pool":"裝飾水景，非飲水","spring":"裝飾水景，非飲水","fountain":"裝飾水景，非飲水","seat":"純裝飾座椅","lamp":"公共裝飾","planter":"植被與景觀","sign":"設定園區導覽","flag":"公共裝飾","statue":"公共裝飾","arch":"公共裝飾","lantern":"公共裝飾","urn":"公共裝飾","fallen_tree":"探索豐容","climber":"攀爬豐容","stumps":"探索豐容","canopy":"提供遮蔽","indoor":"提供遮蔽","puzzle":"益智豐容","meat_rack":"覓食豐容","hanging":"玩耍豐容","scratch":"磨蹭豐容","nest":"提供遮蔽","sandpit":"探索豐容","tunnel":"探索豐容"}
 var park:Node
 var bottom:PanelContainer
 var categories:HBoxContainer
@@ -96,6 +96,7 @@ func prop_art(k:String)->String:
 				art+="<path d='M%d %dL%d %dL%d %dL%d %dZ' fill='#%s'/>"%[x,y,x+4,y-w/2,x+w-4,y-w/3,x+w,y,["a2a59a","808f84","b9b2a0"][i%3]]
 			return art
 		"cave":return "<path d='M3 57L8 29 23 9H43L58 33 62 57Z' fill='#9da197'/><path d='M19 57V39Q32 19 45 39V57' fill='#34433e'/>"
+		"wallow":return "<rect x='3' y='16' width='58' height='36' rx='5' fill='#5d8582'/><path d='M8 28Q20 20 32 28T56 28M8 40Q20 32 32 40T56 40' stroke='#b0e6e4' stroke-width='3' fill='none'/>"
 		"pond","lily_pool","spring","fountain":
 			var art:="<ellipse cx='32' cy='43' rx='29' ry='16' fill='#a7aa83'/><ellipse cx='32' cy='42' rx='25' ry='12' fill='#5aa9b7'/>"
 			match k:

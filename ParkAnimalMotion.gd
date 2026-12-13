@@ -31,7 +31,7 @@ static func install(model: Node3D, player: AnimationPlayer, species: String):
 		var source:=native_clip(original,aliases)
 		var token: String=species+":"+key
 		if player.has_animation(key):
-			sources[key]="procedural" if species in ["elephant","tiger","brachiosaurus","spinosaurus"] else "native"
+			sources[key]="procedural" if model.get_meta("procedural",false) else "native"
 			player.get_animation(key).loop_mode=Animation.LOOP_LINEAR
 			continue
 		if cache.has(token):
@@ -71,7 +71,7 @@ static func derive(model: Node3D, base: Animation, key: String) -> Animation:
 		if path.get_subname_count()==0: continue
 		var bone_name:=str(path.get_subname(0))
 		var lower:=bone_name.to_lower()
-		if lower not in ["neck","neck1","head"]: continue
+		if lower not in ["neck","neck1","head","tb85ka"]: continue
 		var index:=skeleton.find_bone(bone_name)
 		if index<0: continue
 		var inverse:=skeleton.get_bone_global_rest(index).basis.orthonormalized().inverse()

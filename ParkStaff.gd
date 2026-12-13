@@ -349,19 +349,19 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 			if not park.relocated[i] or park.crisis.escaped(i):
 				continue
 			var id: int=park.habitats.region_at(animal_cell(i))
-			var key:=Vector3i(id,0 if park.diet(i)=="plant" else 1,0)
-			if id<0 or seen.has(key) or not park.habitats.usable(id):
-				continue
-			seen[key]=true
-			var c: Vector2i=park.feed_target(id)
-			var amount:=0
-			var kind: String=park.diet(i)
-			var supply: Dictionary=park.food_supply(kind)
-			for f in supply:
-				if park.habitats.region_at(f)==id:
-					amount+=int(supply[f])
-			if amount<=1 and same_zone(c,zone) and park.cash>=park.feed_cost(kind):
-				result.append({"kind":"feed","target":c,"starter":false,"priority":110 if park.hunger[i]<30 else 80,"diet":kind})
+			if id<0 or not park.habitats.usable(id):continue
+			var kinds:Array=["plant","meat"] if park.diet(i)=="mixed" else [park.diet(i)]
+			for kind:String in kinds:
+				var key:=Vector3i(id,0 if kind=="plant" else 1,0)
+				if seen.has(key):continue
+				seen[key]=true
+				var c:Vector2i=park.feed_target(id)
+				var amount:=0
+				var supply:Dictionary=park.food_supply(kind)
+				for f in supply:
+					if park.habitats.region_at(f)==id:amount+=int(supply[f])
+				if amount<=1 and same_zone(c,zone) and park.cash>=park.feed_cost(kind):
+					result.append({"kind":"feed","target":c,"starter":false,"priority":110 if park.hunger[i]<30 else 80,"diet":kind})
 	for c in waste:
 		if waste[c]>0 and same_zone(c,zone):
 			result.append({"kind":"clean","target":c,"priority":40+mini(int(waste[c]),6)*8})
@@ -497,7 +497,7 @@ func job_valid(job: Dictionary) -> bool:
 				if park.habitats.region_at(f)==id:
 					total+=int(supply[f])
 			for i in park.animals.size():
-				if total<=1 and park.diet(i)==kind and park.relocated[i] and park.habitats.region_at(animal_cell(i))==id:
+				if total<=1 and (park.diet(i)==kind or park.diet(i)=="mixed") and park.relocated[i] and park.habitats.region_at(animal_cell(i))==id:
 					return true
 			return false
 		"clean": return waste.get(c,0)>0

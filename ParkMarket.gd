@@ -1,4 +1,5 @@
 extends Node
+const CATALOG=preload("res://ParkSpecies.gd")
 const SPECIES=preload("res://ParkSpecies.gd").DATA
 var park: Node
 var active:=false
@@ -19,6 +20,8 @@ var preview_key: String=""
 var preview_caption:=Label.new()
 var candidate_label:=Label.new()
 var candidate_epoch:=-1
+var category:=OptionButton.new()
+var search:=LineEdit.new()
 var responsive_grid:GridContainer
 var responsive_row:BoxContainer
 var responsive_holder:SubViewportContainer
@@ -46,6 +49,15 @@ func build_ui():
 	candidate_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	candidate_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	heading.add_child(candidate_label)
+	var filters:=HBoxContainer.new()
+	park.ux.row_scroll(layout,filters)
+	for label in CATALOG.CATEGORIES:category.add_item(label)
+	filters.add_child(category)
+	search.placeholder_text="名稱／棲地／價格"
+	search.custom_minimum_size.x=140
+	filters.add_child(search)
+	category.item_selected.connect(func(_i):filter_cards())
+	search.text_changed.connect(func(_q):filter_cards())
 	var row:=BoxContainer.new()
 	responsive_row=row
 	layout.add_child(row)
@@ -62,8 +74,10 @@ func build_ui():
 		var p: Dictionary=SPECIES[key]
 		var b:=Button.new()
 		b.text="%s  %d"%[p.name,p.price]
-		b.add_theme_color_override("font_color",Color("ffd6a2") if p.mode=="egg" else Color("ccebc9"))
-		b.custom_minimum_size=Vector2(92,44)
+		b.add_theme_color_override("font_color",Color("ffd6a2") if key in park.research.DINOS else Color("ccebc9"))
+		b.custom_minimum_size=Vector2(108,60)
+		b.icon=CATALOG.thumbnail(key)
+		b.add_theme_constant_override("icon_max_width",36)
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		b.pressed.connect(select_species.bind(key))
 		grid.add_child(b)
@@ -114,7 +128,7 @@ func update_preview():
 	preview_camera.position=focus+Vector3(5,2.1,5)
 	preview_camera.look_at(focus)
 	preview_camera.size=maxf(p.length*.85,h*2.65)
-	preview_caption.text="%s  ·  %s  ·  %s"%[p.name,"肉食" if p.diet=="meat" else "草食","卵生" if p.mode=="egg" else "胎生"]
+	preview_caption.text="%s  ·  %s  ·  %s"%[p.name,preload("res://ParkSpecies.gd").diet_label(species),"卵生" if p.mode=="egg" else "胎生"]
 
 func open():
 	active=true
@@ -191,7 +205,7 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 	if not SPECIES.has(key):
 		return "未知物種"
 	var p: Dictionary=SPECIES[key]
-	if id<0 and (p.diet=="meat" or p.mode=="egg"):
+	if id<0 and (p.diet!="plant" or key in park.research.DINOS or key in ["ostrich","hippo","tapir"]):
 		return "此物種需要獨立新棲地"
 	if id>=0 and not park.habitats.usable(id):
 		return "棲地尚未完成"
@@ -410,12 +424,17 @@ func update_candidate():
 	var g: Dictionary=r.genes
 	candidate_label.text="%s %.1f 歲｜候選｜體型 %d 活力 %d 生育 %d 抗病 %d 適應 %d"%["雌性" if sex=="F" else "雄性",r.age,roundi(g.size*100),roundi(g.vitality*100),roundi(g.fertility*100),roundi(g.resistance*100),roundi(g.adaptation*100)]
 
+func filter_cards():
+	for k in cards:cards[k].visible=CATALOG.matches(k,category.selected,search.text,park.research.unlocked(k))
+
 func update():
 	update_preview()
 	update_candidate()
 	for k in cards:
 		cards[k].disabled=k==species
-		cards[k].text="%s  %s"%[SPECIES[k].name,str(SPECIES[k].price) if park.research.unlocked(k) else "鎖定"]
+		cards[k].text="%s %s\n%s %d㎡"%[SPECIES[k].name,str(SPECIES[k].price) if park.research.unlocked(k) else "鎖定",CATALOG.diet_label(k),SPECIES[k].area]
+		cards[k].tooltip_text="建議空間 %d㎡｜%s"%[SPECIES[k].space,"進階" if SPECIES[k].price>=100 else "入門"]
+	filter_cards()
 	cached_plan=blueprint() if active and not selling else {}
 	park.draw_buttons()
 	park.refresh()
@@ -455,7 +474,7 @@ func details() -> String:
 	elif reason.is_empty():
 		var warning:=mixing_warning(species,id)
 		if not warning.is_empty(): reason=warning
-	return "%s｜%s｜%s｜至少 %d 平方公尺｜建議 %d 隻｜%s\n%s"%[p.name,"草食" if p.diet=="plant" else "肉食","胎生" if p.mode=="live" else "卵生",p.area,p.social,home,status if not status.is_empty() else ("可以入住" if reason.is_empty() else reason)]+("｜"+candidate_label.text.replace("\n","｜") if not panel.visible else "")
+	return "%s｜%s｜%s｜至少 %d 平方公尺｜建議 %d 隻｜%s\n%s"%[p.name,preload("res://ParkSpecies.gd").diet_label(species),"胎生" if p.mode=="live" else "卵生",p.area,p.social,home,status if not status.is_empty() else ("可以入住" if reason.is_empty() else reason)]+("｜"+candidate_label.text.replace("\n","｜") if not panel.visible else "")
 
 func adapt(extent:Vector2):
 	if responsive_grid==null:return

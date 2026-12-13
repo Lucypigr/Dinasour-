@@ -21,7 +21,7 @@ static func lesson(key:String)->String:
 	if not SPECIES.DATA.has(key): return "尚未指定物種"
 	var data:Dictionary=SPECIES.DATA[key]
 	var eco:=SPECIES.ecology(key)
-	return "%s｜%s｜%s｜%s｜%s"%[data.name,"史前生態（遊戲推測）" if data.mode=="egg" else "現生生態","草食" if data.diet=="plant" else "肉食","群居" if eco.group else "獨居","適合地表 "+"/".join(eco.biomes.map(func(b):return {"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地"}.get(b,b)))]
+	return "%s｜%s｜%s｜%s｜%s"%[data.name,"史前生態（遊戲推測）" if key in preload("res://ParkSpecies.gd").DINOS else "現生生態",preload("res://ParkSpecies.gd").diet_label(key),"群居" if eco.group else "獨居","適合地表 "+"/".join(eco.biomes.map(func(b):return {"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地"}.get(b,b)))]
 static func overall(values:Array)->float:
 	var score:=0.0
 	for i in mini(values.size(),6): score+=clampf(float(values[i]),0,100)*WEIGHTS[i]

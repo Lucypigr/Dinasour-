@@ -15,7 +15,7 @@ func run():
 	park.set_speed(0)
 	var m: Node=park.market
 	m.open()
-	check(m.SPECIES.size()==17,"17 distinct species")
+	check(m.SPECIES.size()>=17,"17 distinct species")
 	for key in m.SPECIES:
 		var b: Node3D=park.spawn_body(Vector3.ZERO,1.0,key)
 		var player: AnimationPlayer=park.players[-1]

@@ -215,6 +215,12 @@ func model(n:Node3D,kind:String,style:String):
 		"rock":
 			piece(n,Vector3(-.22,.23,0),Vector3(.8,.46,.74),"969184",true)
 			piece(n,Vector3(.30,.15,.15),Vector3(.56,.31,.47),"b4ab91",true)
+		"wallow":
+			piece(n,Vector3(0,-.025,0),Vector3(1.98,.05,1.98),"6d8178")
+			var water:=piece(n,Vector3(0,.015,0),Vector3(1.98,.025,1.98),"438e98")
+			var mat:=ShaderMaterial.new()
+			mat.shader=preload("res://art/pond.gdshader")
+			water.material_override=mat
 		"pond":
 			piece(n,Vector3(0,.035,0),Vector3(1.65,.07,1.53),"8f8067",true)
 			var water:=piece(n,Vector3(0,.075,0),Vector3(1.38,.07,1.25),"4e9b96",true)
@@ -255,28 +261,37 @@ func reconcile():
 
 func compatible(kind: String,i: int) -> bool:
 	if i<0 or i>=park.animals.size(): return false
+	if kind=="wallow":return park.population.records[i].species in ["hippo","tapir"]
 	return SPECIES.ecology(park.population.records[i].species).enrich.has(CATALOG.group(kind))
 
-func source(i: int) -> Variant:
+func source(i: int,bath_only:=false) -> Variant:
 	if not park.relocated[i] or park.crisis.escaped(i) or park.crisis.ill(i): return null
 	var id: int=park.habitats.region_at(park.construction.cell(park.animals[i].position))
 	var closest: Variant=null
 	var dist:=INF
 	for c in items:
-		if park.habitats.region_at(c)!=id or not compatible(items[c],i): continue
+		if park.habitats.region_at(c)!=id or not compatible(items[c],i) or (bath_only and items[c]!="wallow"): continue
+		if items[c]=="wallow" and not pool_usable(c):continue
 		var d: float=park.animals[i].position.distance_squared_to(park.construction.cell_world(c))
 		if d<dist:
 			closest=c
 			dist=d
 	return closest
 
+func pool_usable(c:Vector2i)->bool:
+	for d in [Vector2i.RIGHT,Vector2i.LEFT,Vector2i.UP,Vector2i.DOWN]:
+		if items.get(c+d)=="wallow" and park.habitats.region_at(c)==park.habitats.region_at(c+d):return true
+	return false
+
 func valid_goal(i: int,c: Variant) -> bool:
+	if items.get(c)=="wallow" and not pool_usable(c):return false
 	return items.has(c) and compatible(items[c],i) and not park.crisis.ill(i) and park.relocated[i] and park.habitats.region_at(c)==park.habitats.region_at(park.construction.cell(park.animals[i].position))
 
 func interaction(i: int,c: Vector2i,dt: float):
 	# Active play is an animation/relaxation behavior, not a free food supply.
 	var a: Dictionary=park.welfare.individuals[i]
-	a.stress=maxf(0,a.stress-dt*1.7)
+	a.stress=maxf(0,a.stress-dt*(3.0 if items.get(c)=="wallow" else 1.7))
+	if items.get(c)=="wallow":a.energy=minf(100.0,a.energy+dt*.7)
 	var n: Node3D=nodes.get(c)
 	if is_instance_valid(n) and items.get(c)=="ball":
 		n.rotation.z+=dt*1.8

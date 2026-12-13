@@ -60,7 +60,7 @@ func run():
 	check(g.modal=="gallery" and g.gallery.visible and park.clock.speed==0,"gallery pauses park")
 	check(g.gallery.get_global_rect().end.x<=820 and g.gallery.get_global_rect().end.y<=400,"gallery fits landscape")
 	check(g.gallery_view.size.x>=280 and g.gallery_view.size.y>=180,"large 3D model viewport")
-	check(g.gallery_cards.size()==8 and g.species=="trex","eight dinosaurs directly accessible")
+	check(g.gallery_cards.size()==g.DINOS.size() and g.species=="trex","eight dinosaurs directly accessible")
 	for key in g.DINOS:
 		g.select_dino(key)
 		var player: AnimationPlayer=g.gallery_model.get_meta("animation_player")
