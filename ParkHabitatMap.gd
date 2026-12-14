@@ -98,7 +98,7 @@ func route(from: Vector2i,to: Vector2i) -> Array[Vector2i]:
 func search_route(from: Vector2i,to: Vector2i) -> Array[Vector2i]:
 	route_searches += 1
 	var id := region_at(from)
-	if id < 0 or id != region_at(to):
+	if id < 0 or id != region_at(to) or model.wet_cells.has(to):
 		return []
 	if from == to:
 		return [from]
@@ -109,7 +109,7 @@ func search_route(from: Vector2i,to: Vector2i) -> Array[Vector2i]:
 		var c := queue[head]
 		head += 1
 		for n in neighbors(c):
-			if region_at(n) != id or previous.has(n):
+			if region_at(n) != id or previous.has(n) or model.wet_cells.has(n):
 				continue
 			previous[n] = c
 			if n == to:

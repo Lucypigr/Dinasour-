@@ -185,6 +185,14 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 	zoom_button=Button.new()
 	zoom_button.text="介面 標準"
 	settings_row.add_child(zoom_button)
+	var version:=Label.new()
+	version.text="版本 "+park.GAME_VERSION
+	settings_row.add_child(version)
+	var render_stats:=Button.new()
+	render_stats.text="FPS／渲染"
+	render_stats.custom_minimum_size=Vector2(105,44)
+	settings_row.add_child(render_stats)
+	render_stats.pressed.connect(func():park.debug_stats.visible=not park.debug_stats.visible;park.refresh();resize())
 	if park.entrance.start==park.entrance.LEGACY:
 		var migrate:=Button.new()
 		migrate.text="遷移入口"

@@ -14,7 +14,7 @@ const ROLES := {
 	"cleaner":{"label":"清潔員","hire":22,"wage":8,"speed":2.0,"work":1.5,"energy":.25,"color":"548a72"},
 	"mechanic":{"label":"維修員","hire":35,"wage":14,"speed":1.9,"work":2.0,"energy":.35,"color":"527fbc"}
 }
-const JOB_LABEL := {"feed":"補料","clean":"清潔","repair":"維護","gate":"大門維修","vet":"診療","litter":"垃圾清理","water":"補水","patrol":"巡查","nursery":"育幼"}
+const JOB_LABEL := {"feed":"補料","clean":"清潔","repair":"維護","gate":"大門維修","vet":"診療","litter":"垃圾清理","water":"補水","patrol":"巡查","nursery":"育幼","filter":"水質維護"}
 var water_stock: Dictionary = {}
 var litter: Dictionary = {}
 var bin_load: Dictionary = {}
@@ -65,6 +65,7 @@ func road(c: Vector2i) -> bool:
 	return starter_road(c) or park.construction.paths.has(c) or park.construction.entrance_cells.has(c)
 
 func walkable(c: Vector2i) -> bool:
+	if park.construction.wet_cells.has(c):return false
 	return road(c) or starter_inside(c) or (c==PREP and prep_built) or (c==REST and rest_built) or park.habitats.usable(park.habitats.region_at(c))
 
 func allowed(a: Vector2i,b: Vector2i) -> bool:
@@ -276,9 +277,9 @@ func has_specialist(role: String, target: Vector2i) -> bool:
 	return false
 
 func supports(w: Dictionary, job: Dictionary) -> bool:
-	var role: String={"feed":"keeper","water":"keeper","clean":"cleaner","litter":"cleaner","repair":"mechanic","gate":"mechanic","vet":"vet","nursery":"keeper","patrol":w.get("role","keeper")}[job.kind]
+	var role: String={"feed":"keeper","water":"keeper","clean":"cleaner","litter":"cleaner","repair":"mechanic","gate":"mechanic","vet":"vet","nursery":"keeper","filter":"mechanic","patrol":w.get("role","keeper")}[job.kind]
 	# A basic keeper retains emergency habitat cleaning/maintenance in small or migrated parks.
-	return w.get("role","keeper")==role or (w.get("role","keeper")=="keeper" and job.kind in ["clean","repair"] and not has_specialist(role,job.target))
+	return w.get("role","keeper")==role or (w.get("role","keeper")=="keeper" and job.kind in ["clean","repair","filter"] and not has_specialist(role,job.target))
 
 func vet_target(i: int) -> Vector2i:
 	if not park.relocated[i]: return STARTER_GATE
@@ -322,6 +323,8 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 					if park.habitats.region_at(f)==id:amount+=int(supply[f])
 				if amount<=1 and same_zone(c,zone) and park.cash>=park.feed_cost(kind):
 					result.append({"kind":"feed","target":c,"starter":false,"priority":110 if park.hunger[i]<30 else 80,"diet":kind})
+	for c in park.wetland.props:
+		if park.wetland.filter_target(c) and same_zone(c,zone) and park.cash>=REPAIR_COST:result.append({"kind":"filter","target":c,"priority":85})
 	for c in waste:
 		if waste[c]>0 and same_zone(c,zone):
 			result.append({"kind":"clean","target":c,"priority":40+mini(int(waste[c]),6)*8})
@@ -460,6 +463,7 @@ func job_valid(job: Dictionary) -> bool:
 				if total<=1 and kind in park.food_options(i) and park.relocated[i] and park.habitats.region_at(animal_cell(i))==id:
 					return true
 			return false
+		"filter":return park.wetland.filter_target(c) and park.cash>=REPAIR_COST
 		"clean": return waste.get(c,0)>0
 		"repair": return park.welfare.facilities.has(c) and condition.get(c,100)<60
 		"water": return park.welfare.facilities.get(c)=="water" and water_stock.get(c,park.welfare.water_capacity(c))<45 and serviceable(c)
@@ -496,6 +500,8 @@ func complete_job(w: Dictionary):
 				for b in park.brains:
 					b.reconsider=0.0
 			else:completed=false
+		"filter":
+			park.cash-=REPAIR_COST;repairs_spent+=REPAIR_COST;park.wetland.clean(c)
 		"clean":
 			waste.erase(c)
 			draw_waste()
@@ -564,6 +570,10 @@ func step(dt: float):
 		for i in park.animals.size():
 			if park.crisis.escaped(i): continue
 			var c:=animal_cell(i)
+			if park.construction.wet_cells.has(c):
+				var home:int=park.habitats.region_at(c)
+				if not park.habitats.usable(home):continue
+				c=park.habitats.regions[home].entries[0]
 			waste[c]=mini(int(waste.get(c,0))+1,6)
 		draw_waste()
 	for w in workers:

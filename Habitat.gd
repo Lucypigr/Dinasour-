@@ -130,6 +130,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	model.set_meta("procedural",original)
 	if not original:
 		model.rotation.y=PI/2
+		if species in ["rockhopper","beaver"]:model.rotation.x=-PI/2
 	if species=="capybara":
 		model.scale=Vector3.ONE*1.5
 		var coat:=ShaderMaterial.new()
@@ -148,6 +149,15 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 		model.scale=Vector3.ONE*factor
 		model.position.y=-bounds.position.y*factor
 		body.set_meta("focus_height",bounds.size.y*factor*0.45)
+	# These eight authored models used sRGB palette values in a linear GLTF slot.
+	# Correct once on the shared imported materials (not per animal instance).
+	if species in preload("res://ParkSpecies.gd").PHASE243 and species not in ["rockhopper","beaver"]:
+		for piece:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+			for n in piece.mesh.get_surface_count():
+				var mat:Material=piece.get_active_material(n)
+				if mat is StandardMaterial3D and not mat.has_meta("pond_wetland_palette"):
+					mat.albedo_color=mat.albedo_color.srgb_to_linear()
+					mat.set_meta("pond_wetland_palette",true)
 	model.set_meta("base_y",model.position.y)
 	var player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 	body.set_meta("animation_player",player)

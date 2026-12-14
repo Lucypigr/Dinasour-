@@ -85,3 +85,21 @@
 | 湯氏瞪羚 | [ADW](https://animaldiversity.org/accounts/Eudorcas_thomsonii/) — 群居草原、草食 |
 | 原 tapir | [Animundo 原模型](https://animundo.app/animals/tapir/) — Tapirus terrestris（低地貘），非馬來貘；保留 ID。 |
 
+
+## Phase 24.3｜濕地與半水生生態（2026-12-15）
+以下以定性自然史設計差異；深度、可用面積、模型尺寸、食物、溫度權重、社交、繁殖與維護週期都是遊戲平衡，非真實飼養或混養標準。現階段淡水池為共用遊戲抽象，不模擬鹽度、全年氣候或海冰生態。
+
+| 物種 | 參考與遊戲設計 |
+| --- | --- |
+| 南方跳岩企鵝 | [Fort Worth Zoo](https://www.fortworthzoo.org/animals-and-habitats/habitats/penguins) — 深水游泳、潛水取食、岸上群聚休息。 |
+| 大紅鶴 | [IUCN SSC Flamingo Specialist Group](https://flamingospecialistgroup.org/education/species-description/) — 群居、淺水濾食；水生無脊椎混合飼料。 |
+| 歐亞水獺 | [臺北市立動物園](https://english.zoo.gov.taipei/News_Content.aspx?n=C9FB393E85F4A2B6&s=24CA3FE90A0B460E) — 游泳潛水、魚類取食。 |
+| 美洲河狸 | [Smithsonian National Zoo](https://nationalzoo.si.edu/animals/beaver) — 植食、水路、巢穴偏好；不模擬築壩水流。 |
+| 鴨嘴獸 | [Australian Platypus Conservancy](https://platypus.asn.au/platypus-diet-and-food-consumption/) — 水底取食水生無脊椎動物、游泳潛水、產卵。 |
+| 尼羅鱷 | [San Diego Zoo Wildlife Alliance](https://ielc.libguides.com/sdzg/factsheets/nile_crocodile/behavior) — 水面伏游、潛伏、離水曬陽。 |
+| 美洲短吻鱷 | [Smithsonian National Zoo](https://nationalzoo.si.edu/animals/american-alligator)、[Florida FWC](https://myfwc.com/wildlifehabitats/wildlife/alligator/facts/) — 伏游、岸上曬陽、肉食。 |
+| 綠森蚺 | [Smithsonian National Zoo](https://nationalzoo.si.edu/animals/green-anaconda) — 水中移動、伏擊、肉食。 |
+| 紅耳龜 | [California Department of Fish and Wildlife](https://wildlife.ca.gov/conservation//invasives//species/redeared-slider) — 水陸兩用、曬背、雜食。 |
+| 北極熊 | [Polar Bears International](https://www.polarbearsinternational.org/news-media/articles/polar-bears-oceans-facts/) — 冰冷環境、游泳；肉食，遊戲池塘非海冰環境。 |
+
+原有水豚、河馬、低地貘追加選擇性水域活動（河馬以水底推進呈現），未建水池的既有園區仍沿用原照護。建立真實水域後才計入這三種的水域福利；原裝飾水景、浸水池和水槽不等同游泳區。

@@ -6,8 +6,8 @@ const CATALOG=preload("res://ParkBuildCatalog.gd")
 const MODELS=preload("res://ParkSceneryModels.gd")
 const ITEMS=CATALOG.PROPS
 const ITEM_LIMIT=160
-const CATEGORIES=CATALOG.PAGES
-const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景"]
+const CATEGORIES=CATALOG.PAGES+[[]]
+const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景","濕地水域"]
 var themes:Dictionary={}
 var rotations:Dictionary={}
 var paid:Dictionary={}
@@ -102,6 +102,7 @@ func decor_cell(c: Variant) -> bool:
 	return c is Vector2i and park.construction.within_cell(c) and not park.construction.protected_path(c) and not park.staff.road(c) and not park.guests.facilities.has(c) and not park.guests.platforms.has(c) and (valid_cell(c) or park.habitats.region_at(c)<0)
 
 func free_cell(c: Variant,decor:=false) -> bool:
+	if park.wetland!=null and (park.wetland.props.has(c) or park.construction.wet_cells.has(c)):return false
 	if not (decor_cell(c) if decor else valid_cell(c)) or not park.construction.flat_cell(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return false
 	for supply in park.specialist_food.values():
 		if supply.get(c,0)>0:return false
@@ -309,7 +310,7 @@ func compatible(kind: String,i: int) -> bool:
 	if i<0 or i>=park.animals.size(): return false
 	if preload("res://ParkArboreal.gd").HEIGHTS.has(kind):return false
 	if kind=="wallow":return park.population.records[i].species in ["hippo","tapir"]
-	if kind in ["cool_zone","warm_zone"]:return park.population.records[i].species in SPECIES.PHASE242
+	if kind in ["cool_zone","warm_zone"]:return park.population.records[i].species in SPECIES.PHASE242+SPECIES.PHASE243
 	return SPECIES.ecology(park.population.records[i].species).enrich.has(CATALOG.group(kind))
 
 func source(i: int,bath_only:=false) -> Variant:
@@ -377,6 +378,7 @@ func open():
 	update()
 
 func close():
+	if park.wetland.viewing!=null:park.wetland.observe(park.wetland.viewing)
 	active=false
 	cancel_prop()
 	park.terrain_editor.select(null)
@@ -403,10 +405,10 @@ func tap(p: Vector3):
 	update()
 
 func refresh_target():
-	if category==3:
+	if category in [3,9]:
 		park.construction_view.highlight_habitat([])
 		park.terrain_editor.select(target,wide_brush)
-		status="選擇地格後升降或平整" if target is Vector2i else "請點選地面"
+		status=("選擇挖水、加深、排水或建造" if category==9 else "選擇地格後升降或平整") if target is Vector2i else "請點選地面"
 	else:
 		park.terrain_editor.select(null)
 		var valid: bool=decor_cell(target) if category==2 or category>=4 else park.habitats.usable(region())
@@ -414,6 +416,8 @@ func refresh_target():
 		status="已選擇地格" if valid else "點選園區空地" if category==2 or category>=4 else "請選擇封閉新棲地"
 
 func details() -> String:
+	if category==9:
+		return "濕地｜實際池水 %.2f m｜水格 %d｜水質 %d%%｜水域活動 %d\n%s"%[park.wetland.depth(target) if target is Vector2i else 0.0,park.construction.wet_cells.size(),roundi(park.wetland.pool_quality(region())),park.wetland.visits,status]
 	if category==3:
 		var height: float=park.construction.height_at(park.construction.cell_world(target)) if target is Vector2i else 0.0
 		return "地形工具｜高度 %.1f m｜每次 0.5 m｜平整回到原地面\n%s｜道路、圍欄與設施周圍受保護"%[height,status]
@@ -533,6 +537,19 @@ func buttons():
 	menu.set_meta("base_title","分類")
 	park.buttons.add_child(menu)
 	menu.item_selected.connect(func(i):category=i;page=0;cancel_prop();refresh_target();update())
+	if category==9:
+		if not park.wetland.hint_seen:
+			status="在封閉棲地點選空地：挖淺水／深水、排水；保留可達岸線。可跳過提示。"
+			park.button("略過提示",func():park.wetland.hint_seen=true;park.persist();update())
+		park.button("3×3" if wide_brush else "1×1",brush_size)
+		for pair in [["挖淺水","shallow"],["加深水池","deep"],["排水","drain"]]:park.button(pair[0],park.wetland.edit.bind(target,pair[1],wide_brush))
+		for kind in park.wetland.PROPS.keys().slice(page*4,page*4+4):
+			park.button("%s −%d"%[park.wetland.PROPS[kind][0],park.wetland.PROPS[kind][1]],park.wetland.place.bind(target,kind))
+		park.button("下一頁",func():page=(page+1)%3;update())
+		park.button("拆除濕地設施",park.wetland.remove.bind(target))
+		if park.wetland.viewing!=null or park.wetland.props.get(target)=="glass_view":park.button("離開水下觀景" if park.wetland.viewing!=null else "進入水下觀景",func():park.wetland.observe(target);update())
+		park.button("返回",close)
+		return
 	if category==3:
 		park.button("3×3" if wide_brush else "1×1",brush_size)
 		for pair in [["升高","raise"],["降低","lower"],["平整","flat"]]:

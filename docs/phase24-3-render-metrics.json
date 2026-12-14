@@ -1,0 +1,194 @@
+[
+  {
+    "draw_calls": 301,
+    "fps": 1.0,
+    "height": 506,
+    "name": "01-wetland-overview",
+    "primitives": 192986,
+    "width": 900
+  },
+  {
+    "draw_calls": 313,
+    "fps": 2.0,
+    "height": 844,
+    "name": "02-portrait-water-tool",
+    "primitives": 182552,
+    "width": 390
+  },
+  {
+    "draw_calls": 400,
+    "fps": 2.0,
+    "height": 390,
+    "name": "03-landscape-water-tool",
+    "primitives": 193592,
+    "width": 844
+  },
+  {
+    "draw_calls": 191,
+    "fps": 5.0,
+    "height": 360,
+    "name": "rockhopper-land",
+    "primitives": 148406,
+    "width": 640
+  },
+  {
+    "draw_calls": 189,
+    "fps": 5.0,
+    "height": 360,
+    "name": "rockhopper-water",
+    "primitives": 155326,
+    "width": 640
+  },
+  {
+    "draw_calls": 241,
+    "fps": 5.0,
+    "height": 360,
+    "name": "04-underwater-glass",
+    "primitives": 283246,
+    "width": 640
+  },
+  {
+    "draw_calls": 199,
+    "fps": 6.0,
+    "height": 360,
+    "name": "flamingo-land",
+    "primitives": 149058,
+    "width": 640
+  },
+  {
+    "draw_calls": 209,
+    "fps": 6.0,
+    "height": 360,
+    "name": "flamingo-water",
+    "primitives": 156722,
+    "width": 640
+  },
+  {
+    "draw_calls": 197,
+    "fps": 7.0,
+    "height": 360,
+    "name": "eurasian_otter-land",
+    "primitives": 149344,
+    "width": 640
+  },
+  {
+    "draw_calls": 195,
+    "fps": 7.0,
+    "height": 360,
+    "name": "eurasian_otter-water",
+    "primitives": 156264,
+    "width": 640
+  },
+  {
+    "draw_calls": 191,
+    "fps": 5.0,
+    "height": 360,
+    "name": "beaver-land",
+    "primitives": 148700,
+    "width": 640
+  },
+  {
+    "draw_calls": 189,
+    "fps": 5.0,
+    "height": 360,
+    "name": "beaver-water",
+    "primitives": 155620,
+    "width": 640
+  },
+  {
+    "draw_calls": 195,
+    "fps": 4.0,
+    "height": 360,
+    "name": "platypus-land",
+    "primitives": 148798,
+    "width": 640
+  },
+  {
+    "draw_calls": 193,
+    "fps": 3.0,
+    "height": 360,
+    "name": "platypus-water",
+    "primitives": 155718,
+    "width": 640
+  },
+  {
+    "draw_calls": 207,
+    "fps": 3.0,
+    "height": 360,
+    "name": "nile_crocodile-land",
+    "primitives": 152536,
+    "width": 640
+  },
+  {
+    "draw_calls": 224,
+    "fps": 4.0,
+    "height": 360,
+    "name": "nile_crocodile-water",
+    "primitives": 161200,
+    "width": 640
+  },
+  {
+    "draw_calls": 205,
+    "fps": 4.0,
+    "height": 360,
+    "name": "american_alligator-land",
+    "primitives": 152438,
+    "width": 640
+  },
+  {
+    "draw_calls": 224,
+    "fps": 4.0,
+    "height": 360,
+    "name": "american_alligator-water",
+    "primitives": 161246,
+    "width": 640
+  },
+  {
+    "draw_calls": 201,
+    "fps": 5.0,
+    "height": 360,
+    "name": "green_anaconda-land",
+    "primitives": 150098,
+    "width": 640
+  },
+  {
+    "draw_calls": 218,
+    "fps": 5.0,
+    "height": 360,
+    "name": "green_anaconda-water",
+    "primitives": 158762,
+    "width": 640
+  },
+  {
+    "draw_calls": 201,
+    "fps": 4.0,
+    "height": 360,
+    "name": "red_ear_slider-land",
+    "primitives": 150078,
+    "width": 640
+  },
+  {
+    "draw_calls": 199,
+    "fps": 4.0,
+    "height": 360,
+    "name": "red_ear_slider-water",
+    "primitives": 156998,
+    "width": 640
+  },
+  {
+    "draw_calls": 198,
+    "fps": 5.0,
+    "height": 360,
+    "name": "polar_bear-land",
+    "primitives": 149860,
+    "width": 640
+  },
+  {
+    "draw_calls": 219,
+    "fps": 5.0,
+    "height": 360,
+    "name": "polar_bear-water",
+    "primitives": 158530,
+    "width": 640
+  }
+]

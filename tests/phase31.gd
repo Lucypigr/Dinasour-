@@ -55,7 +55,7 @@ func verify_rig(i:int,k:String):
 func run():
 	if OS.get_environment("XDG_DATA_HOME").is_empty():quit(1);return
 	root.size=Vector2i(820,400)
-	check(S.DATA.size()==40+S.PHASE242.size() and S.DINOS.size()==16 and S.THUMB_KEYS.size()==S.DATA.size(),"40 unique animals and 16 dinosaurs")
+	check(S.DATA.size()==40+S.PHASE242.size()+S.PHASE243.size() and S.DINOS.size()==16 and S.THUMB_KEYS.size()==S.DATA.size(),"40 unique animals and 16 dinosaurs")
 	for k in S.DATA:check(S.thumbnail(k)!=null and S.ECOLOGY.has(k),"catalog "+k)
 	for k:String in S.EXTRA_DINOS+["brachiosaurus"]:
 		var file:="user://phase31-"+k+".cfg"

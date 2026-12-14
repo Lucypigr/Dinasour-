@@ -58,6 +58,7 @@ var magnification:=1.0
 var base_size:=5.0
 var focus:=Vector3.ZERO
 var clip:="idle"
+var water_buttons:Array[Button]=[]
 
 func make_button(parent: Control,caption: String,action: Callable,min_width:=64) -> Button:
 	var btn:=Button.new()
@@ -231,6 +232,10 @@ func build_gallery():
 	make_button(tools,"警戒",play_clip.bind("alert"))
 	make_button(tools,"社交",play_clip.bind("social"))
 	make_button(tools,"覓食",play_clip.bind("forage"))
+	for pair in [["游泳","swim"],["潛水","dive"],["涉水","wade"],["曬背","bask"],["水中覓食","water_forage"],["水底推進","bottom_walk"]]:
+		var b:=make_button(tools,pair[0],play_clip.bind(pair[1]))
+		water_buttons.append(b)
+		b.hide()
 	gallery.hide()
 
 func refresh_button():
@@ -650,6 +655,9 @@ func update_catalog(key: String):
 	if key in CATALOG.PHASE242:
 		text+="偏好溫度（遊戲值） %d°C｜冷暖區可調整局部適合度\n"%CATALOG.preferred_temperature(key)
 		text+="保育重點（遊戲化）："+CATALOG.CONSERVATION_FOCUS[key]+"\n"
+	if key in CATALOG.PHASE243:
+		var water:Array=park.wetland.PROFILES[key]
+		text+="水域深度 %.1f–%.1f m｜理想水格 %d（遊戲值）\n"%[water[0],water[1],water[4]]
 	var meta:Dictionary=CATALOG.META.get(key,{})
 	if not meta.is_empty():text=meta.english+"｜"+meta.scientific+"\n"+meta.region+"\n"+text
 	text+="價格 %d｜面積 %d｜建議空間 %d｜%s\n"%[SPECIES[key].price,SPECIES[key].area,SPECIES[key].space,"已解鎖" if park.research.unlocked(key) else "未解鎖"]
@@ -696,6 +704,7 @@ func select_dino(key: String):
 	for k in gallery_cards:
 		gallery_cards[k].disabled=k==key
 	frame_model()
+	for b in water_buttons:b.visible=species in CATALOG.PHASE243 or species in ["capybara","hippo","tapir"]
 	play_clip("idle")
 
 func frame_model():
@@ -721,7 +730,7 @@ func zoom(factor: float):
 	frame_model()
 
 func play_clip(name: String):
-	if not is_instance_valid(gallery_model) or name not in preload("res://ParkAnimalMotion.gd").CLIPS: return
+	if not is_instance_valid(gallery_model) or name not in preload("res://ParkAnimalMotion.gd").CLIPS+preload("res://ParkAnimalMotion.gd").WATER_CLIPS: return
 	var player: AnimationPlayer=gallery_model.get_meta("animation_player")
 	if not player.has_animation(name): return
 	clip=name
@@ -729,7 +738,7 @@ func play_clip(name: String):
 	player.speed_scale=preload("res://ParkAnimalMotion.gd").playback_rate(name)
 	var source: String=gallery_model.get_meta("motion_sources").get(name,"derived")
 	var source_label: String={"native":"原生動作","procedural":"自製動作","derived":"補製動作","walk_variant":"延伸動作"}.get(source,"")
-	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食"}[name],source_label]
+	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食","swim":"游泳","dive":"潛水","wade":"涉水","bask":"曬背","water_forage":"水中覓食","bottom_walk":"水底推進"}[name],source_label]
 
 func close_gallery():
 	if modal!="gallery": return

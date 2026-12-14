@@ -492,24 +492,31 @@ func view_sample(view:Dictionary)->Dictionary:
 	if quality_cache.has(key): return quality_cache[key]
 	var result:Dictionary={"quality":-1.0,"species":"","active":false,"index":-1,"blocked":view.get("opaque",false),"landscape":0.0}
 	var origin:Vector3=park.construction.cell_world(view.cell)
+	var window:Variant=park.wetland.glass_target(view.cell) if park.wetland.props.get(view.cell)=="glass_view" else null
 	var reach:=6.0 if view.platform else 4.5
 	for i in view.animals:
 		if i<0 or i>=park.animals.size() or park.crisis.escaped(i): continue
 		var animal:Vector3=park.animals[i].position
-		var distance:=origin.distance_to(animal)
+		var underwater:bool=park.construction.wet_cells.has(park.construction.cell(animal)) and animal.y<-.25
+		var through_glass:bool=underwater and window!=null and park.wetland.water_link(window,park.construction.cell(animal))
+		var sample_origin:Vector3=park.construction.cell_world(window) if through_glass else origin
+		var distance:=sample_origin.distance_to(animal)
 		if distance>reach: continue
 		var species:String=park.population.records[i].species
 		var visibility:=sightline(origin,animal,1.35 if view.platform else .95,clampf(float(SPECIES[species].length)*.45,.48,2.6))
+		if underwater:
+			if through_glass:visibility=.90*park.wetland.pool_quality(park.habitats.region_at(park.construction.cell(animal)))/100.0
+			else:visibility*=.28
 		if visibility<.15:
 			result.blocked=true
 			continue
 		var welfare:float=park.welfare.overall(park.welfare_scores(i))
 		var eco:Dictionary=park.ecology.report(i)
 		var landscape:=float(eco.score)*.6+scenery_at(view.cell)*.4
-		var active:bool=park.players[i].current_animation in ["social","eat","drink","run","forage"]
+		var active:bool=park.players[i].current_animation in ["social","eat","drink","run","forage","swim","dive","wade","bottom_walk","water_forage"]
 		var crowd:=maxi(0,int(occupancy.get(view.cell,0))-2)
 		var quality:=clampf((welfare*.52+park.staff.cleanliness(i)*.18+landscape*.3+(8 if active else 0))*(.88+.12*maxf(0,1-distance/reach))*visibility-crowd*6+(5 if view.platform else 0),0,100)
-		if view.get("opaque",false):quality=minf(quality,25.0)
+		if view.get("opaque",false) and not through_glass:quality=minf(quality,25.0)
 		if quality>result.quality:
 			result={"quality":quality,"species":species,"active":active,"index":i,"blocked":result.blocked,"landscape":landscape}
 	if quality_cache.size()<256: quality_cache[key]=result

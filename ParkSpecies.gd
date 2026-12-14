@@ -1,6 +1,17 @@
 extends RefCounted
 # Gameplay-adjusted space, lifespan and prices; not zoological minimum standards.
 const DATA := {
+"rockhopper":{"name":"南方跳岩企鵝","adult":3,"elder":12,"lifespan":22,"gestation":65,"incubation":45,"mode":"egg","area":28,"space":40,"social":3,"diet":"fish","price":75,"speed":1.02,"length":0.5,"rate":0.58,"water_rate":0.85,"upkeep":1,"appeal":1.35},
+"flamingo":{"name":"大紅鶴","adult":3,"elder":12,"lifespan":22,"gestation":65,"incubation":45,"mode":"egg","area":30,"space":42,"social":4,"diet":"aquatic","price":72,"speed":1.02,"length":0.7,"rate":0.58,"water_rate":0.85,"upkeep":1,"appeal":1.35},
+"eurasian_otter":{"name":"歐亞水獺","adult":2,"elder":12,"lifespan":22,"gestation":65,"incubation":45,"mode":"live","area":30,"space":42,"social":1,"diet":"fish","price":104,"speed":1.4,"length":1.24,"rate":0.58,"water_rate":0.85,"upkeep":1,"appeal":1.35},
+"beaver":{"name":"美洲河狸","adult":2,"elder":12,"lifespan":22,"gestation":65,"incubation":45,"mode":"live","area":32,"space":44,"social":2,"diet":"plant","price":85,"speed":0.92,"length":1.12,"rate":0.58,"water_rate":0.85,"upkeep":1,"appeal":1.35},
+"platypus":{"name":"鴨嘴獸","adult":2,"elder":12,"lifespan":22,"gestation":65,"incubation":45,"mode":"egg","area":22,"space":34,"social":1,"diet":"aquatic","price":106,"speed":0.86,"length":0.55,"rate":0.58,"water_rate":0.85,"upkeep":1,"appeal":1.35},
+"nile_crocodile":{"name":"尼羅鱷","adult":7,"elder":20,"lifespan":38,"gestation":65,"incubation":45,"mode":"egg","area":54,"space":66,"social":1,"diet":"meat","price":155,"speed":0.85,"length":3.9,"rate":0.78,"water_rate":0.85,"upkeep":3,"appeal":1.65},
+"american_alligator":{"name":"美洲短吻鱷","adult":7,"elder":20,"lifespan":38,"gestation":65,"incubation":45,"mode":"egg","area":50,"space":62,"social":1,"diet":"meat","price":145,"speed":0.9,"length":3.5,"rate":0.78,"water_rate":0.85,"upkeep":3,"appeal":1.65},
+"green_anaconda":{"name":"綠森蚺","adult":3,"elder":20,"lifespan":38,"gestation":65,"incubation":45,"mode":"live","area":42,"space":54,"social":1,"diet":"meat","price":130,"speed":0.82,"length":3.6,"rate":0.78,"water_rate":0.85,"upkeep":3,"appeal":1.65},
+"red_ear_slider":{"name":"紅耳龜","adult":3,"elder":12,"lifespan":22,"gestation":65,"incubation":45,"mode":"egg","area":20,"space":32,"social":1,"diet":"aquatic","price":54,"speed":0.62,"length":0.55,"rate":0.58,"water_rate":0.85,"upkeep":1,"appeal":1.35},
+"polar_bear":{"name":"北極熊","adult":5,"elder":20,"lifespan":38,"gestation":65,"incubation":45,"mode":"live","area":60,"space":72,"social":1,"diet":"fish","price":185,"speed":1.15,"length":2.7,"rate":0.78,"water_rate":0.85,"upkeep":3,"appeal":1.65},
+
 "giant_panda":{"name":"大熊貓","adult":4,"elder":22,"lifespan":30,"gestation":90,"incubation":40,"mode":"live","area":38,"space":52,"social":1,"diet":"bamboo","price":145,"speed":1.05,"length":1.7,"rate":0.72,"water_rate":0.9,"upkeep":3,"appeal":1.65},
 "red_panda":{"name":"小熊貓","adult":2,"elder":12,"lifespan":17,"gestation":65,"incubation":40,"mode":"live","area":25,"space":35,"social":1,"diet":"bamboo","price":105,"speed":1.3,"length":1.1,"rate":0.58,"water_rate":0.75,"upkeep":2,"appeal":1.45},
 "snow_leopard":{"name":"雪豹","adult":3,"elder":14,"lifespan":20,"gestation":69,"incubation":40,"mode":"live","area":45,"space":58,"social":1,"diet":"meat","price":150,"speed":1.8,"length":2.2,"rate":0.74,"water_rate":0.74,"upkeep":3,"appeal":1.6},
@@ -68,6 +79,17 @@ const DATA := {
 # [group, ideal, max adults, territory, activity, aggression, biomes, trees, ponds,
 #  shelter, enrichments, visitor sensitivity, slope preference, habitat guild]
 const ECOLOGY := {
+"rockhopper":[true,3,4,0.25,0.62,0.18,["snow","alpine"],1,0,2,["log","feeder"],0.6,"flat","wet"],
+"flamingo":[true,4,5,0.22,0.62,0.12,["mud","grass"],1,0,2,["log","feeder"],0.6,"flat","wet"],
+"eurasian_otter":[false,1,2,0.62,0.62,0.32,["mud","grass","leaf"],1,0,2,["log","feeder"],0.6,"flat","wet"],
+"beaver":[true,2,4,0.35,0.62,0.19,["mud","grass","leaf"],1,0,2,["log","feeder"],0.6,"flat","wet"],
+"platypus":[false,1,2,0.5,0.62,0.18,["mud","leaf"],1,0,2,["log","feeder"],0.6,"flat","wet"],
+"nile_crocodile":[false,1,2,0.8,0.62,0.9,["mud","jungle"],1,0,2,["log","feeder"],0.6,"flat","wet"],
+"american_alligator":[false,1,2,0.7,0.62,0.75,["mud","grass"],1,0,2,["log","feeder"],0.6,"flat","wet"],
+"green_anaconda":[false,1,2,0.73,0.62,0.72,["mud","jungle"],1,0,2,["log","feeder"],0.6,"flat","wet"],
+"red_ear_slider":[false,1,3,0.22,0.62,0.15,["mud","grass"],1,0,2,["log","feeder"],0.6,"flat","wet"],
+"polar_bear":[false,1,2,0.85,0.62,0.81,["snow","alpine"],1,0,2,["log","feeder"],0.6,"flat","wet"],
+
 "giant_panda":[false,1,2,0.72,0.32,0.35,["alpine","jungle"],4,0,2,["log","feeder"],0.75,"varied","forest"],
 "red_panda":[false,1,2,0.65,0.48,0.17,["alpine","jungle"],4,0,3,["arboreal","feeder"],0.85,"varied","arboreal"],
 "snow_leopard":[false,1,2,0.83,0.66,0.65,["alpine"],1,0,3,["log","feeder"],0.8,"varied","predator"],
@@ -162,10 +184,22 @@ static func mixing(a: String,b: String) -> Dictionary:
 const NEW_MODERN=["hippo","rhino","jaguar","tapir","moose","wildebeest","impala","warthog","leopard","hyena","ostrich","dingo","tasmanian_devil","wild_boar"]
 const NEW_DINOS=["ankylosaurus","carnotaurus","pachycephalosaurus","oviraptor"]
 const PHASE242=["giant_panda","red_panda","snow_leopard","sun_bear","japanese_macaque","bactrian_camel","gorilla","chimpanzee","orangutan","ring_tailed_lemur","proboscis_monkey","tufted_capuchin","cheetah","cape_buffalo","meerkat","red_kangaroo","tree_kangaroo","eurasian_lynx","cassowary","thomson_gazelle"]
-const EXTRA_MODERN=["koala"]+PHASE242
+const PHASE243=["rockhopper","flamingo","eurasian_otter","beaver","platypus","nile_crocodile","american_alligator","green_anaconda","red_ear_slider","polar_bear"]
+const EXTRA_MODERN=["koala"]+PHASE242+PHASE243
 const EXTRA_DINOS=["allosaurus","dilophosaurus","iguanodon","gallimimus"]
 const DINOS=["triceratops","raptor","stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","trex","spinosaurus"]+NEW_DINOS+EXTRA_DINOS
 const META={
+"rockhopper":{"english":"Southern rockhopper penguin","scientific":"Eudyptes chrysocome","region":"南大洋島嶼"},
+"flamingo":{"english":"Greater flamingo","scientific":"Phoenicopterus roseus","region":"非洲、南歐與西南亞潟湖"},
+"eurasian_otter":{"english":"Eurasian otter","scientific":"Lutra lutra","region":"歐亞河流及濕地"},
+"beaver":{"english":"American beaver","scientific":"Castor canadensis","region":"北美河流與池塘"},
+"platypus":{"english":"Platypus","scientific":"Ornithorhynchus anatinus","region":"澳洲東部淡水河流"},
+"nile_crocodile":{"english":"Nile crocodile","scientific":"Crocodylus niloticus","region":"非洲暖水河湖"},
+"american_alligator":{"english":"American alligator","scientific":"Alligator mississippiensis","region":"美國東南部淡水沼澤"},
+"green_anaconda":{"english":"Green anaconda","scientific":"Eunectes murinus","region":"南美熱帶濕地"},
+"red_ear_slider":{"english":"Red-eared slider","scientific":"Trachemys scripta elegans","region":"北美淡水池塘"},
+"polar_bear":{"english":"Polar bear","scientific":"Ursus maritimus","region":"北極及海冰"},
+
 "giant_panda":{"english":"Giant Panda","scientific":"Ailuropoda melanoleuca","region":"中國山地竹林"},
 "red_panda":{"english":"Red Panda","scientific":"Ailurus fulgens","region":"喜馬拉雅山地森林"},
 "snow_leopard":{"english":"Snow Leopard","scientific":"Panthera uncia","region":"中亞高山"},
@@ -212,12 +246,12 @@ const META={
 "gallimimus":{"english":"Gallimimus","scientific":"Gallimimus bullatus","region":"晚白堊紀蒙古"}
 }
 
-const CATEGORIES=["全部","哺乳類","鳥類","草食動物","肉食動物","雜食動物","恐龍","已解鎖","未解鎖","靈長類","亞洲動物"]
+const CATEGORIES=["全部","哺乳類","鳥類","草食動物","肉食動物","雜食動物","恐龍","已解鎖","未解鎖","靈長類","亞洲動物","濕地動物","爬蟲類"]
 static func diet_label(key:String)->String:
 	if key=="tree_kangaroo":return "嫩葉蔬果（葉食）"
 	if key=="sun_bear":return "雜食（蔬果配方）"
 	if key=="cassowary":return "果食（蔬果配方）"
-	return {"plant":"草食","meat":"肉食","mixed":"雜食","eucalyptus":"桉葉專食","bamboo":"竹葉專食","fruit":"蔬果專食","primate":"靈長混合飼料"}[DATA[key].diet]
+	return {"plant":"草食","meat":"肉食","mixed":"雜食","eucalyptus":"桉葉專食","bamboo":"竹葉專食","fruit":"蔬果專食","primate":"靈長混合飼料","fish":"魚類配方","aquatic":"水生無脊椎配方"}[DATA[key].diet]
 static func is_dinosaur(key:String)->bool:
 	return key in DINOS
 static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
@@ -228,29 +262,42 @@ static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
 	var hay: String=(terrain_text+" "+d.name+" "+key+" "+str(m.get("english",""))+" "+str(m.get("scientific",""))+" "+str(m.get("region",""))+" "+str(d.price)+" "+str(e.biomes)+" "+str(e.guild)).to_lower()
 	if not query.strip_edges().is_empty() and not hay.contains(query.strip_edges().to_lower()):return false
 	match category:
-		1:return not is_dinosaur(key) and key not in ["ostrich","cassowary"]
-		2:return key in ["ostrich","cassowary"]
+		1:return not is_dinosaur(key) and key not in ["ostrich","cassowary","rockhopper","flamingo","nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
+		2:return key in ["ostrich","cassowary","rockhopper","flamingo"]
 		3:return d.diet in ["plant","eucalyptus","bamboo"] or key=="tree_kangaroo"
-		4:return d.diet=="meat"
+		4:return d.diet in ["meat","fish"] or key in ["platypus","flamingo"]
 		5:return d.diet in ["mixed","fruit","primate"] and key!="tree_kangaroo"
 		6:return is_dinosaur(key)
 		7:return unlocked
 		8:return not unlocked
 		9:return key in PRIMATES
 		10:return key in PHASE242.slice(0,6) or key in ["orangutan","proboscis_monkey","eurasian_lynx","tiger"]
+		11:return key in PHASE243 or key in ["capybara","hippo","tapir"]
+		12:return key in ["nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
 	return true
 
-const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus","koala","allosaurus","dilophosaurus","iguanodon","gallimimus"]+PHASE242
+const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus","koala","allosaurus","dilophosaurus","iguanodon","gallimimus"]+PHASE242+PHASE243
 
 static func thumbnail(key:String)->Texture2D:
 	var i:=THUMB_KEYS.find(key)
 	if i<0:return null
 	var t:=AtlasTexture.new()
-	t.atlas=load("res://art/species_atlas.png")
+	t.atlas=load("res://art/wetland_atlas.png")
 	t.region=Rect2((i%8)*64,(i/8)*64,64,64)
 	return t
 
-const TEMPERATURE={"giant_panda":12,"red_panda":10,"snow_leopard":3,"sun_bear":27,"japanese_macaque":13,"bactrian_camel":19,"gorilla":25,"chimpanzee":25,"orangutan":26,"ring_tailed_lemur":23,"proboscis_monkey":27,"tufted_capuchin":25,"cheetah":24,"cape_buffalo":24,"meerkat":25,"red_kangaroo":23,"tree_kangaroo":22,"eurasian_lynx":9,"cassowary":26,"thomson_gazelle":23}
+const TEMPERATURE={
+"rockhopper":5,
+"flamingo":21,
+"eurasian_otter":15,
+"beaver":15,
+"platypus":15,
+"nile_crocodile":27,
+"american_alligator":24,
+"green_anaconda":27,
+"red_ear_slider":25,
+"polar_bear":2,
+"giant_panda":12,"red_panda":10,"snow_leopard":3,"sun_bear":27,"japanese_macaque":13,"bactrian_camel":19,"gorilla":25,"chimpanzee":25,"orangutan":26,"ring_tailed_lemur":23,"proboscis_monkey":27,"tufted_capuchin":25,"cheetah":24,"cape_buffalo":24,"meerkat":25,"red_kangaroo":23,"tree_kangaroo":22,"eurasian_lynx":9,"cassowary":26,"thomson_gazelle":23}
 const PRIMATES=["japanese_macaque","gorilla","chimpanzee","orangutan","ring_tailed_lemur","proboscis_monkey","tufted_capuchin"]
 static func preferred_temperature(key:String)->float:
 	return float(TEMPERATURE.get(key,20))

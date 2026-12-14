@@ -26,7 +26,7 @@ func blocked(v: Vector2i) -> bool:
 	if data.vertex_protected(v): return true
 	for offset: Vector2i in data.CORNERS:
 		var c:=v-offset
-		if park.guests.facilities.has(c) or park.welfare.facilities.has(c) or park.habitat_art.items.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return true
+		if (park.wetland!=null and park.wetland.props.has(c)) or park.guests.facilities.has(c) or park.welfare.facilities.has(c) or park.habitat_art.items.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return true
 		for supply in park.specialist_food.values():
 			if supply.get(c,0)>0:return true
 		for egg in park.population.eggs:
@@ -63,6 +63,10 @@ func plan(c: Variant,kind: String,wide: bool=false) -> Dictionary:
 func sculpt(c: Variant,kind: String,wide: bool=false) -> bool:
 	if park.crisis.closed(): return park.habitat_art.fail("閉園期間不能施工")
 	var changes:=plan(c,kind,wide)
+	# Drain water before sculpting its vertices; avoid orphaned swim routes.
+	for v in changes:
+		for off in park.construction.CORNERS:
+			if park.construction.wet_cells.has(v-off):return park.habitat_art.fail("先排水再修改池底")
 	if changes.is_empty(): return park.habitat_art.fail("地形受保護、已達高度或坡度限制")
 	var cost:=PRICE*(3 if wide else 1)
 	if park.cash<cost: return park.habitat_art.fail("資金不足")

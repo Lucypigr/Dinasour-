@@ -147,6 +147,9 @@ func upkeep_rate() -> int:
 	amount+=ceili(units/10.0)
 	for prop in park.habitat_art.items.values():
 		if prop in ["cool_zone","warm_zone"]:amount+=2
+	if park.wetland!=null:
+		for kind in park.wetland.props.values():
+			if kind in ["filter","glass_view"]:amount+=2
 	for r in park.population.records: amount+=int(park.population.profile(r).get("upkeep",0))
 	return amount
 

@@ -25,6 +25,7 @@ const HEIGHT_LIMIT := 4
 const SLOPE_LIMIT := 2
 const CORNERS := [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]
 var elevations: Dictionary = {}
+var wet_cells:Dictionary={}
 
 func level(v: Vector2i) -> int:
 	return int(elevations.get(v,0))

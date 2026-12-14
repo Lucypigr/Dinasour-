@@ -62,7 +62,7 @@ class Animal:
    for n,val in w.items():obj.vertex_groups[n].add([i],val,'REPLACE')
   obj.parent=rig;mod=obj.modifiers.new('Skin','ARMATURE');mod.object=rig
   rig.animation_data_create()
-  for clip in ['idle','walk','run','eat','rest','drink','alert','social','forage']:
+  for clip in ['idle','walk','run','eat','rest','drink','alert','social','forage']+(['swim','dive','wade','bask','water_forage','bottom_walk'] if getattr(self,'water_clips',False) else []):
    act=bpy.data.actions.new(clip);rig.animation_data.action=act
    frames=24 if clip=='run' else 36 if clip=='walk' else 60
    for f in range(0,frames+1,frames//4):
@@ -93,6 +93,16 @@ class Animal:
       if n=='body':b.rotation_euler.x=-.55
       if n in ('neck','head'):b.rotation_euler.x=.28
 
+     if getattr(self,'water_clips',False):
+      swim=clip in ('swim','dive','water_forage')
+      if n.startswith(('leg','arm')) and not n.endswith(('shin','foot')) and swim:
+       sign=-1 if 'R' in n else 1
+       b.rotation_euler.x=.48*cos(phase+sign*.7);b.rotation_euler.z=sign*(.35+.12*sin(phase))
+      if n.startswith('tail') or (self.key=='green_anaconda' and n.startswith('neck')):
+       if swim or self.key=='green_anaconda' and clip in ('walk','run'):b.rotation_euler.z=.42*sin(phase+len(n)*.7)
+      if n.startswith('leg') and not n.endswith(('shin','foot')) and clip in ('wade','bottom_walk'):b.rotation_euler.x=(-1 if 'R' in n else 1)*.30*cos(phase)
+      if n=='head' and clip=='water_forage':b.rotation_euler.x=.30+.20*sin(phase)
+      if n=='body' and clip=='bask':b.location.z=-.035
      b.keyframe_insert('rotation_euler',frame=f+1,group=n);b.keyframe_insert('location',frame=f+1,group=n)
    track=rig.animation_data.nla_tracks.new();track.name=clip;track.strips.new(clip,1,act);rig.animation_data.action=None
   for tr in rig.animation_data.nla_tracks:tr.mute=True
