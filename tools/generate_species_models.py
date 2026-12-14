@@ -62,11 +62,12 @@ class Animal:
    for n,val in w.items():obj.vertex_groups[n].add([i],val,'REPLACE')
   obj.parent=rig;mod=obj.modifiers.new('Skin','ARMATURE');mod.object=rig
   rig.animation_data_create()
-  for clip in ['idle','walk','run','eat','rest','drink','alert','social','forage']+(['swim','dive','wade','bask','water_forage','bottom_walk'] if getattr(self,'water_clips',False) else []):
+  for clip in ['idle','walk','run','eat','rest','drink','alert','social','forage']+(['swim','dive','wade','bask','water_forage','bottom_walk'] if getattr(self,'water_clips',False) else [])+getattr(self,'extra_clips',[]):
    act=bpy.data.actions.new(clip);rig.animation_data.action=act
    frames=24 if clip=='run' else 36 if clip=='walk' else 60
    for f in range(0,frames+1,frames//4):
     phase=2*pi*f/frames
+    if hasattr(self,"pose_bird"):bpy.context.scene.frame_set(f+1)
     for b in rig.pose.bones:
      n=b.name;b.rotation_mode='XYZ';b.rotation_euler=(0,0,0);b.location=(0,0,0)
      if n.startswith(('leg','arm')) and not n.endswith(('shin','foot')):
@@ -103,13 +104,18 @@ class Animal:
       if n.startswith('leg') and not n.endswith(('shin','foot')) and clip in ('wade','bottom_walk'):b.rotation_euler.x=(-1 if 'R' in n else 1)*.30*cos(phase)
       if n=='head' and clip=='water_forage':b.rotation_euler.x=.30+.20*sin(phase)
       if n=='body' and clip=='bask':b.location.z=-.035
+     if hasattr(self,'pose_bird'):self.pose_bird(b,clip,phase,f/frames)
      b.keyframe_insert('rotation_euler',frame=f+1,group=n);b.keyframe_insert('location',frame=f+1,group=n)
    track=rig.animation_data.nla_tracks.new();track.name=clip;track.strips.new(clip,1,act);rig.animation_data.action=None
+   if hasattr(self,'pose_bird'):track.mute=True
   for tr in rig.animation_data.nla_tracks:tr.mute=True
   bpy.context.scene.frame_set(1)
   bpy.ops.object.select_all(action='DESELECT');rig.select_set(True);obj.select_set(True);bpy.context.view_layer.objects.active=rig
   path=os.path.join(OUT,self.key+'.glb')
   bpy.ops.export_scene.gltf(filepath=path,export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='NLA_TRACKS')
+  if hasattr(self,'pose_bird'):
+   rig.animation_data.action=next(tr.strips[0].action for tr in rig.animation_data.nla_tracks if tr.name=='idle')
+   bpy.context.scene.frame_set(1)
   # Actual mesh render for catalogue thumbnail, using CPU Cycles (not an illustration).
   scene=bpy.context.scene;scene.render.engine='CYCLES';scene.cycles.samples=6;scene.cycles.use_denoising=False;scene.render.resolution_x=64;scene.render.resolution_y=64;scene.render.resolution_percentage=100;scene.render.film_transparent=True
   allv=[v.co for v in mesh.vertices];lo=Vector(tuple(min(v[i] for v in allv) for i in range(3)));hi=Vector(tuple(max(v[i] for v in allv) for i in range(3)));center=(lo+hi)/2;extent=max(hi-lo)

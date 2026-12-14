@@ -209,6 +209,8 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 		return "此物種需要獨立新棲地"
 	if id>=0 and not park.habitats.usable(id):
 		return "棲地尚未完成"
+	var aviary_error:String=park.aviary.rejection(key,id,exclude)
+	if not aviary_error.is_empty():return aviary_error
 	var required: float=p.area
 	for i in park.animals.size():
 		if i==exclude: continue
@@ -329,6 +331,7 @@ func sell() -> bool:
 func blueprint() -> Dictionary:
 	var p: Dictionary=SPECIES[species]
 	var side:=maxi(3,ceili(sqrt(p.space*maxi(p.social,1)/4.0)))
+	if CATALOG.FLIGHT.has(species) and CATALOG.FLIGHT[species][0]>0:side=maxi(side,ceili(float(CATALOG.FLIGHT[species][0]))+3)
 	var data: RefCounted=park.construction
 	for row in [2,-5]:
 		for x in range(6,26-side):
@@ -368,7 +371,15 @@ func blueprint() -> Dictionary:
 			var gate: Dictionary=copy.gate_preview(copy.edge_center(edge))
 			if not copy.commit(gate,100000): continue
 			cost+=gate.price+44+park.feed_cost(p.diet)+(75 if species=="koala" else 0)
-			return {"data":copy.snapshot(),"cost":cost,"cell":Vector2i(x,z if row==2 else z+side-1),"water":Vector2i(x+1,z),"rest":Vector2i(x+2,z),"rack":Vector2i(x+1,z+1),"tree":Vector2i(x+2,z+1)}
+			var bird_setup:Dictionary={}
+			if CATALOG.FLIGHT.has(species) and CATALOG.FLIGHT[species][0]>0:
+				if park.aviary.roofs.size()+side*side>park.aviary.LIMIT:continue
+				var h:float=CATALOG.FLIGHT[species][1]
+				var wall:String="reinforced" if h>6 else "metal_mesh" if h>4 else "wood_mesh"
+				var roof:String="dome" if h>6 else "glass" if h>4 else "mesh"
+				cost+=4*side*int(park.aviary.WALLS[wall][1])+side*side*int(park.aviary.ROOFS[roof][1])+26
+				bird_setup={"wall":wall,"roof":roof,"gate":edge}
+			return {"data":copy.snapshot(),"cost":cost,"cell":Vector2i(x,z if row==2 else z+side-1),"water":Vector2i(x+1,z),"rest":Vector2i(x+2,z),"rack":Vector2i(x+1,z+1),"tree":Vector2i(x+2,z+1),"bird":bird_setup}
 	return {}
 
 var cached_plan: Dictionary={}
@@ -408,6 +419,10 @@ func quick_build() -> bool:
 			park.habitat_art.draw_item(c)
 		park.add_habitat_food(plan.rack,"eucalyptus")
 	else:park.add_habitat_food(plan.cell,SPECIES[species].diet)
+	if not plan.bird.is_empty():
+		for e in park.aviary.edges(id):park.aviary.walls[e]=plan.bird.wall
+		for c in park.habitats.regions[id].cells:park.aviary.roofs[c]=plan.bird.roof
+		park.aviary.doors[plan.bird.gate]="double"
 	park.reconcile_habitats()
 	park.staff.reconcile()
 	park.guests.reconcile()
@@ -418,7 +433,7 @@ func quick_build() -> bool:
 	panel.hide()
 	picking=false
 	highlight()
-	status="新棲地已完工，含水槽、休息區及飼料。"
+	status="鳥園已完工，含防逃入口、屋頂、水槽與飼料。" if not plan.bird.is_empty() else "新棲地已完工，含水槽、休息區及飼料。"
 	park.persist()
 	update()
 	return true

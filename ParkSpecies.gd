@@ -1,6 +1,21 @@
 extends RefCounted
 # Gameplay-adjusted space, lifespan and prices; not zoological minimum standards.
 const DATA := {
+"blue_yellow_macaw":{"name":"藍黃金剛鸚鵡","adult":4,"elder":36,"lifespan":50,"gestation":65,"incubation":58,"mode":"egg","area":24,"space":36,"social":3,"diet":"seed","price":96,"speed":1.1,"length":0.86,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.42},
+"scarlet_macaw":{"name":"緋紅金剛鸚鵡","adult":4,"elder":36,"lifespan":50,"gestation":65,"incubation":58,"mode":"egg","area":25,"space":38,"social":3,"diet":"seed","price":102,"speed":1.15,"length":0.9,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.42},
+"sulphur_cockatoo":{"name":"葵花鳳頭鸚鵡","adult":3,"elder":32,"lifespan":45,"gestation":60,"incubation":54,"mode":"egg","area":22,"space":32,"social":3,"diet":"seed","price":84,"speed":1.05,"length":0.49,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.42},
+"african_grey":{"name":"非洲灰鸚鵡","adult":3,"elder":32,"lifespan":45,"gestation":60,"incubation":54,"mode":"egg","area":20,"space":30,"social":3,"diet":"seed","price":92,"speed":1.02,"length":0.34,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.42},
+"toco_toucan":{"name":"托哥巨嘴鳥","adult":3,"elder":15,"lifespan":21,"gestation":60,"incubation":54,"mode":"egg","area":24,"space":36,"social":2,"diet":"fruit","price":88,"speed":1.08,"length":0.6,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.42},
+"indian_peafowl":{"name":"藍孔雀","adult":2,"elder":15,"lifespan":22,"gestation":55,"incubation":50,"mode":"egg","area":30,"space":43,"social":2,"diet":"seed","price":89,"speed":1.32,"length":1.65,"rate":0.69,"water_rate":0.8,"upkeep":1,"appeal":1.42},
+"bald_eagle":{"name":"白頭海鵰","adult":5,"elder":23,"lifespan":32,"gestation":70,"incubation":62,"mode":"egg","area":44,"space":64,"social":1,"diet":"fish","price":156,"speed":1.05,"length":0.94,"rate":0.69,"water_rate":0.8,"upkeep":2,"appeal":1.42},
+"snowy_owl":{"name":"雪鴞","adult":3,"elder":18,"lifespan":25,"gestation":60,"incubation":54,"mode":"egg","area":32,"space":46,"social":1,"diet":"meat","price":125,"speed":1.02,"length":0.63,"rate":0.69,"water_rate":0.8,"upkeep":1,"appeal":1.42},
+"barn_owl":{"name":"倉鴞","adult":2,"elder":14,"lifespan":20,"gestation":55,"incubation":50,"mode":"egg","area":26,"space":38,"social":1,"diet":"meat","price":105,"speed":0.95,"length":0.39,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.42},
+"great_white_pelican":{"name":"大白鵜鶘","adult":4,"elder":25,"lifespan":35,"gestation":65,"incubation":58,"mode":"egg","area":42,"space":60,"social":3,"diet":"fish","price":128,"speed":0.88,"length":1.65,"rate":0.69,"water_rate":0.8,"upkeep":2,"appeal":1.42},
+"white_stork":{"name":"白鸛","adult":3,"elder":21,"lifespan":30,"gestation":60,"incubation":54,"mode":"egg","area":36,"space":52,"social":2,"diet":"insect","price":105,"speed":1.12,"length":1.0,"rate":0.69,"water_rate":0.8,"upkeep":2,"appeal":1.42},
+"north_island_kiwi":{"name":"北島褐鷸鴕","adult":3,"elder":25,"lifespan":35,"gestation":60,"incubation":54,"mode":"egg","area":22,"space":34,"social":1,"diet":"insect","price":100,"speed":1.04,"length":0.46,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.42},
+"pteranodon":{"name":"無齒翼龍","adult":4,"elder":21,"lifespan":30,"gestation":65,"incubation":58,"mode":"egg","area":56,"space":78,"social":2,"diet":"fish","price":186,"speed":1.1,"length":1.72,"rate":0.69,"water_rate":0.8,"upkeep":2,"appeal":1.9},
+"quetzalcoatlus":{"name":"風神翼龍","adult":5,"elder":28,"lifespan":40,"gestation":70,"incubation":62,"mode":"egg","area":76,"space":100,"social":1,"diet":"meat","price":245,"speed":1.26,"length":2.8,"rate":0.69,"water_rate":0.8,"upkeep":2,"appeal":1.9},
+"rhamphorhynchus":{"name":"喙嘴翼龍","adult":3,"elder":14,"lifespan":20,"gestation":60,"incubation":54,"mode":"egg","area":28,"space":42,"social":2,"diet":"fish","price":116,"speed":1.13,"length":0.95,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.9},
 "rockhopper":{"name":"南方跳岩企鵝","adult":3,"elder":12,"lifespan":22,"gestation":65,"incubation":45,"mode":"egg","area":28,"space":40,"social":3,"diet":"fish","price":75,"speed":1.02,"length":0.5,"rate":0.58,"water_rate":0.85,"upkeep":1,"appeal":1.35},
 "flamingo":{"name":"大紅鶴","adult":3,"elder":12,"lifespan":22,"gestation":65,"incubation":45,"mode":"egg","area":30,"space":42,"social":4,"diet":"aquatic","price":72,"speed":1.02,"length":0.7,"rate":0.58,"water_rate":0.85,"upkeep":1,"appeal":1.35},
 "eurasian_otter":{"name":"歐亞水獺","adult":2,"elder":12,"lifespan":22,"gestation":65,"incubation":45,"mode":"live","area":30,"space":42,"social":1,"diet":"fish","price":104,"speed":1.4,"length":1.24,"rate":0.58,"water_rate":0.85,"upkeep":1,"appeal":1.35},
@@ -79,6 +94,21 @@ const DATA := {
 # [group, ideal, max adults, territory, activity, aggression, biomes, trees, ponds,
 #  shelter, enrichments, visitor sensitivity, slope preference, habitat guild]
 const ECOLOGY := {
+"blue_yellow_macaw":[true,3,6,0.28,0.82,0.18,["jungle","grass"],4,0,2,["feeder","log"],0.52,"flat","parrot"],
+"scarlet_macaw":[true,3,6,0.33,0.86,0.2,["jungle"],4,0,2,["feeder","log"],0.59,"flat","parrot"],
+"sulphur_cockatoo":[true,4,7,0.29,0.8,0.25,["grass","jungle"],3,0,2,["feeder","log"],0.48,"flat","parrot"],
+"african_grey":[true,4,8,0.34,0.72,0.19,["jungle"],4,0,3,["feeder","log"],0.78,"flat","parrot"],
+"toco_toucan":[true,2,4,0.46,0.68,0.24,["grass","jungle"],4,0,2,["feeder","log"],0.57,"flat","canopy"],
+"indian_peafowl":[true,2,5,0.39,0.62,0.25,["grass","jungle"],1,0,2,["feeder","log"],0.42,"flat","groundbird"],
+"bald_eagle":[false,1,2,0.81,0.73,0.82,["grass","alpine"],1,1,2,["feeder"],0.7,"varied","raptorbird"],
+"snowy_owl":[false,1,2,0.75,0.55,0.76,["snow","alpine"],0,0,2,["feeder","log"],0.75,"flat","raptorbird"],
+"barn_owl":[false,1,2,0.65,0.6,0.68,["grass","alpine"],1,0,3,["feeder"],0.84,"flat","raptorbird"],
+"great_white_pelican":[true,4,8,0.24,0.66,0.18,["grass","mud"],0,3,1,["feeder","bath"],0.46,"flat","waterbird"],
+"white_stork":[true,2,5,0.42,0.74,0.25,["grass","mud"],1,2,1,["feeder","bath"],0.55,"flat","waterbird"],
+"north_island_kiwi":[false,1,2,0.62,0.54,0.14,["leaf","jungle"],3,0,4,["feeder","log"],0.86,"varied","groundbird"],
+"pteranodon":[true,2,5,0.4,0.81,0.53,["grass","alpine"],0,1,2,["feeder"],0.62,"flat","pterosaur"],
+"quetzalcoatlus":[false,1,2,0.8,0.63,0.83,["grass","alpine"],0,0,2,["feeder","log"],0.72,"flat","pterosaur"],
+"rhamphorhynchus":[true,2,4,0.36,0.89,0.48,["grass","mud"],1,1,2,["feeder"],0.66,"flat","pterosaur"],
 "rockhopper":[true,3,4,0.25,0.62,0.18,["snow","alpine"],1,0,2,["log","feeder"],0.6,"flat","wet"],
 "flamingo":[true,4,5,0.22,0.62,0.12,["mud","grass"],1,0,2,["log","feeder"],0.6,"flat","wet"],
 "eurasian_otter":[false,1,2,0.62,0.62,0.32,["mud","grass","leaf"],1,0,2,["log","feeder"],0.6,"flat","wet"],
@@ -172,6 +202,9 @@ static func mixing(a: String,b: String) -> Dictionary:
 	var y:=ecology(b)
 	if a==b:
 		return {"level":0,"reason":"同類群居"} if x.group else {"level":1,"reason":"獨居領域，僅短期配對或親代照護"}
+	if a in PHASE244 or b in PHASE244:
+		if maxf(x.aggression,y.aggression)>.65:return {"level":2,"reason":"捕食與翼展安全風險"}
+		if a not in PHASE244 or b not in PHASE244:return {"level":1,"reason":"鳥園與地面動物需求不同"}
 	if a=="hippo" or b=="hippo":return {"level":2,"reason":"河馬領域與水域安全需求，不宜混養"}
 	if DATA[a].diet!="plant" or DATA[b].diet!="plant":
 		return {"level":2,"reason":"肉食及雜食物種不得與其他物種混養"}
@@ -185,10 +218,30 @@ const NEW_MODERN=["hippo","rhino","jaguar","tapir","moose","wildebeest","impala"
 const NEW_DINOS=["ankylosaurus","carnotaurus","pachycephalosaurus","oviraptor"]
 const PHASE242=["giant_panda","red_panda","snow_leopard","sun_bear","japanese_macaque","bactrian_camel","gorilla","chimpanzee","orangutan","ring_tailed_lemur","proboscis_monkey","tufted_capuchin","cheetah","cape_buffalo","meerkat","red_kangaroo","tree_kangaroo","eurasian_lynx","cassowary","thomson_gazelle"]
 const PHASE243=["rockhopper","flamingo","eurasian_otter","beaver","platypus","nile_crocodile","american_alligator","green_anaconda","red_ear_slider","polar_bear"]
-const EXTRA_MODERN=["koala"]+PHASE242+PHASE243
+const BIRDS_244=["blue_yellow_macaw","scarlet_macaw","sulphur_cockatoo","african_grey","toco_toucan","indian_peafowl","bald_eagle","snowy_owl","barn_owl","great_white_pelican","white_stork","north_island_kiwi"]
+const PTEROSAURS=["pteranodon","quetzalcoatlus","rhamphorhynchus"]
+const PHASE244=BIRDS_244+PTEROSAURS
+const FLIGHT={"blue_yellow_macaw":[1.15,4,38,2.8,false,"nest_box"],"scarlet_macaw":[1.18,4,42,3.0,false,"nest_box"],"sulphur_cockatoo":[0.95,4,32,2.5,false,"nest_box"],"african_grey":[0.7,4,28,2.3,false,"nest_box"],"toco_toucan":[0.9,4,30,2.1,false,"nest_box"],"indian_peafowl":[1.35,4,30,1.8,false,"ground_nest"],"bald_eagle":[2.35,6,100,3.6,false,"high_nest"],"snowy_owl":[1.62,6,64,2.8,false,"ground_nest"],"barn_owl":[1.05,4,36,2.8,true,"nest_box"],"great_white_pelican":[2.9,6,105,3.1,false,"ground_nest"],"white_stork":[2.0,6,70,3.2,false,"high_nest"],"north_island_kiwi":[0,0,0,0,true,"ground_nest"],"pteranodon":[4.0,8,180,4.2,false,"high_nest"],"quetzalcoatlus":[5.2,10,320,4.5,false,"ground_nest"],"rhamphorhynchus":[1.65,4,55,3.0,false,"high_nest"]}
+const EXTRA_MODERN=["koala"]+PHASE242+PHASE243+BIRDS_244
 const EXTRA_DINOS=["allosaurus","dilophosaurus","iguanodon","gallimimus"]
 const DINOS=["triceratops","raptor","stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","trex","spinosaurus"]+NEW_DINOS+EXTRA_DINOS
+const PREHISTORIC=DINOS+PTEROSAURS
 const META={
+"blue_yellow_macaw":{"english":"Blue-and-yellow macaw","scientific":"Ara ararauna","region":"南美熱帶森林"},
+"scarlet_macaw":{"english":"Scarlet macaw","scientific":"Ara macao","region":"中南美熱帶森林"},
+"sulphur_cockatoo":{"english":"Sulphur-crested cockatoo","scientific":"Cacatua galerita","region":"澳洲及新幾內亞林地"},
+"african_grey":{"english":"African grey parrot","scientific":"Psittacus erithacus","region":"西中非森林"},
+"toco_toucan":{"english":"Toco toucan","scientific":"Ramphastos toco","region":"南美林地及草原邊緣"},
+"indian_peafowl":{"english":"Indian peafowl","scientific":"Pavo cristatus","region":"南亞林地與開闊地"},
+"bald_eagle":{"english":"Bald eagle","scientific":"Haliaeetus leucocephalus","region":"北美河湖與海岸"},
+"snowy_owl":{"english":"Snowy owl","scientific":"Bubo scandiacus","region":"北極苔原"},
+"barn_owl":{"english":"Barn owl","scientific":"Tyto alba","region":"開闊草原與農地"},
+"great_white_pelican":{"english":"Great white pelican","scientific":"Pelecanus onocrotalus","region":"非洲與歐亞湖泊濕地"},
+"white_stork":{"english":"White stork","scientific":"Ciconia ciconia","region":"歐亞非開闊濕地"},
+"north_island_kiwi":{"english":"North Island brown kiwi","scientific":"Apteryx mantelli","region":"紐西蘭北島森林"},
+"pteranodon":{"english":"Pteranodon","scientific":"Pteranodon longiceps","region":"晚白堊紀北美海岸（推測）"},
+"quetzalcoatlus":{"english":"Quetzalcoatlus","scientific":"Quetzalcoatlus northropi","region":"晚白堊紀北美內陸（推測）"},
+"rhamphorhynchus":{"english":"Rhamphorhynchus","scientific":"Rhamphorhynchus muensteri","region":"晚侏羅紀歐洲潟湖（推測）"},
 "rockhopper":{"english":"Southern rockhopper penguin","scientific":"Eudyptes chrysocome","region":"南大洋島嶼"},
 "flamingo":{"english":"Greater flamingo","scientific":"Phoenicopterus roseus","region":"非洲、南歐與西南亞潟湖"},
 "eurasian_otter":{"english":"Eurasian otter","scientific":"Lutra lutra","region":"歐亞河流及濕地"},
@@ -246,12 +299,12 @@ const META={
 "gallimimus":{"english":"Gallimimus","scientific":"Gallimimus bullatus","region":"晚白堊紀蒙古"}
 }
 
-const CATEGORIES=["全部","哺乳類","鳥類","草食動物","肉食動物","雜食動物","恐龍","已解鎖","未解鎖","靈長類","亞洲動物","濕地動物","爬蟲類"]
+const CATEGORIES=["全部","哺乳類","鳥類","草食動物","肉食動物","雜食動物","恐龍","已解鎖","未解鎖","靈長類","亞洲動物","濕地動物","爬蟲類","翼龍","鳥園"]
 static func diet_label(key:String)->String:
 	if key=="tree_kangaroo":return "嫩葉蔬果（葉食）"
 	if key=="sun_bear":return "雜食（蔬果配方）"
 	if key=="cassowary":return "果食（蔬果配方）"
-	return {"plant":"草食","meat":"肉食","mixed":"雜食","eucalyptus":"桉葉專食","bamboo":"竹葉專食","fruit":"蔬果專食","primate":"靈長混合飼料","fish":"魚類配方","aquatic":"水生無脊椎配方"}[DATA[key].diet]
+	return {"plant":"草食","meat":"肉食","mixed":"雜食","eucalyptus":"桉葉專食","bamboo":"竹葉專食","fruit":"蔬果專食","primate":"靈長混合飼料","fish":"魚類配方","aquatic":"水生無脊椎配方","seed":"種子配方","insect":"昆蟲配方"}[DATA[key].diet]
 static func is_dinosaur(key:String)->bool:
 	return key in DINOS
 static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
@@ -262,31 +315,48 @@ static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
 	var hay: String=(terrain_text+" "+d.name+" "+key+" "+str(m.get("english",""))+" "+str(m.get("scientific",""))+" "+str(m.get("region",""))+" "+str(d.price)+" "+str(e.biomes)+" "+str(e.guild)).to_lower()
 	if not query.strip_edges().is_empty() and not hay.contains(query.strip_edges().to_lower()):return false
 	match category:
-		1:return not is_dinosaur(key) and key not in ["ostrich","cassowary","rockhopper","flamingo","nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
-		2:return key in ["ostrich","cassowary","rockhopper","flamingo"]
+		1:return key not in PHASE244 and not is_dinosaur(key) and key not in ["ostrich","cassowary","rockhopper","flamingo","nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
+		2:return key in BIRDS_244 or key in ["ostrich","cassowary","rockhopper","flamingo"]
 		3:return d.diet in ["plant","eucalyptus","bamboo"] or key=="tree_kangaroo"
-		4:return d.diet in ["meat","fish"] or key in ["platypus","flamingo"]
-		5:return d.diet in ["mixed","fruit","primate"] and key!="tree_kangaroo"
+		4:return d.diet in ["meat","fish","insect"] or key in ["platypus","flamingo"]
+		5:return d.diet in ["mixed","fruit","primate","seed"] and key!="tree_kangaroo"
 		6:return is_dinosaur(key)
 		7:return unlocked
 		8:return not unlocked
 		9:return key in PRIMATES
 		10:return key in PHASE242.slice(0,6) or key in ["orangutan","proboscis_monkey","eurasian_lynx","tiger"]
-		11:return key in PHASE243 or key in ["capybara","hippo","tapir"]
+		11:return key in ["great_white_pelican","white_stork"] or key in PHASE243 or key in ["capybara","hippo","tapir"]
 		12:return key in ["nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
+		13:return key in PTEROSAURS
+		14:return key in PHASE244
 	return true
 
-const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus","koala","allosaurus","dilophosaurus","iguanodon","gallimimus"]+PHASE242+PHASE243
+const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus","koala","allosaurus","dilophosaurus","iguanodon","gallimimus"]+PHASE242+PHASE243+PHASE244
 
 static func thumbnail(key:String)->Texture2D:
 	var i:=THUMB_KEYS.find(key)
 	if i<0:return null
 	var t:=AtlasTexture.new()
-	t.atlas=load("res://art/wetland_atlas.png")
+	t.atlas=load("res://art/bird_atlas.png")
 	t.region=Rect2((i%8)*64,(i/8)*64,64,64)
 	return t
 
 const TEMPERATURE={
+"blue_yellow_macaw":26,
+"scarlet_macaw":26,
+"sulphur_cockatoo":23,
+"african_grey":25,
+"toco_toucan":25,
+"indian_peafowl":24,
+"bald_eagle":15,
+"snowy_owl":3,
+"barn_owl":18,
+"great_white_pelican":22,
+"white_stork":18,
+"north_island_kiwi":15,
+"pteranodon":23,
+"quetzalcoatlus":24,
+"rhamphorhynchus":23,
 "rockhopper":5,
 "flamingo":21,
 "eurasian_otter":15,

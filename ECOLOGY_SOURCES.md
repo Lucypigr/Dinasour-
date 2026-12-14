@@ -103,3 +103,25 @@
 | 北極熊 | [Polar Bears International](https://www.polarbearsinternational.org/news-media/articles/polar-bears-oceans-facts/) — 冰冷環境、游泳；肉食，遊戲池塘非海冰環境。 |
 
 原有水豚、河馬、低地貘追加選擇性水域活動（河馬以水底推進呈現），未建水池的既有園區仍沿用原照護。建立真實水域後才計入這三種的水域福利；原裝飾水景、浸水池和水槽不等同游泳區。
+
+## Phase 24.4｜鳥類與史前翼龍（2026-12-15）
+
+| 物種 | 參考來源與遊戲化方向 |
+|---|---|
+| 藍黃金剛鸚鵡 | [Zoo Atlanta](https://zooatlanta.org/animal/blue-and-yellow-macaw/) — 群體、種子、果實、林冠；棲木與種子餵食。 |
+| 緋紅金剛鸚鵡 | [Rainforest Alliance](https://www.rainforest-alliance.org/species/macaw/) — 林冠、果實／種子及群體。 |
+| 葵花鳳頭鸚鵡 | [Australia Zoo](https://australiazoo.com.au/wildlife/our-animals/sulphur-crested-cockatoo/) — 群體及種子覓食，高處棲息。 |
+| 非洲灰鸚鵡 | [BirdLife International](https://datazone.birdlife.org/species/factsheet/grey-parrot-psittacus-erithacus) — 森林樹冠、種子及社交。 |
+| 托哥巨嘴鳥 | [National Aviary](https://www.aviary.org/birds-habitats/our-birds/?search=toco+toucan) — 果食、樹冠及短距離飛行。 |
+| 藍孔雀 | [Cornell Lab](https://www.allaboutbirds.org/guide/Indian_Peafowl/lifehistory) — 地面取食、雄鳥展尾及短程飛行。 |
+| 白頭海鵰 | [Cornell Lab](https://www.allaboutbirds.org/guide/Bald_Eagle/lifehistory/) — 高處巢、盤旋、魚食。 |
+| 雪鴞 | [Cornell Lab](https://www.allaboutbirds.org/guide/Snowy_Owl/lifehistory) — 開闊地、地面築巢、日夜皆可活動。 |
+| 倉鴞 | [University of Michigan Animal Diversity Web](https://animaldiversity.org/accounts/Tyto_alba/) — 夜間獵食、安靜巢洞。 |
+| 大白鵜鶘 | [Animal Diversity Web](https://animaldiversity.org/accounts/Pelecanus_onocrotalus/) — 魚食、游泳、群體巢地及滑翔。 |
+| 白鸛 | [Animal Diversity Web](https://animaldiversity.org/accounts/Ciconia_ciconia/) — 淺水覓食、高處大型巢、滑翔。 |
+| 北島褐鷸鴕 | [New Zealand Department of Conservation](https://www.doc.govt.nz/globalassets/documents/conservation/native-animals/birds/taxon-plan-for-northland-brown-kiwi-2010-2019.pdf) — 不飛行、夜行、地面／隱蔽巢及無脊椎動物食性。 |
+| 無齒翼龍 | [Pterosaur diet review](https://pmc.ncbi.nlm.nih.gov/articles/PMC6849529/) — 海岸魚食是科學支持的解釋，具體停棲、繁殖照護與飛行路線為遊戲推測。 |
+| 風神翼龍 | [Functional morphology](https://www.tandfonline.com/doi/abs/10.1080/02724634.2020.1780247)、[Quetzalcoatlus morphology](https://www.tandfonline.com/doi/full/10.1080/02724634.2021.1907587) — 大型無齒翼龍，陸地覓食、滑翔為合理模型；詳細軟組織顏色、求偶及巢行為未知。 |
+| 喙嘴翼龍 | [Pterosaur dietary evidence](https://pmc.ncbi.nlm.nih.gov/articles/PMC7595196/) — 長尾、齒與魚食相關證據；個別產卵與親代照顧屬遊戲化推測。 |
+
+鳥園最小高度、翼展、有效體積、飼料配方、照護需求及繁殖時間均為模型尺度與遊戲平衡，絕非現實圈養或保育標準。大型翼龍起降使用簡化有界航點，非科學飛行力學復原；百科將史前推測區別於已知學名、分類及年代。

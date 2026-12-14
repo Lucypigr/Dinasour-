@@ -6,8 +6,8 @@ const CATALOG=preload("res://ParkBuildCatalog.gd")
 const MODELS=preload("res://ParkSceneryModels.gd")
 const ITEMS=CATALOG.PROPS
 const ITEM_LIMIT=160
-const CATEGORIES=CATALOG.PAGES+[[]]
-const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景","濕地水域"]
+const CATEGORIES=CATALOG.PAGES+[[],[]]
+const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景","濕地水域","鳥園"]
 var themes:Dictionary={}
 var rotations:Dictionary={}
 var paid:Dictionary={}
@@ -102,6 +102,7 @@ func decor_cell(c: Variant) -> bool:
 	return c is Vector2i and park.construction.within_cell(c) and not park.construction.protected_path(c) and not park.staff.road(c) and not park.guests.facilities.has(c) and not park.guests.platforms.has(c) and (valid_cell(c) or park.habitats.region_at(c)<0)
 
 func free_cell(c: Variant,decor:=false) -> bool:
+	if park.aviary!=null and park.aviary.props.has(c):return false
 	if park.wetland!=null and (park.wetland.props.has(c) or park.construction.wet_cells.has(c)):return false
 	if not (decor_cell(c) if decor else valid_cell(c)) or not park.construction.flat_cell(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return false
 	for supply in park.specialist_food.values():
@@ -111,6 +112,7 @@ func free_cell(c: Variant,decor:=false) -> bool:
 	return true
 
 func finish(msg: String) -> bool:
+	if park.aviary!=null:park.aviary.invalidate()
 	status=msg
 	if park.ecology!=null: park.ecology.invalidate()
 	park.persist()
@@ -310,7 +312,7 @@ func compatible(kind: String,i: int) -> bool:
 	if i<0 or i>=park.animals.size(): return false
 	if preload("res://ParkArboreal.gd").HEIGHTS.has(kind):return false
 	if kind=="wallow":return park.population.records[i].species in ["hippo","tapir"]
-	if kind in ["cool_zone","warm_zone"]:return park.population.records[i].species in SPECIES.PHASE242+SPECIES.PHASE243
+	if kind in ["cool_zone","warm_zone"]:return park.population.records[i].species in SPECIES.PHASE242+SPECIES.PHASE243+SPECIES.PHASE244
 	return SPECIES.ecology(park.population.records[i].species).enrich.has(CATALOG.group(kind))
 
 func source(i: int,bath_only:=false) -> Variant:
@@ -416,6 +418,7 @@ func refresh_target():
 		status="已選擇地格" if valid else "點選園區空地" if category==2 or category>=4 else "請選擇封閉新棲地"
 
 func details() -> String:
+	if category==10:return park.aviary.details(target)+"\n"+status
 	if category==9:
 		return "濕地｜實際池水 %.2f m｜水格 %d｜水質 %d%%｜水域活動 %d\n%s"%[park.wetland.depth(target) if target is Vector2i else 0.0,park.construction.wet_cells.size(),roundi(park.wetland.pool_quality(region())),park.wetland.visits,status]
 	if category==3:
@@ -537,6 +540,23 @@ func buttons():
 	menu.set_meta("base_title","分類")
 	park.buttons.add_child(menu)
 	menu.item_selected.connect(func(i):category=i;page=0;cancel_prop();refresh_target();update())
+	if category==10:
+		if not park.aviary.hint_seen:
+			status="先圈選棲地並連接道路入口，再選擇圍欄與屋頂。錯誤結構將暫停飛行。"
+			park.button("略過提示",func():park.aviary.hint_seen=true;park.persist();update())
+		if page==0:
+			for kind in park.aviary.WALLS:park.button(park.aviary.WALLS[kind][2],park.aviary.build_wall.bind(target,kind))
+			for kind in park.aviary.ROOFS:park.button(park.aviary.ROOFS[kind][2],park.aviary.build_roof.bind(target,kind))
+			for kind in park.aviary.DOORS:park.button(park.aviary.DOORS[kind][1],park.aviary.build_door.bind(target,kind))
+			park.button("拆除屋頂格",park.aviary.remove_roof.bind(target))
+		elif page==6:
+			for kind in park.aviary.THEMES:park.button(park.aviary.THEMES[kind][0],park.aviary.preset.bind(target,kind))
+		else:
+			for kind in park.aviary.PROPS.keys().slice((page-1)*4,page*4):park.button("%s −%d"%[park.aviary.PROPS[kind][0],park.aviary.PROPS[kind][1]],park.aviary.place.bind(target,kind))
+			park.button("拆除鳥園設施",park.aviary.remove.bind(target))
+		park.button("下一頁",func():page=(page+1)%7;update())
+		park.button("返回",close)
+		return
 	if category==9:
 		if not park.wetland.hint_seen:
 			status="在封閉棲地點選空地：挖淺水／深水、排水；保留可達岸線。可跳過提示。"

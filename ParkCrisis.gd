@@ -105,6 +105,7 @@ func build_clinic() -> bool:
 func infect(i: int) -> bool:
 	var uid:=id_at(i)
 	if uid<0 or sick.has(uid) or immunity.has(uid) or escaped(i): return false
+	if park.aviary!=null:park.aviary.release(uid)
 	sick[uid]={"severity":12.0,"time":0.0,"treatment":0.0,"kind":"infection"}
 	mark(i,"+")
 	status=park.animal_name(i)+" 出現感染"
@@ -113,6 +114,7 @@ func infect(i: int) -> bool:
 func injure(i: int,severity: float) -> bool:
 	var uid:=id_at(i)
 	if uid<0 or sick.has(uid) or escaped(i): return false
+	if park.aviary!=null:park.aviary.release(uid)
 	sick[uid]={"severity":clampf(severity,12,100),"time":0.0,"treatment":0.0,"kind":"injury"}
 	mark(i,"!")
 	status=park.animal_name(i)+" 受傷，須診療"
@@ -184,6 +186,7 @@ func trigger_escape(i: int,e: Vector3i) -> bool:
 	var id:=home_id(i)
 	var home: Vector2i=cells[0] if park.habitats.region_at(cells[0])==id else cells[1]
 	var outside: Vector2i=cells[1] if home==cells[0] else cells[0]
+	if park.aviary!=null:park.aviary.release(id_at(i))
 	escape={"id":id_at(i),"gate":e,"home":home,"outside":outside,"repaired":false,"capture":0.0,"roam":0.0}
 	park.animals[i].position=park.construction.grounded(park.construction.cell_world(outside))
 	park.brains[i].reset()

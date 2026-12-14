@@ -88,10 +88,11 @@ const WELFARE_LABELS := ["飽足","水分","體力","健康","舒適","空間","
 var habitat_food: Dictionary = {}
 var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
-var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{}}
-const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料"}
-const GAME_VERSION="24.3"
+var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{}}
+const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料"}
+const GAME_VERSION="24.4"
 var wetland:Node3D
+var aviary:Node3D
 var arboreal:RefCounted
 var market: Node
 
@@ -166,6 +167,8 @@ func _ready():
 	add_child(guide)
 	ecology=preload("res://ParkEcology.gd").new(self)
 	arboreal=preload("res://ParkArboreal.gd").new(self)
+	aviary=preload("res://ParkAviary.gd").new(self)
+	add_child(aviary)
 	progress=preload("res://ParkProgress.gd").new(self)
 	add_child(progress)
 	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
@@ -214,7 +217,9 @@ func build_ui():
 	extra_font.data=Marshalls.base64_to_raw(preload("res://ParkExtraFont.gd").DATA).decompress(preload("res://ParkExtraFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
 	var wetland_font := FontFile.new()
 	wetland_font.data=Marshalls.base64_to_raw(preload("res://ParkWetlandFont.gd").DATA).decompress(preload("res://ParkWetlandFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	font.fallbacks=[extra_font,wetland_font]
+	var bird_font := FontFile.new()
+	bird_font.data=Marshalls.base64_to_raw(preload("res://ParkBirdFont.gd").DATA).decompress(preload("res://ParkBirdFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	font.fallbacks=[extra_font,wetland_font,bird_font]
 	theme.default_font = font
 	theme.default_font_size = 16
 	ux=preload("res://ParkUI.gd").new(self)
@@ -496,6 +501,7 @@ func append_individual(record: Dictionary,pos: Vector3,home: bool):
 	players[-1].speed_scale=0.0 if clock.suspended else float(clock.speed)
 
 func remove_individual(i: int):
+	if aviary!=null:aviary.release(int(animals[i].get_meta("population_uid",-1)))
 	if wetland!=null:wetland.release(int(animals[i].get_meta("population_uid",-1)))
 	if arboreal!=null:arboreal.release(int(animals[i].get_meta("population_uid",-1)))
 	animals[i].queue_free()
@@ -951,7 +957,7 @@ func construction_tap(p: Vector3):
 		else:
 			build_end_selected = true
 		build_plan = construction.path_preview(build_anchor,point,build_style,build_theme,build_replace) if build_mode == "path" else construction.fence_preview(build_anchor,point,build_style,build_theme,build_replace)
-	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
+	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or aviary.props.has(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
 		build_plan.valid=false
 	var anchor: Vector3 = construction.cell_world(build_anchor) if build_mode == "path" else construction.vertex_world(build_anchor)
 	var price: int = build_plan.get("price",0)
@@ -974,7 +980,7 @@ func apply_construction():
 		info="緊急閉園期間請先修復大門及捕捉動物。"
 		refresh()
 		return
-	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
+	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or aviary.props.has(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
 		return
 	var before := construction.snapshot()
 	if not construction.commit(build_plan,cash):
@@ -1034,6 +1040,7 @@ func apply_construction():
 	refresh()
 
 func reconcile_habitats():
+	if aviary!=null:aviary.reconcile()
 	if wetland!=null:wetland.clear_animals();wetland.reconcile();wetland.recover()
 	if arboreal!=null:arboreal.clear()
 	if ecology!=null: ecology.invalidate()
@@ -1171,6 +1178,7 @@ func transfer_animal():
 		info=reason
 		refresh()
 		return
+	aviary.release(population.records[i].id)
 	arboreal.release(population.records[i].id)
 	wetland.release(population.records[i].id)
 	if habitat_starter:
@@ -1223,7 +1231,7 @@ func food_supply(kind: String) -> Dictionary:
 	return habitat_eucalyptus if kind=="eucalyptus" else habitat_meat if kind=="meat" else habitat_food
 
 func feed_cost(kind: String) -> int:
-	return {"plant":12,"meat":18,"eucalyptus":20,"bamboo":19,"fruit":17,"primate":22,"fish":22,"aquatic":20}.get(kind,12)
+	return {"plant":12,"meat":18,"eucalyptus":20,"bamboo":19,"fruit":17,"primate":22,"fish":22,"aquatic":20,"seed":15,"insect":20}.get(kind,12)
 
 func add_habitat_food(c: Vector2i,kind: String):
 	var supply:=food_supply(kind)
@@ -1232,6 +1240,9 @@ func add_habitat_food(c: Vector2i,kind: String):
 
 func feed_target(id:int,kind:String="plant")->Variant:
 	if kind=="eucalyptus":return arboreal.rack(id)
+	if aviary!=null:
+		var bird_feeder:Variant=aviary.feeder(id,kind)
+		if bird_feeder!=null:return bird_feeder
 	if kind in ["fish","aquatic"]:
 		var f:Variant=wetland.feeder(id)
 		if f!=null:return f
@@ -1280,7 +1291,7 @@ func facility_valid(kind: String) -> bool:
 	if not habitat_mode or not facility_mode or habitat_starter or not habitats.usable(destination_id()):
 		return false
 	var c: Vector2i = habitat_target
-	return construction.flat_cell(c) and not wetland.props.has(c) and not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and not habitat_eucalyptus.has(c) and not specialist_food.values().any(func(supply):return supply.get(c,0)>0) and cash >= facility_cost(kind)
+	return construction.flat_cell(c) and not wetland.props.has(c) and not aviary.props.has(c) and not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and not habitat_eucalyptus.has(c) and not specialist_food.values().any(func(supply):return supply.get(c,0)>0) and cash >= facility_cost(kind)
 
 func facility_cost(kind:String)->int:
 	return {"water":24,"rest":20,"large_water":48,"food":40}.get(kind,999999)
@@ -1388,6 +1399,11 @@ func find_facility(i: int,kind: String,allow_broken:=false) -> Variant:
 			if distance < shortest:
 				shortest = distance
 				closest = f
+	if kind=="water" and population.records[i].species in preload("res://ParkSpecies.gd").BIRDS_244:
+		for f in aviary.props:
+			if aviary.props[f]!="bird_bath" or habitats.region_at(f)!=id or not staff.serviceable(f):continue
+			var distance:int=absi(f.x-c.x)+absi(f.y-c.y)
+			if distance<shortest:shortest=distance;closest=f
 	return closest
 
 func choose(index: int):
@@ -1484,7 +1500,7 @@ func economy_details() -> String:
 
 func refresh():
 	var total_stock := stock
-	for amount in habitat_food.values()+habitat_meat.values()+habitat_eucalyptus.values()+specialist_food.bamboo.values()+specialist_food.fruit.values()+specialist_food.primate.values():
+	for amount in habitat_food.values()+habitat_meat.values()+habitat_eucalyptus.values()+specialist_food.values().reduce(func(a,b):return a+b.values(),[]):
 		total_stock += int(amount)
 	var headline := ("沙盒｜" if sandbox else "")+"現金 %d  ·  飼料 %d  ·  遊客 %d  ·  動物 %d" % [cash, total_stock, visitors.size(), animals.size()]
 	if summary.text != headline:
@@ -1604,7 +1620,7 @@ func food_source(i: int) -> Variant:
 	if diet(i)=="mixed":
 		for f in habitat_meat: supply[f]=int(supply.get(f,0))+int(habitat_meat[f])
 	for f in supply:
-		if supply[f] > 0 and habitats.region_at(f) == id and id >= 0 and habitat_art.items.get(f)!="hanging_feeder":
+		if supply[f] > 0 and habitats.region_at(f) == id and id >= 0 and habitat_art.items.get(f)!="hanging_feeder" and (not aviary.props.has(f) or float(aviary.PROPS[aviary.props[f]][2])<.65 or not aviary.eligible(i)):
 			var d: int = absi(c.x-f.x)+absi(c.y-f.y)
 			if d < dist:
 				dist = d
@@ -1621,6 +1637,8 @@ func valid_goal(i: int) -> bool:
 				return food_supply(food_at(i,b.resource)).get(b.resource,0)>0 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
 			return stock>0 and site>=0 and diet(i)=="plant"
 		"water","rest":
+			if b.intent=="water" and population.records[i].species in preload("res://ParkSpecies.gd").BIRDS_244 and aviary.props.get(b.resource)=="bird_bath":
+				return staff.serviceable(b.resource) and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
 			return not relocated[i] or (welfare.facilities.get(b.resource,"")==b.intent and staff.serviceable(b.resource) and (b.intent!="water" or staff.water_available(b.resource)))
 		"social","herd":
 			return b.companion>=0 and same_habitat(i,b.companion) and population.records[i].species==population.records[b.companion].species
@@ -1952,20 +1970,29 @@ func behavior_tick(i: int,dt: float) -> String:
 
 func step_animal(i: int,dt: float):
 	if crisis.escaped(i):
+		aviary.release(population.records[i].id)
 		arboreal.release(population.records[i].id)
 		wetland.release(population.records[i].id)
 		crisis.move_escaped(i,dt)
 		return
 	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
-	var aquatic:Variant=wetland.step_animal(i,dt)
-	var tree:Variant=arboreal.step(i,dt) if aquatic==null else null
-	var active:String=str(aquatic) if aquatic!=null else behavior_tick(i,dt) if tree==null else str(tree)
+	var flying:Variant=aviary.step_animal(i,dt)
+	var aquatic:Variant=wetland.step_animal(i,dt) if flying==null else null
+	var tree:Variant=arboreal.step(i,dt) if aquatic==null and flying==null else null
+	var active:String=str(flying) if flying!=null else str(aquatic) if aquatic!=null else behavior_tick(i,dt) if tree==null else str(tree)
+	var record:Dictionary=population.records[i]
+	if flying==null and record.species in preload("res://ParkSpecies.gd").PHASE244:
+		if aviary.use_bath(i,dt):active="water"
+		var night:bool=economy.day_time>economy.DAY_SECONDS*.65
+		if record.species=="indian_peafowl" and record.sex=="M" and population.records.any(func(r):return r.mate==record.id and r.court>0):animate(i,"court")
+		elif active=="rest" and record.species in ["barn_owl","north_island_kiwi"] and not night:animate(i,"rest")
+		elif not record.pregnancy.is_empty() and active=="rest":animate(i,"nest")
 	var visual:Node3D=animals[i].get_meta("motion_model")
 	var bathing:bool=active=="enrich" and habitat_art.items.get(brains[i].resource)=="wallow"
 	var hop:float=absf(sin(float(elapsed)*7.0))*.19 if population.records[i].species=="red_kangaroo" and players[i].current_animation in ["walk","run"] else 0.0
 	visual.position.y=move_toward(visual.position.y,float(visual.get_meta("base_y",0.0))-(.20 if bathing else 0.0)+hop,dt*2.5)
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active in ["rest","tree_rest"],active in ["social","enrich","tree_rest","wet_activity"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0)))
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active in ["rest","tree_rest"],active in ["social","enrich","tree_rest","wet_activity","flight"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0)))
 	if brains[i].intent=="explore" and players[i].current_animation=="run":
 		welfare.individuals[i].energy=maxf(0.0,welfare.individuals[i].energy-dt*.28)
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:
@@ -2096,6 +2123,7 @@ func persist():
 	file.set_value("park","ecology",ecology.snapshot())
 	file.set_value("park","habitat_art",habitat_art.snapshot())
 	file.set_value("park","wetland",wetland.snapshot())
+	file.set_value("park","aviary",aviary.snapshot())
 	file.set_value("park","tutorial_step",guide.step)
 	file.set_value("park","tutorial_v2",guide.tutorial.snapshot())
 	file.set_value("park","progress",progress.snapshot())
@@ -2189,6 +2217,12 @@ func restore():
 	wetland.restore(file.get_value("park","wetland",{}))
 	wetland.reconcile()
 	wetland.recover()
+	aviary.restore(file.get_value("park","aviary",{}))
+	aviary.reconcile()
+	for i in animals.size():
+		if population.records[i].species in preload("res://ParkSpecies.gd").PHASE244 and relocated[i] and construction.wet_cells.has(construction.cell(animals[i].position)):aviary.ground(i)
+	population.reconcile_nests()
+	guests.refresh_views()
 	economy.restore(file.get_value("park","economy",{}))
 	research.restore(file.get_value("park","research") if file.has_section_key("park","research") else null)
 	progress.restore(file.get_value("park","progress",{}))

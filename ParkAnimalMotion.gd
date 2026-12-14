@@ -2,6 +2,7 @@ extends RefCounted
 ## Canonical animation vocabulary. Existing licensed source clips stay intact.
 ## Derived clips use small additive rotations on existing head/neck tracks.
 const CLIPS=["idle","walk","eat","run","drink","rest","alert","social","forage"]
+const FLIGHT_CLIPS=["takeoff","flap","glide","land","perch","court","nest"]
 const WATER_CLIPS=["swim","dive","wade","bask","water_forage","bottom_walk"]
 static var cache: Dictionary={}
 static var shadow_material: ShaderMaterial
@@ -58,7 +59,7 @@ static func install(model: Node3D, player: AnimationPlayer, species: String):
 		cache[token]={"animation":animation,"source":provenance}
 		lib.add_animation(key,animation)
 		sources[key]=provenance
-	if species in preload("res://ParkSpecies.gd").PHASE243 or species in ["capybara","hippo","tapir"]:
+	if species in preload("res://ParkSpecies.gd").PHASE243 or species in ["capybara","hippo","tapir","great_white_pelican","white_stork"]:
 		for key in WATER_CLIPS:
 			if player.has_animation(key):
 				player.get_animation(key).loop_mode=Animation.LOOP_LINEAR
@@ -88,6 +89,11 @@ static func install(model: Node3D, player: AnimationPlayer, species: String):
 			lib.add_animation(key,derived)
 			cache[token]={"animation":derived,"source":"derived"}
 			sources[key]="derived"
+	if species in preload("res://ParkSpecies.gd").PHASE244:
+		for key in FLIGHT_CLIPS:
+			if player.has_animation(key):
+				player.get_animation(key).loop_mode=Animation.LOOP_LINEAR
+				sources[key]="authored"
 	model.set_meta("motion_sources",sources)
 
 static func derive(model: Node3D, base: Animation, key: String) -> Animation:

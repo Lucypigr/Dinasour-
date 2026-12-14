@@ -126,7 +126,7 @@ func valid_site(c: Vector2i) -> bool:
 	return park.construction.within_cell(c) and not park.construction.protected_path(c) and park.construction.flat_cell(c) and not park.staff.road(c) and (park.habitat_art==null or not park.habitat_art.items.has(c)) and park.habitats.region_at(c)<0 and not access(c).is_empty()
 
 func valid_platform(c: Vector2i) -> bool:
-	if not reachable.has(c):
+	if not reachable.has(c) or (park.aviary!=null and park.aviary.props.has(c)):
 		return false
 	if c==VIEW:
 		return true
@@ -245,8 +245,8 @@ func refresh_views():
 				if opaque:
 					for d:Vector2i in DIRS:
 						var e:Vector3i=park.habitats.edge(c,c+d)
-						if park.construction.fences.has(e) and park.construction.transparency(e)>.1 and park.habitats.region_at(c+d)==park.habitats.region_at(park.construction.cell(park.animals[group.animals[0]].position)):opaque=false
-				views.append({"key":key,"cell":c,"animals":group.animals,"platform":platforms.has(c),"opaque":opaque})
+						if park.construction.fences.has(e) and (park.construction.transparency(e)>.1 or park.aviary!=null and park.aviary.walls.has(e)) and park.habitats.region_at(c+d)==park.habitats.region_at(park.construction.cell(park.animals[group.animals[0]].position)):opaque=false
+				views.append({"key":key,"cell":c,"animals":group.animals,"platform":platforms.has(c) or (park.aviary!=null and park.aviary.props.get(c)=="high_walk"),"opaque":opaque})
 				view_index[[key,c]]=views[-1]
 	var total:=0.0
 	for key in regions:
@@ -464,7 +464,7 @@ func sightline(origin:Vector3,animal:Vector3,eye:float,target_height:float)->flo
 		var t:=float(j)/count
 		var point:=origin.lerp(animal,t)
 		var c:Vector2i=park.construction.cell(point)
-		var height:=lerpf(eye,target_height,t)
+		var height:=lerpf(eye,animal.y+target_height,t)
 		if c!=prev:
 			var mid:=Vector2i(c.x,prev.y)
 			for pair in [[prev,mid],[mid,c]]:
@@ -474,7 +474,7 @@ func sightline(origin:Vector3,animal:Vector3,eye:float,target_height:float)->flo
 				checked[e]=true
 				var style:Array=park.BUILD_CATALOG.FENCES[park.construction.fence_styles.get(e,"legacy")]
 				# A wall never awards a full view; a tall animal may be partially visible.
-				var trans:float=style[4]
+				var trans:float=.87 if park.aviary!=null and park.aviary.walls.has(e) else style[4]
 				visibility*=trans if height<=float(style[2]) else lerpf(trans,1.0,.65)
 			prev=c
 		if not checked.has(c):
@@ -493,7 +493,9 @@ func view_sample(view:Dictionary)->Dictionary:
 	var result:Dictionary={"quality":-1.0,"species":"","active":false,"index":-1,"blocked":view.get("opaque",false),"landscape":0.0}
 	var origin:Vector3=park.construction.cell_world(view.cell)
 	var window:Variant=park.wetland.glass_target(view.cell) if park.wetland.props.get(view.cell)=="glass_view" else null
-	var reach:=6.0 if view.platform else 4.5
+	var elevated:bool=park.aviary!=null and park.aviary.props.get(view.cell)=="high_walk"
+	if elevated:origin.y=1.45
+	var reach:=11.0 if elevated else 6.0 if view.platform else 4.5
 	for i in view.animals:
 		if i<0 or i>=park.animals.size() or park.crisis.escaped(i): continue
 		var animal:Vector3=park.animals[i].position
@@ -503,7 +505,7 @@ func view_sample(view:Dictionary)->Dictionary:
 		var distance:=sample_origin.distance_to(animal)
 		if distance>reach: continue
 		var species:String=park.population.records[i].species
-		var visibility:=sightline(origin,animal,1.35 if view.platform else .95,clampf(float(SPECIES[species].length)*.45,.48,2.6))
+		var visibility:=sightline(origin,animal,2.8 if elevated else 1.35 if view.platform else .95,clampf(float(SPECIES[species].length)*.45,.48,2.6))
 		if underwater:
 			if through_glass:visibility=.90*park.wetland.pool_quality(park.habitats.region_at(park.construction.cell(animal)))/100.0
 			else:visibility*=.28
@@ -513,7 +515,7 @@ func view_sample(view:Dictionary)->Dictionary:
 		var welfare:float=park.welfare.overall(park.welfare_scores(i))
 		var eco:Dictionary=park.ecology.report(i)
 		var landscape:=float(eco.score)*.6+scenery_at(view.cell)*.4
-		var active:bool=park.players[i].current_animation in ["social","eat","drink","run","forage","swim","dive","wade","bottom_walk","water_forage"]
+		var active:bool=park.players[i].current_animation in ["social","eat","drink","run","forage","swim","dive","wade","bottom_walk","water_forage","takeoff","flap","glide","land","court","nest"]
 		var crowd:=maxi(0,int(occupancy.get(view.cell,0))-2)
 		var quality:=clampf((welfare*.52+park.staff.cleanliness(i)*.18+landscape*.3+(8 if active else 0))*(.88+.12*maxf(0,1-distance/reach))*visibility-crowd*6+(5 if view.platform else 0),0,100)
 		if view.get("opaque",false) and not through_glass:quality=minf(quality,25.0)
@@ -743,6 +745,7 @@ func step(dt: float):
 			var c: Vector2i=g.path[0]
 			var lane:=float(g.id%3-1)*0.22
 			var p: Vector3=park.construction.cell_world(c)+Vector3(lane,0,lane)
+			if park.aviary!=null and park.aviary.props.get(c)=="high_walk":p.y=1.45
 			pose(g,dt,true,p-g.node.position)
 			g.node.position=g.node.position.move_toward(p,speed(c)*dt)
 			if g.node.position.distance_to(p)<0.025:
@@ -761,8 +764,9 @@ func step(dt: float):
 				g.node.queue_free()
 				park.visitors.remove_at(j)
 			"view":
-				if platforms.has(g.destination):
+				if platforms.has(g.destination) or park.aviary!=null and park.aviary.props.get(g.destination)=="high_walk":
 					var center: Vector3=park.construction.cell_world(g.destination)
+					if park.aviary!=null and park.aviary.props.get(g.destination)=="high_walk":center.y=1.45
 					var offset:=Vector3(float(g.id%3-1)*.48,0,float(floori(float(g.id)/3.0)%3-1)*.42)
 					g.node.position=g.node.position.move_toward(center+offset,dt*1.4)
 				var quality:=visible_quality(g)

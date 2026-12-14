@@ -59,6 +59,7 @@ var base_size:=5.0
 var focus:=Vector3.ZERO
 var clip:="idle"
 var water_buttons:Array[Button]=[]
+var flight_buttons:Array[Button]=[]
 
 func make_button(parent: Control,caption: String,action: Callable,min_width:=64) -> Button:
 	var btn:=Button.new()
@@ -236,6 +237,9 @@ func build_gallery():
 		var b:=make_button(tools,pair[0],play_clip.bind(pair[1]))
 		water_buttons.append(b)
 		b.hide()
+	for pair in [["起飛","takeoff"],["拍翅","flap"],["滑翔","glide"],["降落","land"],["停棲","perch"],["求偶","court"],["築巢","nest"]]:
+		var b:=make_button(tools,pair[0],play_clip.bind(pair[1]))
+		b.set_meta("clip",pair[1]);flight_buttons.append(b);b.hide()
 	gallery.hide()
 
 func refresh_button():
@@ -649,15 +653,19 @@ func open_encyclopedia(key: String="capybara",index: int=-1):
 
 func update_catalog(key: String):
 	var p: Dictionary=preload("res://ParkSpecies.gd").ecology(key)
-	var dinos: bool=key in DINOS
+	var dinos: bool=key in CATALOG.PREHISTORIC
 	var labels={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地","mud":"泥土","snow":"雪地","leaf":"落葉","ball":"球","log":"木樁","feeder":"覓食器","bath":"浸水池","arboreal":"樹棲攀爬"}
 	var text: String="%s｜%s｜%s\n%s｜理想 %d／上限 %d\n領域 %d%%｜活動 %d%%\n攻擊傾向 %d%%｜遊客敏感 %d%%\n地表 %s｜地形 %s\n植被 %d｜水景 %d｜遮蔽 %d\n豐容 %s\n"%[SPECIES[key].name,"史前生物（遊戲推測）" if dinos else "現生動物",CATALOG.diet_label(key),"群居" if p.group else "獨居",p.ideal,p.max_group,roundi(p.territory*100),roundi(p.activity*100),roundi(p.aggression*100),roundi(p.sensitivity*100),"／".join(p.biomes.map(func(k):return labels[k])),"平坦" if p.slope=="flat" else "起伏",p.trees,p.ponds,p.shelter,"／".join(p.enrich.map(func(k):return labels[k]))]
 	if key in CATALOG.PHASE242:
 		text+="偏好溫度（遊戲值） %d°C｜冷暖區可調整局部適合度\n"%CATALOG.preferred_temperature(key)
 		text+="保育重點（遊戲化）："+CATALOG.CONSERVATION_FOCUS[key]+"\n"
-	if key in CATALOG.PHASE243:
+	if key in CATALOG.PHASE243+["great_white_pelican","white_stork"]:
 		var water:Array=park.wetland.PROFILES[key]
 		text+="水域深度 %.1f–%.1f m｜理想水格 %d（遊戲值）\n"%[water[0],water[1],water[4]]
+	if key in CATALOG.PHASE244:
+		var f:Array=CATALOG.FLIGHT[key]
+		text+="翼展 %.1f m｜屋頂 %.1f m｜飛行體積 %.0f m³（遊戲值）\n"%[f[0],f[1],f[2]] if f[0]>0 else "不具飛行能力｜夜行地面覓食\n"
+		if key in CATALOG.PTEROSAURS:text+="翼膜、骨架及化石為已知證據；飛行、社交、繁殖數值是遊戲化推測。\n"
 	var meta:Dictionary=CATALOG.META.get(key,{})
 	if not meta.is_empty():text=meta.english+"｜"+meta.scientific+"\n"+meta.region+"\n"+text
 	text+="價格 %d｜面積 %d｜建議空間 %d｜%s\n"%[SPECIES[key].price,SPECIES[key].area,SPECIES[key].space,"已解鎖" if park.research.unlocked(key) else "未解鎖"]
@@ -704,7 +712,8 @@ func select_dino(key: String):
 	for k in gallery_cards:
 		gallery_cards[k].disabled=k==key
 	frame_model()
-	for b in water_buttons:b.visible=species in CATALOG.PHASE243 or species in ["capybara","hippo","tapir"]
+	for b in water_buttons:b.visible=species in CATALOG.PHASE243 or species in ["capybara","hippo","tapir","great_white_pelican","white_stork"]
+	for b in flight_buttons:b.visible=gallery_model.get_meta("animation_player").has_animation(b.get_meta("clip"))
 	play_clip("idle")
 
 func frame_model():
@@ -730,15 +739,15 @@ func zoom(factor: float):
 	frame_model()
 
 func play_clip(name: String):
-	if not is_instance_valid(gallery_model) or name not in preload("res://ParkAnimalMotion.gd").CLIPS+preload("res://ParkAnimalMotion.gd").WATER_CLIPS: return
+	if not is_instance_valid(gallery_model) or name not in preload("res://ParkAnimalMotion.gd").CLIPS+preload("res://ParkAnimalMotion.gd").WATER_CLIPS+preload("res://ParkAnimalMotion.gd").FLIGHT_CLIPS: return
 	var player: AnimationPlayer=gallery_model.get_meta("animation_player")
 	if not player.has_animation(name): return
 	clip=name
 	player.play(name,.15)
 	player.speed_scale=preload("res://ParkAnimalMotion.gd").playback_rate(name)
 	var source: String=gallery_model.get_meta("motion_sources").get(name,"derived")
-	var source_label: String={"native":"原生動作","procedural":"自製動作","derived":"補製動作","walk_variant":"延伸動作"}.get(source,"")
-	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食","swim":"游泳","dive":"潛水","wade":"涉水","bask":"曬背","water_forage":"水中覓食","bottom_walk":"水底推進"}[name],source_label]
+	var source_label: String={"native":"原生動作","procedural":"自製動作","derived":"補製動作","walk_variant":"延伸動作","authored":"原創骨架動作"}.get(source,"")
+	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食","swim":"游泳","dive":"潛水","wade":"涉水","bask":"曬背","water_forage":"水中覓食","bottom_walk":"水底推進","takeoff":"起飛","flap":"拍翅","glide":"滑翔","land":"降落","perch":"停棲","court":"求偶","nest":"築巢"}[name],source_label]
 
 func close_gallery():
 	if modal!="gallery": return

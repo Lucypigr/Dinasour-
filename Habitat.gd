@@ -146,12 +146,14 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 			bounds=box if first else bounds.merge(box)
 			first=false
 		var factor: float=preload("res://ParkSpecies.gd").DATA[species].length/maxf(bounds.size.x,bounds.size.z)
+		var flight_data:Dictionary=preload("res://ParkSpecies.gd").FLIGHT
+		if flight_data.has(species) and flight_data[species][0]>0:factor=minf(preload("res://ParkSpecies.gd").DATA[species].length/maxf(.05,bounds.size.x),float(flight_data[species][0])/maxf(.05,bounds.size.z))
 		model.scale=Vector3.ONE*factor
 		model.position.y=-bounds.position.y*factor
 		body.set_meta("focus_height",bounds.size.y*factor*0.45)
 	# These eight authored models used sRGB palette values in a linear GLTF slot.
 	# Correct once on the shared imported materials (not per animal instance).
-	if species in preload("res://ParkSpecies.gd").PHASE243 and species not in ["rockhopper","beaver"]:
+	if (species in preload("res://ParkSpecies.gd").PHASE243 and species not in ["rockhopper","beaver"]) or species in preload("res://ParkSpecies.gd").PHASE244:
 		for piece:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 			for n in piece.mesh.get_surface_count():
 				var mat:Material=piece.get_active_material(n)

@@ -162,16 +162,21 @@ func calculate(i: int) -> Dictionary:
 		parts["樹棲"]=tree_score
 		result=result*.8+tree_score*.2
 		if tree_score<50:advice.append("缺少可攀爬樹棲設施")
-	if park.population.records[i].species in SPECIES.PHASE242+SPECIES.PHASE243:
+	if park.population.records[i].species in SPECIES.PHASE242+SPECIES.PHASE243+SPECIES.PHASE244:
 		var thermal:=temperature_fit(i)
 		parts["溫度"]=thermal
 		result=result*.90+thermal*.10
 		if thermal<65:advice.append("調整地表或提供冷暖休息區")
-	if park.population.records[i].species in SPECIES.PHASE243 or (park.population.records[i].species in ["hippo","tapir","capybara"] and park.wetland.has_water(home(i))):
+	if park.population.records[i].species in SPECIES.PHASE243+["great_white_pelican","white_stork"] or (park.population.records[i].species in ["hippo","tapir","capybara"] and park.wetland.has_water(home(i))):
 		var aquatic:float=park.wetland.habitat_score(i)
 		parts["實際水域"]=aquatic
 		result=result*.78+aquatic*.22
 		if aquatic<70:advice.append("增加適合深度且可達的水域，維持水質")
+	if park.population.records[i].species in SPECIES.PHASE244:
+		var aviary_fit:float=park.aviary.habitat_score(i)
+		parts["鳥園"]=aviary_fit
+		result=result*.70+aviary_fit*.30
+		if aviary_fit<65:advice.append("檢查鳥園有效體積、起降空間與棲木巢穴")
 	return {"score":clampf(result,0,100),"parts":parts,"count":count,"mix":mix,"advice":advice}
 
 func report(i: int) -> Dictionary:

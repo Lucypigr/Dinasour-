@@ -20,6 +20,8 @@ const PROPS={
  "wet_boardwalk":["濕地木棧道",22,"nature/bridge_woodNarrow",Vector3(1.8,.25,1.8),false]
 }
 const PROFILES={
+ "great_white_pelican":[.5,2.0,"swim",1.05,4,""],
+ "white_stork":[.2,.65,"wade",.7,3,""],
  "rockhopper":[1.0,2.0,"dive",1.7,4,"penguin_deck"],
  "flamingo":[.2,.65,"wade",.72,3,""],
  "eurasian_otter":[.7,2.0,"dive",1.6,3,""],
@@ -108,7 +110,7 @@ func dry_connected(id:int,proposed:Dictionary)->bool:
  return true
 
 func can_flood(c:Vector2i)->bool:
- if not park.habitat_art.valid_cell(c) or props.has(c) or park.habitat_art.items.has(c) or park.welfare.facilities.has(c):return false
+ if not park.habitat_art.valid_cell(c) or (park.aviary!=null and park.aviary.props.has(c)) or props.has(c) or park.habitat_art.items.has(c) or park.welfare.facilities.has(c):return false
  for supply in [park.habitat_food,park.habitat_meat,park.habitat_eucalyptus]+park.specialist_food.values():
   if supply.get(c,0)>0:return false
  for egg in park.population.eggs:
@@ -164,6 +166,7 @@ func edit(cell:Variant,kind:String,wide:bool=false)->bool:
  return park.habitat_art.finish("水域已更新｜深度 %.2f m"%depth(cell))
 
 func refresh_topology():
+ if park.aviary!=null:park.aviary.invalidate()
  park.habitats.route_cache.clear()
  park.staff.route_cache.clear()
  park.terrain_editor.rebuild()
@@ -268,7 +271,7 @@ func observe(c:Variant):
  park.camera.look_at(Vector3(b.x,-.48,b.z)+d*2.0)
 
 func valid_prop(c:Variant,kind:String,existing:bool=false)->bool:
- if not c is Vector2i or not PROPS.has(kind):return false
+ if not c is Vector2i or not PROPS.has(kind) or (park.aviary!=null and park.aviary.props.has(c)):return false
  if not existing and (props.has(c) or park.habitat_art.items.has(c) or park.welfare.facilities.has(c)):return false
  if kind=="glass_view":return park.guests.road(c) and glass_target(c)!=null
  if kind=="wet_boardwalk":return park.guests.road(c) and near_water(c,4.0)
@@ -355,6 +358,7 @@ func recover():
   animal.get_meta("contact_shadow").visible=true
 
 func start(i:int)->bool:
+ if park.aviary!=null and park.aviary.states.has(park.population.records[i].id):return false
  if wet_cells.is_empty() or not park.relocated[i] or park.crisis.ill(i) or park.crisis.escaped(i):return false
  var key:String=park.population.records[i].species
  if not PROFILES.has(key):return false

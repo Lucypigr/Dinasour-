@@ -163,6 +163,7 @@ func breed_reason(i: int) -> String:
 	if park.welfare_scores(i).min()<55 or park.welfare.overall(park.welfare_scores(i))<72: return "福利不足"
 	if pending_count()>=MAX_ANIMALS: return "容量已滿"
 	if not room(i): return "棲地空間不足"
+	if r.species in preload("res://ParkSpecies.gd").PHASE244 and r.sex=="F" and park.aviary.nest_for(i)==null:return "缺少可用巢穴"
 	return ""
 
 func pair_reason(i: int,j: int) -> String:
@@ -359,7 +360,7 @@ func room(i: int) -> bool:
 func compatible(i: int,j: int) -> bool:
 	var a:=records[i]
 	var b:=records[j]
-	return a.sex=="F" and b.sex=="M" and a.species==b.species and not related(a,b) and park.same_habitat(i,j) and eligible(i) and eligible(j)
+	return a.sex=="F" and b.sex=="M" and a.species==b.species and not related(a,b) and park.same_habitat(i,j) and eligible(i) and eligible(j) and (a.species not in preload("res://ParkSpecies.gd").PHASE244 or park.aviary.nest_for(i)!=null)
 
 func offspring(a: Dictionary,b: Dictionary) -> Dictionary:
 	var genes: Dictionary={}
@@ -374,7 +375,9 @@ func conceive(i: int,j: int) -> bool:
 		return false
 	var a:=records[i]
 	var b:=records[j]
+	var nest:Variant=park.aviary.nest_for(i) if a.species in preload("res://ParkSpecies.gd").PHASE244 else null
 	a.pregnancy={"remaining":profile(a).gestation,"child":offspring(a,b)}
+	if nest!=null:a.pregnancy.nest=nest
 	a.court=0.0
 	a.mate=-1
 	b.cooldown=140.0
@@ -384,11 +387,17 @@ func conceive(i: int,j: int) -> bool:
 func finish_pregnancy(i: int):
 	var r:=records[i]
 	var child: Dictionary=r.pregnancy.child
+	var nest:Variant=r.pregnancy.get("nest")
+	if r.species in preload("res://ParkSpecies.gd").PHASE244 and (not park.aviary.props.has(nest) or park.aviary.region(nest)!=park.aviary.region(park.construction.cell(park.animals[i].position))):
+		nest=park.aviary.nest_for(i)
+		if nest==null:r.pregnancy.remaining=2.0;return
 	r.pregnancy={}
 	r.cooldown=160.0
 	var pos: Vector3=park.birth_position(i)
 	if profile(r).mode=="egg":
 		var egg: Dictionary={"child":child,"remaining":profile(r).incubation,"position":pos,"relocated":park.relocated[i]}
+		if nest is Vector2i:
+			egg.nest=nest;egg.position=park.construction.cell_world(nest)
 		eggs.append(egg)
 		draw_egg(egg)
 		last_event="%s 產蛋"%r.name
@@ -406,8 +415,18 @@ func add_child_record(child: Dictionary,pos: Vector3,relocated: bool):
 
 func draw_egg(egg: Dictionary):
 	egg.position=park.construction.grounded(egg.position)
-	var n: Node3D=park.shape(park,egg.position+Vector3.UP*0.24,Vector3(0.34,0.48,0.34),"efe0b6",true)
+	var height:float=0.0
+	if egg.get("nest") is Vector2i and park.aviary!=null and park.aviary.props.has(egg.nest):height=float(park.aviary.PROPS[park.aviary.props[egg.nest]][2])
+	var n: Node3D=park.shape(park,egg.position+Vector3.UP*(0.24+height),Vector3(0.34,0.48,0.34),"efe0b6",true)
 	egg_nodes[egg.child.id]=n
+
+func reconcile_nests():
+	for egg in eggs:
+		if not egg.has("nest"):continue
+		if not park.aviary.props.has(egg.nest) or park.aviary.region(egg.nest)<0:
+			egg.erase("nest")
+		if is_instance_valid(egg_nodes.get(egg.child.id)):egg_nodes[egg.child.id].queue_free()
+		draw_egg(egg)
 
 func eggs_safe() -> bool:
 	for egg in eggs:
@@ -427,7 +446,7 @@ func step(dt: float):
 				node.queue_free()
 			egg_nodes.erase(egg.child.id)
 			eggs.remove_at(i)
-			add_child_record(egg.child,egg.position,egg.relocated)
+			add_child_record(egg.child,park.construction.grounded(egg.position),egg.relocated)
 	for i in range(living_before-1,-1,-1):
 		var r:=records[i]
 		r.age+=dt/YEAR_SECONDS

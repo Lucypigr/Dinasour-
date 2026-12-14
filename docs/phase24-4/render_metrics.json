@@ -1,0 +1,610 @@
+[
+  {
+    "draw_calls": 365,
+    "fps": 1.0,
+    "height": 506,
+    "name": "01-aviary-overview",
+    "primitives": 199734,
+    "width": 900
+  },
+  {
+    "draw_calls": 336,
+    "fps": 1.0,
+    "height": 844,
+    "name": "02-portrait-tool",
+    "primitives": 181500,
+    "width": 390
+  },
+  {
+    "draw_calls": 485,
+    "fps": 1.0,
+    "height": 390,
+    "name": "03-landscape-tool",
+    "primitives": 201258,
+    "width": 844
+  },
+  {
+    "draw_calls": 280,
+    "fps": 4.0,
+    "height": 420,
+    "name": "blue_yellow_macaw-ground",
+    "primitives": 293312,
+    "width": 720
+  },
+  {
+    "draw_calls": 278,
+    "fps": 4.0,
+    "height": 420,
+    "name": "blue_yellow_macaw-takeoff",
+    "primitives": 293298,
+    "width": 720
+  },
+  {
+    "draw_calls": 270,
+    "fps": 4.0,
+    "height": 420,
+    "name": "blue_yellow_macaw-cruise",
+    "primitives": 290990,
+    "width": 720
+  },
+  {
+    "draw_calls": 397,
+    "fps": 4.0,
+    "height": 420,
+    "name": "blue_yellow_macaw-land",
+    "primitives": 378260,
+    "width": 720
+  },
+  {
+    "draw_calls": 430,
+    "fps": 4.0,
+    "height": 420,
+    "name": "blue_yellow_macaw-perch",
+    "primitives": 387680,
+    "width": 720
+  },
+  {
+    "draw_calls": 190,
+    "fps": 6.0,
+    "height": 420,
+    "name": "04-nesting-egg",
+    "primitives": 157312,
+    "width": 720
+  },
+  {
+    "draw_calls": 235,
+    "fps": 6.0,
+    "height": 420,
+    "name": "05-high-guest-walk",
+    "primitives": 170868,
+    "width": 720
+  },
+  {
+    "draw_calls": 307,
+    "fps": 4.0,
+    "height": 420,
+    "name": "scarlet_macaw-ground",
+    "primitives": 295832,
+    "width": 720
+  },
+  {
+    "draw_calls": 311,
+    "fps": 4.0,
+    "height": 420,
+    "name": "scarlet_macaw-takeoff",
+    "primitives": 296430,
+    "width": 720
+  },
+  {
+    "draw_calls": 296,
+    "fps": 4.0,
+    "height": 420,
+    "name": "scarlet_macaw-cruise",
+    "primitives": 293390,
+    "width": 720
+  },
+  {
+    "draw_calls": 439,
+    "fps": 6.0,
+    "height": 420,
+    "name": "scarlet_macaw-land",
+    "primitives": 369684,
+    "width": 720
+  },
+  {
+    "draw_calls": 565,
+    "fps": 6.0,
+    "height": 420,
+    "name": "scarlet_macaw-perch",
+    "primitives": 403400,
+    "width": 720
+  },
+  {
+    "draw_calls": 304,
+    "fps": 5.0,
+    "height": 420,
+    "name": "sulphur_cockatoo-ground",
+    "primitives": 295922,
+    "width": 720
+  },
+  {
+    "draw_calls": 308,
+    "fps": 5.0,
+    "height": 420,
+    "name": "sulphur_cockatoo-takeoff",
+    "primitives": 296520,
+    "width": 720
+  },
+  {
+    "draw_calls": 293,
+    "fps": 5.0,
+    "height": 420,
+    "name": "sulphur_cockatoo-cruise",
+    "primitives": 293480,
+    "width": 720
+  },
+  {
+    "draw_calls": 479,
+    "fps": 7.0,
+    "height": 420,
+    "name": "sulphur_cockatoo-land",
+    "primitives": 387920,
+    "width": 720
+  },
+  {
+    "draw_calls": 563,
+    "fps": 7.0,
+    "height": 420,
+    "name": "sulphur_cockatoo-perch",
+    "primitives": 403460,
+    "width": 720
+  },
+  {
+    "draw_calls": 304,
+    "fps": 5.0,
+    "height": 420,
+    "name": "african_grey-ground",
+    "primitives": 295832,
+    "width": 720
+  },
+  {
+    "draw_calls": 306,
+    "fps": 5.0,
+    "height": 420,
+    "name": "african_grey-takeoff",
+    "primitives": 296298,
+    "width": 720
+  },
+  {
+    "draw_calls": 293,
+    "fps": 5.0,
+    "height": 420,
+    "name": "african_grey-cruise",
+    "primitives": 293390,
+    "width": 720
+  },
+  {
+    "draw_calls": 446,
+    "fps": 6.0,
+    "height": 420,
+    "name": "african_grey-land",
+    "primitives": 370764,
+    "width": 720
+  },
+  {
+    "draw_calls": 563,
+    "fps": 6.0,
+    "height": 420,
+    "name": "african_grey-perch",
+    "primitives": 403400,
+    "width": 720
+  },
+  {
+    "draw_calls": 301,
+    "fps": 4.0,
+    "height": 420,
+    "name": "toco_toucan-ground",
+    "primitives": 295484,
+    "width": 720
+  },
+  {
+    "draw_calls": 304,
+    "fps": 4.0,
+    "height": 420,
+    "name": "toco_toucan-takeoff",
+    "primitives": 296070,
+    "width": 720
+  },
+  {
+    "draw_calls": 290,
+    "fps": 5.0,
+    "height": 420,
+    "name": "toco_toucan-cruise",
+    "primitives": 293042,
+    "width": 720
+  },
+  {
+    "draw_calls": 435,
+    "fps": 5.0,
+    "height": 420,
+    "name": "toco_toucan-land",
+    "primitives": 369452,
+    "width": 720
+  },
+  {
+    "draw_calls": 561,
+    "fps": 4.0,
+    "height": 420,
+    "name": "toco_toucan-perch",
+    "primitives": 403168,
+    "width": 720
+  },
+  {
+    "draw_calls": 308,
+    "fps": 4.0,
+    "height": 420,
+    "name": "indian_peafowl-ground",
+    "primitives": 302198,
+    "width": 720
+  },
+  {
+    "draw_calls": 312,
+    "fps": 5.0,
+    "height": 420,
+    "name": "indian_peafowl-takeoff",
+    "primitives": 302796,
+    "width": 720
+  },
+  {
+    "draw_calls": 291,
+    "fps": 5.0,
+    "height": 420,
+    "name": "indian_peafowl-cruise",
+    "primitives": 294212,
+    "width": 720
+  },
+  {
+    "draw_calls": 481,
+    "fps": 5.0,
+    "height": 420,
+    "name": "indian_peafowl-land",
+    "primitives": 392024,
+    "width": 720
+  },
+  {
+    "draw_calls": 562,
+    "fps": 6.0,
+    "height": 420,
+    "name": "indian_peafowl-perch",
+    "primitives": 407204,
+    "width": 720
+  },
+  {
+    "draw_calls": 300,
+    "fps": 3.0,
+    "height": 420,
+    "name": "bald_eagle-ground",
+    "primitives": 295132,
+    "width": 720
+  },
+  {
+    "draw_calls": 347,
+    "fps": 3.0,
+    "height": 420,
+    "name": "bald_eagle-takeoff",
+    "primitives": 345510,
+    "width": 720
+  },
+  {
+    "draw_calls": 332,
+    "fps": 3.0,
+    "height": 420,
+    "name": "bald_eagle-cruise",
+    "primitives": 340188,
+    "width": 720
+  },
+  {
+    "draw_calls": 356,
+    "fps": 3.0,
+    "height": 420,
+    "name": "bald_eagle-land",
+    "primitives": 343682,
+    "width": 720
+  },
+  {
+    "draw_calls": 405,
+    "fps": 7.0,
+    "height": 420,
+    "name": "bald_eagle-perch",
+    "primitives": 354596,
+    "width": 720
+  },
+  {
+    "draw_calls": 304,
+    "fps": 4.0,
+    "height": 420,
+    "name": "snowy_owl-ground",
+    "primitives": 295952,
+    "width": 720
+  },
+  {
+    "draw_calls": 315,
+    "fps": 4.0,
+    "height": 420,
+    "name": "snowy_owl-takeoff",
+    "primitives": 299878,
+    "width": 720
+  },
+  {
+    "draw_calls": 296,
+    "fps": 4.0,
+    "height": 420,
+    "name": "snowy_owl-cruise",
+    "primitives": 291674,
+    "width": 720
+  },
+  {
+    "draw_calls": 279,
+    "fps": 6.0,
+    "height": 420,
+    "name": "snowy_owl-land",
+    "primitives": 321870,
+    "width": 720
+  },
+  {
+    "draw_calls": 386,
+    "fps": 6.0,
+    "height": 420,
+    "name": "snowy_owl-perch",
+    "primitives": 353362,
+    "width": 720
+  },
+  {
+    "draw_calls": 304,
+    "fps": 1.0,
+    "height": 420,
+    "name": "barn_owl-ground",
+    "primitives": 295952,
+    "width": 720
+  },
+  {
+    "draw_calls": 308,
+    "fps": 2.0,
+    "height": 420,
+    "name": "barn_owl-takeoff",
+    "primitives": 296550,
+    "width": 720
+  },
+  {
+    "draw_calls": 293,
+    "fps": 2.0,
+    "height": 420,
+    "name": "barn_owl-cruise",
+    "primitives": 293510,
+    "width": 720
+  },
+  {
+    "draw_calls": 479,
+    "fps": 2.0,
+    "height": 420,
+    "name": "barn_owl-land",
+    "primitives": 387940,
+    "width": 720
+  },
+  {
+    "draw_calls": 563,
+    "fps": 4.0,
+    "height": 420,
+    "name": "barn_owl-perch",
+    "primitives": 403480,
+    "width": 720
+  },
+  {
+    "draw_calls": 312,
+    "fps": 1.0,
+    "height": 420,
+    "name": "great_white_pelican-ground",
+    "primitives": 297070,
+    "width": 720
+  },
+  {
+    "draw_calls": 357,
+    "fps": 2.0,
+    "height": 420,
+    "name": "great_white_pelican-takeoff",
+    "primitives": 347208,
+    "width": 720
+  },
+  {
+    "draw_calls": 339,
+    "fps": 2.0,
+    "height": 420,
+    "name": "great_white_pelican-cruise",
+    "primitives": 340632,
+    "width": 720
+  },
+  {
+    "draw_calls": 386,
+    "fps": 2.0,
+    "height": 420,
+    "name": "great_white_pelican-land",
+    "primitives": 346820,
+    "width": 720
+  },
+  {
+    "draw_calls": 426,
+    "fps": 3.0,
+    "height": 420,
+    "name": "great_white_pelican-perch",
+    "primitives": 357486,
+    "width": 720
+  },
+  {
+    "draw_calls": 303,
+    "fps": 1.0,
+    "height": 420,
+    "name": "white_stork-ground",
+    "primitives": 295492,
+    "width": 720
+  },
+  {
+    "draw_calls": 318,
+    "fps": 1.0,
+    "height": 420,
+    "name": "white_stork-takeoff",
+    "primitives": 299650,
+    "width": 720
+  },
+  {
+    "draw_calls": 298,
+    "fps": 1.0,
+    "height": 420,
+    "name": "white_stork-cruise",
+    "primitives": 291110,
+    "width": 720
+  },
+  {
+    "draw_calls": 280,
+    "fps": 4.0,
+    "height": 420,
+    "name": "white_stork-land",
+    "primitives": 321110,
+    "width": 720
+  },
+  {
+    "draw_calls": 385,
+    "fps": 3.0,
+    "height": 420,
+    "name": "white_stork-perch",
+    "primitives": 352348,
+    "width": 720
+  },
+  {
+    "draw_calls": 298,
+    "fps": 3.0,
+    "height": 420,
+    "name": "north_island_kiwi-ground",
+    "primitives": 293750,
+    "width": 720
+  },
+  {
+    "draw_calls": 313,
+    "fps": 3.0,
+    "height": 420,
+    "name": "pteranodon-ground",
+    "primitives": 299778,
+    "width": 720
+  },
+  {
+    "draw_calls": 351,
+    "fps": 3.0,
+    "height": 420,
+    "name": "pteranodon-takeoff",
+    "primitives": 345824,
+    "width": 720
+  },
+  {
+    "draw_calls": 340,
+    "fps": 4.0,
+    "height": 420,
+    "name": "pteranodon-cruise",
+    "primitives": 343684,
+    "width": 720
+  },
+  {
+    "draw_calls": 185,
+    "fps": 4.0,
+    "height": 420,
+    "name": "pteranodon-land",
+    "primitives": 206406,
+    "width": 720
+  },
+  {
+    "draw_calls": 185,
+    "fps": 4.0,
+    "height": 420,
+    "name": "pteranodon-perch",
+    "primitives": 206406,
+    "width": 720
+  },
+  {
+    "draw_calls": 315,
+    "fps": 2.0,
+    "height": 420,
+    "name": "quetzalcoatlus-ground",
+    "primitives": 300604,
+    "width": 720
+  },
+  {
+    "draw_calls": 358,
+    "fps": 3.0,
+    "height": 420,
+    "name": "quetzalcoatlus-takeoff",
+    "primitives": 345578,
+    "width": 720
+  },
+  {
+    "draw_calls": 349,
+    "fps": 3.0,
+    "height": 420,
+    "name": "quetzalcoatlus-cruise",
+    "primitives": 344918,
+    "width": 720
+  },
+  {
+    "draw_calls": 205,
+    "fps": 3.0,
+    "height": 420,
+    "name": "quetzalcoatlus-land",
+    "primitives": 208984,
+    "width": 720
+  },
+  {
+    "draw_calls": 202,
+    "fps": 5.0,
+    "height": 420,
+    "name": "quetzalcoatlus-perch",
+    "primitives": 208764,
+    "width": 720
+  },
+  {
+    "draw_calls": 305,
+    "fps": 5.0,
+    "height": 420,
+    "name": "rhamphorhynchus-ground",
+    "primitives": 294488,
+    "width": 720
+  },
+  {
+    "draw_calls": 315,
+    "fps": 5.0,
+    "height": 420,
+    "name": "rhamphorhynchus-takeoff",
+    "primitives": 298294,
+    "width": 720
+  },
+  {
+    "draw_calls": 297,
+    "fps": 5.0,
+    "height": 420,
+    "name": "rhamphorhynchus-cruise",
+    "primitives": 290210,
+    "width": 720
+  },
+  {
+    "draw_calls": 347,
+    "fps": 5.0,
+    "height": 420,
+    "name": "rhamphorhynchus-land",
+    "primitives": 341994,
+    "width": 720
+  },
+  {
+    "draw_calls": 386,
+    "fps": 5.0,
+    "height": 420,
+    "name": "rhamphorhynchus-perch",
+    "primitives": 351778,
+    "width": 720
+  }
+]

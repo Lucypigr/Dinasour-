@@ -1,0 +1,124 @@
+{
+  "source": "https://gobkit.com/api/free",
+  "candidate_review": [
+    {
+      "url": "https://gobkit.com/freebies/animal013/BarnOwl.glb",
+      "sha256": "6219f98a1582cba03bcfa45cdd9971c8e740a56eb2d4c7f873a8a10f28796fdb",
+      "license": "CC0 per Gobkit freebies",
+      "bones": 16,
+      "animations": [
+        "idle",
+        "attack",
+        "dead",
+        "walk"
+      ],
+      "accepted": false,
+      "reason": "Actual rendered candidate is stylized generic bird; native motions omit flight, species-specific anatomy/wing skin insufficient. Original independent rig used."
+    },
+    {
+      "url": "https://gobkit.com/freebies/birds/Eagle.glb",
+      "sha256": "38b06f195c40ff6257f804ca3d09076f7a207a5e864d4262f02908352f8f1d4b",
+      "license": "CC0 per Gobkit freebies",
+      "bones": 16,
+      "animations": [
+        "idle",
+        "attack",
+        "dead",
+        "walk"
+      ],
+      "accepted": false,
+      "reason": "Actual rendered candidate is stylized generic bird; native motions omit flight, species-specific anatomy/wing skin insufficient. Original independent rig used."
+    },
+    {
+      "url": "https://gobkit.com/freebies/birds/Kiwi.glb",
+      "sha256": "3c7a6995bd6629f0fece30b839c0bb249564b2ae97fab7970a92ff5a656455b1",
+      "license": "CC0 per Gobkit freebies",
+      "bones": 16,
+      "animations": [
+        "idle",
+        "attack",
+        "dead",
+        "walk"
+      ],
+      "accepted": false,
+      "reason": "Actual rendered candidate is stylized generic bird; native motions omit flight, species-specific anatomy/wing skin insufficient. Original independent rig used."
+    },
+    {
+      "url": "https://gobkit.com/freebies/birds/Macaw.glb",
+      "sha256": "4a8584e5d3ab846a316cbe4f7ef542e1e737cc3fbbe5027b23324d8abdcdbdf9",
+      "license": "CC0 per Gobkit freebies",
+      "bones": 16,
+      "animations": [
+        "idle",
+        "attack",
+        "dead",
+        "walk"
+      ],
+      "accepted": false,
+      "reason": "Actual rendered candidate is stylized generic bird; native motions omit flight, species-specific anatomy/wing skin insufficient. Original independent rig used."
+    },
+    {
+      "url": "https://gobkit.com/freebies/birds/Peacock.glb",
+      "sha256": "c9b62944ea3f58cadff953ccbe2af7399de79bdae9422969af4e456bcdcf4cd6",
+      "license": "CC0 per Gobkit freebies",
+      "bones": 16,
+      "animations": [
+        "idle",
+        "attack",
+        "dead",
+        "walk"
+      ],
+      "accepted": false,
+      "reason": "Actual rendered candidate is stylized generic bird; native motions omit flight, species-specific anatomy/wing skin insufficient. Original independent rig used."
+    },
+    {
+      "url": "https://gobkit.com/freebies/birds/Pelican.glb",
+      "sha256": "3e2395c2303334305cc5c6ef551ce954808d3037e12cc0e85ced4f82b2eadbfd",
+      "license": "CC0 per Gobkit freebies",
+      "bones": 16,
+      "animations": [
+        "idle",
+        "attack",
+        "dead",
+        "walk"
+      ],
+      "accepted": false,
+      "reason": "Actual rendered candidate is stylized generic bird; native motions omit flight, species-specific anatomy/wing skin insufficient. Original independent rig used."
+    },
+    {
+      "url": "https://gobkit.com/freebies/birds/Toucan.glb",
+      "sha256": "4e1b93cc5a4d8de964a47b37629f198da9356b7c78faa285c4a9ee9d816ba621",
+      "license": "CC0 per Gobkit freebies",
+      "bones": 16,
+      "animations": [
+        "idle",
+        "attack",
+        "dead",
+        "walk"
+      ],
+      "accepted": false,
+      "reason": "Actual rendered candidate is stylized generic bird; native motions omit flight, species-specific anatomy/wing skin insufficient. Original independent rig used."
+    }
+  ],
+  "accepted_external_animals": 0,
+  "original_animals": 15,
+  "animundo_review": {
+    "page": "https://animundo.app/animals/scarlet_macaw/",
+    "url": "https://animundo.app/animals/scarlet_macaw/scarlet_macaw.glb",
+    "license": "CC BY 4.0 (Animundo)",
+    "sha256": "ec8772800412675985349aeda6b9f4f665a74d4ff1d634b3c3dd5af526792431",
+    "bytes": 68608,
+    "triangles": 900,
+    "bones": 8,
+    "animations": [
+      "eat",
+      "fly",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "accepted": false,
+    "reason": "Actual rendered exact-species candidate has oversized stylized head, very short tail and single-joint wings. Independent macaw rig has species-specific elongated tail, articulated wing tips, true takeoff/flap/glide/land. Candidate not redistributed."
+  }
+}

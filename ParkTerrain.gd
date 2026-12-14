@@ -26,7 +26,7 @@ func blocked(v: Vector2i) -> bool:
 	if data.vertex_protected(v): return true
 	for offset: Vector2i in data.CORNERS:
 		var c:=v-offset
-		if (park.wetland!=null and park.wetland.props.has(c)) or park.guests.facilities.has(c) or park.welfare.facilities.has(c) or park.habitat_art.items.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return true
+		if (park.aviary!=null and park.aviary.props.has(c)) or (park.wetland!=null and park.wetland.props.has(c)) or park.guests.facilities.has(c) or park.welfare.facilities.has(c) or park.habitat_art.items.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return true
 		for supply in park.specialist_food.values():
 			if supply.get(c,0)>0:return true
 		for egg in park.population.eggs:
@@ -76,6 +76,7 @@ func sculpt(c: Variant,kind: String,wide: bool=false) -> bool:
 	rebuild()
 	park.construction_view.refresh_landscape()
 	park.habitat_art.draw_terrain()
+	if park.aviary!=null:park.aviary.invalidate()
 	for a: Node3D in park.animals:
 		a.position=park.construction.grounded(a.position)
 		preload("res://ParkAnimalMotion.gd").align_shadow(a,park.construction)
