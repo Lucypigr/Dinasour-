@@ -11,7 +11,11 @@
 | 園內道路 | Poly Haven cobblestone、wood planks、gravel、concrete | ParkConstructionView 依原格/道路ID合批 | 03,25 |
 | 圍欄 | Platformer fence-low-straight、Nature fence/gate、Roads construction-fence、Survival fortified/metal-wall、Building column | ParkConstructionView 碰撞與門開關不變；透明玻璃保留原玻璃面 | 06,07,26 |
 | 施工地表 | Poly Haven 7種草、泥、雨林、沙、岩、雪及落葉 | Habitat / ParkTerrain / ParkHabitatArt 高度、刷子、存檔、百科 | 05–07,26–30 |
-| 園內植被、岩石、公共裝飾、豐容 | Nature/既有 Nature Kit world/、Platformer crate/ladder/flag、Furniture bench/lamp、Survival canvas/box、Building doorway | ParkFormalArt.PROPS、ParkSceneryModels、ParkHabitatArt、ParkGuests | 26,27 |
+| 園內植被、岩石、公共裝飾、豐容 | Nature/既有 Nature Kit world/、Platformer crate/ladder/flag、Furniture bench/lamp、Survival canvas/box、Survival structure-roof | ParkFormalArt.PROPS、ParkSceneryModels、ParkHabitatArt、ParkGuests | 26,27 |
 | UI | Adventure/UI Pack panel/buttons/checkbox/progress/slider/scrollbar/nav arrows，正式建築縮圖及共享實時造景縮圖 | ParkTheme、ParkUI、福利條；主 HUD、施工、棲地、市場、百科、個體、員工、遊客、財務、研究、教學、挑戰、設定 | 10–13,15–24,27,28 |
 
-候選版尚待 Godot 實際畫面檢查與正式發布。實機 FPS 與觸控安全區驗收不可由軟體圖形環境代替。
+實際 Godot 圖形驗收：已完成，並人工比對 [第二輪CI的新版／舊版各30張截圖、渲染log與metrics.json](https://github.com/Lucypigr/Dinasour-/actions/runs/49210855071#artifacts)。前表數字對應截圖檔名。
+
+- Godot 4.7.2 import、smoke 與全34套回歸共 3899 PASS（原3690＋新增 phase34 209），Web 真實匯出及隔離 PCK 209 PASS；[實際 Xvfb/Mesa 視覺與 Web 匯出 CI](https://github.com/Lucypigr/Dinasour-/actions/runs/49210855071) 通過，新舊同鏡頭各30張畫面已人工比對（含390×844、844×390 手機配置）。第一輪發現的封閉門型、道路方向、地表與建築色調及 UI 深綠配色均於第二輪修正。全園 draw calls 449→293、primitives 176588→174060、nodes 891→810、靜態記憶體 88251219→87873181 bytes，顯存 21387543→30887187 bytes；橫向建造 draw calls 709→374，服務街 1104→449。CI Web PCK 8028536 bytes（原6322200，+26.99%）；真機 FPS、觸控尚未驗證。60個新增來源模型（22414三角形、88來源材質槽）、11地表／道路貼圖、20 UI 原圖；既有 Nature Kit 園內接線一併驗收。共享 UI 正式圖像全面套用，非逐頁獨立插畫重製；部分特殊功能模型仍保留自製幾何。正式 Pages 部署待 main 驗證。
+
+實機 FPS 與觸控安全區驗收不可由軟體圖形環境代替。
