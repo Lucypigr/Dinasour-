@@ -13,6 +13,8 @@
 
 - 本地最終驗收：原35套 4613 PASS（原4493能力保留，物種迴圈新增120項）；新增 phase36 556、phase37 481、phase38 60，共38套 5710 PASS。乾淨副本 Godot import / smoke / Web export；隔離 Web PCK 1097 PASS，PCK 12,029,716 bytes（+29.53%），SHA256 8a3daa70ef1c972b291ddaf38be0d3d5d268dd31f6468e86d8fd9cf6894ba447。Xvfb/Mesa 76實際畫面、0視覺流程錯誤，draw calls 185–565, primitives 157312–407204, llvmpipe 軟體 FPS 1.0–7.0；非iPhone效能。
 
+- 正式發布：程式 main commit db2cc5586558f875c7343b56839b6eaf944019f9；[Godot checks](https://github.com/Lucypigr/Dinasour-/actions/runs/49346047087) success，遠端實際CI log 5710 PASS／0 FAIL；[Publish Pond Journal](https://github.com/Lucypigr/Dinasour-/actions/runs/49346047132) build/deploy success。普通及版本查詢首頁均引用新雜湊，HTML、JS、WASM、PCK HTTP 200；[version.json](https://lucypigr.github.io/Dinasour-/version.json) 回傳24.4，正式 PCK 12,029,748 bytes（+29.53%），SHA256 ae0fcaed5fa62bd6ad6b48a66265a4c99e0e2ee52a5278262335d36bf4774f8f，下載核對一致，遠端PCK隔離 smoke／phase36–38 再次1097 PASS／0 FAIL。雲端Chrome正式入口明確回報 WebGL2 不可用，非網站資源404或發布錯誤；iPhone實機渲染仍待驗收。
+
 ## Phase 24.3｜濕地園區、真實水域與半水生動物大型擴充（2026-12-15）
 - 延續 Phase 24.2.2，60→70 可飼養物種（54現生／16史前）；南方跳岩企鵝、大紅鶴、歐亞水獺、美洲河狸、鴨嘴獸、尼羅鱷、美洲短吻鱷、綠森蚺、紅耳龜、北極熊。兩件合法 Gobkit CC0 素材經 Blender 校正骨架比例與朝向，另八件獨立原創 Blender 模型；全部有 15 個可播放動作、正式市場、研究、百科、觀察室、遺傳、孵化／出生及獸醫整合，絕無替換物種湊數。素材、SHA256、授權與生態資料見 ASSET_CREDITS.md、ECOLOGY_SOURCES.md。
 - 建造→棲地→濕地：原高度網格真實挖淺水、加深、排水，1/3格筆刷，安全上下岸、隔離水域和連通性檢查。半透明深淺波紋水面共用網格、僅建造/載入重建。十種新增動物與既有水豚、河馬、低地貘可實際水陸切換，並依物種潛水、游泳、淺涉、伏游、水底推進、水中覓食與岸邊休息；刪除、疾病、地形或載入時安全回岸。原水槽、裝飾水景與浸水池功能不變。
