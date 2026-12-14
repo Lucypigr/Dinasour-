@@ -11,7 +11,7 @@
 - 十二種濕地設施使用既有合法 Kenney 模型與原創組合：浮木、蘆葦、岩石、企鵝平台、河狸巢穴、鱷魚／烏龜曬背平台、魚餵食器、豐容玩具、過濾設備、玻璃觀景、木棧道。魚類／水生無脊椎飼料庫存、員工付費補給、進食消耗、水質維護、福利及財務接線；玻璃區增加游泳個體的遊客觀景並可切換玩家水下視角。棧道沿現有道路，尚非地下遊客隧道；固定水位不模擬流體或河狸築壩。
 - 手機設定顯示 24.3 版本和 FPS／渲染切換，Web 匯出資源使用內容雜湊命名且保留存檔。原 24 動物、12 員工、17 步教學及三種挑戰不變；首次濕地工具可略過教學。
 - 本地驗收：35 套共 4493 PASS（原3899＋既有資料驅動80＋新 phase35 514）；乾淨副本 import/smoke/完整 Web export、隔離 PCK phase35 514 PASS。PCK 9,287,280 bytes（上一正式 8,028,792，+15.67%）；實際 Xvfb/Mesa 原功能30張及濕地24張，手機直橫布局、十種水陸實際畫面及玻璃視角截圖，統計 draw calls 189–400 / primitives 148406–283246。詳見 docs/PHASE24_3_VERIFICATION.md 和 docs/phase24-3-wetland.jpg。軟體渲染不代表 iPhone FPS，真機觸控、記憶體及長時間效能待驗；本地 Chromium socket 限制未驗 WebGL2。未開始飛行或大型海洋水族館。
-- 發布：本次本地驗證已通過，遠端 GitHub Actions 與正式 Pages 以實際 run 結果、version.json 及 PCK 驗證為準。
+- 正式發布：程式 commit 733179cef23e7a21248afbc6a7f65fd0f5173e55；[Godot checks](https://github.com/Lucypigr/Dinasour-/actions/runs/49336611207) success，實際 CI log 4493 PASS／0 FAIL；[Publish Pond Journal](https://github.com/Lucypigr/Dinasour-/actions/runs/49336611279) build/deploy success。一般與查詢參數首頁均確認 Phase 24.3，HTML／雜湊 JS、WASM、PCK 均 HTTP 200；[version.json](https://lucypigr.github.io/Dinasour-/version.json) 宣告正式 PCK 9,287,360 bytes（+15.68%）、SHA256 12745a97e5a4fc149d3d5afea496ecc62c0453919558c68ff9021518a1a10bd8，實際下載大小與雜湊一致，隔離正式 PCK 再跑 phase35 514 PASS。雲端 Chrome 正式入口因缺少 WebGL2 拒絕渲染，非程式或部署失敗；保留 iPhone 真機驗收。此後純日誌提交以 [skip ci] 避免重發已驗證的遊戲內容。
 
 ## Phase 24.2.2｜第三方正式美術素材全面整合（2026-12-14）
 - 第三方素材實際接入：Kenney Building / Suburban / Furniture / Survival 建築及設施，City Kit Roads 園外道路與停車，Platformer / Nature 園內造景、圍欄及大門；Poly Haven 十一種真實地表漫反射貼圖；Adventure/UI Pack 圖像九切片介面。沿用原施工資料及物件 ID，不改價值或容量。

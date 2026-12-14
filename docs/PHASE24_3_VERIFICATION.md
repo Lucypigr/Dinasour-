@@ -13,3 +13,10 @@
 
 ## 邊界
 深度與地形為遊戲化固定水位網格，上限144水格、64濕地設施；水域網格只在編輯及讀取時更新，不使用昂貴反射、水流或蓄水物理。濕地道沿現有遊客道路；玻璃觀景具實際可視/適合度收益及水下鏡頭，但不是完整可施工的地下步行隧道。平台使用既有岸邊行走與休息動畫。既有第三方設施網格共用，特殊設備使用原創組合幾何，不是十二個新增獨立外部模型。尚未進行 iPhone 真機 FPS、觸控、記憶體及長時間行為測試。未開始飛行或海洋水族館。
+
+
+## 正式發布驗證（2026-12-15）
+- [實作 commit](https://github.com/Lucypigr/Dinasour-/commit/733179cef23e7a21248afbc6a7f65fd0f5173e55) 已直接寫入 main；[Godot checks](https://github.com/Lucypigr/Dinasour-/actions/runs/49336611207) 全步驟 success，從實際 job log 計得 4493 PASS、0 FAIL；[Publish Pond Journal](https://github.com/Lucypigr/Dinasour-/actions/runs/49336611279) build/deploy success。
+- [正式入口](https://lucypigr.github.io/Dinasour-/) 一般網址及帶查詢參數的 HTML 皆含相同 build SHA，version.json 一般與查詢參數版本完全一致。HTML 指向 pond-12745a97e5a4.js/.wasm/.pck；各资源 HTTP 200，正式 PCK 9,287,360 bytes，SHA256 12745a97e5a4fc149d3d5afea496ecc62c0453919558c68ff9021518a1a10bd8。實際重新下載並隔離執行 phase35，514 PASS。
+- 雲端 Chrome 能開啟正式入口及版本 JSON，Godot 啟動頁明確回報缺 WebGL2 硬體支援，未進入 3D 介面；原生 Godot Xvfb/Mesa 截圖與手機佈局已驗證，但 iPhone 瀏覽器的實機觸控／FPS／記憶體仍待驗。正式站 max-age=600，雜湊資源減少舊 PCK 誤載機會，不清除既有存檔。
+- 最終文件以純日誌提交 [skip ci] 不觸發重新部署，避免本次已驗證的正式 PCK 雜湊被再次匯出的 UID 改變。
