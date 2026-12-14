@@ -1,0 +1,106 @@
+extends SceneTree
+const S=preload("res://ParkSpecies.gd")
+const M=preload("res://ParkAnimalMotion.gd")
+var failures:=0
+func check(ok:bool,label:String):
+ print("PASS " if ok else "FAIL ",label)
+ if not ok:failures+=1
+func _initialize():call_deferred("run")
+func run():
+ var file:="user://phase35-extra-feed.cfg"
+ DirAccess.remove_absolute(file)
+ var p:Node=load("res://Park.tscn").instantiate()
+ p.save_path=file
+ root.add_child(p)
+ p.set_process(false)
+ p.set_speed(1)
+ p.cash=1000000
+ p.sandbox=true
+ p.guide.dismiss()
+ var data:RefCounted=p.construction
+ var road:Dictionary=data.path_preview(Vector2i(6,1),Vector2i(13,1))
+ if not road.items.is_empty():check(data.commit(road,p.cash),"public road")
+ var corners:=[Vector2i(6,2),Vector2i(14,2),Vector2i(14,10),Vector2i(6,10)]
+ for j in 4:check(data.commit(data.fence_preview(corners[j],corners[(j+1)%4]),p.cash),"fence "+str(j))
+ check(data.commit(data.gate_preview(data.edge_center(Vector3i(6,2,0))),p.cash),"gate")
+ p.habitats.rebuild()
+ p.reconcile_habitats()
+ p.guests.reconcile()
+ var id:int=p.habitats.region_at(Vector2i(6,2))
+ check(p.habitats.usable(id),"wetland enclosure")
+ var center:=Vector2i(9,5)
+ check(p.wetland.edit(center,"shallow",true),"shallow brush")
+ check(p.wetland.wet_cells.size()==9,"nine flooded cells")
+ check(p.wetland.edit(center,"deep",false),"deep brush")
+ check(p.wetland.edit(center,"deep",false),"second deep brush")
+ check(p.wetland.depth(center)>1.0,"deep water")
+ check(p.wetland.dry_connected(id,p.wetland.wet_cells),"safe banks and dry connectivity")
+ var impossible:Dictionary=p.wetland.wet_cells.duplicate()
+ for c in p.habitats.regions[id].cells:impossible[c]=true
+ check(not p.wetland.dry_connected(id,impossible),"reject completely isolated dry land")
+ check(p.habitats.route(Vector2i(6,2),center).is_empty(),"land route excludes water")
+ check(not p.staff.walkable(center),"employee cannot walk into pool")
+ check(p.wetland.water_view.mesh!=null,"visible water mesh")
+ check(p.wetland.place(Vector2i(8,5),"water_reeds"),"water plants")
+ check(p.wetland.place(Vector2i(10,5),"underwater_rock"),"submerged rock")
+ check(p.wetland.place(Vector2i(8,3),"fish_feeder"),"fish feeder")
+ check(p.wetland.place(Vector2i(9,3),"filter"),"water filter")
+ check(p.wetland.place(Vector2i(10,3),"penguin_deck"),"penguin platform")
+ check(p.wetland.place(Vector2i(7,5),"beaver_lodge"),"beaver lodge")
+ check(p.wetland.place(Vector2i(11,5),"croc_bask"),"crocodile platform")
+ check(p.wetland.place(Vector2i(9,7),"turtle_bask"),"turtle basking platform")
+ check(p.wetland.place(Vector2i(9,1),"glass_view"),"glass viewing")
+ check(p.wetland.place(Vector2i(10,1),"wet_boardwalk"),"boardwalk")
+ check(p.wetland.place(Vector2i(8,4),"float_log"),"floating log")
+ check(p.wetland.place(Vector2i(10,6),"water_toy"),"water enrichment")
+ for c in p.wetland.wet_cells:p.wetland.quality[c]=30.0
+ check(p.wetland.filter_target(Vector2i(9,3)),"maintenance job eligible")
+ check(p.staff.hire("mechanic"),"hire wetland mechanic")
+ var mechanic:Dictionary=p.staff.workers[-1]
+ var jobs:Array=p.staff.job_candidates(mechanic)
+ check(jobs.any(func(job):return job.kind=="filter" and job.target==Vector2i(9,3)),"actual employee maintenance candidate")
+ var before_cash:int=p.cash
+ mechanic.job={"kind":"filter","target":Vector2i(9,3)}
+ mechanic.node.position=p.construction.grounded(p.construction.cell_world(Vector2i(9,3)))
+ p.staff.complete_job(mechanic)
+ check(p.cash==before_cash-p.staff.REPAIR_COST,"employee maintenance charges cost")
+ check(p.wetland.pool_quality(id)>30.0,"maintenance improves water")
+ check(p.research.build("lab"),"research lab")
+ check(p.crisis.build_clinic(),"vet clinic")
+ check(p.staff.build("prep"),"food prep")
+
+ for k in S.PHASE243:
+  p.market.select_species(k)
+  p.market.target=Vector2i(6,2)
+  check(p.market.buy(),"buy "+k)
+  var i:int=p.animals.size()-1
+  var uid:int=p.population.records[i].id
+  var diet:String=p.diet(i)
+  for c in p.food_supply(diet).keys():
+   if p.habitats.region_at(c)==id:p.food_supply(diet).erase(c)
+  var food_c:Variant=p.feed_target(id,diet)
+  var job:Dictionary={}
+  for candidate in p.staff.job_candidates({"zone":null}):
+   if candidate.get("diet")==diet and candidate.target==food_c:job=candidate;break
+  check(not job.is_empty(),"employee feed dispatch "+k)
+  if not job.is_empty():
+   var cash:int=p.cash
+   p.staff.complete_job({"job":job})
+   check(p.food_supply(diet).get(food_c,0)==3 and p.cash==cash-p.feed_cost(diet),"paid replenishment "+k)
+   p.hunger[i]=20.0
+   p.welfare.individuals[i].water=100.0
+   p.welfare.individuals[i].energy=100.0
+   for j in 650:
+    p.step_animal(i,.1)
+    if p.food_supply(diet).get(food_c,0)<3:break
+   check(p.food_supply(diet).get(food_c,0)<3 and p.hunger[i]>20,"actual normal land feeding "+k)
+  if k in ["nile_crocodile","american_alligator","green_anaconda","polar_bear"]:
+   check(S.mixing(k,"flamingo").level==2,"predator mixed-habitat restriction "+k)
+   p.market.select_species("flamingo")
+   p.market.target=Vector2i(6,2)
+   check(not p.market.buy(),"predator blocks same-habitat purchase "+k)
+  p.market.sale_id=uid
+  check(p.market.sell(),"sale "+k)
+ p.queue_free()
+ await process_frame
+ quit(failures)

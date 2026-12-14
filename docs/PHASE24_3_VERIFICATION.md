@@ -20,3 +20,5 @@
 - [正式入口](https://lucypigr.github.io/Dinasour-/) 一般網址及帶查詢參數的 HTML 皆含相同 build SHA，version.json 一般與查詢參數版本完全一致。HTML 指向 pond-12745a97e5a4.js/.wasm/.pck；各资源 HTTP 200，正式 PCK 9,287,360 bytes，SHA256 12745a97e5a4fc149d3d5afea496ecc62c0453919558c68ff9021518a1a10bd8。實際重新下載並隔離執行 phase35，514 PASS。
 - 雲端 Chrome 能開啟正式入口及版本 JSON，Godot 啟動頁明確回報缺 WebGL2 硬體支援，未進入 3D 介面；原生 Godot Xvfb/Mesa 截圖與手機佈局已驗證，但 iPhone 瀏覽器的實機觸控／FPS／記憶體仍待驗。正式站 max-age=600，雜湊資源減少舊 PCK 誤載機會，不清除既有存檔。
 - 最終文件以純日誌提交 [skip ci] 不觸發重新部署，避免本次已驗證的正式 PCK 雜湊被再次匯出的 UID 改變。
+
+- 正式 PCK 附加驗收：將 [phase24-3-additional-check.gd.txt](phase24-3-additional-check.gd.txt) 儲存為臨時 .gd 檔，用隔離 XDG_DATA_HOME 執行 `godot --headless --main-pack pond-12745a97e5a4.pck --script /path/to/phase24-3-additional-check.gd`，95 PASS／0 FAIL（含原建造前置檢查）。十種動物逐一驗證正常員工派工、付費補料和真實陸地吃料；四種高風險掠食者驗證禁止與紅鶴混養及市場拒絕購買。此獨立驗收不與 CI 4493 項重複加總。
