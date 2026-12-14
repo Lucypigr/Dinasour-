@@ -25,16 +25,16 @@ static func style(bg:String,edge:String,radius:int=8)->StyleBoxFlat:
 	return s
 
 static func apply(theme:Theme):
-	var panel:=skin("panel_brown_dark_corners_a",12,Color("8eae94"),Vector2(12,7))
-	var plain:=skin("panel_brown_dark",8,Color("8eae94"),Vector2(10,6))
+	var panel:=skin("panel_brown_dark_corners_a",12,Color.WHITE,Vector2(12,7))
+	var plain:=skin("panel_brown_dark",8,Color.WHITE,Vector2(10,6))
 	for key in ["PanelContainer","Panel","PopupPanel","PopupMenu","TabContainer"]:
 		theme.set_stylebox("panel",key,panel)
 	for key in ["Button","OptionButton","CheckButton","CheckBox","LinkButton","MenuButton"]:
-		theme.set_stylebox("normal",key,skin("button_rectangle_depth_border",9,Color("4f6c58")))
-		theme.set_stylebox("hover",key,skin("button_rectangle_depth_border",9,Color("778b67")))
-		theme.set_stylebox("pressed",key,skin("button_rectangle_border",9,Color("8d9b6a")))
-		theme.set_stylebox("hover_pressed",key,skin("button_rectangle_border",9,Color("8d9b6a")))
-		theme.set_stylebox("disabled",key,skin("button_rectangle_depth_line",9,Color("4f574c")))
+		theme.set_stylebox("normal",key,skin("button_rectangle_depth_border",9,Color.WHITE))
+		theme.set_stylebox("hover",key,skin("button_rectangle_depth_border",9,Color("dce9c6")))
+		theme.set_stylebox("pressed",key,skin("button_rectangle_border",9,Color("f7edab")))
+		theme.set_stylebox("hover_pressed",key,skin("button_rectangle_border",9,Color("f7edab")))
+		theme.set_stylebox("disabled",key,skin("button_rectangle_depth_line",9,Color("a9b0a0")))
 		var focus:=style("ffffff00","f2d38e",8)
 		focus.set_border_width_all(2)
 		theme.set_stylebox("focus",key,focus)
@@ -50,7 +50,7 @@ static func apply(theme:Theme):
 		theme.set_icon("off",key,tex("checkbox_beige_empty"))
 	theme.set_color("font_color","Label",Color("fff4df"))
 	theme.set_color("font_color","RichTextLabel",Color("fff4df"))
-	theme.set_stylebox("normal","LineEdit",skin("panel_brown_dark",8,Color("769078")))
+	theme.set_stylebox("normal","LineEdit",skin("panel_brown_dark",8,Color("c2d0bb")))
 	theme.set_stylebox("focus","LineEdit",style("ffffff00","d8c584",5))
 	theme.set_color("font_color","LineEdit",Color("fff4df"))
 	theme.set_stylebox("background","ProgressBar",skin("progress_white_border",5,Color("526457"),Vector2.ZERO))
@@ -67,11 +67,11 @@ static func apply(theme:Theme):
 		theme.set_icon("grabber",k,tex("slide_hangle"))
 		theme.set_icon("grabber_highlight",k,tex("slide_hangle"))
 	for k in ["TabContainer","TabBar"]:
-		theme.set_stylebox("tab_selected",k,skin("button_rectangle_border",9,Color("8d9b6a")))
-		theme.set_stylebox("tab_unselected",k,skin("button_rectangle_depth_line",9,Color("535e51")))
-		theme.set_stylebox("tab_hovered",k,skin("button_rectangle_depth_border",9,Color("778b67")))
+		theme.set_stylebox("tab_selected",k,skin("button_rectangle_border",9,Color("f7edab")))
+		theme.set_stylebox("tab_unselected",k,skin("button_rectangle_depth_line",9,Color("bdc9b4")))
+		theme.set_stylebox("tab_hovered",k,skin("button_rectangle_depth_border",9,Color("dce9c6")))
 		theme.set_color("font_selected_color",k,Color("fff4cf"))
-	theme.set_stylebox("hover","PopupMenu",skin("button_rectangle_border",8,Color("677e57")))
+	theme.set_stylebox("hover","PopupMenu",skin("button_rectangle_border",8,Color("e8f4cf")))
 	theme.set_icon("checked","PopupMenu",tex("icon_checkmark"))
 	theme.set_icon("unchecked","PopupMenu",tex("icon_cross"))
 	for k in ["HBoxContainer","VBoxContainer","GridContainer"]:

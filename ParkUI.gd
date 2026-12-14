@@ -55,11 +55,15 @@ func _init(p:Node):
 
 func icon(key:String)->Texture2D:
 	if cache.has(key):return cache[key]
-	if key.begins_with("service:"):
-		var external:=preload("res://ParkFormalArt.gd").thumbnail(key.trim_prefix("service:"))
+	if key.begins_with("service:") or key.begins_with("facility:"):
+		var service:String=key.trim_prefix("service:").trim_prefix("facility:")
+		service={"staff_rest":"rest","repair":"maintenance","clean":"cleaning"}.get(service,service)
+		var external:=preload("res://ParkFormalArt.gd").thumbnail(service)
 		if external!=null:
 			cache[key]=external
 			return external
+	if key in ["check","cancel"]:
+		return preload("res://ParkTheme.gd").tex("icon_checkmark" if key=="check" else "icon_cross")
 	if key in ["alert","warning","crisis"]:
 		return preload("res://ParkTheme.gd").tex("minimap_icon_exclamation_yellow")
 	var art:String=ICONS.get(key,ICONS.settings)
@@ -440,7 +444,14 @@ func render_next():
 		light.light_energy=1.5
 	var kind:String=pending.keys()[0]
 	for n in root.get_children():n.free()
-	park.habitat_art.model(root,kind,"forest")
+	if kind.begins_with("fence:"):
+		var style:=kind.trim_prefix("fence:")
+		var model:String=preload("res://ParkConstructionView.gd").FENCE_MODEL.get(style,"building/column-wide")
+		if style=="glass":
+			for x in [-.85,.85]:preload("res://ParkFormalArt.gd").add(root,model,Vector3(x,0,0),Vector3(.17,1.6,.17))
+			park.shape(root,Vector3(0,.8,0),Vector3(1.7,1.5,.08),"8bc9cd70")
+		else:preload("res://ParkFormalArt.gd").add(root,model,Vector3.ZERO,Vector3(1.9,minf(1.8,CATALOG.FENCES[style][2]),.18))
+	else:park.habitat_art.model(root,kind,"forest")
 	preview.render_target_update_mode=SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
 	if not is_instance_valid(preview):return
@@ -483,6 +494,7 @@ func style_card(b:Button,mode:String,key:String):
 		img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'>"+art+"</svg>")
 		cache[texture_key]=ImageTexture.create_from_image(img)
 	b.icon=preload("res://ParkFormalArt.gd").texture(preload("res://ParkConstructionView.gd").ROAD_TEXTURE[key]) if mode=="path" else cache[texture_key]
+	if mode!="path":queue_preview("fence:"+key,b)
 	b.add_theme_constant_override("icon_max_width",32)
 	b.text=str(b.get_meta("base_title",b.text))+"\n"+str(b.get_meta("description"))
 	style_button(b)

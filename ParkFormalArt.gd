@@ -11,8 +11,8 @@ const PROPS={
 "grass_tuft":["world/grass_leafsLarge",Vector3(.8,.28,.8)],"bush":["world/plant_bushDetailed",Vector3(1.25,.75,1.2)],"flowers":["world/flower_yellowA",Vector3(.95,.48,.95)],"fern":["world/plant_flatTall",Vector3(1.0,.7,1.0)],"reeds":["world/grass_leafs",Vector3(.8,.65,.8)],
 "palm":["nature/tree_palmDetailedTall",Vector3(1.9,2.5,1.9)],"bamboo":["nature/crops_bambooStageB",Vector3(1.5,2.1,1.5)],"cactus":["nature/cactus_tall",Vector3(1.0,1.65,1.0)],
 "rock":["world/rock_largeA",Vector3(1.4,.65,1.2)],"pebbles":["world/stone_smallFlatA",Vector3(.8,.23,.8)],"boulder":["nature/rock_largeC",Vector3(1.6,1.0,1.5)],"pillar":["world/rock_tallB",Vector3(.9,1.65,.9)],"rockery":["world/rock_largeB",Vector3(1.7,.9,1.65)],"cave":["nature/cliff_cave_rock",Vector3(1.85,1.35,1.8)],
-"seat":["furniture/bench",Vector3(1.5,.9,.65)],"lamp":["roads/light-curved",Vector3(.62,1.8,.62)],"planter":["suburban/planter",Vector3(1.65,.65,1.65)],"sign":["nature/sign",Vector3(1.2,1.5,.4)],"flag":["platformer/flag",Vector3(.8,1.65,.6)],"statue":["nature/statue_head",Vector3(.9,1.25,.8)],"arch":["building/wall-doorway-wide-round",Vector3(1.85,1.8,.42)],"lantern":["furniture/lampRoundFloor",Vector3(.45,1.2,.45)],"urn":["nature/pot_large",Vector3(.65,.85,.65)],
-"log":["world/log",Vector3(1.35,.45,.55)],"fallen_tree":["nature/log_large",Vector3(1.75,.65,1.05)],"stumps":["nature/stump_roundDetailed",Vector3(1.4,.75,1.2)],"scratch":["nature/stump_roundDetailed",Vector3(.7,1.25,.7)],"shelter":["survival/structure-roof",Vector3(1.75,1.35,1.65)],"canopy":["survival/structure-canvas",Vector3(1.75,1.5,1.65)],"indoor":["nature/tent_detailedOpen",Vector3(1.8,1.45,1.7)],"puzzle":["platformer/crate",Vector3(.95,.65,.9)],"puzzle_feeder":["survival/box-open",Vector3(.86,.55,.68)],"climber":["platformer/ladder",Vector3(1.2,1.45,.8)],"tunnel":["building/wall-doorway-wide-round",Vector3(1.4,1.2,1.2)]
+"seat":["furniture/bench",Vector3(1.5,.9,.65)],"lamp":["roads/light-curved",Vector3(.62,1.8,.62)],"planter":["suburban/planter",Vector3(1.65,.65,1.65)],"sign":["nature/sign",Vector3(1.2,1.5,.4)],"flag":["platformer/flag",Vector3(.8,1.65,.6)],"statue":["nature/statue_head",Vector3(.9,1.25,.8)],"arch":["survival/structure-roof",Vector3(1.85,1.8,.80)],"lantern":["furniture/lampRoundFloor",Vector3(.45,1.2,.45)],"urn":["nature/pot_large",Vector3(.65,.85,.65)],
+"log":["world/log",Vector3(1.35,.45,.55)],"fallen_tree":["nature/log_large",Vector3(1.75,.65,1.05)],"stumps":["nature/stump_roundDetailed",Vector3(1.4,.75,1.2)],"scratch":["nature/stump_roundDetailed",Vector3(.7,1.25,.7)],"shelter":["survival/structure-roof",Vector3(1.75,1.35,1.65)],"canopy":["survival/structure-canvas",Vector3(1.75,1.5,1.65)],"indoor":["nature/tent_detailedOpen",Vector3(1.8,1.45,1.7)],"puzzle":["platformer/crate",Vector3(.95,.65,.9)],"puzzle_feeder":["survival/box-open",Vector3(.86,.55,.68)],"climber":["platformer/ladder",Vector3(1.2,1.45,.8)],"tunnel":["nature/cliff_cave_rock",Vector3(1.4,1.2,1.2)]
 }
 static func path(key:String)->String:
 	if key.begins_with("world/"):return "res://art/"+key+".glb"
@@ -86,7 +86,7 @@ static func terrain_material(key:String)->ShaderMaterial:
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://art/formal_surface.gdshader")
 	mat.set_shader_parameter("surface_tex",texture(key))
-	mat.set_shader_parameter("tint",Color({"grass":"9aab77","mud":"bba883","jungle":"87986e","desert":"e6cea0","alpine":"c4c8be","snow":"e9f2f7","leaf":"d6b18a","pavers":"e0d6c0","boardwalk":"dcba91","gravel":"d0cab8","concrete":"d4d6c9"}.get(key,"ffffff")))
+	mat.set_shader_parameter("tint",Color({"grass":"a4cc87","mud":"bba883","jungle":"87986e","desert":"e6cea0","alpine":"c4c8be","snow":"e9f2f7","leaf":"d6b18a","pavers":"e0d6c0","boardwalk":"dcba91","gravel":"d0cab8","concrete":"d4d6c9"}.get(key,"ffffff")))
 	mat.set_shader_parameter("repeat_scale",.36 if key in ["grass","mud","jungle","desert","alpine","snow","leaf"] else .52)
 	return mat
 

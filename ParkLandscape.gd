@@ -145,7 +145,7 @@ func rebuild_entry():
 	if park.entrance.start==park.entrance.EDGE:
 		p.x=-52.0
 		for x in range(-76,-51,4):
-			ART.add(entry_root,"roads/road-straight",Vector3(x,.005,p.z),Vector3(6,.075,4),PI/2)
+			ART.add(entry_root,"roads/road-straight",Vector3(x,.005,p.z),Vector3(4,.075,6),0.0)
 			
 			for z in [-3.1,3.1]:
 				ART.add(entry_root,"roads/road-side",Vector3(x,0,p.z+z),Vector3(4,.14,.35))
@@ -169,8 +169,7 @@ func rebuild_entry():
 			n.position=p+Vector3(-3,0,z)
 			n.rotation.y=-PI/2
 			preload("res://ParkArchitecture.gd").draw(park,n,"ticket",Vector3.ZERO,Vector3(2.6,1,2.3),0.0,sign_font)
-			box(p+Vector3(-1.6,.13,z),Vector3(1.65,.26,1.4),"b0a28c")
-			for i in 3:box(p+Vector3(-1.6,.38,z+(i-1)*.35),Vector3(.65,.55,.48),"769459",true)
+			ART.add(entry_root,"suburban/planter",p+Vector3(-1.6,0,z),Vector3(1.65,.55,1.4))
 		for z in [-6.3,6.3]:
 			ART.add(entry_root,"platformer/flag",p+Vector3(-7.4,0,z),Vector3(.75,3.1,1.3),PI/2)
 		# Exterior information board and planted waiting garden, outside the build grid.
@@ -179,23 +178,22 @@ func rebuild_entry():
 		label(p+Vector3(-8.13,1.46,-5.2),"入口  •  ZOO",-PI/2,.009)
 		for i in 4:
 			var x:=-68.0+i*2.0
-			box(Vector3(x,.22,p.z-7.5),Vector3(1.7,.44,1.65),"82745a")
-			for j in 3:
-				box(Vector3(x+(j-1)*.38,.64,p.z-7.5),Vector3(.58,.50,.75),["63844a","869e55","a8a05d"][j],true)
-				box(Vector3(x+(j-1)*.38,.9,p.z-7.5),Vector3(.17,.17,.17),["d9a55e","e9dbaa","b77964"][j],true)
+			ART.add(entry_root,"suburban/planter",Vector3(x,0,p.z-7.5),Vector3(1.7,.55,1.65))
+			for j in 3:ART.add(entry_root,"world/flower_yellowA",Vector3(x+(j-1)*.4,.45,p.z-7.5),Vector3(.33,.48,.35))
 	# Stone base, exposed timbers, pitched roof and readable sign.
 	var width:=6.5 if park.entrance.start==park.entrance.EDGE else 2.2
 	var h:=3.8 if width>3 else 2.6
-	ART.add(entry_root,"building/wall-doorway-wide-round",p,Vector3(width+1.2,h+.55,.9),PI/2)
-	ART.add(entry_root,"building/roof-flat-square",p+Vector3(0,h+.46,0),Vector3(width+1.65,.50,2.3),PI/2)
+	# The imported open-sided timber structure allows guests to visibly cross.
+	# No solid doorway mesh across the road.
+	ART.add(entry_root,"survival/structure-roof",p,Vector3(width+1.8,h+.45,2.75),PI/2)
 	for z in [-width*.5,width*.5]:
-		ART.add(entry_root,"building/column-wide",p+Vector3(0,0,z),Vector3(.8,h,.8))
+		ART.add(entry_root,"building/column-wide",p+Vector3(0,0,z),Vector3(.72,1.20,.72))
+		ART.add(entry_root,"roads/light-curved",p+Vector3(-2,0,z+signf(z)*.6),Vector3(.7,2.6,.7),PI/2)
+	# Original park lettering on a timber sign above the clear opening.
 	for side in [-1.0,1.0]:
-		ART.add(entry_root,"building/border",p+Vector3(side*.55,h-.46,0),Vector3(width*.78,.70,.16),PI/2)
-		
-		label(p+Vector3(side*.69,h-.10,0),"池畔手記",side*PI/2,.021 if width>3 else .009)
-	for z in [-width*.5+0.8,width*.5-0.8]:
-		box(p+Vector3(-.48,h+.5,z),Vector3(.13,.36,.36),"d5bb79",true)
+		box(p+Vector3(side*1.42,h-.18,0),Vector3(.16,.76,width*.82),"345444")
+		ART.add(entry_root,"building/border",p+Vector3(side*1.52,h-.58,0),Vector3(width*.84,.09,.07),PI/2)
+		label(p+Vector3(side*1.53,h-.14,0),"池畔手記",side*PI/2,.021 if width>3 else .009)
 	batch_entry()
 
 func label(p:Vector3,caption:String,yaw:float,px:float):

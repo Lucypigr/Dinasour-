@@ -2,15 +2,16 @@
   {
     "file": "art/formal/building/Textures/colormap.png",
     "source": "Models/GLB format/Textures/colormap.png",
-    "sha256": "40f0c7d9ed82acde0ca38dcc7fb5c72360efbbb6fa5ebb26cfa3b9eb7b651f57",
+    "sha256": "8f9a9ab1abedd10b3da3c5da185337361eaae3ec1d8ad6ab15029000b486be07",
     "original_sha256": "9f4287226ce1f405a2418c048c59fa0f3bc829d55e6816097abe00e3fdf7dd50",
     "archive_sha256": "b46e4fc873d02dad2ab2153846ede6cc242208e751b778d37f4e75bce23cb2be",
-    "bytes": 16159,
+    "bytes": 15665,
     "license": "CC0",
     "author": "Kenney",
     "page": "https://opengameart.org/content/building-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_building-kit.zip",
-    "usage": "GLB material dependency"
+    "usage": "GLB material dependency",
+    "grade": "forest palette: timber, stone, muted foliage"
   },
   {
     "file": "art/formal/building/column-wide.glb",
@@ -26,21 +27,6 @@
     "triangles": 44,
     "materials": 1,
     "usage": "ParkConstructionView.gd; ParkLandscape.gd"
-  },
-  {
-    "file": "art/formal/building/wall-doorway-wide-round.glb",
-    "source": "Models/GLB format/wall-doorway-wide-round.glb",
-    "sha256": "88bb60fe71b2fb91ea796b2bca12999eabd06368d9e331fd8cdf64b8d9039bec",
-    "original_sha256": "88bb60fe71b2fb91ea796b2bca12999eabd06368d9e331fd8cdf64b8d9039bec",
-    "archive_sha256": "b46e4fc873d02dad2ab2153846ede6cc242208e751b778d37f4e75bce23cb2be",
-    "bytes": 11696,
-    "license": "CC0",
-    "author": "Kenney",
-    "page": "https://opengameart.org/content/building-kit",
-    "download": "https://opengameart.org/sites/default/files/kenney_building-kit.zip",
-    "triangles": 176,
-    "materials": 1,
-    "usage": "ParkLandscape.gd; ParkFormalArt.gd"
   },
   {
     "file": "art/formal/building/roof-flat-square.glb",
@@ -90,15 +76,16 @@
   {
     "file": "art/formal/suburban/Textures/colormap.png",
     "source": "Models/GLB format/Textures/colormap.png",
-    "sha256": "4d99e39ef8a177ecebf66a79a8ebed70a34a2b195d32b26b334dd4542cbd686c",
+    "sha256": "77dfe14262169b5f83654766d0d48334ff0bfc2f767e4bed22e4e0d4c2db28ab",
     "original_sha256": "9b5de86078c25ef02351a80d35ff3c978693a1044565b73eedd9ae9b5b80665d",
     "archive_sha256": "5869c35cf30b1c87bdb2d197b6d325eebadd2ef08ea27f04797e8e08d77a9a39",
-    "bytes": 20028,
+    "bytes": 19491,
     "license": "CC0",
     "author": "Kenney",
     "page": "https://opengameart.org/content/city-kit-suburban",
     "download": "https://opengameart.org/sites/default/files/kenney_city-kit-suburban_2.0.zip",
-    "usage": "GLB material dependency"
+    "usage": "GLB material dependency",
+    "grade": "forest palette: timber, stone, muted foliage"
   },
   {
     "file": "art/formal/suburban/building-type-a.glb",
@@ -482,15 +469,16 @@
   {
     "file": "art/formal/platformer/Textures/colormap.png",
     "source": "Models/GLB format/Textures/colormap.png",
-    "sha256": "a0721e5a98f4db1424740d639d6a30cf51d90538a2e4a3f17c745341f8f66021",
+    "sha256": "59062ccbfedca9a96d42e50d345fd7785e12b419e19dbf50896537b2ed8ab013",
     "original_sha256": "439dfcac935cfd75dc16f28333a4c8284fffcc4b24f857c61cfb4c8a964a15bd",
     "archive_sha256": "899605d237367688c6b42e41fff2206c0fb8d626163158294556353f7baa7c1b",
-    "bytes": 7082,
+    "bytes": 5067,
     "license": "CC0",
     "author": "Kenney",
     "page": "https://opengameart.org/content/platformer-kit-remade",
     "download": "https://opengameart.org/sites/default/files/kenney_platformer-kit_4.1.zip",
-    "usage": "GLB material dependency"
+    "usage": "GLB material dependency",
+    "grade": "forest palette: timber, stone, muted foliage"
   },
   {
     "file": "art/formal/platformer/fence-low-straight.glb",
@@ -555,15 +543,16 @@
   {
     "file": "art/formal/roads/Textures/colormap.png",
     "source": "Models/GLB format/Textures/colormap.png",
-    "sha256": "ad751068a1e88668c912a1fad8a19934e979cd4d6e627da091e223b8099dc8dc",
+    "sha256": "8a2b47d1c1fa23539ce99532eb042beb12b568cac4bb8074e090c22ca5b1e84f",
     "original_sha256": "a48e2962661ae44368ffddf3054f80ed8491d082b757dcc3011184cd9a98b185",
     "archive_sha256": "374a4552115cbd11b4ec5c930ee31a533562dc78a09af249a655d03f7ea3b959",
-    "bytes": 6702,
+    "bytes": 4998,
     "license": "CC0",
     "author": "Kenney",
     "page": "https://opengameart.org/content/city-kit-roads",
     "download": "https://opengameart.org/sites/default/files/kenney_city-kit-roads_2.2.zip",
-    "usage": "GLB material dependency"
+    "usage": "GLB material dependency",
+    "grade": "forest palette: timber, stone, muted foliage"
   },
   {
     "file": "art/formal/roads/road-straight.glb",
@@ -658,15 +647,16 @@
   {
     "file": "art/formal/survival/Textures/colormap.png",
     "source": "Models/GLB format/Textures/colormap.png",
-    "sha256": "55d9f82eb6473e3985569ff30336acba4ea502568629038b8222999daa6de520",
+    "sha256": "897ce99f5f1868c8595f7bdacf274a74873bc926d18af30075ec925b52c7963d",
     "original_sha256": "6ca023be9f12e8c2358fcf94320c8a894b4c05a3dd0bad1f5c268312053caca1",
     "archive_sha256": "c3586341b5932c87eb43d75d915434f47daed168b17ed36a03e8ca9977c7443e",
-    "bytes": 12186,
+    "bytes": 11829,
     "license": "CC0",
     "author": "Kenney",
     "page": "https://opengameart.org/content/survival-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_survival-kit.zip",
-    "usage": "GLB material dependency"
+    "usage": "GLB material dependency",
+    "grade": "forest palette: timber, stone, muted foliage"
   },
   {
     "file": "art/formal/survival/structure-roof.glb",
@@ -1009,7 +999,9 @@
     "author": "Kenney",
     "page": "https://opengameart.org/content/furniture-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
-    "usage": "ParkArchitecture.gd; ParkGuests.gd; ParkFormalArt.gd"
+    "usage": "ParkArchitecture.gd; ParkGuests.gd; ParkFormalArt.gd",
+    "triangles": 168,
+    "materials": 1
   },
   {
     "file": "art/formal/furniture/bench.mtl",
@@ -1048,7 +1040,9 @@
     "author": "Kenney",
     "page": "https://opengameart.org/content/furniture-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
-    "usage": "ParkGuests.gd"
+    "usage": "ParkGuests.gd",
+    "triangles": 68,
+    "materials": 2
   },
   {
     "file": "art/formal/furniture/trashcan.mtl",
@@ -1087,7 +1081,9 @@
     "author": "Kenney",
     "page": "https://opengameart.org/content/furniture-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
-    "usage": "ParkArchitecture.gd"
+    "usage": "ParkArchitecture.gd",
+    "triangles": 80,
+    "materials": 1
   },
   {
     "file": "art/formal/furniture/tableRound.mtl",
@@ -1113,7 +1109,9 @@
     "author": "Kenney",
     "page": "https://opengameart.org/content/furniture-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
-    "usage": "ParkArchitecture.gd"
+    "usage": "ParkArchitecture.gd",
+    "triangles": 60,
+    "materials": 3
   },
   {
     "file": "art/formal/furniture/pottedPlant.mtl",
@@ -1139,7 +1137,9 @@
     "author": "Kenney",
     "page": "https://opengameart.org/content/furniture-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
-    "usage": "ParkArchitecture.gd"
+    "usage": "ParkArchitecture.gd",
+    "triangles": 166,
+    "materials": 3
   },
   {
     "file": "art/formal/furniture/kitchenCoffeeMachine.mtl",
@@ -1165,7 +1165,9 @@
     "author": "Kenney",
     "page": "https://opengameart.org/content/furniture-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
-    "usage": "ParkArchitecture.gd"
+    "usage": "ParkArchitecture.gd",
+    "triangles": 72,
+    "materials": 2
   },
   {
     "file": "art/formal/furniture/computerScreen.mtl",
@@ -1191,7 +1193,9 @@
     "author": "Kenney",
     "page": "https://opengameart.org/content/furniture-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
-    "usage": "ParkArchitecture.gd"
+    "usage": "ParkArchitecture.gd",
+    "triangles": 184,
+    "materials": 1
   },
   {
     "file": "art/formal/furniture/bookcaseOpenLow.mtl",
@@ -1217,7 +1221,9 @@
     "author": "Kenney",
     "page": "https://opengameart.org/content/furniture-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
-    "usage": "ParkArchitecture.gd"
+    "usage": "ParkArchitecture.gd",
+    "triangles": 76,
+    "materials": 3
   },
   {
     "file": "art/formal/furniture/kitchenBar.mtl",
@@ -1243,7 +1249,9 @@
     "author": "Kenney",
     "page": "https://opengameart.org/content/furniture-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
-    "usage": "ParkFormalArt.gd"
+    "usage": "ParkFormalArt.gd",
+    "triangles": 76,
+    "materials": 2
   },
   {
     "file": "art/formal/furniture/lampRoundFloor.mtl",
@@ -1269,7 +1277,9 @@
     "author": "Kenney",
     "page": "https://opengameart.org/content/furniture-kit",
     "download": "https://opengameart.org/sites/default/files/kenney_furniturePack.zip",
-    "usage": "ParkArchitecture.gd"
+    "usage": "ParkArchitecture.gd",
+    "triangles": 232,
+    "materials": 4
   },
   {
     "file": "art/formal/furniture/toilet.mtl",
@@ -1287,28 +1297,30 @@
   {
     "file": "art/formal/ui/panel_brown_dark_corners_a.png",
     "source": "PNG/Default/panel_brown_dark_corners_a.png",
-    "sha256": "c4f36240361012c810ccaa9de803654e1597dfd3d59b685dedc7d0ad01296483",
+    "sha256": "d34ce3d9a7069d5ff343af9735908e13368701fc3a4d8e89196baf2c09efc80f",
     "original_sha256": "c4f36240361012c810ccaa9de803654e1597dfd3d59b685dedc7d0ad01296483",
     "archive_sha256": "982e8ab66842509ee9214f9c2038e594cbe029f19d1dc177fecaad3b41a67ed3",
-    "bytes": 494,
+    "bytes": 969,
     "license": "CC0",
     "author": "Kenney",
     "page": "https://opengameart.org/content/ui-pack-adventure",
     "download": "https://opengameart.org/sites/default/files/kenney_ui-pack-adventure.zip",
-    "usage": "ParkTheme.gd"
+    "usage": "ParkTheme.gd",
+    "grade": "forest panel luminance + warm metal corner grade"
   },
   {
     "file": "art/formal/ui/panel_brown_dark.png",
     "source": "PNG/Default/panel_brown_dark.png",
-    "sha256": "929c6cb3c63554919672219febd78483f9ba58a11b0def6badb47f9cdc4e029e",
+    "sha256": "c8a3dc745784a766441fc1d655fc6578e43e0361b653da0e605b0afb47880c6e",
     "original_sha256": "929c6cb3c63554919672219febd78483f9ba58a11b0def6badb47f9cdc4e029e",
     "archive_sha256": "982e8ab66842509ee9214f9c2038e594cbe029f19d1dc177fecaad3b41a67ed3",
-    "bytes": 267,
+    "bytes": 367,
     "license": "CC0",
     "author": "Kenney",
     "page": "https://opengameart.org/content/ui-pack-adventure",
     "download": "https://opengameart.org/sites/default/files/kenney_ui-pack-adventure.zip",
-    "usage": "ParkTheme.gd"
+    "usage": "ParkTheme.gd",
+    "grade": "forest panel luminance + warm metal corner grade"
   },
   {
     "file": "art/formal/ui/checkbox_beige_checked.png",
@@ -1404,41 +1416,44 @@
   {
     "file": "art/formal/ui/button_rectangle_depth_border.png",
     "source": "PNG/Green/Default/button_rectangle_depth_border.png",
-    "sha256": "9f169dd1dd83223c44f216f559cb1a8424fb2121d1bbef1b609131e8dda05f61",
+    "sha256": "175e2aac1fc852019490d7e5c404e855381a584604ca177b1d7415509c53d53c",
     "original_sha256": "9f169dd1dd83223c44f216f559cb1a8424fb2121d1bbef1b609131e8dda05f61",
     "archive_sha256": "a8a14a234911eb648c062622915c93e79e94e97cb7f9f375a70f6617f1174318",
-    "bytes": 411,
+    "bytes": 638,
     "license": "CC0",
     "author": "Kenney",
     "page": "https://opengameart.org/content/ui-pack",
     "download": "https://opengameart.org/sites/default/files/kenney_ui-pack.zip",
-    "usage": "ParkTheme.gd"
+    "usage": "ParkTheme.gd",
+    "grade": "forest button luminance and muted green trim"
   },
   {
     "file": "art/formal/ui/button_rectangle_border.png",
     "source": "PNG/Green/Default/button_rectangle_border.png",
-    "sha256": "d5289ba4ce88501efd20a0a46033069623538218377fadc7b8223c0c43ada878",
+    "sha256": "bff0ece1fd761a1dddde5deae308e44e05f37abe6c701cb8b8b3a99a8a6f3277",
     "original_sha256": "d5289ba4ce88501efd20a0a46033069623538218377fadc7b8223c0c43ada878",
     "archive_sha256": "a8a14a234911eb648c062622915c93e79e94e97cb7f9f375a70f6617f1174318",
-    "bytes": 338,
+    "bytes": 575,
     "license": "CC0",
     "author": "Kenney",
     "page": "https://opengameart.org/content/ui-pack",
     "download": "https://opengameart.org/sites/default/files/kenney_ui-pack.zip",
-    "usage": "ParkTheme.gd"
+    "usage": "ParkTheme.gd",
+    "grade": "forest button luminance and muted green trim"
   },
   {
     "file": "art/formal/ui/button_rectangle_depth_line.png",
     "source": "PNG/Green/Default/button_rectangle_depth_line.png",
-    "sha256": "03535bd991799f21467b094165337f548ef349c87786c5b79fc6ec5705b5b8b8",
+    "sha256": "fb79621555edc65d24bf745b31a80b99fcce93125993c6b5ddc3985e8d7f2e4c",
     "original_sha256": "03535bd991799f21467b094165337f548ef349c87786c5b79fc6ec5705b5b8b8",
     "archive_sha256": "a8a14a234911eb648c062622915c93e79e94e97cb7f9f375a70f6617f1174318",
-    "bytes": 411,
+    "bytes": 644,
     "license": "CC0",
     "author": "Kenney",
     "page": "https://opengameart.org/content/ui-pack",
     "download": "https://opengameart.org/sites/default/files/kenney_ui-pack.zip",
-    "usage": "ParkTheme.gd"
+    "usage": "ParkTheme.gd",
+    "grade": "forest button luminance and muted green trim"
   },
   {
     "file": "art/formal/ui/check_square_color_checkmark.png",
@@ -1553,9 +1568,10 @@
     "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
     "source_md5": "299047258586c762735b7284d3c662c3",
     "original_sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
-    "sha256": "d20be8c292a63865f6faebf0920ecbf07e3117c1033e56f3ba715bf2a7f91a07",
-    "bytes": 11815,
-    "usage": "ParkFormalArt.gd: terrain shader / painted ground / public road / construction preview"
+    "sha256": "dbdb3ae80ed363fae6593439ccb7d99b712ff01ab7d7250edd27e849346e80d3",
+    "bytes": 11821,
+    "usage": "ParkFormalArt.gd: terrain shader / painted ground / public road / construction preview",
+    "grade": "green pasture color grade, original photographic detail"
   },
   {
     "file": "art/formal/terrain/mud.jpg",

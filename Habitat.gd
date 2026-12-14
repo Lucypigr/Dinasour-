@@ -76,29 +76,20 @@ func _ready():
 	surface.shader = preload("res://art/pond.gdshader")
 	water.material_override = surface
 	add_child(preload("res://Marsh.gd").new())
-	shape(self,Vector3(0,0.014,4.2),Vector3(24,0.04,1.9),"a49279")
-	shape(self,Vector3(0,0.041,4.2),Vector3(24,0.025,1.62),"d6c09c")
-	for z in [3.29,5.11]:
-		shape(self,Vector3(0,.062,z),Vector3(24,.08,.10),"8e8069")
-	for x in range(-11,12,2):
-		shape(self,Vector3(x,.056,4.2),Vector3(.028,.012,1.60),"b29c80")
+	var formal=preload("res://ParkFormalArt.gd")
+	var trail:=shape(self,Vector3(0,.041,4.2),Vector3(24,.065,1.9),"d6c09c")
+	trail.material_override=formal.terrain_material("pavers")
 	for z in [-3.3,3.3]:
-		for x in range(-6,7,2):
-			shape(self,Vector3(x,0.5,z),Vector3(0.18,1.0,0.18),"806749")
-			shape(self,Vector3(x,1.02,z),Vector3(0.22,0.10,0.22),"bca178")
-		for h in [0.37,0.79]:
-			shape(self,Vector3(1 if z>0 else 0,h,z),Vector3(10 if z>0 else 12,0.11,0.10),"6a5140")
+		for x in range(-5,6,2):
+			if z>0 and x==-5:continue
+			formal.add(self,"nature/fence_simpleHigh",Vector3(x,0,z),Vector3(2.02,1.0,.2))
 	add_child(starter_gate)
 	starter_gate.position = Vector3(-6,0,3.3)
-	shape(starter_gate,Vector3(1,0.47,0),Vector3(1.9,0.65,0.13),"d9ae62")
+	formal.add(starter_gate,"nature/fence_gate",Vector3(1,.14,0),Vector3(1.9,.65,.13))
 	for x in [-6,6]:
-		for h in [0.37,0.79]:
-			shape(self,Vector3(x,h,0),Vector3(0.1,0.11,6.7),"6a5140")
-		for z in [-1.6,0.0,1.6]:
-			shape(self,Vector3(x,0.5,z),Vector3(.18,1.0,.18),"806749")
-	for x in [-7.4,-6.2]:
-		shape(self,Vector3(x,0.85,4.2),Vector3(0.18,1.7,0.18),"795738")
-	shape(self,Vector3(-6.8,1.75,4.2),Vector3(1.65,0.34,0.6),"548779")
+		for z in [-2.2,0,2.2]:
+			formal.add(self,"nature/fence_simpleHigh",Vector3(x,0,z),Vector3(2.2,1.0,.2),PI/2)
+	formal.add(self,"survival/structure-roof",Vector3(-6.8,0,4.2),Vector3(1.65,1.95,.85))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 317
 	for i in 24:

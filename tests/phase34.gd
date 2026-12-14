@@ -20,7 +20,7 @@ func run():
 	var sources:Dictionary={}
 	for row in ART.PROPS.values():sources[row[0]]=true
 	for key in ART.HOUSES.values():sources["suburban/"+key]=true
-	for key in ["building/border","building/column-wide","building/floor","building/roof-flat-square","building/wall-doorway-wide-round","roads/road-straight","roads/road-side","roads/tile-low","survival/structure-roof","furniture/bench","nature/bridge_woodNarrow","nature/lily_large","nature/fence_gate"]:
+	for key in ["building/border","building/column-wide","building/floor","building/roof-flat-square","roads/road-straight","roads/road-side","roads/tile-low","survival/structure-roof","furniture/bench","nature/bridge_woodNarrow","nature/lily_large","nature/fence_gate"]:
 		sources[key]=true
 	for key in p.construction_view.FENCE_MODEL.values():sources[key]=true
 	for key:String in sources:

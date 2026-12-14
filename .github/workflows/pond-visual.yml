@@ -35,7 +35,7 @@ jobs:
           export POND_VISUAL_DIR="$RUNNER_TEMP/visual/candidate"
           export XDG_DATA_HOME="$(mktemp -d)"
           xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path . --script res://tools/visual_acceptance.gd | tee "$RUNNER_TEMP/visual/candidate/render.log"
-          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 27
+          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 30
       - uses: actions/checkout@v4
         with:
           ref: 53154c078ae87141a0c54421889e315eae1bbf9b
@@ -52,7 +52,7 @@ jobs:
           export POND_BASELINE=1
           export XDG_DATA_HOME="$(mktemp -d)"
           xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path prior --script res://tools/visual_acceptance.gd | tee "$RUNNER_TEMP/visual/baseline/render.log"
-          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 27
+          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 30
       - name: Compose actual frames into contact sheets
         if: always()
         run: |
@@ -78,3 +78,45 @@ jobs:
           name: pond-godot-visual
           path: ${{ runner.temp }}/visual
           if-no-files-found: error
+
+
+  export-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Godot and matching Web template
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="https://github.com/godotengine/godot-builds/releases/download/${VERSION}-stable"
+          curl -fLsS --retry 2 "$release/Godot_v${VERSION}-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/editor.zip"
+          unzip -jq "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP/godot-bin"
+          mv "$RUNNER_TEMP/godot-bin/Godot_v${VERSION}-stable_linux.x86_64" "$RUNNER_TEMP/godot-bin/godot"
+          echo "$RUNNER_TEMP/godot-bin" >> "$GITHUB_PATH"
+          curl -fLsS --retry 2 "$release/Godot_v${VERSION}-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          target="$HOME/.local/share/godot/export_templates/${VERSION}.stable"
+          mkdir -p "$target"
+          unzip -jq "$RUNNER_TEMP/templates.tpz" templates/web_nothreads_release.zip -d "$target"
+      - name: Import and export Web without deploying
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --import
+          mkdir -p "$RUNNER_TEMP/web"
+          godot --headless --export-release Web "$RUNNER_TEMP/web/index.html"
+          for ext in html js wasm pck; do test -s "$RUNNER_TEMP/web/index.$ext"; done
+          wc -c "$RUNNER_TEMP/web/index.pck"
+          sha256sum "$RUNNER_TEMP/web/index.pck"
+      - name: Independent actual Web PCK regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/standalone"
+          cd "$RUNNER_TEMP/standalone"
+          XDG_DATA_HOME="$(mktemp -d)" godot --headless --main-pack "$RUNNER_TEMP/web/index.pck" --script res://tests/phase34.gd | tee "$RUNNER_TEMP/pck-check.log"
+          ! grep -Eq '^FAIL |SCRIPT ERROR:|Parse Error:|^ERROR:' "$RUNNER_TEMP/pck-check.log"
