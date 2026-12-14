@@ -12,14 +12,9 @@ func _init(p: Node):
 func _ready():
 	add_child(mesh_view)
 	add_child(marker)
-	var grass:=ShaderMaterial.new()
-	grass.shader=preload("res://art/meadow.gdshader")
-	materials.grass=grass
-	for key in ["jungle","desert","alpine"]:
-		var mat:=ShaderMaterial.new()
-		mat.shader=preload("res://art/biome.gdshader")
-		mat.set_shader_parameter("base",Color({"jungle":"526c40","desert":"bd945e","alpine":"879480"}[key]))
-		materials[key]=mat
+	for key in ["grass","jungle","desert","alpine","mud","snow","leaf"]:
+		materials[key]=preload("res://ParkFormalArt.gd").terrain_material(key)
+
 	var outline:=StandardMaterial3D.new()
 	outline.albedo_color=Color("e8f7a2")
 	outline.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED

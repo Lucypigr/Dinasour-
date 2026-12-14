@@ -289,14 +289,11 @@ func draw_facilities():
 		var p: Vector3=park.construction.cell_world(c)
 		var kind: String=facilities[c]
 		if kind=="bin":
-			park.shape(geometry,p+Vector3.UP*.38,Vector3(.50,.70,.50),"58746b")
-			park.shape(geometry,p+Vector3.UP*.76,Vector3(.61,.10,.61),"374a42")
+			preload("res://ParkFormalArt.gd").add(geometry,"furniture/trashcan",p,Vector3(.55,.80,.55))
 			service_labels[c]=sign_at(p+Vector3.UP*1.0,"BIN")
 			continue
 		if kind=="bench":
-			park.shape(geometry,p+Vector3(0,.35,0),Vector3(1.4,.15,.5),"bd8955")
-			park.shape(geometry,p+Vector3(0,.65,.22),Vector3(1.4,.5,.12),"bd8955")
-			for x in [-.5,.5]:park.shape(geometry,p+Vector3(x,.15,0),Vector3(.12,.3,.45),"4e6558")
+			preload("res://ParkFormalArt.gd").add(geometry,"furniture/bench",p,Vector3(1.4,.85,.65))
 			service_labels[c]=sign_at(p+Vector3.UP*1.2,SIGNS[kind])
 			continue
 		var roads:=access(c)

@@ -46,7 +46,7 @@ func run():
 	copy.restore({"fences":[edge]})
 	check(copy.security(edge)==100,"legacy fence safe")
 	p.construction_view.rebuild()
-	check(p.construction_view.styled_groups.size()>8,"real batched styled geometry")
+	check(p.construction_view.formal_count("surface:pavers")>0 and p.construction_view.formal_count("surface:boardwalk")>0 and p.construction_view.formal_count("survival/fence-fortified")>0 and p.construction_view.formal_count("building/column-wide")>0,"real batched styled geometry")
 	# Representative three enclosures using all three themes with independent entrances.
 	for i in 3:
 		var a:=Vector2i(7+i*6,2)

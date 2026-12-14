@@ -136,6 +136,11 @@ static func ecology(key: String) -> Dictionary:
 	var values: Array=ECOLOGY.get(key,ECOLOGY.capybara)
 	var result: Dictionary={}
 	for i in ECO_FIELDS.size(): result[ECO_FIELDS[i]]=values[i]
+	# New paints are additional suitable options, never remove legacy preferences.
+	result.biomes=result.biomes.duplicate()
+	if key in ["snow_leopard","moose","wolf","fox","eurasian_lynx","japanese_macaque"]:result.biomes.append("snow")
+	if "jungle" in result.biomes and key not in DINOS:result.biomes.append("leaf")
+	if result.guild in ["wet","large"] and "grass" in result.biomes:result.biomes.append("mud")
 	return result
 
 # 0 safe, 1 conditional (monitor), 2 forbidden. Existing predator restriction remains absolute.
@@ -219,7 +224,7 @@ static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
 	var d:Dictionary=DATA[key]
 	var m:Dictionary=META.get(key,{})
 	var e:Dictionary=ecology(key)
-	var terrain_text: String=" ".join(e.biomes.map(func(v):return {"grass":"草地 草原","jungle":"雨林 森林","desert":"沙漠 乾旱","alpine":"高山 高地"}[v]))
+	var terrain_text: String=" ".join(e.biomes.map(func(v):return {"grass":"草地 草原","jungle":"雨林 森林","desert":"沙漠 乾旱","alpine":"高山 高地","snow":"雪地 寒冷","leaf":"落葉 森林","mud":"泥土"}[v]))
 	var hay: String=(terrain_text+" "+d.name+" "+key+" "+str(m.get("english",""))+" "+str(m.get("scientific",""))+" "+str(m.get("region",""))+" "+str(d.price)+" "+str(e.biomes)+" "+str(e.guild)).to_lower()
 	if not query.strip_edges().is_empty() and not hay.contains(query.strip_edges().to_lower()):return false
 	match category:

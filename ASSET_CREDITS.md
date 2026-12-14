@@ -126,3 +126,9 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 - Kenney (www.kenney.nl) Nature Kit 2.1，CC0，來源 [OpenGameArt](https://opengameart.org/content/nature-kit)，[實際ZIP](https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip)。壓縮包 LICENSE 原文保留 art/world/LICENSE-nature.txt。36 個 GLB（共 4,787 三角形），逐件來源名稱、原檔和修整後 SHA256、bytes、材質數及壓縮包 SHA256：tools/world_art_manifest.json。只取指定檔案，檢查路徑穿越及大小，原始網格不變、降低金屬度及調色。ParkLandscape.gd 實際批次實例化樹木、岩石、地被、橋等；運行時以森林綠、木棕及石灰重新著色（未變更原始GLB幾何或雜湊）。
 - Kenney UI Pack Adventure 1.1，CC0，[來源](https://opengameart.org/content/ui-pack-adventure)，[ZIP](https://opengameart.org/sites/default/files/kenney_ui-pack-adventure.zip)。保留 art/world/LICENSE-ui-pack-adventure.txt；使用 progress_green.png 及 minimap_arrow_a.png（ParkTheme.gd、ParkMiniMap.gd）。其餘 UI 原創 Theme 與原有原創圖示。
 - City Kit Roads、Building Kit 候選包下載檢視授權但未採用；未將未使用素材加入專案。Platformer Kit 候選未納入。原創 ParkArchitecture.gd、入口、道路及環境細節；原有模型素材及授權完整保留。
+
+
+## Phase 24.2.2｜正式第三方美術
+- Kenney（CC0）：[Building Kit](https://opengameart.org/content/building-kit)、[Platformer Kit](https://opengameart.org/content/platformer-kit-remade)、[City Kit Roads](https://opengameart.org/content/city-kit-roads)、[Furniture Kit](https://kenney.nl/assets/furniture-kit)、[UI Pack Adventure](https://opengameart.org/content/ui-pack-adventure)、[UI Pack](https://kenney.nl/assets/ui-pack)、Nature Kit、Survival Kit、City Kit Suburban。各 ZIP 原始授權保留在 art/formal/licenses；模型縮放/合批及精簡貼圖，UI 九切片與色彩級聯，未執行任何素材腳本。
+- Poly Haven（[CC0](https://polyhaven.com/license)）：實際擷取正式 API 的 diffuse 貼圖，驗證原始 md5/長度後轉 256px JPEG、降飽和度，分別用於草地、泥土、雨林、沙地、岩地、雪、落葉及四色道路。每件作者、原始 URL、SHA256 與實際引用見 tools/formal_art_manifest.json。
+- 正式素材清單逐件列出來源、授權、使用程式與檔案大小；art/formal 不作未使用素材堆積。既有 Nature Kit world/ GLB 亦重新用於園內可建造造景。保持原有動物素材授權不變。

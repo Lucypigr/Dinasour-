@@ -4,6 +4,7 @@ const C=preload("res://ParkBuildCatalog.gd")
 static func part(p:Node,n:Node3D,x:float,y:float,z:float,a:float,b:float,c:float,color:String,round_shape:=false)->MeshInstance3D:
 	return p.shape(n,Vector3(x,y,z),Vector3(a,b,c),color,round_shape)
 static func draw(p:Node,n:Node3D,k:String,theme:String):
+	if preload("res://ParkFormalArt.gd").prop(n,k):return
 	var pal:Array=C.PALETTES[C.theme(theme)]
 	var wood:String=pal[0]
 	var roof:String=pal[1]
@@ -77,8 +78,7 @@ static func draw(p:Node,n:Node3D,k:String,theme:String):
 			if k=="lily_pool":
 				for i in 5:
 					var a:=i*TAU/5
-					part(p,n,cos(a)*.48,.25,sin(a)*.48,.30,.04,.29,"64974b",true)
-					part(p,n,cos(a)*.48,.30,sin(a)*.48,.14,.12,.13,"e8c2c8",true)
+					preload("res://ParkFormalArt.gd").add(n,"nature/lily_large",Vector3(cos(a)*.48,.24,sin(a)*.48),Vector3(.34,.18,.34),a)
 			elif k=="spring":
 				for i in 5: part(p,n,(i-2)*.23,.30,-.55,.38,.46,.39,"948a77",true)
 			else:

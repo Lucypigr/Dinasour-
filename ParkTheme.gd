@@ -1,51 +1,78 @@
 extends RefCounted
-## Shared forest-themed presentation, applied to all inherited panels.
+## Kenney Adventure + UI Pack nine-slice skins. Color grading retains original
+## pixels, borders, and pressed states instead of replacing them with flat shapes.
+const BASE="res://art/formal/ui/"
+static func tex(key:String)->Texture2D:
+	return load(BASE+key+".png")
+
+static func skin(key:String,margin:float=8.0,tint:=Color.WHITE,padding:=Vector2(10,5))->StyleBoxTexture:
+	var s:=StyleBoxTexture.new()
+	s.texture=tex(key)
+	s.set_texture_margin_all(margin)
+	s.modulate_color=tint
+	s.content_margin_left=padding.x
+	s.content_margin_right=padding.x
+	s.content_margin_top=padding.y
+	s.content_margin_bottom=padding.y
+	return s
+
 static func style(bg:String,edge:String,radius:int=8)->StyleBoxFlat:
 	var s:=StyleBoxFlat.new()
 	s.bg_color=Color(bg)
 	s.border_color=Color(edge)
 	s.set_border_width_all(1)
 	s.set_corner_radius_all(radius)
-	s.content_margin_left=9
-	s.content_margin_right=9
-	s.content_margin_top=5
-	s.content_margin_bottom=5
 	return s
 
 static func apply(theme:Theme):
-	var panel:=style("233d32ee","b3ab7c",10)
-	panel.shadow_color=Color(0.04,.10,.06,.38)
-	panel.shadow_size=5
-	panel.shadow_offset=Vector2(0,2)
-	theme.set_stylebox("panel","PanelContainer",panel)
-	theme.set_stylebox("panel","Panel",panel)
-	for key in ["Button","OptionButton","CheckButton"]:
-		theme.set_stylebox("normal",key,style("3b5742","849675",8))
-		theme.set_stylebox("hover",key,style("557253","d8c584",8))
-		theme.set_stylebox("pressed",key,style("6f8054","edcf82",8))
-		theme.set_stylebox("disabled",key,style("344637","5b6b54",8))
+	var panel:=skin("panel_brown_dark_corners_a",12,Color("8eae94"),Vector2(12,7))
+	var plain:=skin("panel_brown_dark",8,Color("8eae94"),Vector2(10,6))
+	for key in ["PanelContainer","Panel","PopupPanel","PopupMenu","TabContainer"]:
+		theme.set_stylebox("panel",key,panel)
+	for key in ["Button","OptionButton","CheckButton","CheckBox","LinkButton","MenuButton"]:
+		theme.set_stylebox("normal",key,skin("button_rectangle_depth_border",9,Color("4f6c58")))
+		theme.set_stylebox("hover",key,skin("button_rectangle_depth_border",9,Color("778b67")))
+		theme.set_stylebox("pressed",key,skin("button_rectangle_border",9,Color("8d9b6a")))
+		theme.set_stylebox("hover_pressed",key,skin("button_rectangle_border",9,Color("8d9b6a")))
+		theme.set_stylebox("disabled",key,skin("button_rectangle_depth_line",9,Color("4f574c")))
 		var focus:=style("ffffff00","f2d38e",8)
 		focus.set_border_width_all(2)
 		theme.set_stylebox("focus",key,focus)
-		theme.set_color("font_color",key,Color("f8edd7"))
+		theme.set_color("font_color",key,Color("fff4df"))
 		theme.set_color("font_hover_color",key,Color("fff4d3"))
 		theme.set_color("font_pressed_color",key,Color("fff5d6"))
 		theme.set_color("font_disabled_color",key,Color("a8b09a"))
-	theme.set_color("font_color","Label",Color("f5ecd7"))
-	theme.set_color("font_color","RichTextLabel",Color("f5ecd7"))
-	theme.set_stylebox("normal","LineEdit",style("1c3129","839478",6))
-	theme.set_stylebox("focus","LineEdit",style("284236","dfc482",6))
-	theme.set_color("font_color","LineEdit",Color("f6eedb"))
-	theme.set_stylebox("background","ProgressBar",style("23372d","697d59",5))
-	var fill:=StyleBoxTexture.new()
-	fill.texture=preload("res://art/ui/progress_green.png")
-	fill.set_texture_margin_all(4)
-	fill.modulate_color=Color("d1e1a1")
-	theme.set_stylebox("fill","ProgressBar",fill)
+	theme.set_icon("arrow","OptionButton",tex("arrow_basic_s"))
+	for key in ["CheckBox","CheckButton"]:
+		theme.set_icon("checked",key,tex("check_square_color_checkmark"))
+		theme.set_icon("unchecked",key,tex("check_square_grey"))
+		theme.set_icon("on",key,tex("checkbox_beige_checked"))
+		theme.set_icon("off",key,tex("checkbox_beige_empty"))
+	theme.set_color("font_color","Label",Color("fff4df"))
+	theme.set_color("font_color","RichTextLabel",Color("fff4df"))
+	theme.set_stylebox("normal","LineEdit",skin("panel_brown_dark",8,Color("769078")))
+	theme.set_stylebox("focus","LineEdit",style("ffffff00","d8c584",5))
+	theme.set_color("font_color","LineEdit",Color("fff4df"))
+	theme.set_stylebox("background","ProgressBar",skin("progress_white_border",5,Color("526457"),Vector2.ZERO))
+	theme.set_stylebox("fill","ProgressBar",skin("progress_green_border",5,Color.WHITE,Vector2.ZERO))
 	theme.set_color("font_color","ProgressBar",Color("fff4d8"))
-	theme.set_stylebox("scroll","VScrollBar",style("233c30","536b50",5))
-	theme.set_stylebox("grabber","VScrollBar",style("799266","b9c98d",5))
-	theme.set_stylebox("scroll","HScrollBar",style("233c30","536b50",5))
-	theme.set_stylebox("grabber","HScrollBar",style("799266","b9c98d",5))
+	for k in ["VScrollBar","HScrollBar"]:
+		theme.set_stylebox("scroll",k,skin("panel_brown_dark",5,Color("75836b"),Vector2.ZERO))
+		theme.set_stylebox("grabber",k,skin("scrollbar_brown",5,Color("c4d1a0"),Vector2.ZERO))
+		theme.set_stylebox("grabber_highlight",k,skin("scrollbar_brown",5,Color("f4e9bc"),Vector2.ZERO))
+		theme.set_stylebox("grabber_pressed",k,skin("scrollbar_brown",5,Color.WHITE,Vector2.ZERO))
+	for k in ["HSlider","VSlider"]:
+		theme.set_stylebox("slider",k,skin("slide_horizontal_grey",7,Color("83937c"),Vector2.ZERO))
+		theme.set_stylebox("grabber_area",k,skin("slide_horizontal_color",7,Color("c5cc91"),Vector2.ZERO))
+		theme.set_icon("grabber",k,tex("slide_hangle"))
+		theme.set_icon("grabber_highlight",k,tex("slide_hangle"))
+	for k in ["TabContainer","TabBar"]:
+		theme.set_stylebox("tab_selected",k,skin("button_rectangle_border",9,Color("8d9b6a")))
+		theme.set_stylebox("tab_unselected",k,skin("button_rectangle_depth_line",9,Color("535e51")))
+		theme.set_stylebox("tab_hovered",k,skin("button_rectangle_depth_border",9,Color("778b67")))
+		theme.set_color("font_selected_color",k,Color("fff4cf"))
+	theme.set_stylebox("hover","PopupMenu",skin("button_rectangle_border",8,Color("677e57")))
+	theme.set_icon("checked","PopupMenu",tex("icon_checkmark"))
+	theme.set_icon("unchecked","PopupMenu",tex("icon_cross"))
 	for k in ["HBoxContainer","VBoxContainer","GridContainer"]:
 		theme.set_constant("separation",k,5)

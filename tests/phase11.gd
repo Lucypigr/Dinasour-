@@ -41,7 +41,7 @@ func run():
 	park.cash=1000
 	m.select_species("trex")
 	check(m.quick_build(),"quick build enclosure")
-	check(park.construction_view.landscape_tiles.multimesh.instance_count>0 and park.construction_view.groups.slat.multimesh.instance_count>0 and park.construction_view.groups.curb.multimesh.instance_count>0,"enclosure landscape and fence geometry visible")
+	check(park.construction_view.landscape_tiles.multimesh.instance_count>0 and park.construction_view.formal_count("platformer/fence-low-straight")>0 and park.construction_view.formal_count("surface:pavers")>0,"enclosure landscape and fence geometry visible")
 	check(m.buy(),"buy animal in decorated habitat")
 	m.close()
 	park.fit_park()

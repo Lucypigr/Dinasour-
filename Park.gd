@@ -440,9 +440,7 @@ func build_welfare_ui():
 		bar.custom_minimum_size = Vector2(0,11)
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var fill := StyleBoxFlat.new()
-		fill.set_corner_radius_all(3)
-		fill.bg_color = Color("90b873")
+		var fill := preload("res://ParkTheme.gd").skin("progress_green_border",4,Color.WHITE,Vector2.ZERO)
 		bar.add_theme_stylebox_override("fill",fill)
 		line.add_child(bar)
 		welfare_bars.append(bar)
@@ -1342,8 +1340,9 @@ func update_welfare_ui():
 	for i in values.size():
 		welfare_labels[i].text = "%s %d" % [WELFARE_LABELS[i],roundi(values[i])]
 		welfare_bars[i].value = values[i]
-		var fill: StyleBoxFlat = welfare_bars[i].get_theme_stylebox("fill")
-		fill.bg_color = Color("de8266") if values[i]<40 else Color("e0bc73") if values[i]<70 else Color("90b873")
+		var fill: StyleBoxTexture = welfare_bars[i].get_theme_stylebox("fill")
+		fill.texture = preload("res://ParkTheme.gd").tex("progress_red_border" if values[i]<40 else "progress_white_border" if values[i]<70 else "progress_green_border")
+		fill.modulate_color = Color("e0bc73") if values[i]>=40 and values[i]<70 else Color.WHITE
 		if values[i]<40:
 			weak.append(WELFARE_LABELS[i])
 	welfare_warning.text = "需改善："+"、".join(weak) if not weak.is_empty() else "福利穩定"

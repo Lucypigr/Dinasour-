@@ -4,6 +4,10 @@ var data: RefCounted
 var grid: MeshInstance3D
 var groups := {}
 var styled_groups:Dictionary={}
+var formal_groups:Dictionary={}
+const ART=preload("res://ParkFormalArt.gd")
+const ROAD_TEXTURE={"legacy":"pavers","gravel":"gravel","boardwalk":"boardwalk","pavers":"pavers","concrete":"concrete","staff":"concrete"}
+const FENCE_MODEL={"legacy":"platformer/fence-low-straight","wood":"nature/fence_simpleHigh","mesh":"roads/construction-fence","steel":"survival/fence-fortified","wall":"survival/structure-metal-wall"}
 const CATALOG=preload("res://ParkBuildCatalog.gd")
 var ghost_groups := {}
 var cursor: MeshInstance3D
@@ -31,20 +35,18 @@ func _ready():
 		groups[key] = batch(Color({"path":"d5c1a0","rail":"53605a","post":"8e7759","curb":"a79a86","cap":"b8a17d","slat":"69786c"}[key]))
 		ghost_groups[key] = batch(Color("8ae093"))
 	gate_group = batch(Color("d9ae62"))
+	gate_group.multimesh.mesh=ART.mesh("nature/fence_gate")
 	habitat_group = batch(Color("a5c994"))
 	food_group = batch(Color("749847"))
 	meat_group = batch(Color("a64e45"))
 	water_group = batch(Color("529da7"))
 	trough_group = batch(Color("897b66"))
 	landscape_tiles=batch(Color("8a9a59"))
+	landscape_tiles.multimesh.mesh.material=ART.terrain_material("grass")
 	landscape_rocks=batch(Color("999387"))
 	landscape_shrubs=batch(Color("52774c"))
-	for group in [landscape_rocks,landscape_shrubs]:
-		var mesh:=SphereMesh.new()
-		mesh.radial_segments=7
-		mesh.rings=3
-		mesh.material=group.multimesh.mesh.material
-		group.multimesh.mesh=mesh
+	landscape_rocks.multimesh.mesh=ART.mesh("world/rock_smallA")
+	landscape_shrubs.multimesh.mesh=ART.mesh("world/plant_bushSmall")
 	rest_group = batch(Color("d1b981"))
 	cursor = MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -122,7 +124,7 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 	var caps: Array=[]
 	var slats: Array=[]
 	for c in paths:
-		if not preview and data.path_styles.get(c,"legacy")!="legacy": continue
+		if not preview: continue
 		var p: Vector3 = data.cell_world(c)
 		road.append(transform_at(p+Vector3.UP*(0.085 if preview else 0.035),Vector3(2.0,0.07,2.0)))
 		if not preview:
@@ -132,7 +134,7 @@ func geometry(target: Dictionary, paths: Array, fences: Array, preview := false)
 				if not data.paths.has(c+d) and not data.entrance_cells.has(c+d):
 					curbs.append(transform_at(p+Vector3(d.x*.94,.075,d.y*.94),Vector3(.12,.13,2.0) if d.x!=0 else Vector3(2.0,.13,.12)))
 	for e: Vector3i in fences:
-		if not preview and data.fence_styles.get(e,"legacy")!="legacy": continue
+		if not preview: continue
 		var p: Vector3 = data.edge_center(e)
 		var size := Vector3(2,0.12,0.1) if e.z == 0 else Vector3(0.1,0.12,2)
 		for h in [0.30,0.82] if preview or not data.gates.has(e) else []:
@@ -163,54 +165,63 @@ func add_style(out:Dictionary,color:String,p:Vector3,s:Vector3):
 	if not out.has(color): out[color]=[]
 	out[color].append(transform_at(p,s))
 
+func formal_batch(key:String,m:Mesh,transforms:Array):
+	if not formal_groups.has(key):
+		var group:=MultiMeshInstance3D.new()
+		group.name="Formal_"+key.replace("/","_").replace(":","_")
+		var multi:=MultiMesh.new()
+		multi.transform_format=MultiMesh.TRANSFORM_3D
+		multi.mesh=m
+		group.multimesh=multi
+		group.set_meta("formal_source",ART.path(key) if "/" in key else ART.BASE+"terrain/"+key.trim_prefix("surface:")+".jpg")
+		add_child(group)
+		formal_groups[key]=group
+	update_group(formal_groups[key],transforms)
+
+func push_transform(out:Dictionary,key:String,t:Transform3D):
+	if not out.has(key):out[key]=[]
+	out[key].append(t)
+
 func draw_styles():
 	var out:Dictionary={}
-	for c in data.paths:
+	var glass:Dictionary={}
+	for c in data.paths.keys()+data.entrance_cells.keys().filter(func(cell):return not data.paths.has(cell)):
 		var style:String=data.path_styles.get(c,"legacy")
-		if style=="legacy": continue
 		var p:Vector3=data.cell_world(c)
-		var pal:Array=CATALOG.PALETTES[data.path_themes.get(c,"forest")]
-		add_style(out,CATALOG.ROADS[style][2],p+Vector3.UP*.035,Vector3(1.98,.07,1.98))
-		match style:
-			"boardwalk":
-				for i in 8: add_style(out,pal[0],p+Vector3((i-3.5)*.24,.08,0),Vector3(.22,.035,1.96))
-			"pavers":
-				for x in 3:
-					for z in 3: add_style(out,pal[2],p+Vector3((x-1)*.65,.077,(z-1)*.65),Vector3(.62,.025,.62))
-			"gravel":
-				for i in 8: add_style(out,pal[2],p+Vector3(posmod(i*7,17)*.1-.8,.08,posmod(i*11,17)*.1-.8),Vector3(.12,.02,.09))
-			"staff":
-				for x in [-.72,.72]: add_style(out,"e3bd5a",p+Vector3(x,.08,0),Vector3(.10,.025,1.9))
-			"concrete":
-				add_style(out,pal[2],p+Vector3.UP*.076,Vector3(.04,.016,1.98))
-	for e in data.fences:
+		var texture_key:String=ROAD_TEXTURE[style]
+		push_transform(out,"surface:"+texture_key,transform_at(p+Vector3.UP*.045,Vector3(1.995,.075,1.995)))
+		if style=="staff":
+			for x in [-.76,.76]:add_style(glass,"e3bd5a",p+Vector3(x,.09,0),Vector3(.075,.018,1.92))
+	for e:Vector3i in data.fences:
 		var style:String=data.fence_styles.get(e,"legacy")
-		if style=="legacy": continue
 		var p:Vector3=data.edge_center(e)
 		var h:float=CATALOG.FENCES[style][2]
-		var pal:Array=CATALOG.PALETTES[data.fence_themes.get(e,"forest")]
-		var axis:=Vector3.RIGHT if e.z==0 else Vector3.BACK
-		for x in [-.94,.94]: add_style(out,pal[0],p+axis*x+Vector3.UP*h*.5,Vector3(.16,h,.16))
-		for x in [-.94,.94]:
-			add_style(out,pal[2],p+axis*x+Vector3.UP*(h+.03),Vector3(.24,.11,.24))
-			add_style(out,pal[2],p+axis*x+Vector3.UP*.08,Vector3(.24,.16,.24))
-		if data.gates.has(e): continue
-		var width:=1.84
-		var depth:=.14 if style!="wall" else .32
-		if style in ["glass","wall"]:
-			add_style(out,"8bc9cd70" if style=="glass" else pal[2],p+Vector3.UP*h*.5,Vector3(width,h-.12,depth) if e.z==0 else Vector3(depth,h-.12,width))
-		for y in [.15,h-.09]:
-			add_style(out,pal[0],p+Vector3.UP*y,Vector3(2,.12,.16) if e.z==0 else Vector3(.16,.12,2))
-		if style=="wood":
-			add_style(out,pal[0],p+Vector3.UP*h*.53,Vector3(1.9,.18,.16) if e.z==0 else Vector3(.16,.18,1.9))
-		elif style in ["mesh","steel"]:
-			var num:=13 if style=="mesh" else 7
-			for i in num: add_style(out,pal[1],p+axis*((i+1)*2.0/(num+1)-1)+Vector3.UP*h*.5,Vector3(.035 if style=="mesh" else .10,h,.035 if style=="mesh" else .10))
-			if style=="mesh":
-				for j in 5: add_style(out,pal[1],p+Vector3.UP*(j+1)*h/6,Vector3(1.9,.025,.035) if e.z==0 else Vector3(.035,.025,1.9))
-	for color in out:
-		if not styled_groups.has(color): styled_groups[color]=batch(Color(color))
-	for color in styled_groups: update_group(styled_groups[color],out.get(color,[]))
+		var yaw:=0.0 if e.z==0 else PI/2
+		if data.gates.has(e) or style=="glass":
+			for x in [-.94,.94]:
+				var axis:=Vector3.RIGHT if e.z==0 else Vector3.BACK
+				push_transform(out,"building/column-wide",ART.transform("building/column-wide",p+axis*x,Vector3(.17,h+.04,.17)))
+			if not data.gates.has(e):
+				add_style(glass,"8bc9cd70",p+Vector3.UP*h*.5,Vector3(1.84,h-.12,.10) if e.z==0 else Vector3(.10,h-.12,1.84))
+			continue
+		var key:String=FENCE_MODEL[style]
+		push_transform(out,key,ART.transform(key,p,Vector3(2.0,h,.25 if style=="wall" else .17),yaw))
+	for key:String in out:
+		var m:Mesh
+		if key.begins_with("surface:"):
+			var tile:=BoxMesh.new()
+			tile.material=ART.terrain_material(key.trim_prefix("surface:"))
+			m=tile
+		else:m=ART.mesh(key)
+		formal_batch(key,m,out[key])
+	for key in formal_groups:
+		if not out.has(key):update_group(formal_groups[key],[])
+	for color in glass:
+		if not styled_groups.has(color):styled_groups[color]=batch(Color(color))
+	for color in styled_groups:update_group(styled_groups[color],glass.get(color,[]))
+
+func formal_count(key:String)->int:
+	return formal_groups[key].multimesh.instance_count if formal_groups.has(key) else 0
 
 func refresh_landscape():
 	# Only visual floor and small boundary plants; never change collisions or pathfinding.
@@ -230,8 +241,8 @@ func refresh_landscape():
 				var h: int=posmod(c.x*31+c.y*47+d.x*13+d.y*7,9)
 				if h>2: continue
 				var edge:=p+Vector3(d.x*.83,.1,d.y*.83)
-				if h==0: rocks.append(transform_at(edge,Vector3(.36,.23,.34)))
-				else: shrubs.append(transform_at(edge+Vector3.UP*.08,Vector3(.38,.36,.42)))
+				if h==0: rocks.append(ART.transform("world/rock_smallA",edge-Vector3.UP*.1,Vector3(.36,.23,.34)))
+				else: shrubs.append(ART.transform("world/plant_bushSmall",edge-Vector3.UP*.1,Vector3(.38,.36,.42)))
 	update_group(landscape_tiles,tiles)
 	update_group(landscape_rocks,rocks)
 	update_group(landscape_shrubs,shrubs)
@@ -246,9 +257,9 @@ func set_open_gates(active: Array[Vector3i]):
 			var hinge := p-(Vector3.RIGHT if e.z==0 else Vector3.BACK)*0.875
 			var end := hinge+(Vector3.BACK if e.z==0 else Vector3.RIGHT)*0.875
 			var swing := Vector3(0.13,0.65,1.75) if e.z==0 else Vector3(1.75,0.65,0.13)
-			gates.append(transform_at(end+Vector3.UP*0.47,swing))
+			gates.append(ART.transform("nature/fence_gate",end+Vector3.UP*.14,Vector3(1.75,.65,.13),PI/2 if e.z==0 else 0.0))
 		else:
-			gates.append(transform_at(p+Vector3.UP*0.47,s))
+			gates.append(ART.transform("nature/fence_gate",p+Vector3.UP*.14,Vector3(1.75,.65,.13),0.0 if e.z==0 else PI/2))
 	update_group(gate_group,gates)
 
 func highlight_habitat(cells: Array):

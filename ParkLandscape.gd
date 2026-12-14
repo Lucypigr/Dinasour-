@@ -1,5 +1,6 @@
 extends Node3D
 ## Seeded exterior scenery. No collision/selectable objects or economy effects.
+const ART=preload("res://ParkFormalArt.gd")
 const TREES=["tree_default","tree_default_dark","tree_oak","tree_oak_dark","tree_oak_fall","tree_detailed","tree_detailed_dark","tree_pineDefaultA","tree_pineDefaultB","tree_pineTallA","tree_pineTallB","tree_pineTallC","tree_pineRoundA","tree_pineRoundB","tree_tall","tree_thin"]
 const UNDER=["plant_bush","plant_bushDetailed","plant_bushLarge","plant_bushSmall","plant_flatShort","plant_flatTall","grass_leafs","grass_leafsLarge","flower_yellowA","flower_purpleA","flower_redB","rock_largeA","rock_largeB","rock_smallA","rock_smallC","rock_tallB","log","mushroom_tanGroup","stone_smallFlatA"]
 var park:Node
@@ -144,12 +145,12 @@ func rebuild_entry():
 	if park.entrance.start==park.entrance.EDGE:
 		p.x=-52.0
 		for x in range(-76,-51,4):
-			box(Vector3(x,.02,p.z),Vector3(4,.07,6),"777e78")
-			box(Vector3(x,.064,p.z),Vector3(1.4,.025,.1),"e6d9b2")
+			ART.add(entry_root,"roads/road-straight",Vector3(x,.005,p.z),Vector3(6,.075,4),PI/2)
+			
 			for z in [-3.1,3.1]:
-				box(Vector3(x,.04,p.z+z),Vector3(4,.16,.32),"bdb29d")
-		box(Vector3(-62,.045,p.z+6.7),Vector3(15,.12,6),"bcb7a6")
-		box(Vector3(-62,.04,p.z-6.7),Vector3(15,.12,5),"c5bba7")
+				ART.add(entry_root,"roads/road-side",Vector3(x,0,p.z+z),Vector3(4,.14,.35))
+		for x in [-67,-62,-57]:
+			for z in [-6.7,6.7]:ART.add(entry_root,"roads/tile-low",Vector3(x,.01,p.z+z),Vector3(5,.10,5.8))
 		for i in 6:
 			var x:=-69.0+i*2.65
 			box(Vector3(x,.10,p.z+6.7),Vector3(.06,.025,5.5),"f7ecd2")
@@ -171,11 +172,9 @@ func rebuild_entry():
 			box(p+Vector3(-1.6,.13,z),Vector3(1.65,.26,1.4),"b0a28c")
 			for i in 3:box(p+Vector3(-1.6,.38,z+(i-1)*.35),Vector3(.65,.55,.48),"769459",true)
 		for z in [-6.3,6.3]:
-			box(p+Vector3(-7.4,1.6,z),Vector3(.12,3.2,.12),"564b37")
-			box(p+Vector3(-7.4,2.75,z+.65),Vector3(.08,1.05,1.3),"d6af60")
+			ART.add(entry_root,"platformer/flag",p+Vector3(-7.4,0,z),Vector3(.75,3.1,1.3),PI/2)
 		# Exterior information board and planted waiting garden, outside the build grid.
-		box(p+Vector3(-8,.85,-5.2),Vector3(.15,1.7,.23),"72543c")
-		box(p+Vector3(-8,1.65,-5.2),Vector3(.22,1.1,2.25),"365747")
+		ART.add(entry_root,"nature/sign",p+Vector3(-8,0,-5.2),Vector3(2.2,2.2,.30),-PI/2)
 		label(p+Vector3(-8.13,1.89,-5.2),"園區導覽",-PI/2,.012)
 		label(p+Vector3(-8.13,1.46,-5.2),"入口  •  ZOO",-PI/2,.009)
 		for i in 4:
@@ -187,22 +186,14 @@ func rebuild_entry():
 	# Stone base, exposed timbers, pitched roof and readable sign.
 	var width:=6.5 if park.entrance.start==park.entrance.EDGE else 2.2
 	var h:=3.8 if width>3 else 2.6
+	ART.add(entry_root,"building/wall-doorway-wide-round",p,Vector3(width+1.2,h+.55,.9),PI/2)
+	ART.add(entry_root,"building/roof-flat-square",p+Vector3(0,h+.46,0),Vector3(width+1.65,.50,2.3),PI/2)
 	for z in [-width*.5,width*.5]:
-		box(p+Vector3(0,.56,z),Vector3(.98,1.12,.85),"a39a83")
-		box(p+Vector3(0,h*.5,z),Vector3(.56,h,.56),"715139")
-		box(p+Vector3(0,h-.16,z),Vector3(.86,.36,.85),"d0b890")
-		for yy in [.28,.75]:box(p+Vector3(-.49,yy,z),Vector3(.025,.045,.8),"776e5e")
-		box(p+Vector3(-.38,h*.66,z),Vector3(.24,.35,.22),"e6be72")
-	box(p+Vector3(0,h,0),Vector3(.85,.42,width+1.0),"63462f")
-	box(p+Vector3(0,h+.48,0),Vector3(.76,.71,width*.82),"294b3d")
+		ART.add(entry_root,"building/column-wide",p+Vector3(0,0,z),Vector3(.8,h,.8))
 	for side in [-1.0,1.0]:
-		var roof:=box(p+Vector3(side*.53,h+.88,0),Vector3(1.23,.22,width+1.6),"486347")
-		roof.rotation.z=-side*.34
-	box(p+Vector3(0,h+1.08,0),Vector3(.32,.19,width+1.75),"c4a778")
-	for side in [-1.0,1.0]:
-		box(p+Vector3(side*1.12,h-.10,0),Vector3(.16,.85,width*.78),"294b3d")
-		box(p+Vector3(side*1.21,h-.48,0),Vector3(.06,.055,width*.78),"c4a778")
-		label(p+Vector3(side*1.23,h-.04,0),"池畔手記",side*PI/2,.021 if width>3 else .009)
+		ART.add(entry_root,"building/border",p+Vector3(side*.55,h-.46,0),Vector3(width*.78,.70,.16),PI/2)
+		
+		label(p+Vector3(side*.69,h-.10,0),"池畔手記",side*PI/2,.021 if width>3 else .009)
 	for z in [-width*.5+0.8,width*.5-0.8]:
 		box(p+Vector3(-.48,h+.5,z),Vector3(.13,.36,.36),"d5bb79",true)
 	batch_entry()
@@ -231,7 +222,7 @@ func car(p:Vector3,c:String):
 func batch_entry():
 	var sets:Dictionary={}
 	for n:MeshInstance3D in entry_root.find_children("*","MeshInstance3D",true,false):
-		var key:="%s:%s"%[n.mesh.get_instance_id(),n.material_override.get_instance_id()]
+		var key:="%s:%s"%[n.mesh.get_instance_id(),n.material_override.get_instance_id() if n.material_override!=null else 0]
 		if not sets.has(key):sets[key]={"mesh":n.mesh,"mat":n.material_override,"transforms":[]}
 		sets[key].transforms.append(entry_root.global_transform.affine_inverse()*n.global_transform)
 		n.free()

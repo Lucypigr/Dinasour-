@@ -1,6 +1,7 @@
 extends Node3D
 ## Editable habitat scenery and species-compatible behavioral enrichment.
-const BIOMES={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地"}
+const BIOMES={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地","mud":"泥土","snow":"雪地","leaf":"落葉"}
+const ART=preload("res://ParkFormalArt.gd")
 const CATALOG=preload("res://ParkBuildCatalog.gd")
 const MODELS=preload("res://ParkSceneryModels.gd")
 const ITEMS=CATALOG.PROPS
@@ -62,10 +63,7 @@ func _ready():
 		var group: MultiMeshInstance3D=park.construction_view.batch(Color.WHITE)
 		park.construction_view.remove_child(group)
 		add_child(group)
-		var mat:=ShaderMaterial.new()
-		mat.shader=preload("res://art/biome.gdshader")
-		mat.set_shader_parameter("base",Color({"jungle":"526c40","desert":"bd945e","alpine":"879480"}[key]))
-		group.multimesh.mesh.material=mat
+		group.multimesh.mesh.material=ART.terrain_material(key)
 		groups[key]=group
 	seed_starter()
 
@@ -87,19 +85,10 @@ func piece(parent: Node3D,p: Vector3,s: Vector3,c: String,r:=false) -> MeshInsta
 	return park.shape(parent,p,s,c,r)
 
 func make_tree(n: Node3D,k:=1.0):
-	piece(n,Vector3(0,.78*k,0),Vector3(.22,1.56,.22)*k,"765b40")
-	for i in 3:
-		var angle:=i*TAU/3
-		piece(n,Vector3(cos(angle)*.33,1.6+i*.15,sin(angle)*.33)*k,Vector3(.98,.78,1.04)*k,["416b42","64884b","4f7743"][i],true)
+	ART.add(n,"world/tree_default",Vector3.ZERO,Vector3(1.7,2.3,1.7)*k)
 
 func make_shelter(n: Node3D,k:=1.0):
-	for x in [-.65,.65]:
-		for z in [-.53,.53]:
-			piece(n,Vector3(x,.58,z)*k,Vector3(.10,1.16,.10)*k,"775d3c")
-	for i in 6:
-		var panel:=piece(n,Vector3(-.65+i*.26,1.2,0)*k,Vector3(.28,.12,1.4)*k,"b5a26d")
-		panel.rotation.z=0.08
-	piece(n,Vector3(0,.055,0),Vector3(1.32,.1,1.1)*k,"c9b48b")
+	ART.add(n,"survival/structure-roof",Vector3.ZERO,Vector3(1.75,1.35,1.65)*k)
 
 func region() -> int:
 	return park.habitats.region_at(target) if target is Vector2i else -1
@@ -202,6 +191,7 @@ func draw_item(c: Vector2i):
 	model(n,items[c],themes.get(c,"forest"))
 
 func model(n:Node3D,kind:String,style:String):
+	if ART.prop(n,kind):return
 	match kind:
 		"ball":
 			piece(n,Vector3(0,.31,0),Vector3.ONE*.62,"c47846",true)
@@ -227,8 +217,7 @@ func model(n:Node3D,kind:String,style:String):
 			if kind=="rope_high":
 				for q in 6:piece(n,Vector3(-.6+q*.24,h-.13*sin(q*PI/5),0),Vector3(.25,.08,.08),"d3b77e")
 			elif kind=="tree_bridge":
-				for q in 6:piece(n,Vector3(-.6+q*.24,h,0),Vector3(.24,.12,.68),"aa906e")
-				for z in [-.37,.37]:piece(n,Vector3(0,h+.25,z),Vector3(1.4,.075,.075),"b29c73")
+				ART.add(n,"nature/bridge_woodNarrow",Vector3(0,h-.06,0),Vector3(1.45,.32,.72))
 			elif kind=="climb_tower":
 				for q in 4:piece(n,Vector3(0,.4+q*.44,0),Vector3(1.10,.1,.8),"a9865d")
 			elif kind=="hanging_feeder":
@@ -553,11 +542,14 @@ func buttons():
 		return
 	for key in CATEGORIES[category].slice(page*4,page*4+4):
 		if category==0:
-			park.button(BIOMES[key]+(" −28" if key!="grass" else ""),paint.bind(key,target)).disabled=not park.habitats.usable(region())
+			var tile_button:Button=park.button(BIOMES[key]+(" −28" if key!="grass" else ""),paint.bind(key,target))
+			tile_button.icon=ART.texture(key)
+			tile_button.add_theme_constant_override("icon_max_width",46)
+			tile_button.disabled=not park.habitats.usable(region())
 		else:
 			park.button("%s −%d"%[ITEMS[key][0],ITEMS[key][1]],select_prop.bind(key))
+	if CATEGORIES[category].size()>4: park.button("下一頁",next_page)
 	if category!=0:
-		if CATEGORIES[category].size()>4: park.button("下一頁",next_page)
 		park.button(CATALOG.THEMES[theme],next_theme)
 		if not pending.is_empty():
 			park.button("旋轉",turn_prop)

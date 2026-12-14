@@ -321,7 +321,7 @@ func temperature_fit(i:int)->float:
 	if not park.relocated[i]:return 100.0
 	var c:Vector2i=park.construction.cell(park.animals[i].position)
 	var id:int=park.habitats.region_at(c)
-	var temp:float={"grass":21.0,"jungle":26.0,"desert":31.0,"alpine":8.0}.get(park.habitat_art.terrain.get(c,"grass"),21.0)
+	var temp:float={"grass":21.0,"jungle":26.0,"desert":31.0,"alpine":8.0,"snow":2.0,"leaf":19.0,"mud":22.0}.get(park.habitat_art.terrain.get(c,"grass"),21.0)
 	var target:float=SPECIES.preferred_temperature(park.population.records[i].species)
 	# Local influence only, no immediate injury or legacy penalties. Facilities incur upkeep.
 	var best:=absf(temp-target)

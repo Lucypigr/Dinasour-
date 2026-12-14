@@ -48,10 +48,10 @@ func run():
 	park.sandbox=true
 	park.guide.dismiss()
 	var landscape_size:=Vector2i(1280,720)
-	var gate:Vector3=Vector3(-11,0,4.2) if baseline else Vector3(-52,0,4.2)
+	var gate:=Vector3(-52,0,4.2)
 	await frame("01-gate",landscape_size,gate+Vector3(-1,0,0),14,2.5,true)
 	await frame("02-arrival-plaza",landscape_size,gate+Vector3(-7,0,0),27,2.7,true)
-	await frame("03-park-overview",landscape_size,Vector3(-21 if not baseline else 0,0,4.2),58,1.3,true)
+	await frame("03-park-overview",landscape_size,Vector3(-21,0,4.2),58,1.3,true)
 	await frame("04-exterior-forest",landscape_size,Vector3(-58,0,-27),42,1.3,true)
 	await frame("05-capybara-habitat",landscape_size,Vector3(0,0,0),12,1.3,true)
 	# Actual sandbox market builds, not detached mock geometry.
@@ -83,6 +83,57 @@ func run():
 	park.finance.open()
 	await frame("13-finance",Vector2i(390,844),Vector3.ZERO,16,1.3)
 	park.finance.close()
+	park.ux.open_category("habitat")
+	await frame("15-habitat-ui",Vector2i(390,844),Vector3.ZERO,16,1.3)
+	park.exit_habitat()
+	park.ux.open_category("staff")
+	await frame("16-staff",Vector2i(844,390),Vector3.ZERO,16,1.3)
+	park.exit_staff()
+	park.ux.open_category("guest")
+	await frame("17-guest",Vector2i(390,844),Vector3.ZERO,16,1.3)
+	park.exit_guests()
+	park.select_animal(0)
+	await frame("18-animal-welfare",Vector2i(390,844),Vector3.ZERO,16,1.3)
+	park.selected=-1
+	park.refresh()
+	park.guide.open_encyclopedia("capybara")
+	await frame("19-encyclopedia",Vector2i(844,390),Vector3.ZERO,16,1.3)
+	park.guide.close_gallery()
+	park.research.open()
+	await frame("20-research-ui",Vector2i(390,844),Vector3.ZERO,16,1.3)
+	park.research.close()
+	park.guide.open_help()
+	await frame("21-tutorial",Vector2i(844,390),Vector3.ZERO,16,1.3)
+	park.guide.close_help()
+	park.challenge.open()
+	await frame("22-challenge",Vector2i(390,844),Vector3.ZERO,16,1.3)
+	park.challenge.close()
+	park.ux.setting_button.pressed.emit()
+	await frame("23-settings",Vector2i(844,390),Vector3.ZERO,16,1.3)
+	park.ux.setting_button.pressed.emit()
+	park.management.open()
+	await frame("24-management",Vector2i(390,844),Vector3.ZERO,16,1.3)
+	park.management.close()
+	# Place actual service facilities along the civic road.
+	var sites:=[Vector2i(-23,2),Vector2i(-22,2),Vector2i(-21,2),Vector2i(-20,2),Vector2i(-19,2),Vector2i(-18,2),Vector2i(-17,2),Vector2i(-16,2)]
+	for i in sites.size():
+		park.guests.build(sites[i],["food","drink","restaurant","souvenir","toilet","pavilion","education","bench"][i])
+	await frame("25-service-street",landscape_size,Vector3(-39,0,5),22,2.4,true)
+	# Render same enclosure and camera to compare actual textures and catalog models.
+	if habitats.size()==2:
+		var id:int=park.crisis.home_id(park.animals.size()-1)
+		if park.habitats.usable(id):
+			var free:Array=[]
+			for c in park.habitats.regions[id].cells:
+				if park.habitat_art.free_cell(c):free.append(c)
+			if not free.is_empty():
+				park.habitat_art.paint("alpine" if baseline else "snow",free[0])
+				for i in mini(free.size(),5):
+					park.habitat_art.place(["oak","rock","bamboo","shelter","log"][i],free[i])
+				await frame("26-landscaped-habitat",landscape_size,habitats[1],13,1.3,true)
+	park.ux.open_category("scenery")
+	await frame("27-scenery-catalog",Vector2i(390,844),Vector3.ZERO,16,1.3)
+	park.habitat_art.close()
 	root.size=landscape_size
 	park.ui.hide()
 	park.subject=0

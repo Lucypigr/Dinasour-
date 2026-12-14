@@ -5,6 +5,12 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
+## Phase 24.2.2｜第三方正式美術素材全面整合（2026-12-14，候選版）
+- 第三方素材實際接入：Kenney Building / Suburban / Furniture / Survival 建築及設施，City Kit Roads 園外道路與停車，Platformer / Nature 園內造景、圍欄及大門；Poly Haven 十一種真實地表漫反射貼圖；Adventure/UI Pack 圖像九切片介面。沿用原施工資料及物件 ID，不改價值或容量。
+- 雪地、落葉及泥土可施工、存檔及百科偏好；保留舊地表與地形高度網格。適合度完全遊戲化。
+- 共用網格、MultiMesh 路面與圍欄，來源、授權、SHA256、引用位置及資料量見 `tools/formal_art_manifest.json` 和 `docs/FORMAL_ART_INTEGRATION.md`。
+- 候選分支：phase24-2-2-visual；原 3690 項測試與新增 phase34 需要完整通過。同鏡頭實際 Godot 圖形驗收、效能、Web export 以及正式部署尚未完成，不將候選版當作正式發布。
+
 ## Phase 24.2.1｜動物園世界、美術與UI全面重製（2026-12-14）
 - 主入口從原 (-6,1) 延伸至 (-26,1)，西側入口大門位於實際地圖邊界。獨立保護道路不占玩家建造容量、不扣費；新入園及離園實際穿越入口。舊檔先讀取地形、道路、圍欄及設施，安全 BFS 繞行或保留原入口，設定可免費重試；保留既有地格及個體。新檔先恢復已保存入口路線再還原員工與遊客資料。通行走廊不計入既有園區容量或觀賞收益，避免改變挑戰難度。
 - 外圍自然世界固定種子；Kenney Nature Kit 36 個精選 GLB 實際使用並合批，外圍森林、林下植被、岩石、橋、溪流、丘陵、園外道路、停車、園界及原創木石入口。裝飾無碰撞、不占建造容量、不計福利收益；色彩與金屬度修整，逐件授權／來源／SHA256 見 tools/world_art_manifest.json。原地形及地格保留。

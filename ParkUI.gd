@@ -55,6 +55,13 @@ func _init(p:Node):
 
 func icon(key:String)->Texture2D:
 	if cache.has(key):return cache[key]
+	if key.begins_with("service:"):
+		var external:=preload("res://ParkFormalArt.gd").thumbnail(key.trim_prefix("service:"))
+		if external!=null:
+			cache[key]=external
+			return external
+	if key in ["alert","warning","crisis"]:
+		return preload("res://ParkTheme.gd").tex("minimap_icon_exclamation_yellow")
 	var art:String=ICONS.get(key,ICONS.settings)
 	if key.begins_with("service:"):art=service_art(key.trim_prefix("service:"))
 	if key.begins_with("facility:"):art=facility_art(key.trim_prefix("facility:"))
@@ -158,6 +165,8 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 	settings_row=HBoxContainer.new()
 	var settings_scroll:=row_scroll(body,settings_row)
 	body.move_child(settings_scroll,1)
+	park.crisis_button.icon=preload("res://ParkTheme.gd").tex("minimap_icon_exclamation_yellow")
+	park.crisis_button.add_theme_constant_override("icon_max_width",18)
 	for b in [park.shadow_button,park.view_button,park.crisis_button,park.art_button,park.audio_button,park.guide.dino_button]:
 		b.reparent(settings_row)
 	settings_scroll.hide()
@@ -473,7 +482,7 @@ func style_card(b:Button,mode:String,key:String):
 		var img:=Image.new()
 		img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'>"+art+"</svg>")
 		cache[texture_key]=ImageTexture.create_from_image(img)
-	b.icon=cache[texture_key]
+	b.icon=preload("res://ParkFormalArt.gd").texture(preload("res://ParkConstructionView.gd").ROAD_TEXTURE[key]) if mode=="path" else cache[texture_key]
 	b.add_theme_constant_override("icon_max_width",32)
 	b.text=str(b.get_meta("base_title",b.text))+"\n"+str(b.get_meta("description"))
 	style_button(b)

@@ -1,7 +1,7 @@
 name: Pond Journal visual acceptance
 on:
   push:
-    branches: [phase24-2-1-visual]
+    branches: [phase24-2-1-visual, phase24-2-2-visual]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,19 +30,21 @@ jobs:
       - name: Render candidate
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/visual/candidate"
           export POND_VISUAL_DIR="$RUNNER_TEMP/visual/candidate"
           export XDG_DATA_HOME="$(mktemp -d)"
           xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path . --script res://tools/visual_acceptance.gd | tee "$RUNNER_TEMP/visual/candidate/render.log"
-          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 14
+          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 27
       - uses: actions/checkout@v4
         with:
-          ref: afa76c804897500f40d60a2e6c61e20e54fe7529
+          ref: 53154c078ae87141a0c54421889e315eae1bbf9b
           path: prior
           persist-credentials: false
       - name: Render baseline
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/visual/baseline"
           cp tools/visual_acceptance.gd prior/tools/visual_acceptance.gd
           godot --headless --editor --path prior --import
@@ -50,7 +52,7 @@ jobs:
           export POND_BASELINE=1
           export XDG_DATA_HOME="$(mktemp -d)"
           xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path prior --script res://tools/visual_acceptance.gd | tee "$RUNNER_TEMP/visual/baseline/render.log"
-          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 14
+          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 27
       - name: Compose actual frames into contact sheets
         if: always()
         run: |

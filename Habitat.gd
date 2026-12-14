@@ -68,6 +68,8 @@ func _ready():
 	ground = shape(self,Vector3(0,-0.1,0),Vector3(260,0.2,260),"758c55")
 	var turf := ShaderMaterial.new()
 	turf.shader = preload("res://art/meadow.gdshader")
+	turf.set_shader_parameter("grass_tex",preload("res://art/formal/terrain/grass.jpg"))
+	turf.set_shader_parameter("mud_tex",preload("res://art/formal/terrain/mud.jpg"))
 	ground.material_override = turf
 	var water := shape(self,pool,Vector3(4.0,0.09,2.13),"549889",true)
 	var surface := ShaderMaterial.new()
