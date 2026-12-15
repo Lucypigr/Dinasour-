@@ -39,3 +39,21 @@ func toggle() -> bool:
 		player.play()
 	else: player.stop()
 	return enabled
+
+var event_player:=AudioStreamPlayer.new()
+func notify_event():
+	if not enabled:return
+	if event_player.get_parent()==null:
+		add_child(event_player)
+		event_player.volume_db=-22
+		var data:=PackedByteArray();data.resize(22050)
+		for i in 11025:
+			var t:=i/22050.0
+			var note:float=523.25 if t<.22 else 659.25
+			var envelope:float=sin(PI*fmod(t,.25)/.25)
+			data.encode_s16(i*2,roundi(sin(TAU*note*t)*envelope*4800))
+		var stream:=AudioStreamWAV.new();stream.format=AudioStreamWAV.FORMAT_16_BITS;stream.mix_rate=22050;stream.data=data
+		event_player.stream=stream
+	event_player.play()
+func _exit_tree():
+	if event_player.get_parent()==null:event_player.free()

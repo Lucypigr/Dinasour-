@@ -149,3 +149,8 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 - Eleven independent original Blender low-poly skinned meshes: whale_shark, reef_manta, california_sea_lion, sea_otter, hawksbill, ocellaris_clownfish, giant_pacific_octopus, moon_jelly, mosasaurus, plesiosaurus, ichthyosaurus. Generator: tools/generate_marine_animals.py and existing shared exporter; 17 authored clips per original. Stylized original geometry, not photorealistic reconstructions. Jelly bell, octopus arms, ray fins, seals/turtles and marine reptile profiles have separate rigs.
 - All 20 GLBs: 28,926 source triangles, 181 bones, 240 source clip instances, 5,551,012 bytes, actual rendered atlas art/marine_atlas.png. Per-model provenance, SHA256, materials and native animation names: tools/marine_model_stats.json. Runtime 9 care + 8 marine clips per species; native and derived provenance distinguishable. Actual candidate downloads, SHA256, licence and acceptance/rejection: tools/marine_asset_review.json. Six Gobkit CC0 candidates checked from the live API (https://gobkit.com/api/free); none redistributed. Original and existing licensed Kenney CC0 meshes reused for aquarium scenery/fixtures, no new third-party facility downloads.
 - Traditional Chinese glyph subset ParkMarineFont.gd: Noto Sans CJK TC, SIL OFL 1.1 (FontLicense.txt). Water/transparent partitions and lightweight MultiMesh components are original project code.
+
+## Phase 27 V1.0 RC1
+- 主畫面場景直接實例化原有 Habitat.gd、原有 Animundo 水豚模型及原創池畔景物；不新增外部圖片或概念圖。
+- ParkAudio.gd 新事件提示音由程式原創合成，非動物真實錄音。原有物種模型、骨架、動畫及外部素材授權保持不變。
+- ParkTitleFont.gd：Noto Sans CJK TC（SIL Open Font License，見 FontLicense.txt）現有字體的 35 個新介面字形子集。來源為系統 Noto Sans CJK Regular TC 字型，沒有引進其他字體家族。

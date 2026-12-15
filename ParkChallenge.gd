@@ -143,8 +143,9 @@ func update_panel():
 	for key in SCENARIOS:
 		var b:Button=buttons[key]
 		b.disabled=key==id
-		b.text="目前挑戰" if key==id else ("繼續挑戰" if FileAccess.file_exists(path(key)) else "開始挑戰")
+		b.text="目前挑戰" if key==id else ("到主選單選擇挑戰" if not park.slot_mode.is_empty() else ("繼續挑戰" if FileAccess.file_exists(path(key)) else "開始挑戰"))
 	exit_button.visible=not id.is_empty()
+	exit_button.text="返回主選單" if not park.slot_mode.is_empty() else "回到經營模式"
 	hint.text="獎牌依完成時間：60% 期限內金牌、85% 內銀牌、期限內銅牌。切換模式會儲存目前園區。"
 
 func choose(key:String):

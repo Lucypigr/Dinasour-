@@ -26,6 +26,84 @@ var feedback_label:=Label.new()
 var footer:=Label.new()
 var page:=0
 var status:=""
+# No additional cash prizes: the original sixteen subsidy claims stay unchanged.
+const JOURNEY=[
+	["healthy_species","新居民","健康飼養不同物種",3],
+	["wetland","濕地生態","連通棲地內有可使用水域",1],
+	["aviary","展翅園區","實際有圍欄、屋頂和出入口的鳥園",1],
+	["marine","海洋生態","實際可飼養的水族館水槽",1],
+	["birth","生命延續","動物出生",3],
+	["release","守護自然","保育野放",1],
+	["dna","史前足跡","完整 DNA 研究",3],
+	["profit_days","穩健經營","最近七日營業淨利為正",7],
+	["welfare_streak","照護典範","全體福利達標持續秒數",120],
+	["happy","賓至如歸","滿意離園人次",30],
+	["expansion","園區擴張","實際購地等級",2],
+	["habitat","多樣棲地","入口連通的封閉棲地",4]
+]
+var achievements:Dictionary={}
+var healthy_species:Dictionary={}
+var welfare_streak:=0.0
+var event_text:=""
+var event_until:=0.0
+var last_births:=0
+var last_dna:=0
+var journey_box:=VBoxContainer.new()
+var journey_scroll:=ScrollContainer.new()
+
+func journey_values(values:Dictionary)->Dictionary:
+	var result:=values.duplicate()
+	result.healthy_species=healthy_species.size()
+	result.wetland=0
+	for c in park.construction.wet_cells:
+		if park.habitats.usable(park.habitats.region_at(c)):
+			result.wetland=1;break
+	result.aviary=0
+	for c in park.aviary.roofs:
+		var id:int=park.habitats.region_at(c)
+		if park.aviary.sealed(id).closed:
+			result.aviary=1;break
+	result.marine=0
+	for c in park.aquarium.tanks:
+		var id:int=park.habitats.region_at(c)
+		if park.habitats.usable(id) and park.aquarium.space(id,"ocellaris_clownfish").volume>=10.0:
+			result.marine=1;break
+	result.profit_days=park.economy.history.filter(func(r):return int(r.get("operating_profit",0))>0).size()
+	result.welfare_streak=floori(welfare_streak)
+	result.expansion=park.construction.size_index
+	return result
+
+func observe_journey(seconds:float,base:Dictionary={}):
+	for i in park.animals.size():
+		if park.crisis.ill(i) or park.crisis.escaped(i):continue
+		var a:Dictionary=park.welfare.individuals[i]
+		if minf(a.health,minf(a.water,park.hunger[i]))>=65.0:
+			healthy_species[park.population.records[i].species]=true
+	welfare_streak=minf(120.0,welfare_streak+seconds) if good_welfare() else 0.0
+	var values:=journey_values(base if not base.is_empty() else metrics())
+	for item in JOURNEY:
+		if values.get(item[0],0)>=item[3] and not achievements.has(item[0]):
+			achievements[item[0]]=true
+			event_text="達成成就："+item[1]
+			event_until=park.elapsed+5.0
+			park.audio_park.notify_event()
+	if park.population.births>last_births:
+		event_text="園區迎來新生命！";event_until=park.elapsed+5.0;park.audio_park.notify_event()
+	if values.dna>last_dna:
+		event_text="研究完成！";event_until=park.elapsed+5.0;park.audio_park.notify_event()
+	last_births=park.population.births
+	last_dna=values.dna
+
+func refresh_journey():
+	for child in journey_box.get_children():journey_box.remove_child(child);child.queue_free()
+	var values:=journey_values(metrics())
+	var head:=Label.new();head.text="成就 %d／%d｜不重複發放補助"%[achievements.size(),JOURNEY.size()];journey_box.add_child(head)
+	for item in JOURNEY:
+		var label:=Label.new()
+		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		label.text=("%s  %s｜%d／%d\n%s"%["✓" if achievements.has(item[0]) else "○",item[1],item[3] if achievements.has(item[0]) else mini(item[3],int(values.get(item[0],0))),item[3],item[2]])
+		label.add_theme_color_override("font_color",Color("b7dca8") if achievements.has(item[0]) else Color("e9f2e8"))
+		journey_box.add_child(label)
 
 func _init(p: Node):
 	park=p
@@ -96,7 +174,8 @@ func step(dt: float):
 		sample_time=0.0
 		if not completed.has("welfare"):
 			welfare_time=minf(20.0,welfare_time+seconds) if good_welfare() else 0.0
-		evaluate()
+		var values:=evaluate()
+		observe_journey(seconds,values)
 
 func claim(id: String) -> bool:
 	evaluate()
@@ -113,7 +192,7 @@ func claim(id: String) -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"completed":completed.keys(),"claimed":claimed.keys(),"welfare_time":welfare_time,"sample":sample_time}
+	return {"completed":completed.keys(),"claimed":claimed.keys(),"welfare_time":welfare_time,"sample":sample_time,"achievements":achievements.keys(),"healthy_species":healthy_species.keys(),"welfare_streak":welfare_streak}
 
 func restore(data: Variant):
 	if not data is Dictionary: return
@@ -128,6 +207,20 @@ func restore(data: Variant):
 	welfare_time=clampf(float(saved),0,20) if (saved is float or saved is int) and is_finite(float(saved)) else 0.0
 	var sample: Variant=data.get("sample",0.0)
 	sample_time=clampf(float(sample),0,.999) if (sample is float or sample is int) and is_finite(float(sample)) else 0.0
+	var earned:Variant=data.get("achievements",[])
+	if earned is Array:
+		for achievement in JOURNEY:
+			if earned.has(achievement[0]):achievements[achievement[0]]=true
+	var species:Variant=data.get("healthy_species",[])
+	if species is Array:
+		for key in species:
+			if key is String and preload("res://ParkSpecies.gd").DATA.has(key):healthy_species[key]=true
+	var streak:Variant=data.get("welfare_streak",0.0)
+	welfare_streak=clampf(float(streak),0,120) if (streak is int or streak is float) and is_finite(float(streak)) else 0.0
+	last_births=park.population.births
+	for key in park.research.dna:
+		if park.research.dna[key]>=100:last_dna+=1
+
 
 func button(parent: Control,title: String,callback: Callable,width:=76) -> Button:
 	var b:=Button.new()
@@ -156,8 +249,8 @@ func build_ui(top: Control):
 	button(head,"返回園區",close,96)
 	var tabrow:=HBoxContainer.new()
 	park.ux.row_scroll(col,tabrow)
-	for i in 5:
-		var b:=button(tabrow,STAGES[i] if i<4 else "遊客報告",select_page.bind(i),100)
+	for i in 6:
+		var b:=button(tabrow,STAGES[i] if i<4 else ("遊客報告" if i==4 else "成就"),select_page.bind(i),100)
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		tabs.append(b)
 	col.add_child(rows)
@@ -184,8 +277,17 @@ func build_ui(top: Control):
 		left.add_child(bar)
 		bars.append(bar)
 		claim_buttons.append(button(row,"領取",claim_row.bind(i),110))
-	col.add_child(feedback_box)
-	feedback_box.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	var feedback_scroll:=ScrollContainer.new()
+	feedback_scroll.name="FeedbackScroll"
+	feedback_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	feedback_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	col.add_child(feedback_scroll)
+	feedback_scroll.add_child(feedback_box)
+	feedback_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	journey_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	journey_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	journey_scroll.scroll_deadzone=12
+	col.add_child(journey_scroll);journey_scroll.add_child(journey_box);journey_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	feedback_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	feedback_label.add_theme_font_size_override("font_size",18)
 	feedback_box.add_child(feedback_label)
@@ -218,7 +320,7 @@ func close():
 	park.refresh()
 
 func select_page(value: int):
-	page=clampi(value,0,4)
+	page=clampi(value,0,5)
 	status=""
 	refresh_panel()
 
@@ -249,7 +351,11 @@ func refresh_panel():
 	for i in tabs.size(): tabs[i].disabled=i==page
 	rows.visible=page<4
 	feedback_box.visible=page==4
-	if page==4:
+	feedback_box.get_parent().visible=page==4
+	journey_scroll.visible=page==5
+	if page==5:
+		refresh_journey()
+	elif page==4:
 		feedback_label.text=feedback_text()
 	else:
 		for i in 4:
