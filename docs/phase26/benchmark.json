@@ -485,5 +485,27 @@
     "pck_sha256": "71a05714362051ab28a9d3af03c5d49929302a545a407319a00f2bedabb196bd",
     "asset_stem": "pond-71a057143620",
     "bytes": 14935988
+  },
+  "official_export": {
+    "phase": "26.0",
+    "pck_sha256": "528e9d4cd731b4a6653d01eca2bae2641ff2b5577bb4add0d8a5c777e3ab1f1a",
+    "asset_stem": "pond-528e9d4cd731",
+    "bytes": 14936020,
+    "game_url": "https://lucypigr.github.io/Dinasour-/",
+    "source_commit": "372a2104035e648b27ee8499392e14b104ed4777",
+    "publish_run": 49595641977,
+    "publish_conclusion": "success",
+    "regression_run": 49595641889,
+    "regression_conclusion": "success",
+    "download_sha256_verified": true,
+    "packed_tests_pass": 58,
+    "packed_tests_fail": 0,
+    "js_bytes": 279815,
+    "wasm_bytes": 39514754,
+    "browser": "Cloud Chrome: WebGL2 unavailable; native Xvfb/Mesa evidence only",
+    "regression_suites": 45,
+    "regression_pass": 7031,
+    "regression_fail": 0,
+    "regression_job": 152724745168
   }
 }

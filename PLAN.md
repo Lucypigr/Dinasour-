@@ -174,4 +174,4 @@ Phase 21（建築與造景系統大型擴充，2026-12-13）：五種新圍欄�
 - 保留 105 種正式動物、所有既有棲地／經營玩法與三種挑戰。西側大門及原格座標不改，52→80→104 格東／南相鄰土地購買（650／1300 元，沙盒可直接選規模）。統一 ParkCapacity，原 24／12／24、中型 48／24／80、大型 80／32／120；後兩者具明確實驗性 opt-in，不因購地自動打開。
 - 設定 → 土地／園區（管理 → 區域亦可進入）：土地預覽、購買、區域定名、員工派工、工作量與警告；縮放小地圖、定位、壅塞與福利圖層。設定 → 畫質／效能測試：獨立暫存園區、實際幀時間與複製報告。
 - ParkHabitatMap 重用無變更拓撲，圍欄包絡 flood-fill；ParkTerrain 擴建分塊更新；高容量 tick 內群體與廢物索引、路徑有界快取；外圍 MultiMesh 空間批次，保留所有原模型與生命模擬。無新增素材／未新增 Phase 27。
-- 本地 45 套 7031 PASS，原 6973 PASS 保留；phase46 新增 58 PASS，三容量壓測／存檔／分級地形與時間倍率；Web PCK 58 PASS，14,935,988 bytes。詳細效能、限制、實際畫面及原始測量請見 [Phase 26 驗收](docs/PHASE26_VERIFICATION.md)。原生 llvmpipe 非 iPhone 效能，未驗證真機 30 FPS。部署狀態待 GitHub Actions / Pages 核對。
+- 本地 45 套 7031 PASS，原 6973 PASS 保留；phase46 新增 58 PASS，三容量壓測／存檔／分級地形與時間倍率；Web PCK 58 PASS，14,935,988 bytes。詳細效能、限制、實際畫面及原始測量請見 [Phase 26 驗收](docs/PHASE26_VERIFICATION.md)。原生 llvmpipe 非 iPhone 效能，未驗證真機 30 FPS。正式 GitHub Pages Phase 26.0 已上線，正式下載 PCK 14,936,020 bytes／SHA256 528e9d4cd731b4a6653d01eca2bae2641ff2b5577bb4add0d8a5c777e3ab1f1a／隔離 58 PASS；GitHub Actions 遠端完整回歸 45 套、7031 PASS／0 FAIL（已核對原始日誌）。

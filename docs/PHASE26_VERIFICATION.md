@@ -43,6 +43,11 @@
 長時固定 30 Hz 壓測：61.00 模擬秒、1830 次更新，動物 80、員工 32、遊客 120（可正常離園），薪資支出 416、觀察到實際工作 True、疾病已恢復 True、安全棲地 True；步進 P50 51.31 ms、P95 149.10 ms（同主機另執行 PCK 匯出／獨立測試，不與空載數字作效能前後比較）。
 
 - 完整回歸 45 套、7031 PASS（原 44 套 6973 PASS；新增 phase46 58 PASS）。
-- Godot import、Web export 成功；隔離 Web PCK 執行 phase46 58 PASS。PCK 14,935,988 bytes（本地），SHA256 71a05714362051ab28a9d3af03c5d49929302a545a407319a00f2bedabb196bd。部署後需另核對正式 version.json 和內容雜湊。
+- Godot import、Web export 成功；隔離 Web PCK 執行 phase46 58 PASS。PCK 14,935,988 bytes（本地），SHA256 71a05714362051ab28a9d3af03c5d49929302a545a407319a00f2bedabb196bd。正式匯出及內容雜湊另見下節。
 - 實際原生遊戲畫面： [大型混合園區](phase26/large-mixed-overview.jpg)、[棲地近景](phase26/large-close-habitats.jpg)、[手機小地圖](phase26/large-minimap-portrait.jpg)、[直／橫向管理及效能頁](phase26/mobile-layouts.jpg)、[實際效能結果](phase26/benchmark-result-portrait.jpg)。使用 Linux/Xvfb 軟體渲染。壓力畫面為可重現測試園區，而非裝飾美術示範。
 - 真機 iPhone 30 FPS、Safari/WebGL2 渲染與觸控、長期實際玩家營運仍需真機驗收；不宣稱達成。高容量維持實驗性。尚未導入遠距骨架降頻或新的 LOD 模型；未更動重要模擬規則。
+
+## 正式發布及下載驗收（2026-12-16）
+- 程式提交 [372a210](https://github.com/Lucypigr/Dinasour-/commit/372a2104035e648b27ee8499392e14b104ed4777)。[Publish Pond Journal](https://github.com/Lucypigr/Dinasour-/actions/runs/49595641977) 成功。[Godot checks](https://github.com/Lucypigr/Dinasour-/actions/runs/49595641889) import/smoke 成功，GitHub Actions 遠端完整回歸 45 套、7031 PASS／0 FAIL（已核對原始日誌）。
+- 正式 [遊戲入口](https://lucypigr.github.io/Dinasour-/) 的 version.json 顯示 Phase 26.0，HTML build meta 與資源檔名一致（pond-528e9d4cd731）。正式 PCK 14,936,020 bytes，SHA256 **528e9d4cd731b4a6653d01eca2bae2641ff2b5577bb4add0d8a5c777e3ab1f1a**，實際下載後 SHA256、檔案大小皆吻合；JS（279815 bytes）、WASM（39514754 bytes）、PCK 資源可存取。下載 PCK 在隔離目錄執行 phase46 得 58 PASS、0 FAIL。不同匯出環境的本地 PCK 雜湊不預期完全相同。
+- 雲端 Chrome 實際開啟正式頁面顯示「WebGL2 - Check web browser configuration and hardware support」，未能啟動 Web 遊戲；使用前述 Godot 原生渲染驗收，不將雲端或 llvmpipe 數字當作 iPhone FPS。
