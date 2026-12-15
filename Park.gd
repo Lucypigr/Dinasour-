@@ -90,7 +90,17 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物"}
-const GAME_VERSION="26.0"
+const GAME_VERSION="1.0-rc1"
+const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
+static var session_slot:Dictionary={}
+var slot_mode:=""
+var slot_name:=""
+var preview_session:=false
+var photo_mode:=false
+var photo_exit:Button
+var distant_anim:Dictionary={}
+var animation_budgeter:=preload("res://ParkVisualBudget.gd").new()
+var builder:Node
 var capacity:RefCounted
 var tick_groups:Dictionary={}
 var tick_waste:Dictionary={}
@@ -129,7 +139,19 @@ var subject: int:
 func _ready():
 	challenge=preload("res://ParkChallenge.gd").new(self)
 	add_child(challenge)
-	if save_path==SAVE and challenge.SCENARIOS.has(session_challenge):
+	if save_path==SAVE and not session_slot.is_empty():
+		var slot:=session_slot.duplicate()
+		session_slot.clear()
+		slot_mode=slot.get("mode","career")
+		slot_name=slot.get("name","園區")
+		preview_session=slot.get("preview",false)
+		save_path=slot.get("path",SAVE)
+		sandbox=slot_mode=="sandbox"
+		if sandbox:cash=100000
+		if challenge.SCENARIOS.has(slot_mode):
+			challenge.id=slot_mode
+			cash=challenge.SCENARIOS[slot_mode].cash
+	elif save_path==SAVE and challenge.SCENARIOS.has(session_challenge):
 		challenge.id=session_challenge
 		save_path=challenge.path(session_challenge)
 		cash=challenge.SCENARIOS[session_challenge].cash
@@ -182,7 +204,7 @@ func _ready():
 	add_child(aquarium)
 	progress=preload("res://ParkProgress.gd").new(self)
 	add_child(progress)
-	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
+	var first_game:=(save_path==SAVE or slot_mode=="career") and not preview_session and not FileAccess.file_exists(save_path)
 	entrance=preload("res://ParkEntrance.gd").new(self)
 	restore()
 	apply_park_bounds()
@@ -210,7 +232,7 @@ func _ready():
 	add_child(performance_mode)
 	performance_mode.build_ui()
 	set_view(false)
-	if save_path in [SAVE,SANDBOX_SAVE] or not challenge.id.is_empty():
+	if save_path in [SAVE,SANDBOX_SAVE] or not slot_mode.is_empty() or not challenge.id.is_empty():
 		if entrance.start==entrance.EDGE:
 			camera_control.center=Vector3(-26,0,4.2)
 			camera_control.overview_size=45.0
@@ -221,6 +243,15 @@ func _ready():
 	if first_game:
 		guide.open_help()
 		persist()
+	elif not slot_mode.is_empty() and not preview_session and not FileAccess.file_exists(save_path):
+		persist()
+	if preview_session:
+		set_speed(0)
+		guide.open_encyclopedia.call_deferred()
+	builder=preload("res://ParkBuildTools.gd").new(self)
+	add_child(builder)
+	builder.setup()
+	install_photo()
 
 func build_ui():
 	var layer := CanvasLayer.new()
@@ -228,51 +259,9 @@ func build_ui():
 	layer.add_child(ui)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var theme := Theme.new()
-	var font := FontFile.new()
-	font.data = Marshalls.base64_to_raw(preload("res://ParkFont.gd").DATA).decompress(preload("res://ParkFont.gd").SIZE, FileAccess.COMPRESSION_DEFLATE)
-	var extra_font := FontFile.new()
-	extra_font.data=Marshalls.base64_to_raw(preload("res://ParkExtraFont.gd").DATA).decompress(preload("res://ParkExtraFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	var wetland_font := FontFile.new()
-	wetland_font.data=Marshalls.base64_to_raw(preload("res://ParkWetlandFont.gd").DATA).decompress(preload("res://ParkWetlandFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	var bird_font := FontFile.new()
-	bird_font.data=Marshalls.base64_to_raw(preload("res://ParkBirdFont.gd").DATA).decompress(preload("res://ParkBirdFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	var marine_font := FontFile.new()
-	marine_font.data=Marshalls.base64_to_raw(preload("res://ParkMarineFont.gd").DATA).decompress(preload("res://ParkMarineFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	font.fallbacks=[extra_font,wetland_font,bird_font,marine_font]
-	theme.default_font = font
-	theme.default_font_size = 16
+	var theme:=preload("res://ParkTheme.gd").create_theme()
 	ux=preload("res://ParkUI.gd").new(self)
 	add_child(ux)
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color("142a25ed")
-	panel.border_color=Color("52756b")
-	panel.set_border_width_all(1)
-	panel.shadow_color=Color(0,0,0,.22)
-	panel.shadow_size=3
-	panel.set_corner_radius_all(8)
-	panel.content_margin_left = 8
-	panel.content_margin_right = 8
-	panel.content_margin_top = 4
-	panel.content_margin_bottom = 4
-	theme.set_stylebox("panel","PanelContainer",panel)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("31584e")
-	normal.border_color=Color("62877a")
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(5)
-	for state in ["normal","hover","pressed"]:
-		var style := normal.duplicate() as StyleBoxFlat
-		if state != "normal":
-			style.bg_color = Color("577d68")
-		theme.set_stylebox(state,"Button",style)
-	var disabled:=normal.duplicate() as StyleBoxFlat
-	disabled.bg_color=Color("203a33")
-	disabled.border_color=Color("354f46")
-	theme.set_stylebox("disabled","Button",disabled)
-	theme.set_color("font_color","Button",Color("ecf4e9"))
-	theme.set_color("font_disabled_color","Button",Color("8da29b"))
-	preload("res://ParkTheme.gd").apply(theme)
 	ui.theme = theme
 	var top := PanelContainer.new()
 	ui.add_child(top)
@@ -679,6 +668,7 @@ func draw_buttons():
 		return
 	if not build_mode.is_empty():
 		button("水族館",open_aquarium)
+		if is_instance_valid(builder):button("建造工具箱",builder.open)
 		button("步道", select_build_mode.bind("path")).disabled = build_mode == "path"
 		button("圍欄", select_build_mode.bind("fence")).disabled = build_mode == "fence"
 		button("大門", select_build_mode.bind("gate")).disabled = build_mode == "gate"
@@ -1066,6 +1056,7 @@ func apply_construction():
 	staff.reconcile()
 	guests.reconcile()
 	var cost: int = build_plan.price
+	if is_instance_valid(builder) and build_mode in ["path","fence"]:builder.used(build_mode+":"+build_style)
 	cash -= cost
 	ledger[2] += cost
 	construction_view.rebuild()
@@ -1631,6 +1622,7 @@ func refresh():
 			detail=hint+"｜"+detail
 	if not challenge.id.is_empty():
 		detail="挑戰｜"+challenge.SCENARIOS[challenge.id].name+"｜"+("已完成" if challenge.status=="won" else "時間到" if challenge.status=="lost" else "剩餘 %d 秒"%ceili(challenge.SCENARIOS[challenge.id].limit-challenge.seconds))+"｜"+detail
+	if is_instance_valid(progress) and elapsed<progress.event_until and not ux.active_mode() and guide.modal.is_empty():detail=progress.event_text+"｜"+detail
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
 	if banner.text != message:
 		banner.text = message
@@ -1673,6 +1665,7 @@ func _process(delta: float):
 	if clock.suspended:
 		return
 	clock.advance(delta, simulate)
+	animation_budgeter.update(self,delta)
 	if watching:
 		track_subject()
 	if clock.speed > 0:
@@ -2195,7 +2188,7 @@ func step_visitors(dt: float):
 	guests.step(dt)
 
 func persist():
-	if is_instance_valid(performance_mode) and is_instance_valid(performance_mode.benchmark):return
+	if preview_session or (is_instance_valid(performance_mode) and is_instance_valid(performance_mode.benchmark)):return
 	progress.evaluate()
 	var file := ConfigFile.new()
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
@@ -2226,7 +2219,11 @@ func persist():
 	file.set_value("park","tutorial_v2",guide.tutorial.snapshot())
 	file.set_value("park","progress",progress.snapshot())
 	if not challenge.id.is_empty():file.set_value("park","challenge",challenge.snapshot())
-	save_error = file.save(save_path) != OK
+	if not slot_mode.is_empty():
+		SAVE_SLOTS.stamp(file,slot_mode,slot_name)
+		save_error=not SAVE_SLOTS.atomic(file,save_path)
+	else:
+		save_error = file.save(save_path) != OK
 
 func restore():
 	var file := ConfigFile.new()
@@ -2423,7 +2420,7 @@ func _input(e: InputEvent):
 
 func ui_has_point(p: Vector2) -> bool:
 	for child in ui.get_children():
-		if child is Control and child.visible and child.mouse_filter!=Control.MOUSE_FILTER_IGNORE and child.get_global_rect().has_point(p):
+		if child is Control and child.is_visible_in_tree() and child.mouse_filter!=Control.MOUSE_FILTER_IGNORE and child.get_global_rect().has_point(p):
 			return true
 	return false
 
@@ -2433,9 +2430,14 @@ func _unhandled_input(e: InputEvent):
 	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion:
 		if ui_has_point(e.position):
 			return
-	gesture.handle(e, tap, pan, zoom)
+	if photo_mode:
+		gesture.handle(e, func(_p):pass, pan, zoom)
+	else:
+		gesture.handle(e, tap, pan, zoom)
 
 func change_challenge(key:String)->bool:
+	if not slot_mode.is_empty():
+		return return_home()
 	if save_path not in [SAVE,SANDBOX_SAVE,challenge.path(challenge.id)]:
 		return false
 	if not key.is_empty() and not challenge.SCENARIOS.has(key):return false
@@ -2447,6 +2449,9 @@ func change_challenge(key:String)->bool:
 	return true
 
 func switch_mode():
+	if not slot_mode.is_empty():
+		return_home()
+		return
 	if save_path not in [SAVE,SANDBOX_SAVE,challenge.path(challenge.id)]:
 		return
 	persist()
@@ -2486,3 +2491,49 @@ func expand_park(index:int)->bool:
 	persist()
 	refresh()
 	return true
+
+func return_home()->bool:
+	if not preview_session:
+		persist()
+		if save_error:
+			info="存檔失敗，保留目前園區，請再試一次。"
+			refresh()
+			return false
+	session_slot.clear()
+	session_sandbox=false
+	session_challenge=""
+	get_tree().change_scene_to_file.call_deferred("res://ParkTitle.tscn")
+	return true
+
+func install_photo():
+	var home:=Button.new()
+	home.text="主選單"
+	home.custom_minimum_size=Vector2(88,44)
+	ux.settings_row.add_child(home)
+	home.pressed.connect(return_home)
+	var photo:=Button.new()
+	photo.text="攝影觀賞"
+	photo.custom_minimum_size=Vector2(100,44)
+	ux.settings_row.add_child(photo)
+	photo.pressed.connect(toggle_photo)
+	var layer:=CanvasLayer.new()
+	layer.layer=4
+	add_child(layer)
+	photo_exit=Button.new()
+	photo_exit.theme=ui.theme
+	photo_exit.text="返回園區"
+	photo_exit.custom_minimum_size=Vector2(110,48)
+	layer.add_child(photo_exit)
+	photo_exit.position=Vector2(12+ux.safe.x,12+ux.safe.y)
+	photo_exit.pressed.connect(toggle_photo)
+	photo_exit.hide()
+
+func toggle_photo():
+	if not photo_mode and (not guide.modal.is_empty() or ux.active_mode() or is_instance_valid(performance_mode.benchmark)):
+		info="請先關閉目前視窗或施工工具。"
+		refresh()
+		return
+	photo_mode=not photo_mode
+	gesture.reset()
+	ui.visible=not photo_mode
+	photo_exit.visible=photo_mode

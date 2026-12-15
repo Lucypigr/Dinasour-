@@ -76,3 +76,50 @@ static func apply(theme:Theme):
 	theme.set_icon("unchecked","PopupMenu",tex("icon_cross"))
 	for k in ["HBoxContainer","VBoxContainer","GridContainer"]:
 		theme.set_constant("separation",k,5)
+
+static func create_theme()->Theme:
+	var theme := Theme.new()
+	var font := FontFile.new()
+	font.data = Marshalls.base64_to_raw(preload("res://ParkFont.gd").DATA).decompress(preload("res://ParkFont.gd").SIZE, FileAccess.COMPRESSION_DEFLATE)
+	var extra_font := FontFile.new()
+	extra_font.data=Marshalls.base64_to_raw(preload("res://ParkExtraFont.gd").DATA).decompress(preload("res://ParkExtraFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	var wetland_font := FontFile.new()
+	wetland_font.data=Marshalls.base64_to_raw(preload("res://ParkWetlandFont.gd").DATA).decompress(preload("res://ParkWetlandFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	var bird_font := FontFile.new()
+	bird_font.data=Marshalls.base64_to_raw(preload("res://ParkBirdFont.gd").DATA).decompress(preload("res://ParkBirdFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	var marine_font := FontFile.new()
+	marine_font.data=Marshalls.base64_to_raw(preload("res://ParkMarineFont.gd").DATA).decompress(preload("res://ParkMarineFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	font.fallbacks=[extra_font,wetland_font,bird_font,marine_font]
+	theme.default_font = font
+	theme.default_font_size = 16
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("142a25ed")
+	panel.border_color=Color("52756b")
+	panel.set_border_width_all(1)
+	panel.shadow_color=Color(0,0,0,.22)
+	panel.shadow_size=3
+	panel.set_corner_radius_all(8)
+	panel.content_margin_left = 8
+	panel.content_margin_right = 8
+	panel.content_margin_top = 4
+	panel.content_margin_bottom = 4
+	theme.set_stylebox("panel","PanelContainer",panel)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("31584e")
+	normal.border_color=Color("62877a")
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(5)
+	for state in ["normal","hover","pressed"]:
+		var style := normal.duplicate() as StyleBoxFlat
+		if state != "normal":
+			style.bg_color = Color("577d68")
+		theme.set_stylebox(state,"Button",style)
+	var disabled:=normal.duplicate() as StyleBoxFlat
+	disabled.bg_color=Color("203a33")
+	disabled.border_color=Color("354f46")
+	theme.set_stylebox("disabled","Button",disabled)
+	theme.set_color("font_color","Button",Color("ecf4e9"))
+	theme.set_color("font_disabled_color","Button",Color("8da29b"))
+	apply(theme)
+
+	return theme

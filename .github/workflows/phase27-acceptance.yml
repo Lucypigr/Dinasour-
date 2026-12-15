@@ -1,0 +1,56 @@
+name: Phase 27 candidate render and performance
+on:
+  push:
+    branches: [phase27-rc-visual]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      GALLIUM_DRIVER: llvmpipe
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and Xvfb
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth libgl1-mesa-dri mesa-utils
+          curl -fLsS --retry 2 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip -o "$RUNNER_TEMP/godot.zip"
+          unzip -jq "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v4.7.2-stable_linux.x86_64" "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Candidate import and render
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/visual"
+          godot --headless --editor --import
+          export POND_VISUAL_DIR="$RUNNER_TEMP/visual"
+          export XDG_DATA_HOME="$(mktemp -d)"
+          xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path . --script res://tools/visual_phase27.gd | tee "$POND_VISUAL_DIR/render.log"
+          test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 10
+      - name: Candidate performance
+        run: |
+          set -euo pipefail
+          export XDG_DATA_HOME="$(mktemp -d)"
+          xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path . --script res://tools/benchmark_phase27.gd | tee "$RUNNER_TEMP/visual/candidate.log"
+      - uses: actions/checkout@v4
+        with:
+          ref: e7673282de91b6b70f5b9970f2e829bb213b48f0
+          path: prior
+      - name: Identical baseline performance
+        run: |
+          set -euo pipefail
+          cp tools/benchmark_phase27.gd prior/tools/
+          godot --headless --editor --path prior --import
+          export XDG_DATA_HOME="$(mktemp -d)"
+          xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path prior --script res://tools/benchmark_phase27.gd | tee "$RUNNER_TEMP/visual/baseline.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase27-actual-godot-frames
+          path: ${{ runner.temp }}/visual
+          if-no-files-found: error

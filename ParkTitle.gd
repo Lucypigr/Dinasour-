@@ -1,0 +1,254 @@
+extends Node3D
+## Lightweight actual 3D pond diorama. Park simulation and saves are never loaded behind the title.
+const SLOTS=preload("res://ParkSaveSlots.gd")
+const PARK=preload("res://Park.gd")
+const VERSION="V1.0 RC1"
+var diorama:Node3D
+var root:=Control.new()
+var panel:=PanelContainer.new()
+var body:=VBoxContainer.new()
+var content:=VBoxContainer.new()
+var scroll:=ScrollContainer.new()
+var status:=Label.new()
+var header:=Label.new()
+var selected:=""
+var page:="home"
+var mode:="career"
+var name_edit:LineEdit
+var transfer:TextEdit
+var safe:=Vector4.ZERO
+var file_cb:JavaScriptObject
+var changing:=false
+var confirm_id:=""
+var migration_errors:Array=[]
+var native_picker:FileDialog
+
+func _ready():
+ migration_errors=SLOTS.migrate()
+ diorama=preload("res://Habitat.gd").new()
+ add_child(diorama)
+ diorama.camera.size=13.0
+ diorama.camera.position=Vector3(8,11,14)
+ diorama.camera.look_at(Vector3(0,0,0))
+ for player in diorama.players:player.play("idle")
+ var layer:=CanvasLayer.new()
+ add_child(layer);layer.add_child(root)
+ root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ root.theme=preload("res://ParkTheme.gd").create_theme()
+ var dim:=ColorRect.new()
+ dim.color=Color(0.04,0.12,0.09,.20)
+ root.add_child(dim);dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);dim.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ var card:=StyleBoxFlat.new()
+ card.bg_color=Color("102d26f5");card.border_color=Color("a6b99b");card.set_border_width_all(1);card.set_corner_radius_all(16)
+ card.set_content_margin_all(14);card.shadow_color=Color(0,0,0,.24);card.shadow_size=8
+ panel.add_theme_stylebox_override("panel",card)
+ root.add_child(panel);panel.add_child(body)
+ body.add_theme_constant_override("separation",8)
+ var brand:=Label.new();brand.text="POND JOURNAL  /  "+VERSION;brand.add_theme_color_override("font_color",Color("b9d0ad"));brand.add_theme_font_size_override("font_size",13);body.add_child(brand)
+ header.add_theme_font_size_override("font_size",30);header.add_theme_color_override("font_color",Color("f6e2af"));body.add_child(header)
+ body.add_child(scroll);scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.scroll_deadzone=12;scroll.add_child(content);content.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ content.add_theme_constant_override("separation",6)
+ status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;status.add_theme_color_override("font_color",Color("f1c585"));status.add_theme_font_size_override("font_size",13);body.add_child(status)
+ if OS.has_feature("web"):
+  var dpr:Variant=JavaScriptBridge.eval("(function(){let c=document.querySelector('canvas');return c && c.getBoundingClientRect().width>0 ? Math.max(1,c.width/c.getBoundingClientRect().width) : 1})()")
+  if dpr is float or dpr is int:
+   get_window().content_scale_mode=Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+   get_window().content_scale_size=Vector2i.ZERO
+   get_window().content_scale_factor=float(dpr)
+  var inset:Variant=JavaScriptBridge.eval("(function(){let e=document.createElement('div');e.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.appendChild(e);let s=getComputedStyle(e),a=[s.paddingLeft,s.paddingTop,s.paddingRight,s.paddingBottom].map(parseFloat);e.remove();return JSON.stringify(a)})()")
+  var parsed:Variant=JSON.parse_string(str(inset))
+  if parsed is Array and parsed.size()==4:safe=Vector4(parsed[0],parsed[1],parsed[2],parsed[3])
+ var prefs:=ConfigFile.new()
+ if prefs.load("user://park-ui.cfg")==OK:root.theme.default_font_size=[16,18,20][clampi(int(prefs.get_value("ui","scale",0)),0,2)]
+ get_viewport().size_changed.connect(adapt)
+ adapt()
+ home()
+
+func adapt():
+ var extent:=get_viewport().get_visible_rect().size
+ var wide:=extent.x>=extent.y and extent.x>=650
+ var left:=maxf(8.0,safe.x+8.0)
+ var top:=maxf(8.0,safe.y+8.0)
+ var right:=maxf(8.0,safe.z+8.0)
+ var bottom:=maxf(8.0,safe.w+8.0)
+ var width:=minf(430.0,extent.x*.53) if wide else extent.x-left-right
+ var height:=extent.y-top-bottom if wide else minf(extent.y-top-bottom, maxf(350.0,extent.y*.72))
+ panel.position=Vector2(left,top if wide else extent.y-bottom-height)
+ panel.size=Vector2(width,height)
+ if is_instance_valid(diorama):
+  diorama.camera.size=13.0 if wide else 18.0
+  diorama.camera.look_at(Vector3(-2.2 if wide else 0.0,0,0))
+
+func clear(title:String):
+ header.text=title
+ for node in content.get_children():content.remove_child(node);node.queue_free()
+ scroll.scroll_vertical=0
+ status.text=""
+ confirm_id=""
+
+func label(text:String,parent:Control=null)->Label:
+ if parent==null:parent=content
+ var l:=Label.new();l.text=text;l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;l.size_flags_horizontal=Control.SIZE_EXPAND_FILL;parent.add_child(l)
+ return l
+
+func button(text:String,action:Callable,parent:Control=null,primary:=false)->Button:
+ if parent==null:parent=content
+ var b:=Button.new();b.text=text;b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;b.custom_minimum_size.y=45;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;parent.add_child(b);b.pressed.connect(action)
+ if primary:
+  var style:=StyleBoxFlat.new();style.bg_color=Color("d8c78a");style.set_corner_radius_all(8)
+  b.add_theme_stylebox_override("normal",style);b.add_theme_color_override("font_color",Color("19392c"));b.add_theme_color_override("font_hover_color",Color.WHITE)
+ return b
+
+func home():
+ page="home";clear("池畔手記")
+ label("經營你的動物園，照顧 105 種生物。")
+ var rows:=SLOTS.list_slots()
+ button("繼續經營  ›",show_slots,content,true)
+ button("新建動物園",create_page.bind("career"))
+ button("沙盒模式",create_page.bind("sandbox"))
+ button("挑戰模式",challenges)
+ button("動物百科",encyclopedia)
+ button("遊戲設定",settings)
+ button("製作及素材授權名單",credits)
+ if not migration_errors.is_empty():status.text="部分舊存檔無法遷移，原檔仍保留。"
+ elif rows.is_empty():status.text="建立第一座動物園，開始 17 步新手教學。"
+
+func challenges():
+ page="challenge";clear("挑戰模式")
+ for kind in ["care","visitor","finance"]:
+  var spec:Dictionary=preload("res://ParkChallenge.gd").SCENARIOS[kind]
+  label("%s｜%d 模擬秒｜起始 %d 元"%[spec.name,int(spec.limit),spec.cash])
+  button("新建 "+spec.name,create_page.bind(kind))
+ button("讀取既有挑戰",show_slots)
+ button("返回",home)
+
+func create_page(kind:String):
+ mode=kind;page="create";clear("新建園區")
+ label("經營模式" if kind=="career" else "沙盒模式" if kind=="sandbox" else SLOTS.NAMES[kind])
+ name_edit=LineEdit.new();name_edit.placeholder_text="輸入園區名稱";name_edit.text="我的動物園" if kind=="career" else "我的沙盒" if kind=="sandbox" else SLOTS.NAMES[kind];name_edit.max_length=32;name_edit.custom_minimum_size.y=50;content.add_child(name_edit)
+ label("建立獨立存檔，不會覆蓋其他園區。")
+ button("開始遊戲",new_park,content,true)
+ button("返回",home)
+
+func new_park():
+ var title:=name_edit.text.strip_edges()
+ if title.is_empty():status.text="請輸入園區名稱。";return
+ launch({"path":SLOTS.path(SLOTS.fresh_id()),"mode":mode,"name":title})
+
+func show_slots():
+ page="slots";clear("園區存檔")
+ var rows:=SLOTS.list_slots()
+ if rows.is_empty():label("目前沒有園區存檔。")
+ for row in rows:
+  var id:String=row.id
+  if row.valid:
+   var when:=Time.get_datetime_string_from_unix_time(row.updated).replace("T"," ") if row.updated>0 else "－"
+   button("%s  ›\n第 %d 日｜現金 %d｜動物 %d｜評價 %.0f%%"%[row.name,row.day,row.cash,row.animals,row.rating],slot_detail.bind(id),content,id==selected)
+   var l:=label(when+" UTC｜"+row.mode);l.add_theme_font_size_override("font_size",12);l.modulate=Color("b3c9bb")
+  else:button("備份／需恢復的園區  ›",slot_detail.bind(id))
+ button("匯入存檔",import_page)
+ button("新建動物園",create_page.bind("career"))
+ button("返回",home)
+
+func slot_detail(id:String):
+ selected=id;page="detail";clear("園區資訊")
+ var row:=SLOTS.metadata(id)
+ if row.valid:
+  label(row.name)
+  label("第 %d 日｜現金 %d\n動物 %d｜聲望 %.0f｜遊客評價 %.0f%%"%[row.day,row.cash,row.animals,row.reputation,row.rating])
+  button("進入園區",func():launch({"path":SLOTS.path(id),"mode":row.mode,"name":row.name}),content,true)
+  button("匯出存檔",export_page.bind(id))
+  button("建立備份",func():status.text="備份成功" if SLOTS.backup(id) else "備份失敗；原檔未變更")
+  button("移除園區",confirm_archive.bind(id))
+ else:label("主存檔無法通過驗證；不會覆蓋原檔。")
+ if row.backup:button("從備份建立新園區",func():
+  var fresh:=SLOTS.recover(id)
+  if fresh.is_empty():status.text="備份無法讀取"
+  else:slot_detail(fresh);status.text="已建立獨立復原園區")
+ button("返回存檔",show_slots)
+
+func confirm_archive(id:String):
+ clear("確認移除")
+ label("此園區會從清單移除，但保留可恢復的備份。新園區及原始舊檔不受影響。")
+ button("確認移除",func():
+  if SLOTS.archive(id):show_slots();status.text="已封存，可從備份恢復。"
+  else:status.text="操作失敗，原檔保留。")
+ button("取消",slot_detail.bind(id))
+
+func text_area(value:String,editable:bool):
+ transfer=TextEdit.new();transfer.text=value;transfer.editable=editable;transfer.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY;transfer.custom_minimum_size.y=130;content.add_child(transfer)
+
+func export_page(id:String):
+ clear("匯出存檔")
+ var value:=SLOTS.export_slot(id)
+ if value.is_empty():status.text="存檔無法匯出。";button("返回",slot_detail.bind(id));return
+ label("含完整園區資料與 SHA256 完整性檢查。")
+ text_area(value,false)
+ button("複製存檔",func():DisplayServer.clipboard_set(value);status.text="已要求複製存檔文字。")
+ button("下載存檔",func():
+  if OS.has_feature("web"):JavaScriptBridge.download_buffer(value.to_utf8_buffer(),id+".pond","application/json")
+  else:
+   var f:=FileAccess.open("user://"+id+".pond",FileAccess.WRITE)
+   if f!=null:f.store_string(value);status.text="已匯出至 "+ProjectSettings.globalize_path("user://"+id+".pond")
+   else:status.text="無法寫入匯出檔")
+ button("返回",slot_detail.bind(id))
+
+func import_page():
+ clear("匯入存檔")
+ label("選擇 .pond 檔或貼上完整匯出文字。驗證成功後建立新園區。")
+ text_area("",true)
+ button("選擇存檔",choose_file)
+ button("貼上",func():transfer.text=DisplayServer.clipboard_get())
+ button("驗證並匯入",func():
+  var id:=SLOTS.import_slot(transfer.text)
+  if id.is_empty():status.text="格式、完整性或資料驗證失敗，沒有修改任何園區。"
+  else:slot_detail(id);status.text="匯入成功。")
+ button("返回",show_slots)
+
+func choose_file():
+ if OS.has_feature("web"):
+  file_cb=JavaScriptBridge.create_callback(func(args):
+   if is_instance_valid(transfer) and args.size()>0:transfer.text=str(args[0]))
+  var window:JavaScriptObject=JavaScriptBridge.get_interface("window")
+  JavaScriptBridge.eval("window.pondChooseSave=function(cb){const el=document.createElement('input');el.type='file';el.accept='.pond,.json';el.onchange=()=>{const f=el.files[0];if(f&&f.size<=25165824){f.text().then(t=>cb(t));}else{cb('');}};el.click();};",true)
+  window.pondChooseSave(file_cb)
+ else:
+  native_picker=FileDialog.new();native_picker.file_mode=FileDialog.FILE_MODE_OPEN_FILE;native_picker.access=FileDialog.ACCESS_FILESYSTEM;native_picker.filters=PackedStringArray(["*.pond ; Pond Journal","*.json ; JSON"])
+  root.add_child(native_picker)
+  native_picker.file_selected.connect(func(p):
+   var f:=FileAccess.open(p,FileAccess.READ)
+   if f!=null and f.get_length()<=SLOTS.LIMIT*2 and is_instance_valid(transfer):transfer.text=f.get_as_text()
+   native_picker.queue_free())
+  native_picker.canceled.connect(native_picker.queue_free)
+  native_picker.popup_centered_ratio(.9)
+
+func settings():
+ clear("遊戲設定")
+ for i in 3:
+  button("介面 "+["標準","大型","特大型"][i],func():
+   var prefs:=ConfigFile.new();prefs.load("user://park-ui.cfg");prefs.set_value("ui","scale",i);prefs.save("user://park-ui.cfg");root.theme.default_font_size=[16,18,20][i];status.text="已套用介面大小。")
+ for i in 4:
+  button(["自動畫質","效能優先","平衡畫質","高畫質"][i],func():
+   var cfg:=ConfigFile.new();cfg.set_value("visual","quality",i);cfg.save("user://pond-quality.cfg");status.text="下次進入園區時套用畫質。")
+ button("返回",home)
+
+func credits():
+ clear("製作及素材授權")
+ button("返回",home)
+ label("池畔手記 · Pond Journal\nGodot Engine 4.7.2｜原創動物園經營遊戲")
+ var f:=FileAccess.open("res://ASSET_CREDITS.md",FileAccess.READ)
+ if f!=null:
+  label(f.get_as_text())
+ else:label("完整授權資料：GitHub Dinasour-/ASSET_CREDITS.md")
+ button("返回",home)
+
+func encyclopedia():
+ launch({"path":"user://pond-title-preview.cfg","mode":"career","name":"百科","preview":true})
+
+func launch(data:Dictionary):
+ if changing:return
+ changing=true
+ PARK.session_slot=data
+ PARK.session_sandbox=false
+ PARK.session_challenge=""
+ get_tree().change_scene_to_file("res://Park.tscn")
