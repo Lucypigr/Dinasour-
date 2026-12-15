@@ -22,6 +22,7 @@ var changing:=false
 var confirm_id:=""
 var migration_errors:Array=[]
 var native_picker:FileDialog
+var home_grid:GridContainer
 
 func _ready():
  migration_errors=SLOTS.migrate()
@@ -72,14 +73,20 @@ func adapt():
  var right:=maxf(8.0,safe.z+8.0)
  var bottom:=maxf(8.0,safe.w+8.0)
  var width:=minf(430.0,extent.x*.53) if wide else extent.x-left-right
- var height:=extent.y-top-bottom if wide else minf(extent.y-top-bottom, maxf(350.0,extent.y*.72))
+ var height:=extent.y-top-bottom if wide else minf(extent.y-top-bottom, maxf(350.0,extent.y*.63))
  panel.position=Vector2(left,top if wide else extent.y-bottom-height)
  panel.size=Vector2(width,height)
+ if is_instance_valid(home_grid):home_grid.columns=2 if wide else 1
  if is_instance_valid(diorama):
-  diorama.camera.size=13.0 if wide else 18.0
-  diorama.camera.look_at(Vector3(-2.2 if wide else 0.0,0,0))
+  diorama.camera.position=Vector3(8,11,14)
+  diorama.camera.size=13.0 if wide else 15.5
+  diorama.camera.look_at(Vector3.ZERO)
+  # Leave the actual pond and residents in the uncovered part of the title screen.
+  if wide:diorama.camera.position-=diorama.camera.global_transform.basis.x*5.0
+  else:diorama.camera.position-=diorama.camera.global_transform.basis.y*4.6
 
 func clear(title:String):
+ home_grid=null
  header.text=title
  for node in content.get_children():content.remove_child(node);node.queue_free()
  scroll.scroll_vertical=0
@@ -104,12 +111,16 @@ func home():
  label("經營你的動物園，照顧 105 種生物。")
  var rows:=SLOTS.list_slots()
  button("繼續經營  ›",show_slots,content,true)
- button("新建動物園",create_page.bind("career"))
- button("沙盒模式",create_page.bind("sandbox"))
- button("挑戰模式",challenges)
- button("動物百科",encyclopedia)
- button("遊戲設定",settings)
- button("製作及素材授權名單",credits)
+ home_grid=GridContainer.new();home_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ var extent:=get_viewport().get_visible_rect().size
+ home_grid.columns=2 if extent.x>=extent.y and extent.x>=650 else 1
+ content.add_child(home_grid)
+ button("新建動物園",create_page.bind("career"),home_grid)
+ button("沙盒模式",create_page.bind("sandbox"),home_grid)
+ button("挑戰模式",challenges,home_grid)
+ button("動物百科",encyclopedia,home_grid)
+ button("遊戲設定",settings,home_grid)
+ button("製作及素材授權名單",credits,home_grid)
  if not migration_errors.is_empty():status.text="部分舊存檔無法遷移，原檔仍保留。"
  elif rows.is_empty():status.text="建立第一座動物園，開始 17 步新手教學。"
 
@@ -158,11 +169,15 @@ func slot_detail(id:String):
   label("第 %d 日｜現金 %d\n動物 %d｜聲望 %.0f｜遊客評價 %.0f%%"%[row.day,row.cash,row.animals,row.reputation,row.rating])
   button("進入園區",func():launch({"path":SLOTS.path(id),"mode":row.mode,"name":row.name}),content,true)
   button("匯出存檔",export_page.bind(id))
-  button("建立備份",func():status.text="備份成功" if SLOTS.backup(id) else "備份失敗；原檔未變更")
+  button("建立備份",func():status.text="備份成功" if SLOTS.manual_backup(id) else "備份失敗；原檔未變更")
   button("移除園區",confirm_archive.bind(id))
  else:label("主存檔無法通過驗證；不會覆蓋原檔。")
  if row.backup:button("從備份建立新園區",func():
   var fresh:=SLOTS.recover(id)
+  if fresh.is_empty():status.text="備份無法讀取"
+  else:slot_detail(fresh);status.text="已建立獨立復原園區")
+ if row.manual:button("從手動備份建立新園區",func():
+  var fresh:=SLOTS.recover(id,true)
   if fresh.is_empty():status.text="備份無法讀取"
   else:slot_detail(fresh);status.text="已建立獨立復原園區")
  button("返回存檔",show_slots)

@@ -77,7 +77,10 @@ func run():
  var recovered:=SLOTS.recover("new_career")
  check(not recovered.is_empty() and SLOTS.metadata(recovered).cash==432 and SLOTS.metadata("new_career").cash==567,"backup restore creates new slot, current untouched")
  check(SLOTS.archive(recovered) and not FileAccess.file_exists(SLOTS.path(recovered)) and FileAccess.file_exists(SLOTS.path(recovered)+".bak"),"archive recoverable")
- check(SLOTS.backup("new_career"),"manual backup")
+ check(SLOTS.manual_backup("new_career"),"explicit manual backup")
+ p.cash=601;p.persist()
+ var manual_recovered:=SLOTS.recover("new_career",true)
+ check(SLOTS.metadata(manual_recovered).cash==567 and SLOTS.metadata("new_career").cash==601,"manual backup remains unchanged across autosave")
  # Build tool search, favorites and genuine construction routes.
  p.cash=600;p.builder.entries.has("prop:flag")
  p.builder.open();p.builder.search.text="旗幟";p.builder.rebuild()

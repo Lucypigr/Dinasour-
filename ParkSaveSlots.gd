@@ -131,19 +131,19 @@ static func migrate()->Array:
 static func metadata(id:String)->Dictionary:
  var pathname:=path(id)
  var cfg:=read(pathname)
- if cfg==null or not valid(cfg,false):return {"id":id,"valid":false,"backup":FileAccess.file_exists(pathname+".bak")}
+ if cfg==null or not valid(cfg,false):return {"id":id,"valid":false,"backup":FileAccess.file_exists(pathname+".bak"),"manual":FileAccess.file_exists(pathname+".manual")}
  var eco:Dictionary=cfg.get_value("park","economy",{}) if cfg.get_value("park","economy",{}) is Dictionary else {}
  var pop:Dictionary=cfg.get_value("park","population",{}) if cfg.get_value("park","population",{}) is Dictionary else {}
  var guests:Dictionary=cfg.get_value("park","guest_sim",{}) if cfg.get_value("park","guest_sim",{}) is Dictionary else {}
  var research:Dictionary=cfg.get_value("park","research",{}) if cfg.get_value("park","research",{}) is Dictionary else {}
- return {"id":id,"valid":true,"name":str(cfg.get_value("slot","name","園區")).left(32),"mode":str(cfg.get_value("slot","mode","career")),"updated":int(cfg.get_value("slot","updated",0)),"day":int(eco.get("day",1)),"cash":cfg.get_value("park","cash",0),"rating":float(guests.get("rating",70.0)),"reputation":float(research.get("reputation",0.0)),"animals":pop.get("records",[{},{}]).size(),"backup":FileAccess.file_exists(pathname+".bak")}
+ return {"id":id,"valid":true,"name":str(cfg.get_value("slot","name","園區")).left(32),"mode":str(cfg.get_value("slot","mode","career")),"updated":int(cfg.get_value("slot","updated",0)),"day":int(eco.get("day",1)),"cash":cfg.get_value("park","cash",0),"rating":float(guests.get("rating",70.0)),"reputation":float(research.get("reputation",0.0)),"animals":pop.get("records",[{},{}]).size(),"backup":FileAccess.file_exists(pathname+".bak"),"manual":FileAccess.file_exists(pathname+".manual")}
 
 static func list_slots()->Array:
  var files:=DirAccess.get_files_at("user://")
  var ids:Dictionary={}
  for file in files:
-  if file.begins_with(PREFIX) and (file.ends_with(EXT) or file.ends_with(EXT+".bak")):
-   var id:=file.trim_prefix(PREFIX).trim_suffix(".bak").trim_suffix(EXT)
+  if file.begins_with(PREFIX) and (file.ends_with(EXT) or file.ends_with(EXT+".bak") or file.ends_with(EXT+".manual")):
+   var id:=file.trim_prefix(PREFIX).trim_suffix(".bak").trim_suffix(".manual").trim_suffix(EXT)
    if not path(id).is_empty():ids[id]=metadata(id)
  var rows:=ids.values()
  rows.sort_custom(func(a,b):return int(a.get("updated",0))>int(b.get("updated",0)))
@@ -175,8 +175,12 @@ static func backup(id:String)->bool:
  var p:=path(id);var cfg:=read(p)
  return valid(cfg,false) and atomic(cfg,p+".bak",false)
 
-static func recover(id:String)->String:
- var cfg:=read(path(id)+".bak")
+static func manual_backup(id:String)->bool:
+ var p:=path(id);var cfg:=read(p)
+ return valid(cfg,false) and atomic(cfg,p+".manual",false)
+
+static func recover(id:String,manual:=false)->String:
+ var cfg:=read(path(id)+(".manual" if manual else ".bak"))
  if not valid(cfg,false):return ""
  var new_id:=fresh_id()
  stamp(cfg,cfg.get_value("slot","mode","career"),str(cfg.get_value("slot","name","園區"))+"（備份）")
