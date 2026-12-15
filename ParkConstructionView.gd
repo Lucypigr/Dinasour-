@@ -62,16 +62,16 @@ func refresh_grid():
 	var mat := material(Color(0.9,0.97,0.78,0.6),true)
 	lines.surface_begin(Mesh.PRIMITIVE_LINES,mat)
 	if data.elevations.is_empty():
-		for i in range(data.MIN,data.MAX+1):
-			for v: Vector2i in [Vector2i(i,data.MIN),Vector2i(i,data.MAX),Vector2i(data.MIN,i),Vector2i(data.MAX,i)]:
+		for i in range(data.MIN,data.upper()+1):
+			for v: Vector2i in [Vector2i(i,data.MIN),Vector2i(i,data.upper()),Vector2i(data.MIN,i),Vector2i(data.upper(),i)]:
 				lines.surface_add_vertex(data.vertex_world(v)+Vector3.UP*.055)
 	else:
-		for x in range(data.MIN,data.MAX+1):
-			for z in range(data.MIN,data.MAX+1):
+		for x in range(data.MIN,data.upper()+1):
+			for z in range(data.MIN,data.upper()+1):
 				var v:=Vector2i(x,z)
 				for off: Vector2i in [Vector2i.RIGHT,Vector2i.DOWN]:
 					var n:=v+off
-					if n.x>data.MAX or n.y>data.MAX: continue
+					if n.x>data.upper() or n.y>data.upper(): continue
 					for point: Vector2i in [v,n]:
 						lines.surface_add_vertex(data.grounded(data.vertex_world(point))+Vector3.UP*.055)
 	lines.surface_end()

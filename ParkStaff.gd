@@ -91,8 +91,8 @@ func route(from: Vector2i,to: Vector2i) -> Array[Vector2i]:
 	if route_cache.has(key):
 		return route_cache[key].duplicate()
 	var result := search_route(from,to)
-	if route_cache.size()>=128:
-		route_cache.clear()
+	if route_cache.size()>=512:
+		route_cache.erase(route_cache.keys()[0])
 	route_cache[key]=result.duplicate()
 	return result
 
@@ -190,7 +190,7 @@ func new_worker(id: int,role: String="keeper") -> Dictionary:
 	return {"id":id,"node":node,"role":role,"priority":"urgent","patrol_due":15.0,"dispatch_due":0.0,"last_patrol":null,"energy":100.0,"pay":0.0,"debt":0,"zone":null,"job":{},"path":[],"state":"idle","wait":0.0}
 
 func hire(role: String="keeper") -> bool:
-	if not ROLES.has(role) or workers.size()>=MAX_WORKERS or park.cash<int(ROLES[role].hire):
+	if not ROLES.has(role) or workers.size()>=park.capacity.staff_limit() or park.cash<int(ROLES[role].hire):
 		return false
 	park.cash-=int(ROLES[role].hire)
 	wage_spent+=int(ROLES[role].hire)
@@ -234,6 +234,8 @@ func same_zone(c: Vector2i,zone: Variant) -> bool:
 		return true
 	if zone is String:
 		return starter_inside(c) if zone=="starter" else road(c) if zone=="public" else false
+	if zone is Vector3i and zone.z==1:
+		return park.capacity.zone(c)==Vector2i(zone.x,zone.y)
 	if zone is Vector2i:
 		var id: int=park.habitats.region_at(zone)
 		return id>=0 and park.habitats.region_at(c)==id
@@ -251,6 +253,9 @@ func cleanliness(i: int) -> float:
 	return cleanliness_zone(zone)
 
 func cleanliness_zone(zone: Variant) -> float:
+	if park.tick_grouping:
+		var key:Variant=park.habitats.region_at(zone) if zone is Vector2i else zone
+		if (key is String and key=="starter") or (key is int and key>=0):return clampf(100.0-int(park.tick_waste.get(key,0))*8.0,0.0,100.0)
 	var count:=0
 	for v in waste:
 		if same_zone(v,zone):
@@ -435,7 +440,7 @@ func decide(w: Dictionary):
 		start_path(w,start,"to_prep" if job.kind=="feed" else "to_job")
 		return
 	w.state="blocked" if blocked else "idle"
-	w.wait=1.5
+	w.wait=1.5+float(w.id%8)*.05 if park.capacity.tier()>0 else 1.5
 
 func job_valid(job: Dictionary) -> bool:
 	if job.is_empty():
@@ -601,7 +606,7 @@ func step(dt: float):
 		if not w.job.is_empty() and (not job_valid(w.job) or not same_zone(w.job.target,w.zone)):
 			release(w)
 		if not w.job.is_empty() and w.state!="work" and patrol_clock>=w.dispatch_due:
-			w.dispatch_due=patrol_clock+2.0
+			w.dispatch_due=patrol_clock+2.0+(float(w.id%8)*.03 if park.capacity.tier()>0 else 0.0)
 			for urgent in job_candidates(w):
 				if urgent.priority>=100 and urgent.priority>int(w.job.priority)+20 and not task_reserved(urgent,w.id):
 					var start: Vector2i=PREP if urgent.kind=="feed" else urgent.target
@@ -712,7 +717,7 @@ func restore(data: Variant):
 	var saved_workers=data.get("workers",[])
 	if saved_workers is Array:
 		for saved in saved_workers:
-			if workers.size()>=MAX_WORKERS:
+			if workers.size()>=park.capacity.staff_limit():
 				break
 			if not saved is Dictionary:
 				continue
@@ -729,7 +734,7 @@ func restore(data: Variant):
 			w.pay=clampf(numeric(saved.get("pay",0)),0,WAGE_PERIOD-0.001)
 			w.debt=maxi(0,int(numeric(saved.get("debt",0))))
 			var zone=saved.get("zone",null)
-			w.zone=zone if zone==null or (zone is String and zone in ["starter","public"]) or zone is Vector2i else null
+			w.zone=zone if zone==null or (zone is String and zone in ["starter","public"]) or zone is Vector2i or (zone is Vector3i and zone.z==1 and zone.x in range(4) and zone.y in range(4)) else null
 			var pos=saved.get("pos",cell_world(SPAWN))
 			if pos is Vector3 and pos.is_finite() and not route(park.construction.cell(pos),SPAWN).is_empty():
 				w.node.position=pos

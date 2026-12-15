@@ -127,7 +127,7 @@ func fail(msg: String) -> bool:
 
 func place(kind: String,c: Variant) -> bool:
 	if park.crisis.closed(): return fail("閉園期間不能施工")
-	if items.size()>=ITEM_LIMIT: return fail("已達景物上限 160")
+	if items.size()>=park.capacity.scaled_limit(ITEM_LIMIT): return fail("已達園區景物上限")
 	if not ITEMS.has(kind) or not free_cell(c,CATALOG.public_prop(kind)): return fail("請選擇平坦且無設施的空格")
 	var cost: int=ITEMS[kind][1]
 	if park.cash<cost: return fail("資金不足")
@@ -360,7 +360,7 @@ func restore(data: Variant):
 	var saved_paid:Dictionary=data.get("paid",{}) if data.get("paid",{}) is Dictionary else {}
 	if data.get("items") is Dictionary:
 		for c in data.items:
-			if items.size()<ITEM_LIMIT and ITEMS.has(data.items[c]) and not park.welfare.facilities.has(c) and (decor_cell(c) if CATALOG.public_prop(data.items[c]) else valid_cell(c)) and park.construction.flat_cell(c):
+			if items.size()<park.capacity.scaled_limit(ITEM_LIMIT) and ITEMS.has(data.items[c]) and not park.welfare.facilities.has(c) and (decor_cell(c) if CATALOG.public_prop(data.items[c]) else valid_cell(c)) and park.construction.flat_cell(c):
 				items[c]=data.items[c]
 				themes[c]=CATALOG.theme(saved_themes.get(c,"forest"))
 				rotations[c]=posmod(int(saved_rotations.get(c,0)) if saved_rotations.get(c,0) is int else 0,4)

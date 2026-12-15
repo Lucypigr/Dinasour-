@@ -6,12 +6,14 @@ const UNDER=["plant_bush","plant_bushDetailed","plant_bushLarge","plant_bushSmal
 var park:Node
 var rng:=RandomNumberGenerator.new()
 var groups:Dictionary={}
+var sector_groups:Dictionary={}
 var instances:Dictionary={}
 var entry_root:Node3D
 var sign_font:FontFile
 var asset_count:=0
 var tree_count:=0
 var mesh_triangles:=0
+var extension:=0.0
 
 func _init(p:Node):
 	park=p
@@ -19,6 +21,7 @@ func _init(p:Node):
 func _ready():
 	name="ExteriorWorld"
 	rng.seed=46017
+	extension=float(park.construction.upper()-park.construction.MAX)*park.construction.CELL
 	sign_font=FontFile.new()
 	sign_font.data=Marshalls.base64_to_raw(preload("res://ParkFont.gd").DATA).decompress(preload("res://ParkFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
 	var extra:=FontFile.new()
@@ -33,9 +36,11 @@ func _ready():
 	# True exterior forest beyond all four grid edges. Irregular clusters, not rows.
 	for i in 310:
 		var side:=i%4
-		var along:=rng.randf_range(-78,78)
+		var along:=rng.randf_range(-78,78+extension)
 		var across:=rng.randf_range(57,81)
 		var p:=Vector3(across if side==0 else -across if side==1 else along,0,along if side<2 else across if side==2 else -across)
+		if side==0:p.x+=extension
+		if side==2:p.z+=extension
 		if p.x<0 and absf(p.z-4.2)<9:continue
 		if p.x<0 and p.z>13 and p.z<25 and p.x>-74:continue
 		var size:=rng.randf_range(3.5,8.5)
@@ -43,29 +48,31 @@ func _ready():
 		tree_count+=1
 	for i in 260:
 		var side:=i%4
-		var along:=rng.randf_range(-78,78)
+		var along:=rng.randf_range(-78,78+extension)
 		var across:=rng.randf_range(54.5,77)
 		var p:=Vector3(across if side==0 else -across if side==1 else along,0,along if side<2 else across if side==2 else -across)
+		if side==0:p.x+=extension
+		if side==2:p.z+=extension
 		if p.x<0 and absf(p.z-4.2)<9:continue
 		if p.x<0 and p.z>13 and p.z<25 and p.x>-74:continue
 		place(UNDER[i%UNDER.size()],p,rng.randf_range(.40,2.0))
 	# Organic distant hill silhouettes, outside selectable grid.
 	for i in 20:
 		var angle:=i*TAU/20+rng.randf_range(-.12,.12)
-		var p:=Vector3(cos(angle)*92,-2,sin(angle)*92)
+		var p:=Vector3(cos(angle)*(92+extension*.5)+extension*.5,-2,sin(angle)*(92+extension*.5)+extension*.5)
 		var dims:=Vector3(rng.randf_range(18,29),rng.randf_range(7,16),rng.randf_range(17,29))
 		if p.x<0 and absf(p.z)<18:continue
 		var hill:MeshInstance3D=park.shape(self,p,dims,["6d865d","81956b","95a37c"][i%3],true)
 		hill.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Exterior stream and bridge; entirely non-interactive.
 	for i in 13:
-		var x:=54.5+sin(i*.50)*1.5
+		var x:=54.5+extension+sin(i*.50)*1.5
 		var z:=-38.0+i*3.8
 		park.shape(self,Vector3(x,.015,z),Vector3(2.9,.05,4.3),"578d91",true)
 		place("stone_smallFlatA",Vector3(x+1.6,0,z),.9)
-	place("bridge_wood",Vector3(54.8,.01,-15),4.4)
+	place("bridge_wood",Vector3(54.8+extension,.01,-15),4.4)
 	for i in 27:
-		park.shape(self,Vector3(55.7+sin(i*.3)*1.1,.017,-49+i*3.9),Vector3(1.2,.035,4.1),"b4a98b")
+		park.shape(self,Vector3(55.7+extension+sin(i*.3)*1.1,.017,-49+i*3.9),Vector3(1.2,.035,4.1),"b4a98b")
 	flush()
 	rebuild_entry()
 
@@ -124,16 +131,43 @@ func harmonize(mesh:Mesh,key:String):
 
 func flush():
 	mesh_triangles=0
-	for row in groups.values():
+	# Every area retains the same meshes and transforms. MultiMesh visibility is
+	# evaluated per sector rather than forcing the entire exterior forest to draw.
+	for key in groups:
+		var row:Dictionary=groups[key]
+		var partitioned:Array=[]
 		for entry in row.entries:
-			var m:MultiMesh=entry.group.multimesh
-			m.instance_count=entry.list.size()
-			for i in entry.list.size():m.set_instance_transform(i,entry.list[i])
-			for i in m.mesh.get_surface_count():
-				var arrays:Array=m.mesh.surface_get_arrays(i)
-				var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
-				var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
-				mesh_triangles+=(indices.size() if not indices.is_empty() else vertices.size())/3*m.instance_count
+			var source:MultiMeshInstance3D=entry.group
+			var bins:Dictionary={}
+			for t:Transform3D in entry.list:
+				var sector:=Vector2i.ZERO
+				# Isolate four exterior strips from the playable interior.
+				# Long edges of enlarged maps additionally split into 64m segments.
+				if t.origin.x<-52.0:sector=Vector2i(1,floori(t.origin.z/64.0) if extension>0 else 0)
+				elif t.origin.x>52.0+extension:sector=Vector2i(2,floori(t.origin.z/64.0) if extension>0 else 0)
+				elif t.origin.z<-50.8:sector=Vector2i(3,floori(t.origin.x/64.0) if extension>0 else 0)
+				elif t.origin.z>53.2+extension:sector=Vector2i(4,floori(t.origin.x/64.0) if extension>0 else 0)
+				if not bins.has(sector):bins[sector]=[]
+				bins[sector].append(t)
+			for sector in bins:
+				var group:=MultiMeshInstance3D.new()
+				var multi:=MultiMesh.new()
+				multi.transform_format=MultiMesh.TRANSFORM_3D
+				multi.mesh=source.multimesh.mesh
+				multi.instance_count=bins[sector].size()
+				for i in multi.instance_count:multi.set_instance_transform(i,bins[sector][i])
+				group.multimesh=multi
+				group.cast_shadow=source.cast_shadow
+				add_child(group)
+				sector_groups[group]=sector
+				partitioned.append({"group":group,"list":bins[sector],"transform":entry.transform})
+				for i in multi.mesh.get_surface_count():
+					var arrays:Array=multi.mesh.surface_get_arrays(i)
+					var indices:PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
+					var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+					mesh_triangles+=(indices.size() if not indices.is_empty() else vertices.size())/3*multi.instance_count
+			source.free()
+		row.entries=partitioned
 
 func rebuild_entry():
 	if is_instance_valid(entry_root):entry_root.free()

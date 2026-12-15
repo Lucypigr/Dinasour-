@@ -44,6 +44,7 @@ func build_ui(parent: Control):
 		button(bar,["動物","棲地","遊客","警告","員工","繁殖","族群","保育"][i],choose_tab.bind(i))
 	filter_button=button(bar,"全部",cycle_filter)
 	button(bar,"熱區",toggle_heat)
+	button(bar,"區域",func():close();park.expansion.open())
 	button(bar,"百科",open_catalog)
 	button(bar,"返回",close)
 	var scroll:=ScrollContainer.new()
@@ -187,7 +188,7 @@ func guest_page():
 	if not points.is_empty():row("熱門觀景點｜"+"／".join(points.slice(0,3).map(func(c):return str(c)+" "+str(g.point_visits[c]))))
 	var overlays:=HFlowContainer.new()
 	listing.add_child(overlays)
-	for i in 3:button(overlays,["道路熱區","觀景品質","服務壅塞"][i],select_heat.bind(i))
+	for i in 4:button(overlays,["道路熱區","觀景品質","服務壅塞","動物福利"][i],select_heat.bind(i))
 	row("設施使用｜目前占用／容量，累計服務及平均等待")
 	for c in g.facilities:
 		var kind:String=g.facilities[c]
@@ -333,7 +334,7 @@ func breeding_page():
 
 func population_page():
 	var pop: RefCounted=park.population
-	row("園內及預留 %d / %d｜多樣性為遊戲血統與基因分散程度指標"%[pop.pending_count(),pop.MAX_ANIMALS])
+	row("園內及預留 %d / %d｜多樣性為遊戲血統與基因分散程度指標"%[pop.pending_count(),park.capacity.animal_limit()])
 	for key in SPECIES:
 		var st: Dictionary=pop.stats(key)
 		if st.count==0 and st.eggs==0: continue
@@ -420,7 +421,7 @@ func staff_action(action: String,index: int,arg: Variant=null):
 
 func staff_page():
 	var staff: Node=park.staff
-	row("員工 %d/%d｜薪資每 60 秒｜點選工作區域與優先順序"%[staff.workers.size(),staff.MAX_WORKERS])
+	row("員工 %d/%d｜薪資每 60 秒｜點選工作區域與優先順序"%[staff.workers.size(),park.capacity.staff_limit()])
 	var rooms:=HFlowContainer.new()
 	listing.add_child(rooms)
 	button(rooms,"備料室 −45",staff_action.bind("room",-1,"prep")).disabled=staff.prep_built or park.cash<staff.PREP_COST
@@ -430,7 +431,7 @@ func staff_page():
 	listing.add_child(hires)
 	for role in staff.ROLES:
 		var spec: Dictionary=staff.ROLES[role]
-		button(hires,"%s −%d"%[spec.label,spec.hire],staff_action.bind("hire",-1,role)).disabled=staff.workers.size()>=staff.MAX_WORKERS or park.cash<spec.hire
+		button(hires,"%s −%d"%[spec.label,spec.hire],staff_action.bind("hire",-1,role)).disabled=staff.workers.size()>=park.capacity.staff_limit() or park.cash<spec.hire
 	for role in staff.ROLES:
 		var count:=0
 		var jobs: Dictionary={}
@@ -462,10 +463,14 @@ func staff_page():
 			if park.habitats.usable(id):
 				zones.append(park.habitats.regions[id].cells[0])
 				choice.add_item("棲地 %d"%(id+1))
+		for x in ceili(park.construction.SIZES[park.construction.size_index]/26.0):
+			for z in ceili(park.construction.SIZES[park.construction.size_index]/26.0):
+				zones.append(Vector3i(x,z,1))
+				choice.add_item(park.capacity.zone_name(Vector2i(x,z)))
 		var selected_zone:=zones.find(w.zone)
 		if selected_zone<0 and w.zone is Vector2i:
 			for z in range(3,zones.size()):
-				if staff.same_zone(zones[z],w.zone): selected_zone=z; break
+				if zones[z] is Vector2i and staff.same_zone(zones[z],w.zone): selected_zone=z; break
 		choice.select(selected_zone)
 		choice.item_selected.connect(select_staff_zone.bind(i,zones))
 
@@ -535,11 +540,33 @@ func refresh_heat():
 					if not park.guests.SERVICE_CAPACITY.has(k):continue
 					var ratio:float=float(park.guests.queue_count(c))/park.guests.SERVICE_CAPACITY[k]
 					for n in park.guests.access(c): current[n]=maxi(current.get(n,0),2 if ratio>1 else 1 if ratio>=.5 else 0)
+			3:
+				var totals:Dictionary={}
+				for i in park.animals.size():
+					if park.crisis.escaped(i):continue
+					var id:int=park.habitats.region_at(park.construction.cell(park.animals[i].position))
+					var row:Vector2=totals.get(id,Vector2.ZERO)
+					row.x+=park.welfare.overall(park.welfare_scores(i));row.y+=1;totals[id]=row
+				for id in totals:
+					var ratio:float=totals[id].x/maxf(1,totals[id].y)
+					var category:=0 if ratio>=65 else 1 if ratio>=40 else 2
+					if id>=0:
+						for c in park.habitats.regions[id].cells:current[c]=category
+					else:
+						for x in range(-3,3):
+							for z in range(-2,1):current[Vector2i(x,z)]=category
 	if current==heat_snapshot:return
 	heat_snapshot=current
 	for n in heat.get_children():
 		heat.remove_child(n)
 		n.queue_free()
 	if not heat_on:return
+	var bins:=[[],[],[]]
 	for c in current:
-		park.shape(heat,park.construction.cell_world(c)+Vector3.UP*.14,Vector3(1.6,.035,1.6),["83bd75","e0be58","d76a50"][current[c]])
+		bins[current[c]].append(park.construction_view.transform_at(park.construction.grounded(park.construction.cell_world(c))+Vector3.UP*.14,Vector3(1.6,.035,1.6)))
+	for i in 3:
+		if bins[i].is_empty():continue
+		var batch:MultiMeshInstance3D=park.construction_view.batch(Color(["83bd75","e0be58","d76a50"][i]))
+		batch.reparent(heat)
+		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		park.construction_view.update_group(batch,bins[i])

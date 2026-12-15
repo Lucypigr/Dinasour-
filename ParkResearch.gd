@@ -137,7 +137,7 @@ func hatch(k: String,gender: String,cell: Variant) -> bool:
 	if not park.habitats.usable(id): return fail("請先選擇封閉新棲地")
 	var reason: String=park.market.rejection(k,id)
 	if not reason.is_empty(): return fail(reason)
-	if park.population.pending_count()>=park.population.MAX_ANIMALS: return fail("已達動物上限")
+	if park.population.pending_count()>=park.capacity.animal_limit(): return fail("已達動物上限")
 	if not charge(hatch_cost(k)): return false
 	var uid: int=park.population.next_id
 	park.population.next_id+=1

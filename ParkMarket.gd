@@ -243,7 +243,7 @@ func buy() -> bool:
 	var p: Dictionary=SPECIES[species]
 	var id:=destination()
 	status=rejection(species,id) if target==null or id>=0 else "請重新選擇棲地"
-	if status.is_empty() and park.population.pending_count()>=park.population.MAX_ANIMALS:
+	if status.is_empty() and park.population.pending_count()>=park.capacity.animal_limit():
 		status="已達手機版動物上限"
 	if status.is_empty() and park.cash<p.price:
 		status="資金不足"
@@ -380,7 +380,7 @@ func blueprint() -> Dictionary:
 			cost+=gate.price+44+park.feed_cost(p.diet)+(75 if species=="koala" else 0)
 			var bird_setup:Dictionary={}
 			if CATALOG.FLIGHT.has(species) and CATALOG.FLIGHT[species][0]>0:
-				if park.aviary.roofs.size()+side*side>park.aviary.LIMIT:continue
+				if park.aviary.roofs.size()+side*side>park.capacity.scaled_limit(park.aviary.LIMIT):continue
 				var h:float=CATALOG.FLIGHT[species][1]
 				var wall:String="reinforced" if h>6 else "metal_mesh" if h>4 else "wood_mesh"
 				var roof:String="dome" if h>6 else "glass" if h>4 else "mesh"

@@ -62,7 +62,7 @@ func preset(c:Variant,theme:String)->bool:
  for n:Vector2i in region_cells:min_x=mini(min_x,n.x);max_x=maxi(max_x,n.x);min_z=mini(min_z,n.y);max_z=maxi(max_z,n.y)
  if entry.y==min_z or entry.y==max_z:cells=cells.filter(func(n):return n.y!=entry.y or n.x==max_x)
  else:cells=cells.filter(func(n):return n.x!=entry.x or n.y==max_z)
- if cells.size()<4 or tanks.size()+cells.size()>LIMIT or park.cash<cells.size()*14:return fail("水槽面積、建造上限或資金不足")
+ if cells.size()<4 or tanks.size()+cells.size()>park.capacity.scaled_limit(LIMIT) or park.cash<cells.size()*14:return fail("水槽面積、建造上限或資金不足")
  for cell:Vector2i in cells:configure(cell,row[1],row[2],row[3])
  if tank_cells(id).size()>0:
   props[entry]="feeder"
@@ -82,7 +82,7 @@ func edit(c:Variant,kind:String)->bool:
   if not tanks.has(c) or props.has(c) or tunnels.has(c):return fail("先拆除該格設施")
   tanks.erase(c)
   return commit("已拆除空水槽格",0)
- if props.has(c) or park.staff.workers.any(func(w):return park.construction.cell(w.node.position)==c) or not valid_tank(c) or (not tanks.has(c) and tanks.size()>=LIMIT):return fail("此處無法建造水槽")
+ if props.has(c) or park.staff.workers.any(func(w):return park.construction.cell(w.node.position)==c) or not valid_tank(c) or (not tanks.has(c) and tanks.size()>=park.capacity.scaled_limit(LIMIT)):return fail("此處無法建造水槽")
  if park.cash<14:return fail("資金不足")
  if not tanks.has(c):
   var neighbor:Variant=null
@@ -214,6 +214,7 @@ func capacity_score(i:int)->float:
  var k:String=park.population.records[i].species
  var volume:float=space(id,k).volume
  var need:=0.0
+ if park.tick_grouping and id>=0 and park.tick_all_safe:return clampf(volume/maxf(1.0,float(park.tick_groups.get(Vector2i(1,id),{}).get("marine",0.0)))*100,0,100)
  for j in members(id):
   var key:String=park.population.records[j].species
   if S.MARINE.has(key):need+=float(S.MARINE[key].volume)

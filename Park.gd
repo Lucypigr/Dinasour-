@@ -90,7 +90,14 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物"}
-const GAME_VERSION="24.5"
+const GAME_VERSION="26.0"
+var capacity:RefCounted
+var tick_groups:Dictionary={}
+var tick_waste:Dictionary={}
+var tick_grouping:=false
+var tick_all_safe:=true
+var expansion:Node
+var performance_mode:Node
 var aquarium:Node3D
 var wetland:Node3D
 var aviary:Node3D
@@ -130,6 +137,7 @@ func _ready():
 		save_path=SANDBOX_SAVE
 		sandbox=true
 		cash=100000
+	capacity=preload("res://ParkCapacity.gd").new(self)
 	super()
 	population=preload("res://ParkPopulation.gd").new(self)
 	for i in animals.size():
@@ -177,6 +185,7 @@ func _ready():
 	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
 	entrance=preload("res://ParkEntrance.gd").new(self)
 	restore()
+	apply_park_bounds()
 	entrance.migrate(entrance_saved)
 	landscape=preload("res://ParkLandscape.gd").new(self)
 	add_child(landscape)
@@ -194,6 +203,12 @@ func _ready():
 	if site >= 0:
 		info = "補料後觀察水豚。"
 	build_ui()
+	expansion=preload("res://ParkExpansion.gd").new(self)
+	add_child(expansion)
+	expansion.build_ui()
+	performance_mode=preload("res://ParkPerformance.gd").new(self)
+	add_child(performance_mode)
+	performance_mode.build_ui()
 	set_view(false)
 	if save_path in [SAVE,SANDBOX_SAVE] or not challenge.id.is_empty():
 		if entrance.start==entrance.EDGE:
@@ -396,8 +411,13 @@ func build_ui():
 	minimap.offset_left=-174
 	minimap.offset_right=-7
 	minimap.offset_top=104
-	minimap.offset_bottom=270
-	minimap.add_child(preload("res://ParkMiniMap.gd").new(self))
+	minimap.offset_bottom=314
+	var map_col:=VBoxContainer.new();minimap.add_child(map_col)
+	var map_view:=preload("res://ParkMiniMap.gd").new(self);map_col.add_child(map_view)
+	var map_tools:=HBoxContainer.new();map_col.add_child(map_tools)
+	var map_zoom:=Button.new();map_zoom.text="縮放";map_zoom.custom_minimum_size.y=44;map_tools.add_child(map_zoom);map_zoom.pressed.connect(map_view.zoom_map)
+	var map_mode:=Button.new();map_mode.text="地圖";map_mode.custom_minimum_size.y=44;map_tools.add_child(map_mode)
+	map_mode.pressed.connect(func():map_view.next_mode();map_mode.text=["地圖","壅塞","福利"][map_view.mode])
 	minimap.hide()
 	var map_button:=Button.new()
 	map_button.text="小地圖"
@@ -541,7 +561,7 @@ func population_changed():
 
 func recover_population():
 	# Temporary recovery option until the full species market.
-	if animals.size()>=2 or cash<45 or population.pending_count()>=population.MAX_ANIMALS:
+	if animals.size()>=2 or cash<45 or population.pending_count()>=capacity.animal_limit():
 		info="引入水豚需要 45 元。"
 		refresh()
 		return
@@ -1364,18 +1384,46 @@ func remove_facility():
 	persist()
 	habitat_details()
 
+func build_tick_index():
+	tick_groups.clear();tick_waste.clear();tick_all_safe=true
+	for j in animals.size():
+		if crisis.escaped(j):tick_all_safe=false;continue
+		var id:int=habitats.region_at(construction.cell(animals[j].position)) if relocated[j] else -1
+		var key:=Vector2i(1 if relocated[j] else 0,id)
+		if not tick_groups.has(key):tick_groups[key]={"need":0.0,"marine":0.0,"species":{},"members":[]}
+		var row:Dictionary=tick_groups[key]
+		var r:Dictionary=population.records[j]
+		row.need+=float(population.profile(r).space)
+		row.members.append(j)
+		if preload("res://ParkSpecies.gd").MARINE.has(r.species):row.marine+=float(preload("res://ParkSpecies.gd").MARINE[r.species].volume)
+		var tally:Vector2i=row.species.get(r.species,Vector2i.ZERO)
+		tally.x+=1
+		if population.stage(r)!="幼年":tally.y+=1
+		row.species[r.species]=tally
+	for c:Vector2i in staff.waste:
+		var id:int=habitats.region_at(c)
+		if id>=0:tick_waste[id]=int(tick_waste.get(id,0))+int(staff.waste[c])
+		if staff.starter_inside(c):tick_waste["starter"]=int(tick_waste.get("starter",0))+int(staff.waste[c])
+
 func habitat_needs(i: int) -> Vector2:
 	var id := habitats.region_at(construction.cell(animals[i].position)) if relocated[i] else -1
 	var need:=0.0
 	var count:=0
 	var adults:=0
 	var profile: Dictionary=population.profile(population.records[i])
-	for j in animals.size():
-		if same_habitat(i,j):
-			need+=population.profile(population.records[j]).space
-			if population.records[i].species==population.records[j].species:
-				count+=1
-				if population.stage(population.records[j])!="幼年": adults+=1
+	if tick_grouping:
+		var row:Dictionary=tick_groups.get(Vector2i(1 if relocated[i] else 0,id),{})
+		if not crisis.escaped(i) and not row.is_empty():
+			need=row.need
+			var tally:Vector2i=row.species.get(population.records[i].species,Vector2i.ZERO)
+			count=tally.x;adults=tally.y
+	else:
+		for j in animals.size():
+			if same_habitat(i,j):
+				need+=population.profile(population.records[j]).space
+				if population.records[i].species==population.records[j].species:
+					count+=1
+					if population.stage(population.records[j])!="幼年": adults+=1
 	var area := float(habitats.regions[id].area) if id >= 0 else (79.2 if not relocated[i] else 0.0)
 	if aquarium!=null and preload("res://ParkSpecies.gd").MARINE.has(population.records[i].species):
 		var report:float=aquarium.capacity_score(i)
@@ -1602,11 +1650,17 @@ func simulate(dt: float):
 	wetland.step(dt)
 	aquarium.step(dt)
 	ecology.step(dt)
+	tick_grouping=animals.size()>12
+	if tick_grouping:build_tick_index()
 	for i in animals.size():
 		step_animal(i, dt)
+	tick_grouping=false
 	population.step(dt)
 	market.tick_candidate()
+	tick_grouping=animals.size()>12
+	if tick_grouping:build_tick_index()
 	step_visitors(dt)
+	tick_grouping=false
 	staff.step(dt)
 	crisis.step(dt)
 	research.step(dt)
@@ -2117,7 +2171,7 @@ func fit_park():
 			var d: Vector3=Vector3(x,0,z)-camera_control.center
 			span=maxf(span,absf(d.dot(Vector3(cos(camera_control.heading),0,sin(camera_control.heading))))*.64)
 			span=maxf(span,absf(d.dot(Vector3(-sin(camera_control.heading),0,cos(camera_control.heading))))*.55)
-	camera_control.overview_size=clampf(span*2+8,14,60)
+	camera_control.overview_size=clampf(span*2+8,14,60.0 if construction.size_index==0 else camera_control.bounds.size.x*1.4)
 	set_view(false)
 	draw_buttons()
 	refresh()
@@ -2141,11 +2195,13 @@ func step_visitors(dt: float):
 	guests.step(dt)
 
 func persist():
+	if is_instance_valid(performance_mode) and is_instance_valid(performance_mode.benchmark):return
 	progress.evaluate()
 	var file := ConfigFile.new()
 	for key in ["cash","ledger","stock","site","hunger","elapsed","arrival","eating"]:
 		file.set_value("park",key,get(key))
 	file.set_value("park","construction",construction.snapshot())
+	file.set_value("park","capacity",capacity.snapshot())
 	if entrance!=null:file.set_value("park","entrance_route",entrance.route_cells)
 	file.set_value("park","welfare",welfare.snapshot())
 	file.set_value("park","staff",staff.snapshot())
@@ -2176,6 +2232,10 @@ func restore():
 	var file := ConfigFile.new()
 	if file.load(save_path)!=OK:
 		return
+	var saved_construction:Variant=file.get_value("park","construction",{})
+	if not challenge.id.is_empty() and saved_construction is Dictionary:saved_construction["size_index"]=0
+	construction.restore(saved_construction)
+	capacity.restore(file.get_value("park","capacity",{}))
 	guide.tutorial.restore(file.get_value("park","tutorial_v2",{}))
 	if population.restore(file.get_value("park","population",{})):
 		for a in animals:
@@ -2196,7 +2256,6 @@ func restore():
 		var values: Variant=file.get_value("park",key,get(key))
 		if values is Array and values.size()==animals.size() and values.all(func(v):return v is float or v is int):
 			set(key,values)
-	construction.restore(file.get_value("park","construction",{}))
 	entrance_saved=file.get_value("park","entrance_route",[])
 	welfare.restore(file.get_value("park","welfare",{}))
 	habitats.rebuild()
@@ -2396,3 +2455,34 @@ func switch_mode():
 	session_challenge=""
 	session_sandbox=not sandbox
 	get_tree().reload_current_scene.call_deferred()
+
+func apply_park_bounds():
+	var extension:float=(construction.upper()-construction.MAX)*construction.CELL
+	camera_control.bounds=Rect2(PARK_BOUNDS.position,PARK_BOUNDS.size+Vector2.ONE*extension)
+	ground.position.x=extension*.5
+	ground.position.z=extension*.5
+	ground.scale.x=260+extension
+	ground.scale.z=260+extension
+
+func expand_park(index:int)->bool:
+	if not capacity.can_expand(index):return false
+	var price:int=capacity.land_price(index)
+	if not sandbox and cash<price:return false
+	if not construction.expand(index):return false
+	if not sandbox:
+		cash-=price
+		ledger[2]+=price
+	apply_park_bounds()
+	habitats.rebuild()
+	staff.route_cache.clear()
+	guests.rebuild_network()
+	ecology.invalidate()
+	terrain_editor.rebuild()
+	construction_view.refresh_grid()
+	construction_view.rebuild()
+	if is_instance_valid(landscape):landscape.free()
+	landscape=preload("res://ParkLandscape.gd").new(self)
+	add_child(landscape)
+	persist()
+	refresh()
+	return true

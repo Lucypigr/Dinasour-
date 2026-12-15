@@ -161,7 +161,7 @@ func breed_reason(i: int) -> String:
 	if not r.pregnancy.is_empty(): return "繁殖中"
 	if r.cooldown>0: return "冷卻 %.0f 秒"%r.cooldown
 	if park.welfare_scores(i).min()<55 or park.welfare.overall(park.welfare_scores(i))<72: return "福利不足"
-	if pending_count()>=MAX_ANIMALS: return "容量已滿"
+	if pending_count()>=park.capacity.animal_limit(): return "容量已滿"
 	if not room(i): return "棲地空間不足"
 	if r.species in preload("res://ParkSpecies.gd").PHASE244 and r.sex=="F" and park.aviary.nest_for(i)==null:return "缺少可用巢穴"
 	return ""
@@ -372,7 +372,7 @@ func offspring(a: Dictionary,b: Dictionary) -> Dictionary:
 	return {"id":id,"name":"幼獸 %d"%id,"species":a.species,"sex":"F" if rng.randf()<0.5 else "M","age":0.0,"genes":genes,"parents":[a.id,b.id],"generation":maxi(a.get("generation",0),b.get("generation",0))+1,"breeding":true,"preferred":-1,"care":0.0,"cooldown":0.0,"court":0.0,"mate":-1,"pregnancy":{}}
 
 func conceive(i: int,j: int) -> bool:
-	if pending_count()>=MAX_ANIMALS or not compatible(i,j) or not room(i):
+	if pending_count()>=park.capacity.animal_limit() or not compatible(i,j) or not room(i):
 		return false
 	var a:=records[i]
 	var b:=records[j]
@@ -486,7 +486,7 @@ func step(dt: float):
 		if r.parents.size()==2 and not park.crisis.ill(i) and not park.crisis.escaped(i) and park.welfare.individuals[i].health>=80 and park.welfare.overall(park.welfare_scores(i))>=75:
 			if stage(r)!="幼年": record_evidence(r,"healthy")
 			if stage(r)=="成年" and r.pregnancy.is_empty(): record_evidence(r,"ready")
-		if r.sex!="F" or not eligible(i) or not room(i) or pending_count()>=MAX_ANIMALS:
+		if r.sex!="F" or not eligible(i) or not room(i) or pending_count()>=park.capacity.animal_limit():
 			r.court=0.0
 			r.mate=-1
 			continue
@@ -557,7 +557,7 @@ func valid_record(r: Variant) -> bool:
 	return r.mate is int
 
 func restore(data: Variant) -> bool:
-	if not data is Dictionary or not data.get("records") is Array or data.records.size()>MAX_ANIMALS:
+	if not data is Dictionary or not data.get("records") is Array or data.records.size()>park.capacity.animal_limit():
 		return false
 	var ids: Dictionary={}
 	for r in data.records:
@@ -590,7 +590,7 @@ func restore(data: Variant) -> bool:
 			ids[r.pregnancy.child.id]=true
 			next_id=maxi(next_id,r.pregnancy.child.id+1)
 	for egg in data.get("eggs",[]):
-		if pending_count()>=MAX_ANIMALS:
+		if pending_count()>=park.capacity.animal_limit():
 			break
 		if egg is Dictionary and egg.has("child") and valid_record(egg.child) and not ids.has(egg.child.id) and egg.get("position") is Vector3 and egg.has("remaining") and egg.get("relocated") is bool:
 			normalize(egg.child)

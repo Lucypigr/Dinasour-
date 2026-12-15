@@ -84,7 +84,7 @@ func zoom(factor: float):
 	if watching:
 		eye_distance = clampf(eye_distance * factor, 2.2, 12.0)
 	else:
-		overview_size = clampf(overview_size * factor, 4.0, 60.0)
+		overview_size = clampf(overview_size * factor, 4.0, 60.0 if bounds.size.x<=110.0 else bounds.size.x*1.2)
 		apply_overview()
 
 func rotate_view():

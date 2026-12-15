@@ -8,6 +8,19 @@ const PATH_PRICE := 4
 const FENCE_PRICE := 6
 const GATE_PRICE := 8
 const LIMIT := 1024
+const SIZES := [52,80,104]
+var size_index := 0
+
+func upper() -> int:
+	return MIN+SIZES[size_index]
+
+func object_limit() -> int:
+	return [LIMIT,2560,4096][size_index]
+
+func expand(index:int) -> bool:
+	if index<=size_index or index>=SIZES.size():return false
+	size_index=index
+	return true
 const MAX_STROKE := 64
 const PROTECTED := [Rect2(-12.0, -4.0, 24.0, 9.2), Rect2(-18.0, -16.0, 36.0, 13.0)]
 const CATALOG=preload("res://ParkBuildCatalog.gd")
@@ -36,7 +49,7 @@ func flat_cell(c: Vector2i) -> bool:
 	return true
 
 func vertex_protected(v: Vector2i) -> bool:
-	if v.x<=MIN or v.x>=MAX or v.y<=MIN or v.y>=MAX: return true
+	if v.x<=MIN or v.x>=upper() or v.y<=MIN or v.y>=upper(): return true
 	for offset: Vector2i in CORNERS:
 		var c:=v-offset
 		if paths.has(c) or protected_path(c): return true
@@ -94,7 +107,7 @@ func edge_center(e: Vector3i) -> Vector3:
 	return vertex_world(Vector2i(e.x,e.y)) + (Vector3.RIGHT if e.z == 0 else Vector3.BACK) * CELL/2
 
 func within_cell(c: Vector2i) -> bool:
-	return c.x >= MIN and c.x < MAX and c.y >= MIN and c.y < MAX
+	return c.x >= MIN and c.x < upper() and c.y >= MIN and c.y < upper()
 
 func protected_path(c: Vector2i) -> bool:
 	if entrance_cells.has(c):return true
@@ -111,7 +124,7 @@ func valid_edge(e: Vector3i) -> bool:
 	var start := Vector2i(e.x,e.y)
 	var finish := start + (Vector2i(1,0) if e.z == 0 else Vector2i(0,1))
 	for p in [start,finish]:
-		if p.x < MIN or p.y < MIN or p.x > MAX or p.y > MAX:
+		if p.x < MIN or p.y < MIN or p.x > upper() or p.y > upper():
 			return false
 	for c: Vector2i in adjacent_cells(e):
 		if entrance_cells.has(c):return false
@@ -157,7 +170,7 @@ func path_preview(a: Vector2i,b: Vector2i,style: String="legacy",theme: String="
 		if paths.has(c)==replace and (not replace or path_styles.get(c,"legacy")!=style or path_themes.get(c,"forest")!=theme):
 			items.append(c)
 		elif replace and not paths.has(c): valid=false
-	return styled("replace_path" if replace else "path",items,valid and (replace or paths.size()+items.size() <= LIMIT),style,theme,CATALOG.ROADS)
+	return styled("replace_path" if replace else "path",items,valid and (replace or paths.size()+items.size() <= object_limit()),style,theme,CATALOG.ROADS)
 
 func fence_preview(a: Vector2i,b: Vector2i,style: String="legacy",theme: String="forest",replace:=false) -> Dictionary:
 	var points := route(a,b)
@@ -173,7 +186,7 @@ func fence_preview(a: Vector2i,b: Vector2i,style: String="legacy",theme: String=
 		if fences.has(e)==replace and (not replace or fence_styles.get(e,"legacy")!=style or fence_themes.get(e,"forest")!=theme):
 			items.append(e)
 		elif replace and not fences.has(e): valid=false
-	return styled("replace_fence" if replace else "fence",items,valid and (replace or fences.size()+items.size() <= LIMIT),style,theme,CATALOG.FENCES)
+	return styled("replace_fence" if replace else "fence",items,valid and (replace or fences.size()+items.size() <= object_limit()),style,theme,CATALOG.FENCES)
 
 func styled(kind:String,items:Array,valid:bool,style:String,theme:String,table:Dictionary)->Dictionary:
 	var p:=result(kind,items,valid and table.has(style) and CATALOG.THEMES.has(theme),int(table.get(style,["",0])[1]))
@@ -242,7 +255,7 @@ func commit(plan: Dictionary, cash: int) -> bool:
 		unique[item] = true
 	match kind:
 		"path":
-			if paths.size()+items.size() > LIMIT:
+			if paths.size()+items.size() > object_limit():
 				return false
 			for c in items:
 				if not c is Vector2i or paths.has(c) or not within_cell(c) or protected_path(c) or not flat_cell(c):
@@ -252,7 +265,7 @@ func commit(plan: Dictionary, cash: int) -> bool:
 				if (paths.has(pair[0]) or unique.has(pair[0])) and (paths.has(pair[1]) or unique.has(pair[1])):
 					return false
 		"fence":
-			if fences.size()+items.size() > LIMIT:
+			if fences.size()+items.size() > object_limit():
 				return false
 			for e in items:
 				if not e is Vector3i or fences.has(e) or not valid_edge(e):
@@ -299,7 +312,7 @@ func commit(plan: Dictionary, cash: int) -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"paths":paths.keys(),"fences":fences.keys(),"gates":gates.keys(),"elevations":elevations.duplicate(),"path_styles":path_styles.duplicate(),"fence_styles":fence_styles.duplicate(),"path_themes":path_themes.duplicate(),"fence_themes":fence_themes.duplicate()}
+	return {"size_index":size_index,"paths":paths.keys(),"fences":fences.keys(),"gates":gates.keys(),"elevations":elevations.duplicate(),"path_styles":path_styles.duplicate(),"fence_styles":fence_styles.duplicate(),"path_themes":path_themes.duplicate(),"fence_themes":fence_themes.duplicate()}
 
 func restore(data: Variant):
 	var protected_entry:=entrance_cells.duplicate()
@@ -315,17 +328,19 @@ func restore(data: Variant):
 	if not data is Dictionary:
 		entrance_cells=protected_entry
 		return
+	var saved_size:Variant=data.get("size_index",0)
+	size_index=clampi(saved_size if saved_size is int else 0,0,SIZES.size()-1)
 	var saved_paths = data.get("paths",[])
 	var saved_fences = data.get("fences",[])
 	if saved_paths is Array:
 		for c in saved_paths:
-			if paths.size() >= LIMIT:
+			if paths.size() >= object_limit():
 				break
 			if c is Vector2i and within_cell(c) and not protected_path(c):
 				paths[c] = true
 	if saved_fences is Array:
 		for e in saved_fences:
-			if fences.size() >= LIMIT:
+			if fences.size() >= object_limit():
 				break
 			if e is Vector3i and valid_edge(e):
 				var pair := adjacent_cells(e)

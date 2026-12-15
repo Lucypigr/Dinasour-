@@ -1,0 +1,489 @@
+{
+  "baseline_commit": "38f7e336f4d63508a6aa138c17dda4de54c7f49d",
+  "baseline": [
+    {
+      "animals": 3,
+      "draw_calls": 425,
+      "fps": 10.9003646717001,
+      "frame_p50": 90.988,
+      "frame_p95": 102.641,
+      "guests": 10,
+      "habitat_route_searches": 1,
+      "load_ms": 3356.789,
+      "map_ms": 18.558,
+      "model_spawn_ms": 19.514,
+      "name": "general",
+      "primitives": 190902,
+      "save_ms": 2.905,
+      "setup_ms": 44.407,
+      "sim_p50": 0.525,
+      "sim_p95": 3.072,
+      "staff": 1,
+      "stage_p95": {
+        "animals": 0.624,
+        "environment": 0.379,
+        "guests": 0.907,
+        "other": 0.172,
+        "population": 0.046,
+        "staff": 0.045
+      },
+      "static_mem": 110940788,
+      "video_mem": 28528939
+    },
+    {
+      "animals": 3,
+      "draw_calls": 422,
+      "fps": 11.148750531656,
+      "frame_p50": 88.446,
+      "frame_p95": 98.514,
+      "guests": 10,
+      "habitat_route_searches": 12,
+      "load_ms": 792.108,
+      "map_ms": 10.319,
+      "model_spawn_ms": 2.437,
+      "name": "wetland",
+      "primitives": 206076,
+      "save_ms": 1.204,
+      "setup_ms": 70.936,
+      "sim_p50": 0.494,
+      "sim_p95": 1.645,
+      "staff": 1,
+      "stage_p95": {
+        "animals": 0.379,
+        "environment": 0.007,
+        "guests": 0.641,
+        "other": 0.178,
+        "population": 0.045,
+        "staff": 0.028
+      },
+      "static_mem": 110534928,
+      "video_mem": 28463051
+    },
+    {
+      "animals": 3,
+      "draw_calls": 425,
+      "fps": 10.1598448388496,
+      "frame_p50": 95.688,
+      "frame_p95": 109.411,
+      "guests": 10,
+      "habitat_route_searches": 1,
+      "load_ms": 800.28,
+      "map_ms": 10.768,
+      "model_spawn_ms": 3.884,
+      "name": "aviary",
+      "primitives": 196084,
+      "save_ms": 1.397,
+      "setup_ms": 22.859,
+      "sim_p50": 0.507,
+      "sim_p95": 1.15,
+      "staff": 1,
+      "stage_p95": {
+        "animals": 0.334,
+        "environment": 0.115,
+        "guests": 0.667,
+        "other": 0.14,
+        "population": 0.071,
+        "staff": 0.026
+      },
+      "static_mem": 110855627,
+      "video_mem": 28490963
+    },
+    {
+      "animals": 3,
+      "draw_calls": 416,
+      "fps": 7.27900839524433,
+      "frame_p50": 128.414,
+      "frame_p95": 173.609,
+      "guests": 10,
+      "habitat_route_searches": 0,
+      "load_ms": 3201.381,
+      "map_ms": 18.513,
+      "model_spawn_ms": 11.372,
+      "name": "aquarium",
+      "primitives": 190172,
+      "save_ms": 6.47,
+      "setup_ms": 45.682,
+      "sim_p50": 0.643,
+      "sim_p95": 4.254,
+      "staff": 1,
+      "stage_p95": {
+        "animals": 1.023,
+        "environment": 0.085,
+        "guests": 2.196,
+        "other": 0.845,
+        "population": 0.068,
+        "staff": 0.032
+      },
+      "static_mem": 110584072,
+      "video_mem": 28275751
+    },
+    {
+      "animals": 5,
+      "draw_calls": 443,
+      "fps": 7.71476061290687,
+      "frame_p50": 115.946,
+      "frame_p95": 182.603,
+      "guests": 10,
+      "habitat_route_searches": 13,
+      "load_ms": 1424.463,
+      "map_ms": 25.055,
+      "model_spawn_ms": 12.483,
+      "name": "mixed",
+      "primitives": 232376,
+      "save_ms": 2.156,
+      "setup_ms": 182.685,
+      "sim_p50": 1.002,
+      "sim_p95": 5.727,
+      "staff": 1,
+      "stage_p95": {
+        "animals": 2.934,
+        "environment": 0.091,
+        "guests": 2.205,
+        "other": 0.345,
+        "population": 0.123,
+        "staff": 0.063
+      },
+      "static_mem": 111633429,
+      "video_mem": 28790799
+    }
+  ],
+  "optimized": [
+    {
+      "animals": 3,
+      "draw_calls": 487,
+      "fps": 12.2893981205823,
+      "frame_p50": 73.927,
+      "frame_p95": 103.946,
+      "guests": 10,
+      "habitat_route_searches": 1,
+      "load_ms": 2285.726,
+      "map_ms": 0.119,
+      "model_spawn_ms": 11.689,
+      "name": "general",
+      "primitives": 142704,
+      "save_ms": 1.105,
+      "setup_ms": 15.94,
+      "sim_p50": 0.443,
+      "sim_p95": 0.935,
+      "staff": 1,
+      "stage_p95": {
+        "animals": 0.304,
+        "environment": 0.004,
+        "guests": 0.532,
+        "other": 0.159,
+        "population": 0.043,
+        "staff": 0.025
+      },
+      "static_mem": 112607049,
+      "video_mem": 28528939
+    },
+    {
+      "animals": 3,
+      "draw_calls": 484,
+      "fps": 12.0423747081229,
+      "frame_p50": 78.242,
+      "frame_p95": 112.085,
+      "guests": 10,
+      "habitat_route_searches": 12,
+      "load_ms": 890.759,
+      "map_ms": 0.168,
+      "model_spawn_ms": 2.987,
+      "name": "wetland",
+      "primitives": 157878,
+      "save_ms": 1.083,
+      "setup_ms": 69.103,
+      "sim_p50": 0.499,
+      "sim_p95": 1.269,
+      "staff": 1,
+      "stage_p95": {
+        "animals": 0.337,
+        "environment": 0.007,
+        "guests": 0.596,
+        "other": 0.17,
+        "population": 0.045,
+        "staff": 0.03
+      },
+      "static_mem": 112201333,
+      "video_mem": 28463051
+    },
+    {
+      "animals": 3,
+      "draw_calls": 487,
+      "fps": 10.3165211865237,
+      "frame_p50": 86.614,
+      "frame_p95": 133.713,
+      "guests": 10,
+      "habitat_route_searches": 1,
+      "load_ms": 2121.609,
+      "map_ms": 0.217,
+      "model_spawn_ms": 7.643,
+      "name": "aviary",
+      "primitives": 147886,
+      "save_ms": 2.384,
+      "setup_ms": 30.089,
+      "sim_p50": 1.027,
+      "sim_p95": 3.636,
+      "staff": 1,
+      "stage_p95": {
+        "animals": 2.236,
+        "environment": 0.034,
+        "guests": 2.686,
+        "other": 0.399,
+        "population": 0.072,
+        "staff": 0.042
+      },
+      "static_mem": 112521744,
+      "video_mem": 28490963
+    },
+    {
+      "animals": 3,
+      "draw_calls": 478,
+      "fps": 12.163918533372,
+      "frame_p50": 76.581,
+      "frame_p95": 114.205,
+      "guests": 10,
+      "habitat_route_searches": 0,
+      "load_ms": 920.664,
+      "map_ms": 0.114,
+      "model_spawn_ms": 4.16,
+      "name": "aquarium",
+      "primitives": 141974,
+      "save_ms": 1.447,
+      "setup_ms": 9.851,
+      "sim_p50": 0.467,
+      "sim_p95": 1.372,
+      "staff": 1,
+      "stage_p95": {
+        "animals": 0.279,
+        "environment": 0.084,
+        "guests": 0.838,
+        "other": 0.156,
+        "population": 0.043,
+        "staff": 0.026
+      },
+      "static_mem": 112250189,
+      "video_mem": 28275751
+    },
+    {
+      "animals": 5,
+      "draw_calls": 505,
+      "fps": 9.86387361221463,
+      "frame_p50": 97.448,
+      "frame_p95": 123.435,
+      "guests": 10,
+      "habitat_route_searches": 13,
+      "load_ms": 940.454,
+      "map_ms": 0.358,
+      "model_spawn_ms": 9.692,
+      "name": "mixed",
+      "primitives": 184178,
+      "save_ms": 2.742,
+      "setup_ms": 95.402,
+      "sim_p50": 0.966,
+      "sim_p95": 2.09,
+      "staff": 1,
+      "stage_p95": {
+        "animals": 0.785,
+        "environment": 0.135,
+        "guests": 1.089,
+        "other": 0.316,
+        "population": 0.131,
+        "staff": 0.085
+      },
+      "static_mem": 113307018,
+      "video_mem": 28790799
+    }
+  ],
+  "pressure": [
+    {
+      "animals": 24,
+      "guests": 24,
+      "setup_and_sim_ms": 1250.628,
+      "sim_p50": 6.285,
+      "sim_p95": 12.486,
+      "staff": 12,
+      "tier": 0
+    },
+    {
+      "animals": 48,
+      "guests": 80,
+      "setup_and_sim_ms": 3065.288,
+      "sim_p50": 16.685,
+      "sim_p95": 32.246,
+      "staff": 24,
+      "tier": 1
+    },
+    {
+      "animals": 80,
+      "guests": 120,
+      "setup_and_sim_ms": 5229.496,
+      "sim_p50": 27.972,
+      "sim_p95": 55.627,
+      "staff": 32,
+      "tier": 2
+    }
+  ],
+  "long_run": [
+    {
+      "animals": 80,
+      "care_work_observed": true,
+      "cash_change": -478,
+      "infected": true,
+      "safe_habitats": true,
+      "seconds": 60.9999999999991,
+      "staff": 32,
+      "starter_waste_remaining": 0,
+      "step_p50_ms": 51.314,
+      "step_p95_ms": 149.103,
+      "steps": 1830,
+      "treated": true,
+      "visitors": 120,
+      "wages": 416
+    }
+  ],
+  "visual": [
+    {
+      "draw_calls": 2371,
+      "name": "large-mixed-overview",
+      "primitives": 483702,
+      "size": [
+        900,
+        506
+      ],
+      "video_memory": 34877527
+    },
+    {
+      "draw_calls": 1624,
+      "name": "large-close-habitats",
+      "primitives": 327870,
+      "size": [
+        900,
+        506
+      ],
+      "video_memory": 34877527
+    },
+    {
+      "draw_calls": 1816,
+      "name": "large-minimap-landscape",
+      "primitives": 341482,
+      "size": [
+        844,
+        390
+      ],
+      "video_memory": 34759733
+    },
+    {
+      "draw_calls": 573,
+      "name": "large-minimap-portrait",
+      "primitives": 191500,
+      "size": [
+        390,
+        844
+      ],
+      "video_memory": 34759733
+    },
+    {
+      "draw_calls": 760,
+      "name": "land-management-portrait",
+      "primitives": 192172,
+      "size": [
+        390,
+        844
+      ],
+      "video_memory": 34934497
+    },
+    {
+      "draw_calls": 1923,
+      "name": "land-management-landscape",
+      "primitives": 341874,
+      "size": [
+        844,
+        390
+      ],
+      "video_memory": 35028769
+    },
+    {
+      "draw_calls": 631,
+      "name": "benchmark-portrait",
+      "primitives": 191674,
+      "size": [
+        390,
+        844
+      ],
+      "video_memory": 35065569
+    },
+    {
+      "draw_calls": 1874,
+      "name": "benchmark-landscape",
+      "primitives": 341656,
+      "size": [
+        844,
+        390
+      ],
+      "video_memory": 35028769
+    },
+    {
+      "draw_calls": 734,
+      "name": "benchmark-result-portrait",
+      "primitives": 192072,
+      "size": [
+        390,
+        844
+      ],
+      "video_memory": 36157833
+    }
+  ],
+  "regression": {
+    "phase46": 58,
+    "phase44": 40,
+    "phase43": 54,
+    "phase42": 264,
+    "phase41": 247,
+    "phase40": 251,
+    "phase39": 247,
+    "phase38": 60,
+    "phase37": 481,
+    "phase36": 556,
+    "phase35": 514,
+    "phase34": 209,
+    "phase33": 64,
+    "phase32": 627,
+    "phase31": 335,
+    "phase30": 51,
+    "phase29": 619,
+    "phase28": 155,
+    "phase27": 284,
+    "phase26": 71,
+    "phase25": 64,
+    "phase24": 128,
+    "phase23": 87,
+    "phase22": 248,
+    "phase21": 47,
+    "phase20": 15,
+    "phase19": 58,
+    "phase18": 402,
+    "phase17": 42,
+    "phase16": 73,
+    "phase15": 24,
+    "phase14": 31,
+    "phase13": 36,
+    "phase12": 34,
+    "phase11": 118,
+    "phase10": 122,
+    "phase09": 41,
+    "phase08": 45,
+    "phase07": 36,
+    "phase06": 38,
+    "phase05": 31,
+    "phase03": 41,
+    "phase04": 33,
+    "phase02": 33,
+    "phase01": 17
+  },
+  "local_export": {
+    "phase": "26.0",
+    "pck_sha256": "71a05714362051ab28a9d3af03c5d49929302a545a407319a00f2bedabb196bd",
+    "asset_stem": "pond-71a057143620",
+    "bytes": 14935988
+  }
+}

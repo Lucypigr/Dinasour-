@@ -5,6 +5,9 @@ var park: Node
 var mesh_view:=MeshInstance3D.new()
 var marker:=MeshInstance3D.new()
 var materials: Dictionary={}
+var chunks:Dictionary={}
+var dirty_signatures:Dictionary={}
+const CHUNK:=16
 
 func _init(p: Node):
 	park=p
@@ -87,6 +90,12 @@ func sculpt(c: Variant,kind: String,wide: bool=false) -> bool:
 
 func rebuild():
 	var data: RefCounted=park.construction
+	if data.size_index>0:
+		mesh_view.hide();mesh_view.mesh=null
+		rebuild_chunks(data)
+		return
+	for n in chunks.values():n.free()
+	chunks.clear();dirty_signatures.clear()
 	park.ground.visible=data.elevations.is_empty()
 	mesh_view.visible=not data.elevations.is_empty()
 	if data.elevations.is_empty():
@@ -99,8 +108,8 @@ func rebuild():
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		st.set_material(materials[key])
 		surfaces[key]=st
-	for x in range(data.MIN-7,data.MAX+7):
-		for z in range(data.MIN-7,data.MAX+7):
+	for x in range(data.MIN-7,data.upper()+7):
+		for z in range(data.MIN-7,data.upper()+7):
 			var c:=Vector2i(x,z)
 			var key: String=park.habitat_art.terrain.get(c,"grass") if not data.flat_cell(c) else "grass"
 			used[key]=true
@@ -135,3 +144,56 @@ func select(c: Variant,wide: bool=false):
 	im.surface_end()
 	marker.mesh=im
 	marker.show()
+
+# Large maps use bounded mesh chunks. A shared vertex edit rebuilds only the
+# affected chunks; unchanged height and material signatures preserve meshes.
+func rebuild_chunks(data:RefCounted):
+	park.ground.visible=data.elevations.is_empty()
+	if data.elevations.is_empty():
+		for n in chunks.values():n.free()
+		chunks.clear();dirty_signatures.clear()
+		return
+	var keep:Dictionary={}
+	var lower:int=data.MIN-7
+	var upper:int=data.upper()+7
+	var affected:Dictionary={}
+	for v:Vector2i in data.elevations:
+		for offset:Vector2i in data.CORNERS:
+			var c:=v-offset
+			var sector:=Vector2i(floori(float(c.x-lower)/CHUNK),floori(float(c.y-lower)/CHUNK))
+			if not affected.has(sector):affected[sector]=[]
+			affected[sector].append([v,data.elevations[v],park.habitat_art.terrain.get(c,"grass")])
+	for x in range(lower,upper,CHUNK):
+		for z in range(lower,upper,CHUNK):
+			var id:=Vector2i((x-lower)/CHUNK,(z-lower)/CHUNK)
+			var rect:=Rect2i(x,z,mini(CHUNK,upper-x),mini(CHUNK,upper-z))
+			var sig:Array=[rect,affected.get(id,[])]
+			keep[id]=true
+			if dirty_signatures.get(id)==sig and chunks.has(id):continue
+			var n:MeshInstance3D=chunks.get(id)
+			if n==null:
+				n=MeshInstance3D.new();add_child(n);chunks[id]=n
+			n.mesh=chunk_mesh(data,rect)
+			dirty_signatures[id]=sig
+	for id in chunks.keys():
+		if not keep.has(id):
+			chunks[id].free();chunks.erase(id);dirty_signatures.erase(id)
+
+func chunk_mesh(data:RefCounted,rect:Rect2i)->ArrayMesh:
+	var surfaces:Dictionary={}
+	for x in range(rect.position.x,rect.end.x):
+		for z in range(rect.position.y,rect.end.y):
+			var c:=Vector2i(x,z)
+			var key:String=park.habitat_art.terrain.get(c,"grass") if not data.flat_cell(c) else "grass"
+			if not surfaces.has(key):
+				var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);st.set_material(materials[key]);surfaces[key]=st
+			var st:SurfaceTool=surfaces[key]
+			var a:Vector3=data.grounded(data.vertex_world(c))
+			var b:Vector3=data.grounded(data.vertex_world(c+Vector2i.RIGHT))
+			var d:Vector3=data.grounded(data.vertex_world(c+Vector2i.DOWN))
+			var e:Vector3=data.grounded(data.vertex_world(c+Vector2i.ONE))
+			for pos in [a,b,d,b,e,d]:st.add_vertex(pos)
+	var result:=ArrayMesh.new()
+	for st:SurfaceTool in surfaces.values():
+		st.generate_normals();st.index();st.commit(result)
+	return result

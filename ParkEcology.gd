@@ -12,6 +12,8 @@ var fitness: Dictionary={}
 var cooldown: Dictionary={}
 var encounters:=0
 var scans:=0
+var terrain_cache:Dictionary={}
+var geometry_signature:=0
 var rng:=RandomNumberGenerator.new()
 
 func _init(p: Node):
@@ -29,6 +31,7 @@ func group_key(i: int) -> String:
 	return str(home(i))+":"+str(park.population.records[i].species)
 
 func invalidate():
+	terrain_cache.clear()
 	timer=0.0
 	fitness.clear()
 	groups.clear()
@@ -56,6 +59,8 @@ func social_score(i: int,count: int,space: float,adults:=-1) -> float:
 	return clampf(100.0-(maxi(0,int(p.ideal)-count))*10.0,55,100)
 
 func refresh():
+	var signature:int=hash([park.construction.elevations,park.construction.fences,park.construction.fence_styles,park.habitats.regions.size()])
+	if signature!=geometry_signature:terrain_cache.clear();geometry_signature=signature
 	scans+=1
 	groups.clear()
 	environment.clear()
@@ -77,24 +82,29 @@ func refresh():
 		if id<0:
 			e.trees=2; e.ponds=1; e.shelter=1; e.water=1
 		else:
-			var cells: Array=park.habitats.regions[id].cells
-			var varied:=0
-			for c in cells:
-				var base: Vector2i=c
-				var h: float=park.construction.level(base)
-				if park.construction.level(base+Vector2i.RIGHT)!=h or park.construction.level(base+Vector2i.DOWN)!=h or park.construction.level(base+Vector2i.ONE)!=h: varied+=1
-			e.slope=float(varied)/maxi(1,cells.size())
-			var perimeter:=0
-			var exposure:=0.0
-			for c in cells:
-				for d in park.habitats.DIRECTIONS:
-					if park.habitats.region_at(c+d)==id: continue
-					var edge:Vector3i=park.habitats.edge(c,c+d)
-					if park.construction.fences.has(edge):
-						perimeter+=1
-						exposure+=park.construction.transparency(edge)
-						e.security=mini(e.security,park.construction.security(edge))
-			e.exposure=exposure/maxi(1,perimeter)
+			if terrain_cache.has(id):
+				e.merge(terrain_cache[id],true)
+			else:
+				var cells: Array=park.habitats.regions[id].cells
+				var varied:=0
+				for c in cells:
+					var base: Vector2i=c
+					var h: float=park.construction.level(base)
+					if park.construction.level(base+Vector2i.RIGHT)!=h or park.construction.level(base+Vector2i.DOWN)!=h or park.construction.level(base+Vector2i.ONE)!=h: varied+=1
+				e.slope=float(varied)/maxi(1,cells.size())
+				var perimeter:=0
+				var exposure:=0.0
+				for c in cells:
+					for d in park.habitats.DIRECTIONS:
+						if park.habitats.region_at(c+d)==id: continue
+						var edge:Vector3i=park.habitats.edge(c,c+d)
+						if park.construction.fences.has(edge):
+							perimeter+=1
+							exposure+=park.construction.transparency(edge)
+							e.security=mini(e.security,park.construction.security(edge))
+				e.exposure=exposure/maxi(1,perimeter)
+				terrain_cache[id]={"slope":e.slope,"exposure":e.exposure,"security":e.security}
+
 	for c in park.habitat_art.items:
 		var id: int=park.habitats.region_at(c)
 		if id<0 or not environment.has(id): continue

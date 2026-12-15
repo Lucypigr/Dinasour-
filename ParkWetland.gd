@@ -150,7 +150,7 @@ func edit(cell:Variant,kind:String,wide:bool=false)->bool:
    if not wet_cells.has(c) and basin(c) and can_flood(c):
     proposed[c]=true;cost+=8
   if not changes.is_empty():cost+=park.terrain_editor.PRICE*(3 if wide else 1)
- if proposed.size()>MAX_CELLS or not dry_connected(id,proposed) or park.cash<cost:
+ if proposed.size()>park.capacity.scaled_limit(MAX_CELLS) or not dry_connected(id,proposed) or park.cash<cost:
   park.construction.elevations=before
   return park.habitat_art.fail("水域上限、資金、孤島或安全岸線限制")
  if proposed==wet_cells and changes.is_empty():return park.habitat_art.fail("無變更：先降低地形或選擇池水")
@@ -280,7 +280,7 @@ func valid_prop(c:Variant,kind:String,existing:bool=false)->bool:
  return park.habitat_art.valid_cell(c) and is_dry(c) and near_water(c) and park.staff.serviceable(c)
 
 func place(c:Variant,kind:String)->bool:
- if park.crisis.closed() or props.size()>=MAX_PROPS or not valid_prop(c,kind) or park.cash<PROPS.get(kind,["",99999])[1]:return park.habitat_art.fail("選擇合適水域或可達岸線，並確認資金")
+ if park.crisis.closed() or props.size()>=park.capacity.scaled_limit(MAX_PROPS) or not valid_prop(c,kind) or park.cash<PROPS.get(kind,["",99999])[1]:return park.habitat_art.fail("選擇合適水域或可達岸線，並確認資金")
  var cost:int=PROPS[kind][1]
  props[c]=kind;park.cash-=cost;park.ledger[2]+=cost
  rebuild();park.guests.refresh_views()
@@ -495,10 +495,10 @@ func restore(data:Variant):
  if not data is Dictionary:return
  if data.get("cells") is Dictionary:
   for c in data.cells:
-   if c is Vector2i and wet_cells.size()<MAX_CELLS and park.habitats.usable(region(c)) and basin(c):wet_cells[c]=true
+   if c is Vector2i and wet_cells.size()<park.capacity.scaled_limit(MAX_CELLS) and park.habitats.usable(region(c)) and basin(c):wet_cells[c]=true
  if data.get("quality") is Dictionary:
   for c in wet_cells:quality[c]=clampf(float(data.quality.get(c,100.0)),0,100)
  if data.get("props") is Dictionary:
   for c in data.props:
-   if c is Vector2i and PROPS.has(data.props[c]) and props.size()<MAX_PROPS:props[c]=data.props[c]
+   if c is Vector2i and PROPS.has(data.props[c]) and props.size()<park.capacity.scaled_limit(MAX_PROPS):props[c]=data.props[c]
  hint_seen=data.get("hint",false)==true;visits=maxi(0,int(data.get("visits",0)))

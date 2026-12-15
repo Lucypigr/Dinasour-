@@ -83,7 +83,7 @@ func build_roof(c:Variant,kind:String)->bool:
  var id:=region(c)
  if not park.habitats.usable(id) or not ROOFS.has(kind):return fail("先選擇封閉棲地")
  var cells:Array=park.habitats.regions[id].cells
- if cells.size()>LIMIT or roofs.size()+cells.size()-cells.filter(func(v):return roofs.has(v)).size()>LIMIT:return fail("全園屋頂格數上限 256")
+ if cells.size()>park.capacity.scaled_limit(LIMIT) or roofs.size()+cells.size()-cells.filter(func(v):return roofs.has(v)).size()>park.capacity.scaled_limit(LIMIT):return fail("已達園區屋頂格數上限")
  var cost:=0
  for v in cells:
   if roofs.get(v)!=kind:cost+=int(ROOFS[kind][1])
@@ -108,7 +108,7 @@ func preset(c:Variant,k:String)->bool:
  var id:=region(c)
  if not THEMES.has(k) or not park.habitats.usable(id) or (park.aquarium!=null and not park.aquarium.tank_cells(id).is_empty()):return fail("請選擇封閉棲地")
  var d:Array=THEMES[k];var rim:=edges(id);var cells:Array=park.habitats.regions[id].cells
- if roofs.size()+cells.size()-cells.filter(func(v):return roofs.has(v)).size()>LIMIT:return fail("全園屋頂格數上限 256")
+ if roofs.size()+cells.size()-cells.filter(func(v):return roofs.has(v)).size()>park.capacity.scaled_limit(LIMIT):return fail("已達園區屋頂格數上限")
  var total:=0
  for e in rim:
   if walls.get(e)!=d[1]:total+=int(WALLS[d[1]][1])
@@ -607,5 +607,5 @@ func restore(data:Variant):
   var saved:Variant=data.get(pair[0],{})
   if not saved is Dictionary:continue
   for c in saved:
-   if (c is Vector3i if pair[0] in ["walls","doors"] else c is Vector2i) and pair[2].has(saved[c]) and pair[1].size()<1024:pair[1][c]=saved[c]
+   if (c is Vector3i if pair[0] in ["walls","doors"] else c is Vector2i) and pair[2].has(saved[c]) and pair[1].size()<park.construction.object_limit():pair[1][c]=saved[c]
  flights=maxi(0,int(data.get("flights",0)));landings=maxi(0,int(data.get("landings",0)));meals=maxi(0,int(data.get("meals",0)));hint_seen=bool(data.get("hint",false))

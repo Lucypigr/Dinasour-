@@ -104,9 +104,12 @@ func route(a: Vector2i,b: Vector2i) -> Array:
 			while c!=a:
 				c=prev[c]
 				path.push_front(c)
-			if cache.size()>=128:
-				cache.clear()
+			if cache.size()>=512:
+				cache.erase(cache.keys()[0])
 			cache[key]=path
+			var reverse:=path.duplicate();reverse.reverse()
+			cache[Vector4i(b.x,b.y,a.x,a.y)]=reverse
+			if cache.size()>512:cache.erase(cache.keys()[0])
 			return path.duplicate()
 		for n in neighbors(c):
 			if not prev.has(n):
@@ -141,7 +144,7 @@ var build_theme:="forest"
 
 func build(c: Vector2i,kind: String) -> bool:
 	if kind=="platform":
-		if platforms.has(c) or platforms.size()>=PLATFORM_LIMIT or not valid_platform(c) or park.cash<PLATFORM_COST or not park.economy.allows("build",PLATFORM_COST):
+		if platforms.has(c) or platforms.size()>=park.capacity.scaled_limit(PLATFORM_LIMIT) or not valid_platform(c) or park.cash<PLATFORM_COST or not park.economy.allows("build",PLATFORM_COST):
 			return false
 		platforms[c]=true
 		park.cash-=PLATFORM_COST
@@ -321,7 +324,7 @@ func draw_facilities():
 
 func spawn(charge: bool=true) -> Dictionary:
 	var visitor_type:int=park.economy.visitor_type(next_id)
-	if park.visitors.size()>=24 or (charge and (park.crisis.closed() or not park.economy.admit(visitor_type))):
+	if park.visitors.size()>=park.capacity.guest_limit() or (charge and (park.crisis.closed() or not park.economy.admit(visitor_type))):
 		return {}
 	var id:=next_id
 	next_id+=1
@@ -699,7 +702,7 @@ func step(dt: float):
 		update_scores()
 		refresh_guide_labels()
 	park.arrival-=dt
-	if not park.crisis.closed() and park.arrival<=0 and park.visitors.size()<mini(24,12+maxi(0,reachable.size()-park.construction.entrance_cells.size()-12)/4):
+	if not park.crisis.closed() and park.arrival<=0 and park.visitors.size()<mini(park.capacity.guest_limit(),12+maxi(0,reachable.size()-park.construction.entrance_cells.size()-12)/4):
 		park.arrival=clampf(5.8-attraction*0.025,3.3,5.8)*park.economy.arrival_factor()
 		spawn()
 	occupancy.clear()
@@ -870,7 +873,7 @@ func restore(data: Variant,legacy: Array):
 		var saved_platforms: Variant=data.get("platforms",{})
 		if saved_platforms is Dictionary:
 			for c in saved_platforms:
-				if platforms.size()>=PLATFORM_LIMIT: break
+				if platforms.size()>=park.capacity.scaled_limit(PLATFORM_LIMIT): break
 				if c is Vector2i and valid_platform(c):
 					platforms[c]=true
 		shop_income=maxi(0,data.get("income",0))
@@ -892,7 +895,7 @@ func restore(data: Variant,legacy: Array):
 				reports[-1].comment=comment(reports[-1])
 
 		for entry in data.get("people",[]):
-			if not entry is Dictionary or park.visitors.size()>=24:
+			if not entry is Dictionary or park.visitors.size()>=park.capacity.guest_limit():
 				continue
 			var g:=spawn(false)
 			for k in ["id","needs","budget","satisfaction","age","paid","visited","observed","services","abandons","leave"]:
