@@ -23,6 +23,9 @@ func setup():
  for style in CATALOG.FENCES:entries["fence:"+style]=["fence",style,CATALOG.FENCES[style][0],CATALOG.FENCES[style][1],"棲地邊界"]
  for kind in CATALOG.PROPS:entries["prop:"+kind]=["prop",kind,CATALOG.PROPS[kind][0],CATALOG.PROPS[kind][1],"園區造景／豐容"]
  for kind in park.guests.COST:entries["guest:"+kind]=["guest",kind,park.guests.LABEL.get(kind,kind),park.guests.COST[kind],"遊客服務"]
+ for kind in park.wetland.PROPS:entries["wetland:"+kind]=["wetland",kind,park.wetland.PROPS[kind][0],park.wetland.PROPS[kind][1],"濕地設施"]
+ for kind in park.aviary.PROPS:entries["aviary:"+kind]=["aviary",kind,park.aviary.PROPS[kind][0],park.aviary.PROPS[kind][1],"鳥園設施"]
+ for kind in park.aquarium.PROPS:entries["aquarium:"+kind]=["aquarium",kind,park.aquarium.PROPS[kind][0],park.aquarium.PROPS[kind][1],"水族館設施"]
  var cfg:=ConfigFile.new()
  if cfg.load("user://pond-build-tools.cfg")==OK:
   for key in ["favorites","recent"]:
@@ -36,7 +39,7 @@ func setup():
  button(header,"返回",close)
  search.placeholder_text="搜尋名稱或用途";search.custom_minimum_size.y=44;box.add_child(search);search.text_changed.connect(func(_t):rebuild())
  box.add_child(tabs)
- for pair in [["all","全部"],["path","道路"],["fence","圍欄"],["prop","造景"],["guest","服務"],["favorites","收藏"],["recent","最近"]]:
+ for pair in [["all","全部"],["path","道路"],["fence","圍欄"],["prop","造景"],["guest","服務"],["ecology","生態"],["favorites","收藏"],["recent","最近"]]:
   button(tabs,pair[1],func():filter=pair[0];rebuild())
  hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(hint)
  var row:=HBoxContainer.new();box.add_child(row)
@@ -82,13 +85,15 @@ func rebuild():
  for id in ids:
   if not entries.has(id):continue
   var v:Array=entries[id]
-  if filter not in ["all","favorites","recent"] and v[0]!=filter:continue
+  if filter=="ecology" and v[0] not in ["wetland","aviary","aquarium"]:continue
+  if filter not in ["all","favorites","recent","ecology"] and v[0]!=filter:continue
   if not input.is_empty() and not (str(v[2])+str(v[4])+id).to_lower().contains(input):continue
   var row:=HBoxContainer.new();list.add_child(row)
   var choice:=button(row,"%s  −%d\n%s"%[v[2],v[3],v[4]],activate.bind(id));choice.size_flags_horizontal=Control.SIZE_EXPAND_FILL
   if v[0] in ["path","fence"]:choice.icon=park.ux.icon("build")
   elif v[0]=="prop":choice.icon=park.ux.icon("prop:"+v[1])
-  else:choice.icon=park.ux.icon("service:"+v[1])
+  elif v[0]=="guest":choice.icon=park.ux.icon("service:"+v[1])
+  else:choice.icon=park.ux.icon("build")
   choice.add_theme_constant_override("icon_max_width",34)
   choice.disabled=park.cash<v[3] or park.crisis.closed()
   if choice.disabled:choice.text+="｜資金不足" if park.cash<v[3] else "｜緊急閉園"
@@ -111,6 +116,14 @@ func activate(id:String):
    if item[1] in CATALOG.PAGES[i]:
     park.habitat_art.category=i;park.habitat_art.page=int(CATALOG.PAGES[i].find(item[1])/4);break
   park.habitat_art.select_prop(item[1])
+ elif item[0] in ["wetland","aviary","aquarium"]:
+  park.ux.open_category("scenery")
+  var data:Dictionary=park.wetland.PROPS if item[0]=="wetland" else park.aviary.PROPS if item[0]=="aviary" else park.aquarium.PROPS
+  park.habitat_art.category={"wetland":9,"aviary":10,"aquarium":11}[item[0]]
+  park.habitat_art.page=int(data.keys().find(item[1])/4)+{"wetland":0,"aviary":1,"aquarium":3}[item[0]]
+  park.habitat_art.cancel_prop()
+  park.habitat_art.status="請先點選合法地格，再選擇 "+item[2]
+  park.habitat_art.update()
  else:
   park.ux.open_category("guest");park.select_guest_tool(item[1])
  selected_id=id

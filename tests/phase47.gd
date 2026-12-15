@@ -103,6 +103,13 @@ func run():
  p.builder.open();p.builder.filter="favorites";p.builder.search.text="";p.builder.rebuild()
  check(p.builder.list.get_child_count()==1,"favorite filter")
  p.builder.close()
+ for pair in [["wetland:fish_feeder",9],["aviary:small_perch",10],["aquarium:oxygen",11]]:
+  p.builder.open()
+  check(p.builder.entries.has(pair[0]),"specialized catalogue "+pair[0])
+  var amount:int=p.cash
+  p.builder.activate(pair[0])
+  check(p.habitat_art.active and p.habitat_art.category==pair[1] and p.cash==amount,"specialized shortcut routes to existing safe tool "+pair[0])
+  p.habitat_art.close()
  p.toggle_photo();check(p.photo_mode and not p.ui.visible and p.photo_exit.visible,"photography hides only HUD")
  p.toggle_photo();check(not p.photo_mode and p.ui.visible,"photo exit restores HUD")
  var count:int=p.animals.size()
@@ -151,4 +158,24 @@ func run():
   title.settings();await layout(title.panel,extent,"title settings")
   title.challenges();await layout(title.panel,extent,"title challenges")
  title.queue_free();await process_frame
+ # Exercise the real scene transition instead of only invoking in-place panels.
+ change_scene_to_file("res://ParkTitle.tscn")
+ for n in 3:await process_frame
+ title=current_scene
+ check(is_instance_valid(title) and title.has_method("new_park"),"actual project title scene")
+ title.create_page("career");title.name_edit.text="入口測試";title.new_park()
+ for n in 4:await process_frame
+ p=current_scene
+ check(is_instance_valid(p) and p.slot_name=="入口測試" and p.guide.tutorial.status!="not_started" and FileAccess.file_exists(p.save_path),"actual new park entry starts tutorial and isolated save")
+ check(p.return_home(),"save and return home from actual scene")
+ for n in 4:await process_frame
+ title=current_scene
+ check(is_instance_valid(title) and title.has_method("show_slots") and SLOTS.list_slots().any(func(r):return r.get("name","")=="入口測試"),"actual title lists newly created park")
+ title.encyclopedia()
+ for n in 4:await process_frame
+ p=current_scene
+ check(is_instance_valid(p) and p.preview_session and p.guide.gallery.visible and not FileAccess.file_exists(p.save_path),"encyclopedia preview uses no real save")
+ p.guide.close_gallery()
+ for n in 4:await process_frame
+ check(is_instance_valid(current_scene) and current_scene.has_method("show_slots"),"encyclopedia returns to title")
  quit(1 if fails else 0)
