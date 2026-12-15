@@ -1,6 +1,27 @@
 extends RefCounted
 # Gameplay-adjusted space, lifespan and prices; not zoological minimum standards.
 const DATA := {
+"whale_shark":{"name":"鯨鯊","adult":5,"elder":32.4,"lifespan":45,"gestation":90,"incubation":55,"mode":"live","area":27,"space":40.5,"social":1,"diet":"plankton","price":280,"speed":1.6,"length":7,"rate":0.64,"water_rate":0.0,"upkeep":4,"appeal":1.7000000000000002},
+"blacktip_reef_shark":{"name":"黑鰭礁鯊","adult":3,"elder":17.3,"lifespan":24,"gestation":90,"incubation":55,"mode":"live","area":9,"space":13.5,"social":2,"diet":"fish","price":140,"speed":2.25,"length":1.65,"rate":0.64,"water_rate":0.0,"upkeep":1,"appeal":1.165},
+"scalloped_hammerhead":{"name":"路氏雙髻鯊","adult":5,"elder":32.4,"lifespan":45,"gestation":90,"incubation":55,"mode":"live","area":14,"space":21.0,"social":2,"diet":"fish","price":190,"speed":2.1,"length":3.2,"rate":0.64,"water_rate":0.0,"upkeep":2,"appeal":1.32},
+"reef_manta":{"name":"礁蝠魟","adult":5,"elder":32.4,"lifespan":45,"gestation":90,"incubation":55,"mode":"live","area":14,"space":21.0,"social":2,"diet":"plankton","price":185,"speed":1.65,"length":3.6,"rate":0.64,"water_rate":0.0,"upkeep":2,"appeal":1.36},
+"bottlenose_dolphin":{"name":"寬吻海豚","adult":3,"elder":17.3,"lifespan":24,"gestation":90,"incubation":55,"mode":"live","area":14,"space":21.0,"social":3,"diet":"fish","price":210,"speed":2.6,"length":2.8,"rate":0.64,"water_rate":0.0,"upkeep":1,"appeal":1.28},
+"dugong":{"name":"儒艮","adult":3,"elder":17.3,"lifespan":24,"gestation":90,"incubation":55,"mode":"live","area":13,"space":19.5,"social":2,"diet":"seagrass","price":178,"speed":1.0,"length":2.7,"rate":0.64,"water_rate":0.0,"upkeep":1,"appeal":1.27},
+"california_sea_lion":{"name":"加州海獅","adult":3,"elder":17.3,"lifespan":24,"gestation":90,"incubation":55,"mode":"live","area":11,"space":16.5,"social":3,"diet":"fish","price":136,"speed":1.9,"length":2.2,"rate":0.64,"water_rate":0.0,"upkeep":1,"appeal":1.22},
+"ringed_seal":{"name":"環斑海豹","adult":3,"elder":17.3,"lifespan":24,"gestation":90,"incubation":55,"mode":"live","area":8,"space":12.0,"social":1,"diet":"fish","price":135,"speed":1.5,"length":1.45,"rate":0.64,"water_rate":0.0,"upkeep":1,"appeal":1.145},
+"sea_otter":{"name":"海獺","adult":3,"elder":17.3,"lifespan":24,"gestation":90,"incubation":55,"mode":"live","area":8,"space":12.0,"social":2,"diet":"aquatic","price":125,"speed":1.28,"length":1.2,"rate":0.64,"water_rate":0.0,"upkeep":1,"appeal":1.12},
+"green_sea_turtle":{"name":"綠蠵龜","adult":3,"elder":17.3,"lifespan":24,"gestation":42,"incubation":55,"mode":"egg","area":6,"space":9.0,"social":1,"diet":"seagrass","price":108,"speed":1.25,"length":1.3,"rate":0.64,"water_rate":0.0,"upkeep":1,"appeal":1.13},
+"hawksbill":{"name":"玳瑁","adult":3,"elder":17.3,"lifespan":24,"gestation":42,"incubation":55,"mode":"egg","area":7,"space":10.5,"social":1,"diet":"aquatic","price":116,"speed":1.15,"length":0.9,"rate":0.64,"water_rate":0.0,"upkeep":1,"appeal":1.09},
+"ocellaris_clownfish":{"name":"眼斑雙鋸魚","adult":1,"elder":5.8,"lifespan":8,"gestation":42,"incubation":55,"mode":"egg","area":4,"space":6.0,"social":2,"diet":"plankton","price":40,"speed":0.72,"length":0.3,"rate":0.38,"water_rate":0.0,"upkeep":1,"appeal":1.03},
+"blue_tang":{"name":"藍倒吊","adult":1,"elder":5.8,"lifespan":8,"gestation":42,"incubation":55,"mode":"egg","area":4,"space":6.0,"social":3,"diet":"algae","price":43,"speed":0.95,"length":0.45,"rate":0.38,"water_rate":0.0,"upkeep":1,"appeal":1.045},
+"lionfish":{"name":"獅子魚","adult":1,"elder":5.8,"lifespan":8,"gestation":42,"incubation":55,"mode":"egg","area":4,"space":6.0,"social":1,"diet":"fish","price":50,"speed":0.55,"length":0.48,"rate":0.38,"water_rate":0.0,"upkeep":1,"appeal":1.048},
+"threadfin_butterflyfish":{"name":"絲蝴蝶魚","adult":1,"elder":5.8,"lifespan":8,"gestation":42,"incubation":55,"mode":"egg","area":4,"space":6.0,"social":2,"diet":"aquatic","price":45,"speed":0.8,"length":0.36,"rate":0.38,"water_rate":0.0,"upkeep":1,"appeal":1.036},
+"giant_pacific_octopus":{"name":"巨型太平洋章魚","adult":1,"elder":3.6,"lifespan":5,"gestation":42,"incubation":55,"mode":"egg","area":9,"space":13.5,"social":1,"diet":"aquatic","price":98,"speed":0.55,"length":2.1,"rate":0.64,"water_rate":0.0,"upkeep":1,"appeal":1.21},
+"moon_jelly":{"name":"海月水母","adult":0.5,"elder":2.2,"lifespan":3,"gestation":42,"incubation":55,"mode":"egg","area":4,"space":6.0,"social":3,"diet":"plankton","price":38,"speed":0.32,"length":0.48,"rate":0.38,"water_rate":0.0,"upkeep":1,"appeal":1.048},
+"mosasaurus":{"name":"滄龍","adult":5,"elder":32.4,"lifespan":45,"gestation":90,"incubation":55,"mode":"live","area":26,"space":39.0,"social":1,"diet":"fish","price":320,"speed":2.25,"length":8,"rate":0.64,"water_rate":0.0,"upkeep":4,"appeal":1.8},
+"plesiosaurus":{"name":"蛇頸龍","adult":5,"elder":32.4,"lifespan":45,"gestation":90,"incubation":55,"mode":"live","area":16,"space":24.0,"social":1,"diet":"fish","price":235,"speed":1.55,"length":4.3,"rate":0.64,"water_rate":0.0,"upkeep":2,"appeal":1.43},
+"ichthyosaurus":{"name":"魚龍","adult":5,"elder":32.4,"lifespan":45,"gestation":90,"incubation":55,"mode":"live","area":12,"space":18.0,"social":2,"diet":"fish","price":215,"speed":2.4,"length":3.2,"rate":0.64,"water_rate":0.0,"upkeep":2,"appeal":1.32},
+
 "blue_yellow_macaw":{"name":"藍黃金剛鸚鵡","adult":4,"elder":36,"lifespan":50,"gestation":65,"incubation":58,"mode":"egg","area":24,"space":36,"social":3,"diet":"seed","price":96,"speed":1.1,"length":0.86,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.42},
 "scarlet_macaw":{"name":"緋紅金剛鸚鵡","adult":4,"elder":36,"lifespan":50,"gestation":65,"incubation":58,"mode":"egg","area":25,"space":38,"social":3,"diet":"seed","price":102,"speed":1.15,"length":0.9,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.42},
 "sulphur_cockatoo":{"name":"葵花鳳頭鸚鵡","adult":3,"elder":32,"lifespan":45,"gestation":60,"incubation":54,"mode":"egg","area":22,"space":32,"social":3,"diet":"seed","price":84,"speed":1.05,"length":0.49,"rate":0.48,"water_rate":0.8,"upkeep":1,"appeal":1.42},
@@ -94,6 +115,27 @@ const DATA := {
 # [group, ideal, max adults, territory, activity, aggression, biomes, trees, ponds,
 #  shelter, enrichments, visitor sensitivity, slope preference, habitat guild]
 const ECOLOGY := {
+"whale_shark":[false,1,4,0.18,0.571,0.15,["grass"],0,0,0,["feeder"],0.26,"flat","marine"],
+"blacktip_reef_shark":[true,2,5,0.551,0.804,0.8,["grass"],0,0,0,["feeder"],0.279,"flat","marine"],
+"scalloped_hammerhead":[true,2,5,0.572,0.75,0.8,["grass"],0,0,0,["feeder"],0.298,"flat","marine"],
+"reef_manta":[true,2,5,0.273,0.589,0.15,["grass"],0,0,0,["feeder"],0.317,"flat","marine"],
+"bottlenose_dolphin":[true,3,6,0.304,0.929,0.15,["grass"],0,0,0,["feeder"],0.336,"flat","marine"],
+"dugong":[true,2,5,0.335,0.357,0.15,["grass"],0,0,0,["feeder"],0.355,"flat","marine"],
+"california_sea_lion":[true,3,6,0.366,0.679,0.15,["grass"],0,0,0,["feeder"],0.374,"flat","marine"],
+"ringed_seal":[false,1,4,0.397,0.536,0.15,["grass"],0,0,0,["feeder"],0.393,"flat","marine"],
+"sea_otter":[true,2,5,0.428,0.457,0.15,["grass"],0,0,0,["feeder"],0.412,"flat","marine"],
+"green_sea_turtle":[false,1,4,0.459,0.446,0.15,["grass"],0,0,0,["feeder"],0.431,"flat","marine"],
+"hawksbill":[false,1,4,0.49,0.411,0.15,["grass"],0,0,0,["feeder"],0.45,"flat","marine"],
+"ocellaris_clownfish":[true,2,5,0.521,0.257,0.15,["grass"],0,0,0,["feeder"],0.469,"flat","marine"],
+"blue_tang":[true,3,6,0.552,0.339,0.15,["grass"],0,0,0,["feeder"],0.488,"flat","marine"],
+"lionfish":[false,1,4,0.803,0.196,0.8,["grass"],0,0,0,["feeder"],0.507,"flat","marine"],
+"threadfin_butterflyfish":[true,2,5,0.614,0.286,0.15,["grass"],0,0,0,["feeder"],0.526,"flat","marine"],
+"giant_pacific_octopus":[false,1,4,0.845,0.196,0.8,["grass"],0,0,0,["feeder"],0.545,"flat","marine"],
+"moon_jelly":[true,3,6,0.676,0.18,0.15,["grass"],0,0,0,["feeder"],0.564,"flat","marine"],
+"mosasaurus":[false,1,4,0.887,0.804,0.8,["grass"],0,0,0,["feeder"],0.583,"flat","marine"],
+"plesiosaurus":[false,1,4,0.908,0.554,0.8,["grass"],0,0,0,["feeder"],0.602,"flat","marine"],
+"ichthyosaurus":[true,2,5,0.929,0.857,0.8,["grass"],0,0,0,["feeder"],0.621,"flat","marine"],
+
 "blue_yellow_macaw":[true,3,6,0.28,0.82,0.18,["jungle","grass"],4,0,2,["feeder","log"],0.52,"flat","parrot"],
 "scarlet_macaw":[true,3,6,0.33,0.86,0.2,["jungle"],4,0,2,["feeder","log"],0.59,"flat","parrot"],
 "sulphur_cockatoo":[true,4,7,0.29,0.8,0.25,["grass","jungle"],3,0,2,["feeder","log"],0.48,"flat","parrot"],
@@ -202,6 +244,12 @@ static func mixing(a: String,b: String) -> Dictionary:
 	var y:=ecology(b)
 	if a==b:
 		return {"level":0,"reason":"同類群居"} if x.group else {"level":1,"reason":"獨居領域，僅短期配對或親代照護"}
+	if a in PHASE245 or b in PHASE245:
+		if a not in PHASE245 or b not in PHASE245:return {"level":2,"reason":"海洋與陸棲需求不相容"}
+		if MARINE[a].predator or MARINE[b].predator:return {"level":2,"reason":"海洋捕食風險"}
+		if absf(MARINE[a].temperature-MARINE[b].temperature)>5:return {"level":2,"reason":"海水溫度需求不同"}
+		if minf(DATA[a].length,DATA[b].length)*4<maxf(DATA[a].length,DATA[b].length):return {"level":2,"reason":"海洋體型差異過大"}
+		return {"level":1,"reason":"監測海洋混養及資源競爭"}
 	if a in PHASE244 or b in PHASE244:
 		if maxf(x.aggression,y.aggression)>.65:return {"level":2,"reason":"捕食與翼展安全風險"}
 		if a not in PHASE244 or b not in PHASE244:return {"level":1,"reason":"鳥園與地面動物需求不同"}
@@ -222,11 +270,36 @@ const BIRDS_244=["blue_yellow_macaw","scarlet_macaw","sulphur_cockatoo","african
 const PTEROSAURS=["pteranodon","quetzalcoatlus","rhamphorhynchus"]
 const PHASE244=BIRDS_244+PTEROSAURS
 const FLIGHT={"blue_yellow_macaw":[1.15,4,38,2.8,false,"nest_box"],"scarlet_macaw":[1.18,4,42,3.0,false,"nest_box"],"sulphur_cockatoo":[0.95,4,32,2.5,false,"nest_box"],"african_grey":[0.7,4,28,2.3,false,"nest_box"],"toco_toucan":[0.9,4,30,2.1,false,"nest_box"],"indian_peafowl":[1.35,4,30,1.8,false,"ground_nest"],"bald_eagle":[2.35,6,100,3.6,false,"high_nest"],"snowy_owl":[1.62,6,64,2.8,false,"ground_nest"],"barn_owl":[1.05,4,36,2.8,true,"nest_box"],"great_white_pelican":[2.9,6,105,3.1,false,"ground_nest"],"white_stork":[2.0,6,70,3.2,false,"high_nest"],"north_island_kiwi":[0,0,0,0,true,"ground_nest"],"pteranodon":[4.0,8,180,4.2,false,"high_nest"],"quetzalcoatlus":[5.2,10,320,4.5,false,"ground_nest"],"rhamphorhynchus":[1.65,4,55,3.0,false,"high_nest"]}
-const EXTRA_MODERN=["koala"]+PHASE242+PHASE243+BIRDS_244
+const EXTRA_MODERN=["koala"]+PHASE242+PHASE243+BIRDS_244+MARINE_MODERN
 const EXTRA_DINOS=["allosaurus","dilophosaurus","iguanodon","gallimimus"]
 const DINOS=["triceratops","raptor","stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","trex","spinosaurus"]+NEW_DINOS+EXTRA_DINOS
-const PREHISTORIC=DINOS+PTEROSAURS
+const MARINE_REPTILES=["mosasaurus","plesiosaurus","ichthyosaurus"]
+const MARINE_MODERN=["whale_shark","blacktip_reef_shark","scalloped_hammerhead","reef_manta","bottlenose_dolphin","dugong","california_sea_lion","ringed_seal","sea_otter","green_sea_turtle","hawksbill","ocellaris_clownfish","blue_tang","lionfish","threadfin_butterflyfish","giant_pacific_octopus","moon_jelly"]
+const PHASE245=MARINE_MODERN+MARINE_REPTILES
+const MARINE={"whale_shark":{"depth":6,"volume":420,"temperature":25,"salinity":35,"radius":3.8500000000000005,"air":false,"shore":false,"style":"shark","predator":false},"blacktip_reef_shark":{"depth":3,"volume":68,"temperature":26,"salinity":35,"radius":0.9075,"air":false,"shore":false,"style":"shark","predator":true},"scalloped_hammerhead":{"depth":4,"volume":150,"temperature":25,"salinity":35,"radius":1.7600000000000002,"air":false,"shore":false,"style":"shark","predator":true},"reef_manta":{"depth":4,"volume":150,"temperature":26,"salinity":35,"radius":1.9800000000000002,"air":false,"shore":false,"style":"ray","predator":false},"bottlenose_dolphin":{"depth":4,"volume":150,"temperature":22,"salinity":35,"radius":1.54,"air":true,"shore":false,"style":"cetacean","predator":false},"dugong":{"depth":3,"volume":100,"temperature":26,"salinity":35,"radius":1.4850000000000003,"air":true,"shore":false,"style":"cetacean","predator":false},"california_sea_lion":{"depth":3,"volume":86,"temperature":17,"salinity":35,"radius":1.2100000000000002,"air":true,"shore":true,"style":"seal","predator":false},"ringed_seal":{"depth":3,"volume":62,"temperature":4,"salinity":35,"radius":0.7975,"air":true,"shore":true,"style":"seal","predator":false},"sea_otter":{"depth":2,"volume":42,"temperature":12,"salinity":35,"radius":0.66,"air":true,"shore":true,"style":"otter","predator":false},"green_sea_turtle":{"depth":3,"volume":48,"temperature":25,"salinity":35,"radius":0.7150000000000001,"air":true,"shore":true,"style":"turtle","predator":false},"hawksbill":{"depth":2,"volume":35,"temperature":26,"salinity":35,"radius":0.49500000000000005,"air":true,"shore":true,"style":"turtle","predator":false},"ocellaris_clownfish":{"depth":2,"volume":10,"temperature":26,"salinity":35,"radius":0.2,"air":false,"shore":false,"style":"fish","predator":false},"blue_tang":{"depth":2,"volume":14,"temperature":26,"salinity":35,"radius":0.24750000000000003,"air":false,"shore":false,"style":"fish","predator":false},"lionfish":{"depth":2,"volume":16,"temperature":25,"salinity":35,"radius":0.264,"air":false,"shore":false,"style":"fish","predator":true},"threadfin_butterflyfish":{"depth":2,"volume":12,"temperature":26,"salinity":35,"radius":0.2,"air":false,"shore":false,"style":"fish","predator":false},"giant_pacific_octopus":{"depth":2,"volume":48,"temperature":11,"salinity":35,"radius":1.1550000000000002,"air":false,"shore":false,"style":"octopus","predator":true},"moon_jelly":{"depth":2,"volume":14,"temperature":18,"salinity":35,"radius":0.264,"air":false,"shore":false,"style":"jelly","predator":false},"mosasaurus":{"depth":7,"volume":480,"temperature":23,"salinity":35,"radius":4.4,"air":true,"shore":false,"style":"mosasaur","predator":true},"plesiosaurus":{"depth":5,"volume":210,"temperature":20,"salinity":35,"radius":2.365,"air":true,"shore":false,"style":"plesiosaur","predator":true},"ichthyosaurus":{"depth":4,"volume":125,"temperature":21,"salinity":35,"radius":1.7600000000000002,"air":true,"shore":false,"style":"ichthyosaur","predator":true}}
+const PREHISTORIC=DINOS+PTEROSAURS+MARINE_REPTILES
 const META={
+"whale_shark":{"english":"Whale shark","scientific":"Rhincodon typus","region":"熱帶及暖溫帶遠洋"},
+"blacktip_reef_shark":{"english":"Blacktip reef shark","scientific":"Carcharhinus melanopterus","region":"印度太平洋近岸礁區"},
+"scalloped_hammerhead":{"english":"Scalloped hammerhead","scientific":"Sphyrna lewini","region":"暖海大陸棚與外海"},
+"reef_manta":{"english":"Reef manta ray","scientific":"Mobula alfredi","region":"熱帶珊瑚礁及外海"},
+"bottlenose_dolphin":{"english":"Common bottlenose dolphin","scientific":"Tursiops truncatus","region":"溫暖至溫帶海岸及遠洋"},
+"dugong":{"english":"Dugong","scientific":"Dugong dugon","region":"印度太平洋海草床"},
+"california_sea_lion":{"english":"California sea lion","scientific":"Zalophus californianus","region":"北美太平洋海岸"},
+"ringed_seal":{"english":"Ringed seal","scientific":"Pusa hispida","region":"北極及亞北極海域"},
+"sea_otter":{"english":"Sea otter","scientific":"Enhydra lutris","region":"北太平洋沿岸海藻林"},
+"green_sea_turtle":{"english":"Green sea turtle","scientific":"Chelonia mydas","region":"熱帶及亞熱帶海草床"},
+"hawksbill":{"english":"Hawksbill turtle","scientific":"Eretmochelys imbricata","region":"熱帶珊瑚礁"},
+"ocellaris_clownfish":{"english":"Ocellaris clownfish","scientific":"Amphiprion ocellaris","region":"印度太平洋珊瑚礁海葵"},
+"blue_tang":{"english":"Blue tang","scientific":"Paracanthurus hepatus","region":"印度太平洋珊瑚礁"},
+"lionfish":{"english":"Red lionfish","scientific":"Pterois volitans","region":"印度太平洋岩礁"},
+"threadfin_butterflyfish":{"english":"Threadfin butterflyfish","scientific":"Chaetodon auriga","region":"印度太平洋珊瑚礁"},
+"giant_pacific_octopus":{"english":"Giant Pacific octopus","scientific":"Enteroctopus dofleini","region":"北太平洋岩礁海底"},
+"moon_jelly":{"english":"Moon jelly","scientific":"Aurelia aurita","region":"近岸浮游水域"},
+"mosasaurus":{"english":"Mosasaurus","scientific":"Mosasaurus hoffmannii","region":"晚白堊紀海域（推測）"},
+"plesiosaurus":{"english":"Plesiosaurus","scientific":"Plesiosaurus dolichodeirus","region":"早侏羅紀海域（推測）"},
+"ichthyosaurus":{"english":"Ichthyosaurus","scientific":"Ichthyosaurus communis","region":"早侏羅紀海域（推測）"},
+
 "blue_yellow_macaw":{"english":"Blue-and-yellow macaw","scientific":"Ara ararauna","region":"南美熱帶森林"},
 "scarlet_macaw":{"english":"Scarlet macaw","scientific":"Ara macao","region":"中南美熱帶森林"},
 "sulphur_cockatoo":{"english":"Sulphur-crested cockatoo","scientific":"Cacatua galerita","region":"澳洲及新幾內亞林地"},
@@ -299,12 +372,12 @@ const META={
 "gallimimus":{"english":"Gallimimus","scientific":"Gallimimus bullatus","region":"晚白堊紀蒙古"}
 }
 
-const CATEGORIES=["全部","哺乳類","鳥類","草食動物","肉食動物","雜食動物","恐龍","已解鎖","未解鎖","靈長類","亞洲動物","濕地動物","爬蟲類","翼龍","鳥園"]
+const CATEGORIES=["全部","哺乳類","鳥類","草食動物","肉食動物","雜食動物","恐龍","已解鎖","未解鎖","靈長類","亞洲動物","濕地動物","爬蟲類","翼龍","鳥園","海洋動物","史前海洋爬行動物","魚類","海洋無脊椎"]
 static func diet_label(key:String)->String:
 	if key=="tree_kangaroo":return "嫩葉蔬果（葉食）"
 	if key=="sun_bear":return "雜食（蔬果配方）"
 	if key=="cassowary":return "果食（蔬果配方）"
-	return {"plant":"草食","meat":"肉食","mixed":"雜食","eucalyptus":"桉葉專食","bamboo":"竹葉專食","fruit":"蔬果專食","primate":"靈長混合飼料","fish":"魚類配方","aquatic":"水生無脊椎配方","seed":"種子配方","insect":"昆蟲配方"}[DATA[key].diet]
+	return {"plant":"草食","meat":"肉食","mixed":"雜食","eucalyptus":"桉葉專食","bamboo":"竹葉專食","fruit":"蔬果專食","primate":"靈長混合飼料","fish":"魚類配方","aquatic":"水生無脊椎配方","seed":"種子配方","insect":"昆蟲配方","algae":"藻類配方","seagrass":"海草配方","plankton":"浮游生物配方"}[DATA[key].diet]
 static func is_dinosaur(key:String)->bool:
 	return key in DINOS
 static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
@@ -315,9 +388,9 @@ static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
 	var hay: String=(terrain_text+" "+d.name+" "+key+" "+str(m.get("english",""))+" "+str(m.get("scientific",""))+" "+str(m.get("region",""))+" "+str(d.price)+" "+str(e.biomes)+" "+str(e.guild)).to_lower()
 	if not query.strip_edges().is_empty() and not hay.contains(query.strip_edges().to_lower()):return false
 	match category:
-		1:return key not in PHASE244 and not is_dinosaur(key) and key not in ["ostrich","cassowary","rockhopper","flamingo","nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
+		1:return (key in ["bottlenose_dolphin","dugong","california_sea_lion","ringed_seal","sea_otter"]) or key not in PHASE245 and key not in PHASE244 and not is_dinosaur(key) and key not in ["ostrich","cassowary","rockhopper","flamingo","nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
 		2:return key in BIRDS_244 or key in ["ostrich","cassowary","rockhopper","flamingo"]
-		3:return d.diet in ["plant","eucalyptus","bamboo"] or key=="tree_kangaroo"
+		3:return d.diet in ["plant","eucalyptus","bamboo","seagrass","algae"] or key=="tree_kangaroo"
 		4:return d.diet in ["meat","fish","insect"] or key in ["platypus","flamingo"]
 		5:return d.diet in ["mixed","fruit","primate","seed"] and key!="tree_kangaroo"
 		6:return is_dinosaur(key)
@@ -329,19 +402,44 @@ static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
 		12:return key in ["nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
 		13:return key in PTEROSAURS
 		14:return key in PHASE244
+		15:return key in PHASE245
+		16:return key in MARINE_REPTILES
+		17:return key in PHASE245 and MARINE[key].style in ["fish","shark","ray"]
+		18:return key in ["giant_pacific_octopus","moon_jelly"]
 	return true
 
-const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus","koala","allosaurus","dilophosaurus","iguanodon","gallimimus"]+PHASE242+PHASE243+PHASE244
+const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus","koala","allosaurus","dilophosaurus","iguanodon","gallimimus"]+PHASE242+PHASE243+PHASE244+PHASE245
 
 static func thumbnail(key:String)->Texture2D:
 	var i:=THUMB_KEYS.find(key)
 	if i<0:return null
 	var t:=AtlasTexture.new()
-	t.atlas=load("res://art/bird_atlas.png")
+	t.atlas=load("res://art/marine_atlas.png")
 	t.region=Rect2((i%8)*64,(i/8)*64,64,64)
 	return t
 
 const TEMPERATURE={
+"whale_shark":25,
+"blacktip_reef_shark":26,
+"scalloped_hammerhead":25,
+"reef_manta":26,
+"bottlenose_dolphin":22,
+"dugong":26,
+"california_sea_lion":17,
+"ringed_seal":4,
+"sea_otter":12,
+"green_sea_turtle":25,
+"hawksbill":26,
+"ocellaris_clownfish":26,
+"blue_tang":26,
+"lionfish":25,
+"threadfin_butterflyfish":26,
+"giant_pacific_octopus":11,
+"moon_jelly":18,
+"mosasaurus":23,
+"plesiosaurus":20,
+"ichthyosaurus":21,
+
 "blue_yellow_macaw":26,
 "scarlet_macaw":26,
 "sulphur_cockatoo":23,

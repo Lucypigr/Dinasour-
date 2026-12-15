@@ -125,3 +125,30 @@
 | 喙嘴翼龍 | [Pterosaur dietary evidence](https://pmc.ncbi.nlm.nih.gov/articles/PMC7595196/) — 長尾、齒與魚食相關證據；個別產卵與親代照顧屬遊戲化推測。 |
 
 鳥園最小高度、翼展、有效體積、飼料配方、照護需求及繁殖時間均為模型尺度與遊戲平衡，絕非現實圈養或保育標準。大型翼龍起降使用簡化有界航點，非科學飛行力學復原；百科將史前推測區別於已知學名、分類及年代。
+
+## Phase 24.5｜海洋生態與史前海洋爬行動物（2026-12-16）
+
+| 物種 | 生態參考與遊戲化方向 |
+|---|---|
+| 鯨鯊 | [Georgia Aquarium](https://www.georgiaaquarium.org/animal/whale-shark/) — 大型濾食鯊，浮游食。 |
+| 黑鰭礁鯊 | [Monterey Bay Aquarium](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/blacktip-reef-shark) — 珊瑚礁熱帶魚食。 |
+| 路氏雙髻鯊 | [NOAA Fisheries](https://www.fisheries.noaa.gov/species/scalloped-hammerhead-shark) — 大型游泳水域及同種活動。 |
+| 礁蝠魟 | [Manta Trust](https://www.mantatrust.org/mobula-alfredi) — 魟形胸鰭推進、浮游食。 |
+| 寬吻海豚 | [NOAA Fisheries](https://www.fisheries.noaa.gov/species/common-bottlenose-dolphin/conservation-management?page=0) — 群體、呼吸空氣、魚食。 |
+| 儒艮 | [Australian Museum](https://australian.museum/learn/animals/mammals/dugong/) — 海草、海底取食、換氣。 |
+| 加州海獅 | [NOAA marine mammal conservation](https://www.fisheries.noaa.gov/topic/marine-mammal-protection) — 水陸、魚食與休息岸。 |
+| 環斑海豹 | [NOAA Fisheries](https://www.fisheries.noaa.gov/species/ringed-seal/conservation-management) — 冷水、換氣、休息岸。 |
+| 海獺 | [Monterey Bay Aquarium](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/sea-otter) — 北太平洋無脊椎動物食、浮水、換氣。 |
+| 綠蠵龜 | [NOAA Fisheries](https://www.fisheries.noaa.gov/species/green-turtle?page=0) — 海草、換氣、沙岸產卵。 |
+| 玳瑁 | [NOAA Fisheries](https://www.fisheries.noaa.gov/species/hawksbill-turtle) — 珊瑚礁、海綿等無脊椎動物、沙岸產卵。 |
+| 眼斑雙鋸魚 | [Animal Diversity Web](https://animaldiversity.org/accounts/Amphiprion_ocellaris/) — 珊瑚礁、群體、產卵。 |
+| 藍倒吊 | [Monterey Bay Aquarium](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/blue-tang) — 藻類、礁區巡遊。 |
+| 獅子魚 | [Florida Museum](https://www.floridamuseum.ufl.edu/100-years/object/pacific-red-lionfish/) — 捕食性、避免混養小型魚。 |
+| 絲蝴蝶魚 | [Australian Museum](https://australian.museum/learn/animals/fishes/threadfin-butterflyfish-chaetodon-auriga-forsskal-1775/) — 珊瑚礁及無脊椎動物食。 |
+| 巨型太平洋章魚 | [Monterey Bay Aquarium](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/giant-pacific-octopus) — 觸腕、海底、岩洞、無脊椎食。 |
+| 海月水母 | [Monterey Bay Aquarium](https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/moon-jelly) — 傘體收縮、浮游食；遊戲以簡化單代繁殖處理複雜世代生活史。 |
+| 滄龍 | [Caldwell & Lee 2001](https://pubmed.ncbi.nlm.nih.gov/11747556/) — 滄龍類胎生化石證據；本種的精確繁殖與行為屬推測。 |
+| 蛇頸龍 | [O’Keefe & Chiappe 2011](https://pubmed.ncbi.nlm.nih.gov/21836013/) — 蛇頸龍類胎生直接化石證據（非本種的直接證據）；鰭肢推進、換氣。 |
+| 魚龍 | [Cheng et al. 2004](https://pubmed.ncbi.nlm.nih.gov/15549103/) — 海洋爬行動物胎生文獻及魚龍既有證據；本種遊戲行為推測。 |
+
+水深、體積、轉彎半徑、溫度鹽度、水質、飼料與繁殖時間皆為遊戲化平衡，不是實際水族館飼養或保育標準。史前海洋動物不以陸地產卵重建；原研究孵化流程改為計時的海洋胚胎復育，詳細行為非確定古生物結論。

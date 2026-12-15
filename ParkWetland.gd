@@ -110,7 +110,7 @@ func dry_connected(id:int,proposed:Dictionary)->bool:
  return true
 
 func can_flood(c:Vector2i)->bool:
- if not park.habitat_art.valid_cell(c) or (park.aviary!=null and park.aviary.props.has(c)) or props.has(c) or park.habitat_art.items.has(c) or park.welfare.facilities.has(c):return false
+ if (park.aquarium!=null and park.aquarium.occupied(c)) or not park.habitat_art.valid_cell(c) or (park.aviary!=null and park.aviary.props.has(c)) or props.has(c) or park.habitat_art.items.has(c) or park.welfare.facilities.has(c):return false
  for supply in [park.habitat_food,park.habitat_meat,park.habitat_eucalyptus]+park.specialist_food.values():
   if supply.get(c,0)>0:return false
  for egg in park.population.eggs:
@@ -122,7 +122,7 @@ func can_flood(c:Vector2i)->bool:
  return true
 
 func edit(cell:Variant,kind:String,wide:bool=false)->bool:
- if park.crisis.closed() or not cell is Vector2i or not park.habitat_art.valid_cell(cell):return park.habitat_art.fail("請選擇可施工的封閉棲地")
+ if park.crisis.closed() or not cell is Vector2i or (park.aquarium!=null and not park.aquarium.tank_cells(region(cell)).is_empty()) or not park.habitat_art.valid_cell(cell):return park.habitat_art.fail("請選擇可施工的封閉棲地")
  var id:int=region(cell)
  var before:Dictionary=park.construction.elevations.duplicate()
  var proposed:Dictionary=wet_cells.duplicate()
@@ -173,6 +173,7 @@ func refresh_topology():
  park.construction_view.refresh_landscape()
  park.habitat_art.draw_terrain()
  for a in park.animals:a.position=park.construction.grounded(a.position)
+ if park.aquarium!=null:park.aquarium.reconcile()
  for w in park.staff.workers:w.node.position=park.construction.grounded(w.node.position)
  for b in park.brains:b.reset()
  park.staff.reconcile()

@@ -3,6 +3,7 @@ extends RefCounted
 ## Derived clips use small additive rotations on existing head/neck tracks.
 const CLIPS=["idle","walk","eat","run","drink","rest","alert","social","forage"]
 const FLIGHT_CLIPS=["takeoff","flap","glide","land","perch","court","nest"]
+const MARINE_CLIPS=["swim","swim_fast","dive","surface","water_forage","bottom_walk","bask","drift"]
 const WATER_CLIPS=["swim","dive","wade","bask","water_forage","bottom_walk"]
 static var cache: Dictionary={}
 static var shadow_material: ShaderMaterial
@@ -94,6 +95,38 @@ static func install(model: Node3D, player: AnimationPlayer, species: String):
 			if player.has_animation(key):
 				player.get_animation(key).loop_mode=Animation.LOOP_LINEAR
 				sources[key]="authored"
+	if preload("res://ParkSpecies.gd").MARINE.has(species):
+		for key in MARINE_CLIPS:
+			if player.has_animation(key):
+				player.get_animation(key).loop_mode=Animation.LOOP_LINEAR
+				sources[key]="authored/native"
+				continue
+			var token:String=species+":"+key
+			if cache.has(token):
+				lib.add_animation(key,cache[token].animation);sources[key]=cache[token].source;continue
+			var source:String="swim" if player.has_animation("swim") else "walk"
+			var base:Animation=player.get_animation(source)
+			if key=="bask":base=player.get_animation("rest")
+			elif key=="water_forage":base=player.get_animation("eat")
+			var derived:Animation=base.duplicate()
+			var duration:float=maxf(.10,base.length)
+			for t in derived.get_track_count():
+				if derived.track_get_type(t)!=Animation.TYPE_ROTATION_3D:continue
+				var path:NodePath=derived.track_get_path(t)
+				var name:String=str(path.get_subname(0)).to_lower() if path.get_subname_count()>0 else ""
+				var rest:Quaternion=base.rotation_track_interpolate(t,0)
+				for n in range(derived.track_get_key_count(t)-1,-1,-1):derived.track_remove_key(t,n)
+				for n in range(13):
+					var phase:float=TAU*n/12.0
+					var q:Quaternion=base.rotation_track_interpolate(t,minf(duration-.00001,duration*n/12.0))
+					var amplitude:float={"swim":1.0,"swim_fast":1.5,"dive":.85,"surface":.8,"water_forage":.8,"bottom_walk":.55,"bask":.1,"drift":.4}[key]
+					var offset:=Quaternion.IDENTITY
+					if species=="green_sea_turtle" and name.begins_with("leg") and key!="bask":
+						offset=Quaternion(Vector3.FORWARD,.45*sin(phase)*(-1 if name.ends_with("_l") else 1))
+					elif name in ["body","head"] and key in ["dive","surface"]:offset=Quaternion(Vector3.RIGHT,(-.13 if key=="surface" else .13)+.05*sin(phase))
+					derived.rotation_track_insert_key(t,duration*n/12.0,(rest.slerp(q,amplitude)*offset).normalized())
+			derived.loop_mode=Animation.LOOP_LINEAR
+			lib.add_animation(key,derived);cache[token]={"animation":derived,"source":"derived native skeletal track"};sources[key]="derived native skeletal track"
 	model.set_meta("motion_sources",sources)
 
 static func derive(model: Node3D, base: Animation, key: String) -> Animation:
@@ -111,7 +144,8 @@ static func derive(model: Node3D, base: Animation, key: String) -> Animation:
 		if path.get_subname_count()==0: continue
 		var bone_name:=str(path.get_subname(0))
 		var lower:=bone_name.to_lower()
-		if lower not in ["neck","neck1","head","tb85ka","xeafbn"]: continue
+		if lower not in ["neck","neck1","head","tb85ka","xeafbn","body"]: continue
+		if lower=="body" and skeleton.find_bone("tail_1")<0:continue
 		var index:=skeleton.find_bone(bone_name)
 		if index<0: continue
 		var inverse:=skeleton.get_bone_global_rest(index).basis.orthonormalized().inverse()
@@ -131,7 +165,7 @@ static func derive(model: Node3D, base: Animation, key: String) -> Animation:
 	return result
 
 static func playback_rate(clip: String) -> float:
-	return {"run":1.12,"rest":.62,"alert":.85,"social":.90,"forage":.80,"drink":.90}.get(clip,1.0)
+	return {"swim_fast":1.45,"drift":.65,"run":1.12,"rest":.62,"alert":.85,"social":.90,"forage":.80,"drink":.90}.get(clip,1.0)
 
 static func add_shadow(body: Node3D,length: float):
 	if shadow_mesh==null:

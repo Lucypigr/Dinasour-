@@ -106,7 +106,7 @@ func build_door(c:Variant,kind:String)->bool:
  return finish("入口已加裝防逃雙門")
 func preset(c:Variant,k:String)->bool:
  var id:=region(c)
- if not THEMES.has(k) or not park.habitats.usable(id):return fail("請選擇封閉棲地")
+ if not THEMES.has(k) or not park.habitats.usable(id) or (park.aquarium!=null and not park.aquarium.tank_cells(id).is_empty()):return fail("請選擇封閉棲地")
  var d:Array=THEMES[k];var rim:=edges(id);var cells:Array=park.habitats.regions[id].cells
  if roofs.size()+cells.size()-cells.filter(func(v):return roofs.has(v)).size()>LIMIT:return fail("全園屋頂格數上限 256")
  var total:=0
@@ -135,7 +135,7 @@ func remove_roof(c:Variant)->bool:
 func valid_prop(c:Variant,k:String,existing:=false)->bool:
  if not c is Vector2i or not PROPS.has(k):return false
  if not existing and (props.has(c) or park.population.eggs.any(func(egg):return park.construction.cell(egg.position)==c)):return false
- if park.wetland.props.has(c) or park.habitat_art.items.has(c) or park.welfare.facilities.has(c) or park.guests.facilities.has(c):return false
+ if (park.aquarium!=null and park.aquarium.occupied(c)) or park.wetland.props.has(c) or park.habitat_art.items.has(c) or park.welfare.facilities.has(c) or park.guests.facilities.has(c):return false
  if k=="high_walk":
   if not park.guests.reachable.has(c) or park.guests.platforms.has(c):return false
   for d:Vector2i in park.habitats.DIRECTIONS:

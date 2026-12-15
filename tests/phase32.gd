@@ -55,7 +55,7 @@ func verify_rig(i:int,k:String):
 func run():
 	if OS.get_environment("XDG_DATA_HOME").is_empty():quit(1);return
 	root.size=Vector2i(820,400)
-	check(S.DATA.size()==60+S.PHASE243.size()+S.PHASE244.size() and S.THUMB_KEYS.size()==S.DATA.size() and S.DINOS.size()==16,"60 species / 16 dinosaurs")
+	check(S.DATA.size()==60+S.PHASE243.size()+S.PHASE244.size()+S.PHASE245.size() and S.THUMB_KEYS.size()==S.DATA.size() and S.DINOS.size()==16,"60 species / 16 dinosaurs")
 	check(S.META.tapir.scientific=="Tapirus terrestris","tapir exact source ID unchanged")
 	for k:String in S.PHASE242:
 		var file:="user://phase32-"+k+".cfg"

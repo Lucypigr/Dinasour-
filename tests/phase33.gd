@@ -91,7 +91,7 @@ func run():
 		await process_frame
 		check(p.ui.get_child(1).get_global_rect().end.x<=extent.x,"responsive build UI "+str(extent))
 		p.exit_construction()
-	check(preload("res://ParkSpecies.gd").DATA.size()==60+preload("res://ParkSpecies.gd").PHASE243.size()+preload("res://ParkSpecies.gd").PHASE244.size() and p.staff.MAX_WORKERS==12,"no animal or staff capacity expansion")
+	check(preload("res://ParkSpecies.gd").DATA.size()==60+preload("res://ParkSpecies.gd").PHASE243.size()+preload("res://ParkSpecies.gd").PHASE244.size()+preload("res://ParkSpecies.gd").PHASE245.size() and p.staff.MAX_WORKERS==12,"no animal or staff capacity expansion")
 	check(p.ui.theme.has_stylebox("fill","ProgressBar") and is_instance_valid(p.minimap),"shared theme and functional minimap")
 	p.queue_free()
 	await process_frame

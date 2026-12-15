@@ -209,6 +209,8 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 		return "此物種需要獨立新棲地"
 	if id>=0 and not park.habitats.usable(id):
 		return "棲地尚未完成"
+	var marine_error:String=park.aquarium.rejection(key,id,exclude)
+	if not marine_error.is_empty():return marine_error
 	var aviary_error:String=park.aviary.rejection(key,id,exclude)
 	if not aviary_error.is_empty():return aviary_error
 	var required: float=p.area
@@ -229,7 +231,7 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 			return "棲地內有不相容的蛋"
 		required+=other.area
 	var area: float=79.2 if id<0 else park.habitats.regions[id].area
-	if enforce_area and required>area:
+	if enforce_area and required>area and not CATALOG.MARINE.has(key):
 		return "空間不足，需要 %d 平方公尺"%ceili(required)
 	return ""
 
@@ -332,6 +334,11 @@ func blueprint() -> Dictionary:
 	var p: Dictionary=SPECIES[species]
 	var side:=maxi(3,ceili(sqrt(p.space*maxi(p.social,1)/4.0)))
 	if CATALOG.FLIGHT.has(species) and CATALOG.FLIGHT[species][0]>0:side=maxi(side,ceili(float(CATALOG.FLIGHT[species][0]))+3)
+	var marine_setup:Dictionary={}
+	if CATALOG.MARINE.has(species):
+		var m:Dictionary=CATALOG.MARINE[species]
+		side=maxi(side,ceili(sqrt(float(m.volume)*maxi(1,p.social)/(4.0*m.depth)))+2*ceili(m.radius/2.0)+2)
+		marine_setup=m.duplicate()
 	var data: RefCounted=park.construction
 	for row in [2,-5]:
 		for x in range(6,26-side):
@@ -379,7 +386,8 @@ func blueprint() -> Dictionary:
 				var roof:String="dome" if h>6 else "glass" if h>4 else "mesh"
 				cost+=4*side*int(park.aviary.WALLS[wall][1])+side*side*int(park.aviary.ROOFS[roof][1])+26
 				bird_setup={"wall":wall,"roof":roof,"gate":edge}
-			return {"data":copy.snapshot(),"cost":cost,"cell":Vector2i(x,z if row==2 else z+side-1),"water":Vector2i(x+1,z),"rest":Vector2i(x+2,z),"rack":Vector2i(x+1,z+1),"tree":Vector2i(x+2,z+1),"bird":bird_setup}
+			if not marine_setup.is_empty():cost+=side*side*14+130
+			return {"marine":marine_setup,"data":copy.snapshot(),"cost":cost,"cell":Vector2i(x,z if row==2 else z+side-1),"water":Vector2i(x+1,z),"rest":Vector2i(x+2,z),"rack":Vector2i(x+1,z+1),"tree":Vector2i(x+2,z+1),"bird":bird_setup}
 	return {}
 
 var cached_plan: Dictionary={}
@@ -409,8 +417,22 @@ func quick_build() -> bool:
 	var feed: int=park.feed_cost(SPECIES[species].diet)
 	park.ledger[2]+=plan.cost-feed
 	park.ledger[3]+=feed
-	park.welfare.facilities[plan.water]="water"
-	park.welfare.facilities[plan.rest]="rest"
+	if plan.marine.is_empty():
+		park.welfare.facilities[plan.water]="water"
+		park.welfare.facilities[plan.rest]="rest"
+	else:
+		var entry:Vector2i=park.habitats.regions[id].entries[0]
+		for c:Vector2i in park.habitats.regions[id].cells:
+			if c.y==entry.y and absi(c.x-entry.x)<3:continue
+			park.aquarium.configure(c,plan.marine.depth,plan.marine.temperature,plan.marine.salinity)
+		park.aquarium.props[entry]="feeder"
+		park.aquarium.props[entry+Vector2i.RIGHT]="circulation"
+		park.aquarium.props[entry+Vector2i.RIGHT*2]="temperature"
+		if plan.marine.shore:
+			for d:Vector2i in park.aquarium.DIR:
+				if park.aquarium.tanks.has(entry+d):
+					park.aquarium.props[entry+d]="shore";break
+		park.aquarium.cache.clear()
 	if species=="koala":
 		for pair in [[plan.rack,"leaf_rack"],[plan.tree,"eucalyptus"]]:
 			var c:Vector2i=pair[0]
@@ -433,7 +455,7 @@ func quick_build() -> bool:
 	panel.hide()
 	picking=false
 	highlight()
-	status="鳥園已完工，含防逃入口、屋頂、水槽與飼料。" if not plan.bird.is_empty() else "新棲地已完工，含水槽、休息區及飼料。"
+	status="海洋水族館已完工，包含海水及餵食站。" if not plan.marine.is_empty() else "鳥園已完工，含防逃入口、屋頂、水槽與飼料。" if not plan.bird.is_empty() else "新棲地已完工，含水槽、休息區及飼料。"
 	park.persist()
 	update()
 	return true

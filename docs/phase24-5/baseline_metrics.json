@@ -1,0 +1,17 @@
+{
+  "phase24.4_default_scene": {
+    "draw_calls": 290,
+    "fps": 1.0,
+    "primitives": 168394,
+    "static_mem": 105694033,
+    "video_mem": 27681859
+  },
+  "phase24.5_default_scene": {
+    "draw_calls": 290,
+    "fps": 2.0,
+    "primitives": 168394,
+    "static_mem": 109099243,
+    "video_mem": 28206155
+  },
+  "environment": "Godot 4.7.2, Mesa llvmpipe, 900x506; eight rendered frames; same default park camera"
+}

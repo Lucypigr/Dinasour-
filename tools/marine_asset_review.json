@@ -1,0 +1,329 @@
+[
+  {
+    "candidate": "BlueTang",
+    "source": "https://gobkit.com/freebies",
+    "download": "https://gobkit.com/freebies/animal006/BlueTang.glb",
+    "license": "CC0",
+    "bytes": 97604,
+    "sha256": "d3a0027afdba931e3383166f8363caff4449f0cf4d929198547c823f752b4030",
+    "triangles": 542,
+    "bones": 16,
+    "animations": [
+      "idle",
+      "attack",
+      "dead",
+      "walk"
+    ],
+    "decision": "not selected after review: generic/stylized candidate or already better matching licensed species",
+    "shipped_species": null
+  },
+  {
+    "candidate": "Jellyfish",
+    "source": "https://gobkit.com/freebies",
+    "download": "https://gobkit.com/freebies/animal/Jellyfish.glb",
+    "license": "CC0",
+    "bytes": 100384,
+    "sha256": "8a0334a15fadc181653df57648ece79fd48e1d297874a5f806a3b989bce4d380",
+    "triangles": 428,
+    "bones": 16,
+    "animations": [
+      "idle",
+      "attack",
+      "dead",
+      "walk"
+    ],
+    "decision": "not selected after review: generic/stylized candidate or already better matching licensed species",
+    "shipped_species": null
+  },
+  {
+    "candidate": "Plesiosaurus",
+    "source": "https://gobkit.com/freebies",
+    "download": "https://gobkit.com/freebies/dino/Plesiosaurus.glb",
+    "license": "CC0",
+    "bytes": 157020,
+    "sha256": "89223e862136b7a559a7eed50af0860525debec843d47c98505a6ee37c745d7a",
+    "triangles": 644,
+    "bones": 16,
+    "animations": [
+      "idle",
+      "attack",
+      "dead",
+      "walk"
+    ],
+    "decision": "not selected after review: generic/stylized candidate or already better matching licensed species",
+    "shipped_species": null
+  },
+  {
+    "candidate": "SeaOtter",
+    "source": "https://gobkit.com/freebies",
+    "download": "https://gobkit.com/freebies/animal007/SeaOtter.glb",
+    "license": "CC0",
+    "bytes": 102896,
+    "sha256": "27f54f879846af5ca48419da73a9e92e3b8c107b0cb0f0eabf8c89c99e99569f",
+    "triangles": 696,
+    "bones": 16,
+    "animations": [
+      "idle",
+      "attack",
+      "dead",
+      "walk"
+    ],
+    "decision": "not selected after review: generic/stylized candidate or already better matching licensed species",
+    "shipped_species": null
+  },
+  {
+    "candidate": "Seal",
+    "source": "https://gobkit.com/freebies",
+    "download": "https://gobkit.com/freebies/animalB/Seal.glb",
+    "license": "CC0",
+    "bytes": 165720,
+    "sha256": "c6075106afad0078f5fa0fc6740b4c806c6d2e7d371337acf185fddae5b6ec75",
+    "triangles": 398,
+    "bones": 16,
+    "animations": [
+      "idle",
+      "attack",
+      "dead",
+      "walk"
+    ],
+    "decision": "not selected after review: generic/stylized candidate or already better matching licensed species",
+    "shipped_species": null
+  },
+  {
+    "candidate": "Shark",
+    "source": "https://gobkit.com/freebies",
+    "download": "https://gobkit.com/freebies/animal/Shark.glb",
+    "license": "CC0",
+    "bytes": 95028,
+    "sha256": "9a1bb2358f06c13c842809526a12123cd510894a5c5975cef6b1b1d38ddfa2bc",
+    "triangles": 286,
+    "bones": 16,
+    "animations": [
+      "idle",
+      "attack",
+      "dead",
+      "walk"
+    ],
+    "decision": "not selected after review: generic/stylized candidate or already better matching licensed species",
+    "shipped_species": null
+  },
+  {
+    "candidate": "animundo_blue_tang",
+    "source": "https://animundo.app/animals/blue_tang/",
+    "download": "https://animundo.app/animals/blue_tang/blue_tang.glb",
+    "license": "CC BY 4.0",
+    "bytes": 48720,
+    "sha256": "7ab9791f541eadfd122b7ea5307bd1e9819a83b2885e0f105189e70f94f225ea",
+    "triangles": 700,
+    "bones": 5,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
+    "shipped_species": "blue_tang"
+  },
+  {
+    "candidate": "animundo_bottlenose_dolphin",
+    "source": "https://animundo.app/animals/bottlenose_dolphin/",
+    "download": "https://animundo.app/animals/bottlenose_dolphin/bottlenose_dolphin.glb",
+    "license": "CC BY 4.0",
+    "bytes": 83936,
+    "sha256": "ecc4aa8d51aa87757da6013923cffbce9840a254a809cf350b3d024eb6cd3ae7",
+    "triangles": 900,
+    "bones": 10,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
+    "shipped_species": "bottlenose_dolphin"
+  },
+  {
+    "candidate": "animundo_butterflyfish",
+    "source": "https://animundo.app/animals/butterflyfish/",
+    "download": "https://animundo.app/animals/butterflyfish/butterflyfish.glb",
+    "license": "CC BY 4.0",
+    "bytes": 72032,
+    "sha256": "44b7fdfe5807392a8da7bac51fd1835ff78414a384c3ed15e0c764442b9b3578",
+    "triangles": 956,
+    "bones": 5,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
+    "shipped_species": "threadfin_butterflyfish"
+  },
+  {
+    "candidate": "animundo_clownfish",
+    "source": "https://animundo.app/animals/clownfish/",
+    "download": "https://animundo.app/animals/clownfish/clownfish.glb",
+    "license": "CC BY 4.0",
+    "bytes": 63364,
+    "sha256": "098a2e49477494b1e52b7a87c64369a138d73551f562917f090db200a60bc161",
+    "triangles": 1100,
+    "bones": 5,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "decision": "different species (Amphiprion percula)",
+    "shipped_species": null
+  },
+  {
+    "candidate": "animundo_dugong",
+    "source": "https://animundo.app/animals/dugong/",
+    "download": "https://animundo.app/animals/dugong/dugong.glb",
+    "license": "CC BY 4.0",
+    "bytes": 83556,
+    "sha256": "4c1e4cdf34e4d9e7130829d34c8397129cc6524919e17aa23a238308ef62de1b",
+    "triangles": 900,
+    "bones": 10,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
+    "shipped_species": "dugong"
+  },
+  {
+    "candidate": "animundo_green_sea_turtle",
+    "source": "https://animundo.app/animals/green_sea_turtle/",
+    "download": "https://animundo.app/animals/green_sea_turtle/green_sea_turtle.glb",
+    "license": "CC BY 4.0",
+    "bytes": 59848,
+    "sha256": "294437f697be4042ec7f8b312e37c22c91dd26de99d84b95c654b708c272e04b",
+    "triangles": 800,
+    "bones": 8,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
+    "shipped_species": "green_sea_turtle"
+  },
+  {
+    "candidate": "animundo_hammerhead",
+    "source": "https://animundo.app/animals/hammerhead/",
+    "download": "https://animundo.app/animals/hammerhead/hammerhead.glb",
+    "license": "CC BY 4.0",
+    "bytes": 59852,
+    "sha256": "d161ead5ea1b3a1c6532f3c75cced6c806c22a1f95d1a3a4a48364e6b752a358",
+    "triangles": 1000,
+    "bones": 5,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
+    "shipped_species": "scalloped_hammerhead"
+  },
+  {
+    "candidate": "animundo_lionfish",
+    "source": "https://animundo.app/animals/lionfish/",
+    "download": "https://animundo.app/animals/lionfish/lionfish.glb",
+    "license": "CC BY 4.0",
+    "bytes": 87552,
+    "sha256": "fc56b1e03464ade6151184b9582e801bd462848abd75e867b4ef9121a7125c21",
+    "triangles": 1500,
+    "bones": 5,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
+    "shipped_species": "lionfish"
+  },
+  {
+    "candidate": "animundo_reef_shark",
+    "source": "https://animundo.app/animals/reef_shark/",
+    "download": "https://animundo.app/animals/reef_shark/reef_shark.glb",
+    "license": "CC BY 4.0",
+    "bytes": 66224,
+    "sha256": "ed56c2b739c092f805d11d9ef0cf101c01ec75aab55b0aa9abcd6b754e046cfe",
+    "triangles": 1000,
+    "bones": 5,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
+    "shipped_species": "blacktip_reef_shark"
+  },
+  {
+    "candidate": "animundo_ringed_seal",
+    "source": "https://animundo.app/animals/ringed_seal/",
+    "download": "https://animundo.app/animals/ringed_seal/ringed_seal.glb",
+    "license": "CC BY 4.0",
+    "bytes": 91032,
+    "sha256": "d5acf3b060033b7c4d860c8b878f1f61b28c45b11c350f3e49493e0a10b30fa3",
+    "triangles": 1500,
+    "bones": 6,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
+    "shipped_species": "ringed_seal"
+  },
+  {
+    "candidate": "animundo_saimaa_seal",
+    "source": "https://animundo.app/animals/saimaa_seal/",
+    "download": "https://animundo.app/animals/saimaa_seal/saimaa_seal.glb",
+    "license": "CC BY 4.0",
+    "bytes": 103912,
+    "sha256": "ec4cd001691b0e203a25df695b18bbaf884babb32a0304178dfd417df7f3f5f9",
+    "triangles": 1500,
+    "bones": 6,
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "decision": "different subspecies / ringed seal species already selected",
+    "shipped_species": null
+  }
+]

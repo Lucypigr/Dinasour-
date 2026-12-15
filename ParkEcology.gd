@@ -177,6 +177,11 @@ func calculate(i: int) -> Dictionary:
 		parts["鳥園"]=aviary_fit
 		result=result*.70+aviary_fit*.30
 		if aviary_fit<65:advice.append("檢查鳥園有效體積、起降空間與棲木巢穴")
+	if SPECIES.MARINE.has(park.population.records[i].species):
+		var tank_fit:float=park.aquarium.habitat_score(i)
+		parts["海洋水族館"]=tank_fit
+		result=tank_fit*.70+social*.20+mix*.10
+		if tank_fit<70:advice.append("檢查海水溫度、溶氧、水質及游泳體積")
 	return {"score":clampf(result,0,100),"parts":parts,"count":count,"mix":mix,"advice":advice}
 
 func report(i: int) -> Dictionary:

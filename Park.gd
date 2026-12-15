@@ -88,9 +88,10 @@ const WELFARE_LABELS := ["飽足","水分","體力","健康","舒適","空間","
 var habitat_food: Dictionary = {}
 var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
-var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{}}
-const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料"}
-const GAME_VERSION="24.4"
+var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{}}
+const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物"}
+const GAME_VERSION="24.5"
+var aquarium:Node3D
 var wetland:Node3D
 var aviary:Node3D
 var arboreal:RefCounted
@@ -169,6 +170,8 @@ func _ready():
 	arboreal=preload("res://ParkArboreal.gd").new(self)
 	aviary=preload("res://ParkAviary.gd").new(self)
 	add_child(aviary)
+	aquarium=preload("res://ParkAquarium.gd").new(self)
+	add_child(aquarium)
 	progress=preload("res://ParkProgress.gd").new(self)
 	add_child(progress)
 	var first_game:=save_path==SAVE and not FileAccess.file_exists(save_path)
@@ -219,7 +222,9 @@ func build_ui():
 	wetland_font.data=Marshalls.base64_to_raw(preload("res://ParkWetlandFont.gd").DATA).decompress(preload("res://ParkWetlandFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
 	var bird_font := FontFile.new()
 	bird_font.data=Marshalls.base64_to_raw(preload("res://ParkBirdFont.gd").DATA).decompress(preload("res://ParkBirdFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	font.fallbacks=[extra_font,wetland_font,bird_font]
+	var marine_font := FontFile.new()
+	marine_font.data=Marshalls.base64_to_raw(preload("res://ParkMarineFont.gd").DATA).decompress(preload("res://ParkMarineFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	font.fallbacks=[extra_font,wetland_font,bird_font,marine_font]
 	theme.default_font = font
 	theme.default_font_size = 16
 	ux=preload("res://ParkUI.gd").new(self)
@@ -469,6 +474,7 @@ func starter_birth_slot(i: int) -> Vector3:
 
 func birth_position(i: int) -> Vector3:
 	var origin: Vector3=animals[i].position
+	if aquarium!=null and preload("res://ParkSpecies.gd").MARINE.has(population.records[i].species):return aquarium.safe_position(population.records[i].species,habitats.region_at(construction.cell(origin)))
 	if relocated[i] and construction.wet_cells.has(construction.cell(origin)):
 		var id:int=habitats.region_at(construction.cell(origin))
 		if habitats.usable(id):origin=cell_slot(i,habitats.regions[id].entries[0])
@@ -498,9 +504,11 @@ func append_individual(record: Dictionary,pos: Vector3,home: bool):
 	brains.append(preload("res://ParkAnimalBrain.gd").new(id-1))
 	welfare.individuals.append(welfare.DEFAULT.duplicate())
 	population.apply_traits(animals.size()-1)
+	if aquarium!=null and home and preload("res://ParkSpecies.gd").MARINE.has(record.species):aquarium.place_animal(animals.size()-1,habitats.region_at(construction.cell(pos)))
 	players[-1].speed_scale=0.0 if clock.suspended else float(clock.speed)
 
 func remove_individual(i: int):
+	if aquarium!=null:aquarium.release(int(animals[i].get_meta("population_uid",-1)))
 	if aviary!=null:aviary.release(int(animals[i].get_meta("population_uid",-1)))
 	if wetland!=null:wetland.release(int(animals[i].get_meta("population_uid",-1)))
 	if arboreal!=null:arboreal.release(int(animals[i].get_meta("population_uid",-1)))
@@ -525,6 +533,7 @@ func remove_individual(i: int):
 	population_changed()
 
 func population_changed():
+	if aquarium!=null:aquarium.reconcile()
 	if ecology!=null: ecology.invalidate()
 	guests.refresh_views()
 	draw_buttons()
@@ -635,6 +644,7 @@ func draw_buttons():
 			button("移除設施",remove_facility).disabled = not welfare.facilities.has(habitat_target)
 			button("返回棲地",toggle_facilities)
 			return
+		button("水族館",open_aquarium)
 		button("上一隻",cycle_habitat_animal.bind(-1)).disabled = animals.size()<2
 		button("下一隻",cycle_habitat_animal.bind(1)).disabled = animals.size()<2
 		button("原棲地",select_starter)
@@ -648,6 +658,7 @@ func draw_buttons():
 		button("返回",exit_habitat)
 		return
 	if not build_mode.is_empty():
+		button("水族館",open_aquarium)
 		button("步道", select_build_mode.bind("path")).disabled = build_mode == "path"
 		button("圍欄", select_build_mode.bind("fence")).disabled = build_mode == "fence"
 		button("大門", select_build_mode.bind("gate")).disabled = build_mode == "gate"
@@ -957,7 +968,7 @@ func construction_tap(p: Vector3):
 		else:
 			build_end_selected = true
 		build_plan = construction.path_preview(build_anchor,point,build_style,build_theme,build_replace) if build_mode == "path" else construction.fence_preview(build_anchor,point,build_style,build_theme,build_replace)
-	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or aviary.props.has(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
+	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or aviary.props.has(c) or aquarium.occupied(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
 		build_plan.valid=false
 	var anchor: Vector3 = construction.cell_world(build_anchor) if build_mode == "path" else construction.vertex_world(build_anchor)
 	var price: int = build_plan.get("price",0)
@@ -980,12 +991,18 @@ func apply_construction():
 		info="緊急閉園期間請先修復大門及捕捉動物。"
 		refresh()
 		return
-	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or aviary.props.has(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
+	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or aviary.props.has(c) or aquarium.occupied(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
 		return
 	var before := construction.snapshot()
 	if not construction.commit(build_plan,cash):
 		return
 	habitats.rebuild()
+	for c in aquarium.tanks:
+		if not habitats.usable(habitats.region_at(c)):
+			construction.restore(before);habitats.rebuild();info="請先拆除空水族館或轉移動物。";refresh();return
+	for g in visitors:
+		if g.has("aquarium_tour"):
+			construction.restore(before);habitats.rebuild();info="請等待水下遊客離開。";refresh();return
 	for c in construction.wet_cells:
 		if not wetland.dry_connected(habitats.region_at(c),construction.wet_cells):
 			construction.restore(before);habitats.rebuild();info="請先排水，保留安全岸線。";refresh();return
@@ -1043,6 +1060,7 @@ func reconcile_habitats():
 	if aviary!=null:aviary.reconcile()
 	if wetland!=null:wetland.clear_animals();wetland.reconcile();wetland.recover()
 	if arboreal!=null:arboreal.clear()
+	if aquarium!=null:aquarium.reconcile()
 	if ecology!=null: ecology.invalidate()
 	if is_instance_valid(habitat_art): habitat_art.reconcile()
 	for c in welfare.facilities.keys():
@@ -1081,6 +1099,14 @@ func enter_habitat():
 	info = "已辨識 %d 個新棲地。選動物，再點選封閉區域。" % habitats.regions.size()
 	draw_buttons()
 	refresh()
+
+func open_aquarium():
+	if habitat_mode:exit_habitat()
+	if not build_mode.is_empty():exit_construction()
+	habitat_art.open()
+	habitat_art.category=11
+	habitat_art.page=0
+	habitat_art.update()
 
 func exit_habitat():
 	habitat_mode = false
@@ -1168,8 +1194,8 @@ func transfer_animal():
 	if animals.is_empty() or not destination_valid():
 		return
 	var i := habitat_animal
-	if crisis.escaped(i) or crisis.ill(i):
-		info="患病或逃脫個體須先處理危機。"
+	if crisis.escaped(i) or (crisis.ill(i) and not (preload("res://ParkSpecies.gd").MARINE.has(population.records[i].species) and aquarium.isolation(destination_id()) and aquarium.members(destination_id()).is_empty())):
+		info="患病個體須先處理危機，或轉至合格海洋隔離醫療槽。"
 		refresh()
 		return
 	var species: String=population.records[i].species
@@ -1178,6 +1204,7 @@ func transfer_animal():
 		info=reason
 		refresh()
 		return
+	aquarium.release(population.records[i].id)
 	aviary.release(population.records[i].id)
 	arboreal.release(population.records[i].id)
 	wetland.release(population.records[i].id)
@@ -1200,6 +1227,7 @@ func transfer_animal():
 				break
 		relocated[i] = true
 		animals[i].position = cell_slot(i,entry)
+		if preload("res://ParkSpecies.gd").MARINE.has(species):aquarium.place_animal(i,id)
 	eating[i] = 0.0
 	ecology.invalidate()
 	brains[i].reset()
@@ -1231,7 +1259,7 @@ func food_supply(kind: String) -> Dictionary:
 	return habitat_eucalyptus if kind=="eucalyptus" else habitat_meat if kind=="meat" else habitat_food
 
 func feed_cost(kind: String) -> int:
-	return {"plant":12,"meat":18,"eucalyptus":20,"bamboo":19,"fruit":17,"primate":22,"fish":22,"aquatic":20,"seed":15,"insect":20}.get(kind,12)
+	return {"plant":12,"meat":18,"eucalyptus":20,"bamboo":19,"fruit":17,"primate":22,"fish":22,"aquatic":20,"seed":15,"insect":20,"algae":14,"seagrass":18,"plankton":24}.get(kind,12)
 
 func add_habitat_food(c: Vector2i,kind: String):
 	var supply:=food_supply(kind)
@@ -1239,6 +1267,9 @@ func add_habitat_food(c: Vector2i,kind: String):
 	construction_view.show_food(habitat_food,habitat_meat)
 
 func feed_target(id:int,kind:String="plant")->Variant:
+	if aquarium!=null:
+		var marine_feeder:Variant=aquarium.feeder(id)
+		if marine_feeder!=null:return marine_feeder
 	if kind=="eucalyptus":return arboreal.rack(id)
 	if aviary!=null:
 		var bird_feeder:Variant=aviary.feeder(id,kind)
@@ -1291,7 +1322,7 @@ func facility_valid(kind: String) -> bool:
 	if not habitat_mode or not facility_mode or habitat_starter or not habitats.usable(destination_id()):
 		return false
 	var c: Vector2i = habitat_target
-	return construction.flat_cell(c) and not wetland.props.has(c) and not aviary.props.has(c) and not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and not habitat_eucalyptus.has(c) and not specialist_food.values().any(func(supply):return supply.get(c,0)>0) and cash >= facility_cost(kind)
+	return construction.flat_cell(c) and not wetland.props.has(c) and not aviary.props.has(c) and not aquarium.occupied(c) and not habitat_art.items.has(c) and not welfare.facilities.has(c) and not habitats.regions[destination_id()].entries.has(c) and not habitat_food.has(c) and not habitat_meat.has(c) and not habitat_eucalyptus.has(c) and not specialist_food.values().any(func(supply):return supply.get(c,0)>0) and cash >= facility_cost(kind)
 
 func facility_cost(kind:String)->int:
 	return {"water":24,"rest":20,"large_water":48,"food":40}.get(kind,999999)
@@ -1346,6 +1377,9 @@ func habitat_needs(i: int) -> Vector2:
 				count+=1
 				if population.stage(population.records[j])!="幼年": adults+=1
 	var area := float(habitats.regions[id].area) if id >= 0 else (79.2 if not relocated[i] else 0.0)
+	if aquarium!=null and preload("res://ParkSpecies.gd").MARINE.has(population.records[i].species):
+		var report:float=aquarium.capacity_score(i)
+		return Vector2(report,ecology.social_score(i,count,report,adults))
 	return Vector2(clampf(area/maxf(need,1)*100,0,100),ecology.social_score(i,count,clampf(area/maxf(need,1)*100,0,100),adults) if ecology!=null else (100.0 if count>=profile.social else 35.0))
 
 func welfare_scores(i: int) -> Array[float]:
@@ -1566,6 +1600,7 @@ func set_speed(value: int):
 func simulate(dt: float):
 	elapsed += dt
 	wetland.step(dt)
+	aquarium.step(dt)
 	ecology.step(dt)
 	for i in animals.size():
 		step_animal(i, dt)
@@ -1823,6 +1858,11 @@ func move_animal(i: int,target: Vector3,dt: float) -> bool:
 func near_companion(i: int,j: int) -> bool:
 	if j<0 or not same_habitat(i,j) or animals[i].position.distance_to(animals[j].position)>1.45:
 		return false
+	if preload("res://ParkSpecies.gd").MARINE.has(population.records[i].species):
+		var c:Vector2i=construction.cell(animals[i].position)
+		var d:Vector2i=construction.cell(animals[j].position)
+		var cells:Dictionary=aquarium.space(habitats.region_at(c),population.records[i].species).cells
+		return cells.has(c) and cells.has(d) and (c==d or Vector2(c-d).length()==1)
 	return safe_step(i,animals[i].position,animals[j].position)
 
 func use_food(i: int):
@@ -1977,10 +2017,11 @@ func step_animal(i: int,dt: float):
 		return
 	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
-	var flying:Variant=aviary.step_animal(i,dt)
-	var aquatic:Variant=wetland.step_animal(i,dt) if flying==null else null
-	var tree:Variant=arboreal.step(i,dt) if aquatic==null and flying==null else null
-	var active:String=str(flying) if flying!=null else str(aquatic) if aquatic!=null else behavior_tick(i,dt) if tree==null else str(tree)
+	var marine:Variant=aquarium.step_animal(i,dt)
+	var flying:Variant=aviary.step_animal(i,dt) if marine==null else null
+	var aquatic:Variant=wetland.step_animal(i,dt) if marine==null and flying==null else null
+	var tree:Variant=arboreal.step(i,dt) if marine==null and aquatic==null and flying==null else null
+	var active:String=str(marine) if marine!=null else str(flying) if flying!=null else str(aquatic) if aquatic!=null else behavior_tick(i,dt) if tree==null else str(tree)
 	var record:Dictionary=population.records[i]
 	if flying==null and record.species in preload("res://ParkSpecies.gd").PHASE244:
 		if aviary.use_bath(i,dt):active="water"
@@ -2124,6 +2165,7 @@ func persist():
 	file.set_value("park","habitat_art",habitat_art.snapshot())
 	file.set_value("park","wetland",wetland.snapshot())
 	file.set_value("park","aviary",aviary.snapshot())
+	file.set_value("park","aquarium",aquarium.snapshot())
 	file.set_value("park","tutorial_step",guide.step)
 	file.set_value("park","tutorial_v2",guide.tutorial.snapshot())
 	file.set_value("park","progress",progress.snapshot())
@@ -2219,6 +2261,7 @@ func restore():
 	wetland.recover()
 	aviary.restore(file.get_value("park","aviary",{}))
 	aviary.reconcile()
+	aquarium.restore(file.get_value("park","aquarium",{}))
 	for i in animals.size():
 		if population.records[i].species in preload("res://ParkSpecies.gd").PHASE244 and relocated[i] and construction.wet_cells.has(construction.cell(animals[i].position)):aviary.ground(i)
 	population.reconcile_nests()

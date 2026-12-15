@@ -129,7 +129,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	body.add_child(model)
 	model.set_meta("procedural",original)
 	if not original:
-		model.rotation.y=PI/2
+		model.rotation.y=0.0 if preload("res://ParkSpecies.gd").MARINE.has(species) else PI/2
 		if species in ["rockhopper","beaver"]:model.rotation.x=-PI/2
 	if species=="capybara":
 		model.scale=Vector3.ONE*1.5
@@ -153,13 +153,20 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 		body.set_meta("focus_height",bounds.size.y*factor*0.45)
 	# These eight authored models used sRGB palette values in a linear GLTF slot.
 	# Correct once on the shared imported materials (not per animal instance).
-	if (species in preload("res://ParkSpecies.gd").PHASE243 and species not in ["rockhopper","beaver"]) or species in preload("res://ParkSpecies.gd").PHASE244:
+	if (species in preload("res://ParkSpecies.gd").PHASE243 and species not in ["rockhopper","beaver"]) or species in preload("res://ParkSpecies.gd").PHASE244 or species in ["whale_shark","ocellaris_clownfish","ichthyosaurus","mosasaurus","plesiosaurus","california_sea_lion","sea_otter","hawksbill","reef_manta","giant_pacific_octopus","moon_jelly"]:
 		for piece:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 			for n in piece.mesh.get_surface_count():
 				var mat:Material=piece.get_active_material(n)
 				if mat is StandardMaterial3D and not mat.has_meta("pond_wetland_palette"):
 					mat.albedo_color=mat.albedo_color.srgb_to_linear()
 					mat.set_meta("pond_wetland_palette",true)
+	if species in ["blacktip_reef_shark","scalloped_hammerhead","bottlenose_dolphin","dugong","ringed_seal","green_sea_turtle","blue_tang","lionfish","threadfin_butterflyfish"]:
+		for piece:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+			for n in piece.mesh.get_surface_count():
+				var mat:Material=piece.get_active_material(n)
+				if mat is StandardMaterial3D:
+					mat.vertex_color_use_as_albedo=true
+					mat.vertex_color_is_srgb=true
 	model.set_meta("base_y",model.position.y)
 	var player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 	body.set_meta("animation_player",player)
@@ -170,6 +177,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	player.play("idle")
 	var length: float=preload("res://ParkSpecies.gd").DATA[species].length
 	preload("res://ParkAnimalMotion.gd").add_shadow(body,length)
+	if preload("res://ParkSpecies.gd").MARINE.has(species):body.get_meta("contact_shadow").visible=false
 	return body
 
 func set_starter_gate(open: bool):

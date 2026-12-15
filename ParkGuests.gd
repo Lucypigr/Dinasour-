@@ -366,6 +366,7 @@ func choose(g: Dictionary):
 		g.leave=true
 		goal(g,START,"exit")
 		return
+	if park.aquarium!=null and park.aquarium.choose_guest(g):return
 	var profile:Dictionary=EXP.profile(g)
 	var best_score:=0.0
 	var spot:=START
@@ -720,6 +721,7 @@ func step(dt: float):
 			pose(g,dt,true,target-g.node.position)
 			g.node.position=g.node.position.move_toward(target,2.6*dt)
 			if g.node.position.distance_to(target)>.03:continue
+		if park.aquarium!=null and park.aquarium.step_guest(g,dt):continue
 		var travelling_entry:bool=park.construction.entrance_cells.has(park.construction.cell(g.node.position)) and g.state not in ["service","view","idle"]
 		if not travelling_entry:g.age+=dt
 		for i in 4:
@@ -734,7 +736,7 @@ func step(dt: float):
 		e.scenery+=scenery*experience_dt
 		# Scenic enjoyment is earned only while visiting the local area.
 		g.satisfaction=clampf(g.satisfaction+experience_dt*maxf(0,scenery-40)*.002*EXP.profile(g).scenery-experience_dt*EXP.profile(g).comfort*(maxf(0,45-need_min)*0.025+maxi(0,occupancy.get(current,0)-3)*0.15+(100.0-park.staff.public_cleanliness(current))*.012),0,100)
-		if g.state!="exit" and g.age>EXP.profile(g).stay+30.0:
+		if not g.has("aquarium_tour") and g.state!="exit" and g.age>EXP.profile(g).stay+30.0:
 			g.leave=true
 			goal(g,START,"exit")
 		if g.state=="choose":
@@ -844,7 +846,8 @@ func snapshot() -> Dictionary:
 		var data: Dictionary={}
 		for k in ["id","needs","budget","satisfaction","age","paid","visited","observed","services","abandons","leave"]:
 			data[k]=g[k]
-		data["position"]=g.node.position
+		data["position"]=park.construction.cell_world(g.aquarium_tour.path[0]) if g.has("aquarium_tour") else g.node.position
+		data["aquarium_done"]=g.get("aquarium_done",false)
 		data["entering_gate"]=g.get("entering_gate",false)
 		data["exiting_gate"]=g.get("exiting_gate",false)
 		data["extras"]=g.get("extras",[]).duplicate()
@@ -903,6 +906,7 @@ func restore(data: Variant,legacy: Array):
 			g.type=clampi(nonnegative(entry.get("type",posmod(g.id,3))),0,5)
 			g.experience=restore_experience(entry.get("experience",{}))
 			g.roamed=entry.get("roamed",false)==true
+			g.aquarium_done=entry.get("aquarium_done",false)==true
 			apply_style(g)
 			g.extras=entry.get("extras",[]).filter(func(v):return v in ["souvenir","education"]) if entry.get("extras",[]) is Array else []
 			var pos: Variant=entry.get("position")

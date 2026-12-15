@@ -1,0 +1,782 @@
+[
+  {
+    "species": "whale_shark",
+    "triangles": 4040,
+    "materials": 6,
+    "bones": 8,
+    "bytes": 518668,
+    "sha256": "2f3efc09416d3ce64ab8440c20bd48aaf5563f9f9640ccbd4b56769545a761e2",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -1.2690000534057617,
+      -0.164000004529953,
+      -2.765199899673462
+    ],
+    "mesh_local_bounds_max": [
+      1.2690000534057617,
+      1.3899999856948853,
+      2.0576744079589844
+    ],
+    "mesh_local_dimensions": [
+      2.538,
+      1.554,
+      4.822874
+    ]
+  },
+  {
+    "species": "blacktip_reef_shark",
+    "triangles": 1000,
+    "materials": 1,
+    "bones": 5,
+    "bytes": 66224,
+    "sha256": "ed56c2b739c092f805d11d9ef0cf101c01ec75aab55b0aa9abcd6b754e046cfe",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/reef_shark/",
+    "mesh_local_bounds_min": [
+      -0.3344447910785675,
+      0.036645833402872086,
+      -0.8608580827713013
+    ],
+    "mesh_local_bounds_max": [
+      0.3344447910785675,
+      0.4815332889556885,
+      0.7624455690383911
+    ],
+    "mesh_local_dimensions": [
+      0.66889,
+      0.444887,
+      1.623304
+    ]
+  },
+  {
+    "species": "scalloped_hammerhead",
+    "triangles": 1000,
+    "materials": 1,
+    "bones": 5,
+    "bytes": 59852,
+    "sha256": "d161ead5ea1b3a1c6532f3c75cced6c806c22a1f95d1a3a4a48364e6b752a358",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/hammerhead/",
+    "mesh_local_bounds_min": [
+      -0.3893209993839264,
+      0.03561542555689812,
+      -0.9684455990791321
+    ],
+    "mesh_local_bounds_max": [
+      0.389320969581604,
+      0.54793381690979,
+      0.8667928576469421
+    ],
+    "mesh_local_dimensions": [
+      0.778642,
+      0.512318,
+      1.835238
+    ]
+  },
+  {
+    "species": "reef_manta",
+    "triangles": 700,
+    "materials": 5,
+    "bones": 8,
+    "bytes": 275904,
+    "sha256": "79457b2a70a2abfff5c1d35b537ff53789ac4d1e0c9ca51d6970d5823d378f6f",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -2.5,
+      0.19499582052230835,
+      -2.200000047683716
+    ],
+    "mesh_local_bounds_max": [
+      2.5,
+      0.7050041556358337,
+      1.347178339958191
+    ],
+    "mesh_local_dimensions": [
+      5.0,
+      0.510008,
+      3.547178
+    ]
+  },
+  {
+    "species": "bottlenose_dolphin",
+    "triangles": 900,
+    "materials": 1,
+    "bones": 10,
+    "bytes": 83936,
+    "sha256": "ecc4aa8d51aa87757da6013923cffbce9840a254a809cf350b3d024eb6cd3ae7",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/bottlenose_dolphin/",
+    "mesh_local_bounds_min": [
+      -0.5572144389152527,
+      0.03936279937624931,
+      -1.4266633987426758
+    ],
+    "mesh_local_bounds_max": [
+      0.5572144389152527,
+      0.8983440399169922,
+      1.550686001777649
+    ],
+    "mesh_local_dimensions": [
+      1.114429,
+      0.858981,
+      2.977349
+    ]
+  },
+  {
+    "species": "dugong",
+    "triangles": 900,
+    "materials": 1,
+    "bones": 10,
+    "bytes": 83556,
+    "sha256": "4c1e4cdf34e4d9e7130829d34c8397129cc6524919e17aa23a238308ef62de1b",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/dugong/",
+    "mesh_local_bounds_min": [
+      -0.6367508769035339,
+      -0.139292374253273,
+      -1.483610987663269
+    ],
+    "mesh_local_bounds_max": [
+      0.6373222470283508,
+      0.9589970111846924,
+      1.5055402517318726
+    ],
+    "mesh_local_dimensions": [
+      1.274073,
+      1.098289,
+      2.989151
+    ]
+  },
+  {
+    "species": "california_sea_lion",
+    "triangles": 1172,
+    "materials": 5,
+    "bones": 9,
+    "bytes": 332556,
+    "sha256": "a5900043e519a438105e2e85791c7bee1b97d82f48a8bf54e383075a3de2fd6f",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -0.6660000085830688,
+      0.1392230987548828,
+      -1.9199999570846558
+    ],
+    "mesh_local_bounds_max": [
+      0.6660000085830688,
+      1.1779999732971191,
+      1.8300000429153442
+    ],
+    "mesh_local_dimensions": [
+      1.332,
+      1.038777,
+      3.75
+    ]
+  },
+  {
+    "species": "ringed_seal",
+    "triangles": 1500,
+    "materials": 1,
+    "bones": 6,
+    "bytes": 91032,
+    "sha256": "d5acf3b060033b7c4d860c8b878f1f61b28c45b11c350f3e49493e0a10b30fa3",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/ringed_seal/",
+    "mesh_local_bounds_min": [
+      -0.5118091702461243,
+      -0.01292476151138544,
+      -0.7315962910652161
+    ],
+    "mesh_local_bounds_max": [
+      0.5115343332290649,
+      0.673746645450592,
+      0.7439071536064148
+    ],
+    "mesh_local_dimensions": [
+      1.023344,
+      0.686671,
+      1.475503
+    ]
+  },
+  {
+    "species": "sea_otter",
+    "triangles": 1172,
+    "materials": 5,
+    "bones": 9,
+    "bytes": 332480,
+    "sha256": "e06317ea08ebea9fe7aff844c987066253fdee5c4b71755e136865c166ffbfc9",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -0.593999981880188,
+      0.1376858651638031,
+      -1.940000057220459
+    ],
+    "mesh_local_bounds_max": [
+      0.593999981880188,
+      1.0699999332427979,
+      1.75
+    ],
+    "mesh_local_dimensions": [
+      1.188,
+      0.932314,
+      3.69
+    ]
+  },
+  {
+    "species": "green_sea_turtle",
+    "triangles": 800,
+    "materials": 1,
+    "bones": 8,
+    "bytes": 59848,
+    "sha256": "294437f697be4042ec7f8b312e37c22c91dd26de99d84b95c654b708c272e04b",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/green_sea_turtle/",
+    "mesh_local_bounds_min": [
+      -0.8455471396446228,
+      -0.00840546004474163,
+      -0.6125903725624084
+    ],
+    "mesh_local_bounds_max": [
+      0.8447088003158569,
+      0.34998875856399536,
+      0.4681483209133148
+    ],
+    "mesh_local_dimensions": [
+      1.690256,
+      0.358394,
+      1.080739
+    ]
+  },
+  {
+    "species": "hawksbill",
+    "triangles": 1932,
+    "materials": 5,
+    "bones": 9,
+    "bytes": 399916,
+    "sha256": "6678da0d5c6af2b87b44d30eff8bd04d704340d3ecc515ff359734aed0f9a409",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -1.0260000228881836,
+      0.13653302192687988,
+      -1.0800000429153442
+    ],
+    "mesh_local_bounds_max": [
+      1.0260000228881836,
+      1.0399999618530273,
+      1.3031498193740845
+    ],
+    "mesh_local_dimensions": [
+      2.052,
+      0.903467,
+      2.38315
+    ]
+  },
+  {
+    "species": "ocellaris_clownfish",
+    "triangles": 994,
+    "materials": 6,
+    "bones": 6,
+    "bytes": 216424,
+    "sha256": "2cc871a2d298ddad2acb691ba1c5830aeea806a3159acbacf4999e4e4379c195",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -0.19499999284744263,
+      -0.14300000667572021,
+      -1.215000033378601
+    ],
+    "mesh_local_bounds_max": [
+      0.19499999284744263,
+      1.2999999523162842,
+      0.9638809561729431
+    ],
+    "mesh_local_dimensions": [
+      0.39,
+      1.443,
+      2.178881
+    ]
+  },
+  {
+    "species": "blue_tang",
+    "triangles": 700,
+    "materials": 1,
+    "bones": 5,
+    "bytes": 48720,
+    "sha256": "7ab9791f541eadfd122b7ea5307bd1e9819a83b2885e0f105189e70f94f225ea",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/blue_tang/",
+    "mesh_local_bounds_min": [
+      -0.03194819390773773,
+      -4.1940696974052116e-05,
+      -0.21504643559455872
+    ],
+    "mesh_local_bounds_max": [
+      0.03194136172533035,
+      0.25048696994781494,
+      0.2041696161031723
+    ],
+    "mesh_local_dimensions": [
+      0.06389,
+      0.250529,
+      0.419216
+    ]
+  },
+  {
+    "species": "lionfish",
+    "triangles": 1500,
+    "materials": 1,
+    "bones": 5,
+    "bytes": 87552,
+    "sha256": "fc56b1e03464ade6151184b9582e801bd462848abd75e867b4ef9121a7125c21",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/lionfish/",
+    "mesh_local_bounds_min": [
+      -0.21031387150287628,
+      0.0015016719698905945,
+      -0.1894894689321518
+    ],
+    "mesh_local_bounds_max": [
+      0.21031387150287628,
+      0.17868885397911072,
+      0.18362297117710114
+    ],
+    "mesh_local_dimensions": [
+      0.420628,
+      0.177187,
+      0.373112
+    ]
+  },
+  {
+    "species": "threadfin_butterflyfish",
+    "triangles": 956,
+    "materials": 1,
+    "bones": 5,
+    "bytes": 72032,
+    "sha256": "44b7fdfe5807392a8da7bac51fd1835ff78414a384c3ed15e0c764442b9b3578",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "swim",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/butterflyfish/",
+    "mesh_local_bounds_min": [
+      -0.016899658367037773,
+      0.006431860383599997,
+      -0.11525913327932358
+    ],
+    "mesh_local_bounds_max": [
+      0.01688959077000618,
+      0.13095614314079285,
+      0.1094043105840683
+    ],
+    "mesh_local_dimensions": [
+      0.033789,
+      0.124524,
+      0.224663
+    ]
+  },
+  {
+    "species": "giant_pacific_octopus",
+    "triangles": 6208,
+    "materials": 4,
+    "bones": 18,
+    "bytes": 1045884,
+    "sha256": "ea31161cb880f78ef9ed6a6d6731a9abf7333e5b66815d7211afec76dee10240",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -1.551963210105896,
+      0.0969030112028122,
+      -1.552203893661499
+    ],
+    "mesh_local_bounds_max": [
+      1.551963210105896,
+      1.5175104141235352,
+      1.552203893661499
+    ],
+    "mesh_local_dimensions": [
+      3.103926,
+      1.420607,
+      3.104408
+    ]
+  },
+  {
+    "species": "moon_jelly",
+    "triangles": 944,
+    "materials": 3,
+    "bones": 26,
+    "bytes": 934296,
+    "sha256": "7aacee95e507fddaef3c0cf91e4ff532833024bf2e2d50865d29264b0b78b77c",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -1.100000023841858,
+      0.036527324467897415,
+      -1.100000023841858
+    ],
+    "mesh_local_bounds_max": [
+      1.100000023841858,
+      1.600000023841858,
+      1.100000023841858
+    ],
+    "mesh_local_dimensions": [
+      2.2,
+      1.563473,
+      2.2
+    ]
+  },
+  {
+    "species": "mosasaurus",
+    "triangles": 838,
+    "materials": 5,
+    "bones": 10,
+    "bytes": 255000,
+    "sha256": "f42a6b1f67bb4288adddf41e1e164c64d1959f0ba658bcaf2d45c6b4586ea716",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -0.7200000286102295,
+      0.05260000005364418,
+      -3.3424999713897705
+    ],
+    "mesh_local_bounds_max": [
+      0.7200000286102295,
+      1.4199999570846558,
+      2.583911895751953
+    ],
+    "mesh_local_dimensions": [
+      1.44,
+      1.3674,
+      5.926412
+    ]
+  },
+  {
+    "species": "plesiosaurus",
+    "triangles": 844,
+    "materials": 5,
+    "bones": 11,
+    "bytes": 358948,
+    "sha256": "d8a760ebcf1d0e0e57009dadabd86a7e220c5b88b1aa46901b524ec08b36435a",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -1.399999976158142,
+      0.1380702257156372,
+      -1.5199999809265137
+    ],
+    "mesh_local_bounds_max": [
+      1.399999976158142,
+      1.0899999141693115,
+      2.9260001182556152
+    ],
+    "mesh_local_dimensions": [
+      2.8,
+      0.95193,
+      4.446
+    ]
+  },
+  {
+    "species": "ichthyosaurus",
+    "triangles": 826,
+    "materials": 5,
+    "bones": 8,
+    "bytes": 228184,
+    "sha256": "d20965104d6faf4745c8a8edb6c89423a96744b7a0e1f48d3db0edaa93a2e907",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -0.972000002861023,
+      -0.15000000596046448,
+      -2.2255001068115234
+    ],
+    "mesh_local_bounds_max": [
+      0.972000002861023,
+      1.3300000429153442,
+      2.094165325164795
+    ],
+    "mesh_local_dimensions": [
+      1.944,
+      1.48,
+      4.319665
+    ]
+  }
+]

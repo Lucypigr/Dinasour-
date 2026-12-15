@@ -178,7 +178,7 @@ func enclosure_safety(i:int)->float:
 func capable(i: int) -> bool:
 	if i<0 or i>=park.animals.size(): return false
 	var r: Dictionary=park.population.records[i]
-	return park.relocated[i] and park.diet(i)!="plant" and park.population.stage(r)=="成年" and r.pregnancy.is_empty() and not ill(i)
+	return not preload("res://ParkSpecies.gd").MARINE.has(r.species) and park.relocated[i] and park.diet(i)!="plant" and park.population.stage(r)=="成年" and r.pregnancy.is_empty() and not ill(i)
 
 func trigger_escape(i: int,e: Vector3i) -> bool:
 	if closed() or not capable(i) or gate_for(i)!=e or condition(e)>0: return false

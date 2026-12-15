@@ -69,7 +69,7 @@ class Animal:
     phase=2*pi*f/frames
     if hasattr(self,"pose_bird"):bpy.context.scene.frame_set(f+1)
     for b in rig.pose.bones:
-     n=b.name;b.rotation_mode='XYZ';b.rotation_euler=(0,0,0);b.location=(0,0,0)
+     n=b.name;b.rotation_mode='XYZ';b.rotation_euler=(0,0,0);b.location=(0,0,0);b.scale=(1,1,1)
      if n.startswith(('leg','arm')) and not n.endswith(('shin','foot')):
       sign=-1 if 'R' in n else 1
       if 'front' in n:sign=-sign
@@ -106,6 +106,7 @@ class Animal:
       if n=='body' and clip=='bask':b.location.z=-.035
      if hasattr(self,'pose_bird'):self.pose_bird(b,clip,phase,f/frames)
      b.keyframe_insert('rotation_euler',frame=f+1,group=n);b.keyframe_insert('location',frame=f+1,group=n)
+     if self.key=='moon_jelly':b.keyframe_insert('scale',frame=f+1,group=n)
    track=rig.animation_data.nla_tracks.new();track.name=clip;track.strips.new(clip,1,act);rig.animation_data.action=None
    if hasattr(self,'pose_bird'):track.mute=True
   for tr in rig.animation_data.nla_tracks:tr.mute=True

@@ -1,0 +1,442 @@
+[
+  {
+    "draw_calls": 338,
+    "fps": 1.0,
+    "height": 506,
+    "name": "01-reef-overview",
+    "primitives": 188186,
+    "static_mem": 113780021,
+    "video_mem": 28265859,
+    "width": 900
+  },
+  {
+    "draw_calls": 321,
+    "fps": 1.0,
+    "height": 844,
+    "name": "02-portrait-tool",
+    "primitives": 170472,
+    "static_mem": 115317617,
+    "video_mem": 29134633,
+    "width": 390
+  },
+  {
+    "draw_calls": 462,
+    "fps": 2.0,
+    "height": 390,
+    "name": "03-landscape-tool",
+    "primitives": 189744,
+    "static_mem": 115325829,
+    "video_mem": 29097833,
+    "width": 844
+  },
+  {
+    "draw_calls": 271,
+    "fps": 2.0,
+    "height": 506,
+    "name": "04-underwater-guest",
+    "primitives": 264190,
+    "static_mem": 118135439,
+    "video_mem": 30394073,
+    "width": 900
+  },
+  {
+    "draw_calls": 399,
+    "fps": 1.0,
+    "height": 420,
+    "name": "whale_shark-swim",
+    "primitives": 377766,
+    "static_mem": 115791175,
+    "video_mem": 27907071,
+    "width": 720
+  },
+  {
+    "draw_calls": 264,
+    "fps": 1.0,
+    "height": 420,
+    "name": "whale_shark-motion",
+    "primitives": 303816,
+    "static_mem": 115791307,
+    "video_mem": 27907071,
+    "width": 720
+  },
+  {
+    "draw_calls": 330,
+    "fps": 1.0,
+    "height": 420,
+    "name": "blacktip_reef_shark-swim",
+    "primitives": 381368,
+    "static_mem": 115837160,
+    "video_mem": 27445279,
+    "width": 720
+  },
+  {
+    "draw_calls": 306,
+    "fps": 1.0,
+    "height": 420,
+    "name": "blacktip_reef_shark-motion",
+    "primitives": 379364,
+    "static_mem": 115836944,
+    "video_mem": 27445279,
+    "width": 720
+  },
+  {
+    "draw_calls": 352,
+    "fps": 2.0,
+    "height": 420,
+    "name": "scalloped_hammerhead-swim",
+    "primitives": 370290,
+    "static_mem": 115915926,
+    "video_mem": 27436923,
+    "width": 720
+  },
+  {
+    "draw_calls": 316,
+    "fps": 2.0,
+    "height": 420,
+    "name": "scalloped_hammerhead-motion",
+    "primitives": 366292,
+    "static_mem": 115915846,
+    "video_mem": 27436923,
+    "width": 720
+  },
+  {
+    "draw_calls": 378,
+    "fps": 1.0,
+    "height": 420,
+    "name": "reef_manta-swim",
+    "primitives": 364720,
+    "static_mem": 116080849,
+    "video_mem": 27477599,
+    "width": 720
+  },
+  {
+    "draw_calls": 395,
+    "fps": 2.0,
+    "height": 420,
+    "name": "reef_manta-motion",
+    "primitives": 366308,
+    "static_mem": 116080897,
+    "video_mem": 27477599,
+    "width": 720
+  },
+  {
+    "draw_calls": 227,
+    "fps": 3.0,
+    "height": 420,
+    "name": "bottlenose_dolphin-swim",
+    "primitives": 262800,
+    "static_mem": 116068429,
+    "video_mem": 27430715,
+    "width": 720
+  },
+  {
+    "draw_calls": 240,
+    "fps": 3.0,
+    "height": 420,
+    "name": "bottlenose_dolphin-motion",
+    "primitives": 281168,
+    "static_mem": 116071093,
+    "video_mem": 27430715,
+    "width": 720
+  },
+  {
+    "draw_calls": 249,
+    "fps": 2.0,
+    "height": 420,
+    "name": "dugong-swim",
+    "primitives": 294396,
+    "static_mem": 116070841,
+    "video_mem": 27430171,
+    "width": 720
+  },
+  {
+    "draw_calls": 249,
+    "fps": 2.0,
+    "height": 420,
+    "name": "dugong-motion",
+    "primitives": 294396,
+    "static_mem": 116070861,
+    "video_mem": 27430171,
+    "width": 720
+  },
+  {
+    "draw_calls": 350,
+    "fps": 5.0,
+    "height": 420,
+    "name": "california_sea_lion-swim",
+    "primitives": 372464,
+    "static_mem": 116507508,
+    "video_mem": 27540023,
+    "width": 720
+  },
+  {
+    "draw_calls": 400,
+    "fps": 5.0,
+    "height": 420,
+    "name": "california_sea_lion-motion",
+    "primitives": 372300,
+    "static_mem": 116509416,
+    "video_mem": 27540023,
+    "width": 720
+  },
+  {
+    "draw_calls": 327,
+    "fps": 5.0,
+    "height": 420,
+    "name": "ringed_seal-swim",
+    "primitives": 382104,
+    "static_mem": 116260869,
+    "video_mem": 27473483,
+    "width": 720
+  },
+  {
+    "draw_calls": 302,
+    "fps": 5.0,
+    "height": 420,
+    "name": "ringed_seal-motion",
+    "primitives": 378408,
+    "static_mem": 116260881,
+    "video_mem": 27473483,
+    "width": 720
+  },
+  {
+    "draw_calls": 252,
+    "fps": 5.0,
+    "height": 420,
+    "name": "sea_otter-swim",
+    "primitives": 289240,
+    "static_mem": 116438652,
+    "video_mem": 27540143,
+    "width": 720
+  },
+  {
+    "draw_calls": 250,
+    "fps": 5.0,
+    "height": 420,
+    "name": "sea_otter-motion",
+    "primitives": 284928,
+    "static_mem": 116438652,
+    "video_mem": 27540143,
+    "width": 720
+  },
+  {
+    "draw_calls": 244,
+    "fps": 5.0,
+    "height": 420,
+    "name": "green_sea_turtle-swim",
+    "primitives": 288496,
+    "static_mem": 116478873,
+    "video_mem": 27426003,
+    "width": 720
+  },
+  {
+    "draw_calls": 242,
+    "fps": 5.0,
+    "height": 420,
+    "name": "green_sea_turtle-motion",
+    "primitives": 284184,
+    "static_mem": 116478929,
+    "video_mem": 27426003,
+    "width": 720
+  },
+  {
+    "draw_calls": 252,
+    "fps": 5.0,
+    "height": 420,
+    "name": "hawksbill-swim",
+    "primitives": 290760,
+    "static_mem": 116521696,
+    "video_mem": 27636171,
+    "width": 720
+  },
+  {
+    "draw_calls": 250,
+    "fps": 5.0,
+    "height": 420,
+    "name": "hawksbill-motion",
+    "primitives": 286448,
+    "static_mem": 116521696,
+    "video_mem": 27636171,
+    "width": 720
+  },
+  {
+    "draw_calls": 255,
+    "fps": 5.0,
+    "height": 420,
+    "name": "ocellaris_clownfish-swim",
+    "primitives": 293648,
+    "static_mem": 116643151,
+    "video_mem": 27512879,
+    "width": 720
+  },
+  {
+    "draw_calls": 438,
+    "fps": 5.0,
+    "height": 420,
+    "name": "ocellaris_clownfish-motion",
+    "primitives": 382210,
+    "static_mem": 116651715,
+    "video_mem": 27512879,
+    "width": 720
+  },
+  {
+    "draw_calls": 247,
+    "fps": 1.0,
+    "height": 420,
+    "name": "blue_tang-swim",
+    "primitives": 293084,
+    "static_mem": 116213126,
+    "video_mem": 27422715,
+    "width": 720
+  },
+  {
+    "draw_calls": 248,
+    "fps": 1.0,
+    "height": 420,
+    "name": "blue_tang-motion",
+    "primitives": 293096,
+    "static_mem": 116213126,
+    "video_mem": 27422715,
+    "width": 720
+  },
+  {
+    "draw_calls": 247,
+    "fps": 1.0,
+    "height": 420,
+    "name": "lionfish-swim",
+    "primitives": 296718,
+    "static_mem": 116287694,
+    "video_mem": 27472707,
+    "width": 720
+  },
+  {
+    "draw_calls": 245,
+    "fps": 1.0,
+    "height": 420,
+    "name": "lionfish-motion",
+    "primitives": 294660,
+    "static_mem": 116287730,
+    "video_mem": 27472707,
+    "width": 720
+  },
+  {
+    "draw_calls": 245,
+    "fps": 2.0,
+    "height": 420,
+    "name": "threadfin_butterflyfish-swim",
+    "primitives": 293572,
+    "static_mem": 116424720,
+    "video_mem": 27452507,
+    "width": 720
+  },
+  {
+    "draw_calls": 351,
+    "fps": 2.0,
+    "height": 420,
+    "name": "threadfin_butterflyfish-motion",
+    "primitives": 384124,
+    "static_mem": 116433180,
+    "video_mem": 27452507,
+    "width": 720
+  },
+  {
+    "draw_calls": 256,
+    "fps": 2.0,
+    "height": 420,
+    "name": "giant_pacific_octopus-swim",
+    "primitives": 310296,
+    "static_mem": 117292479,
+    "video_mem": 28186111,
+    "width": 720
+  },
+  {
+    "draw_calls": 256,
+    "fps": 2.0,
+    "height": 420,
+    "name": "giant_pacific_octopus-motion",
+    "primitives": 310296,
+    "static_mem": 117292543,
+    "video_mem": 28186111,
+    "width": 720
+  },
+  {
+    "draw_calls": 251,
+    "fps": 3.0,
+    "height": 420,
+    "name": "moon_jelly-swim",
+    "primitives": 295606,
+    "static_mem": 118083309,
+    "video_mem": 27510631,
+    "width": 720
+  },
+  {
+    "draw_calls": 251,
+    "fps": 3.0,
+    "height": 420,
+    "name": "moon_jelly-motion",
+    "primitives": 295606,
+    "static_mem": 118083309,
+    "video_mem": 27510631,
+    "width": 720
+  },
+  {
+    "draw_calls": 410,
+    "fps": 1.0,
+    "height": 420,
+    "name": "mosasaurus-swim",
+    "primitives": 358018,
+    "static_mem": 116465401,
+    "video_mem": 27497187,
+    "width": 720
+  },
+  {
+    "draw_calls": 424,
+    "fps": 1.0,
+    "height": 420,
+    "name": "mosasaurus-motion",
+    "primitives": 367784,
+    "static_mem": 116465401,
+    "video_mem": 27497187,
+    "width": 720
+  },
+  {
+    "draw_calls": 401,
+    "fps": 1.0,
+    "height": 420,
+    "name": "plesiosaurus-swim",
+    "primitives": 372604,
+    "static_mem": 116682900,
+    "video_mem": 27497611,
+    "width": 720
+  },
+  {
+    "draw_calls": 405,
+    "fps": 2.0,
+    "height": 420,
+    "name": "plesiosaurus-motion",
+    "primitives": 363642,
+    "static_mem": 116683056,
+    "video_mem": 27497611,
+    "width": 720
+  },
+  {
+    "draw_calls": 345,
+    "fps": 3.0,
+    "height": 420,
+    "name": "ichthyosaurus-swim",
+    "primitives": 366596,
+    "static_mem": 116453543,
+    "video_mem": 27495199,
+    "width": 720
+  },
+  {
+    "draw_calls": 230,
+    "fps": 1.0,
+    "height": 420,
+    "name": "ichthyosaurus-motion",
+    "primitives": 257178,
+    "static_mem": 116453543,
+    "video_mem": 27495199,
+    "width": 720
+  }
+]

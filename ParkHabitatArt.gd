@@ -6,8 +6,8 @@ const CATALOG=preload("res://ParkBuildCatalog.gd")
 const MODELS=preload("res://ParkSceneryModels.gd")
 const ITEMS=CATALOG.PROPS
 const ITEM_LIMIT=160
-const CATEGORIES=CATALOG.PAGES+[[],[]]
-const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景","濕地水域","鳥園"]
+const CATEGORIES=CATALOG.PAGES+[[],[],[]]
+const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景","濕地水域","鳥園","水族館"]
 var themes:Dictionary={}
 var rotations:Dictionary={}
 var paid:Dictionary={}
@@ -103,6 +103,7 @@ func decor_cell(c: Variant) -> bool:
 
 func free_cell(c: Variant,decor:=false) -> bool:
 	if park.aviary!=null and park.aviary.props.has(c):return false
+	if park.aquarium!=null and park.aquarium.occupied(c):return false
 	if park.wetland!=null and (park.wetland.props.has(c) or park.construction.wet_cells.has(c)):return false
 	if not (decor_cell(c) if decor else valid_cell(c)) or not park.construction.flat_cell(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return false
 	for supply in park.specialist_food.values():
@@ -381,6 +382,7 @@ func open():
 
 func close():
 	if park.wetland.viewing!=null:park.wetland.observe(park.wetland.viewing)
+	if park.aquarium!=null and park.aquarium.visiting!=null:park.aquarium.observe(park.aquarium.visiting)
 	active=false
 	cancel_prop()
 	park.terrain_editor.select(null)
@@ -418,6 +420,7 @@ func refresh_target():
 		status="已選擇地格" if valid else "點選園區空地" if category==2 or category>=4 else "請選擇封閉新棲地"
 
 func details() -> String:
+	if category==11:return park.aquarium.details(target)+"\n"+status
 	if category==10:return park.aviary.details(target)+"\n"+status
 	if category==9:
 		return "濕地｜實際池水 %.2f m｜水格 %d｜水質 %d%%｜水域活動 %d\n%s"%[park.wetland.depth(target) if target is Vector2i else 0.0,park.construction.wet_cells.size(),roundi(park.wetland.pool_quality(region())),park.wetland.visits,status]
@@ -540,6 +543,20 @@ func buttons():
 	menu.set_meta("base_title","分類")
 	park.buttons.add_child(menu)
 	menu.item_selected.connect(func(i):category=i;page=0;cancel_prop();refresh_target();update())
+	if category==11:
+		if page==0:
+			for k in park.aquarium.THEMES:park.button(park.aquarium.THEMES[k][0],park.aquarium.preset.bind(target,k))
+		elif page==1:
+			for pair in [["新增/加深水槽","deepen"],["降低水深","shallower"],["拆除水槽格","remove"],["冷水","cold"],["熱帶","tropical"],["淡水","fresh"],["海水","salt"]]:park.button(pair[0],park.aquarium.edit.bind(target,pair[1]))
+		elif page==2:
+			for pair in [["透明隧道","straight"],["轉角隧道","corner"],["隧道出入口","entrance"],["水下觀景大廳","hall"],["拆除隧道","remove"]]:park.button(pair[0],park.aquarium.tunnel_edit.bind(target,pair[1]))
+			park.button("切換水下鏡頭",park.aquarium.observe.bind(target))
+		else:
+			for k in park.aquarium.PROPS.keys().slice((page-3)*4,(page-2)*4):park.button(park.aquarium.PROPS[k][0],park.aquarium.place.bind(target,k))
+			park.button("拆除設施",park.aquarium.remove_prop.bind(target))
+		park.button("下一頁",func():page=(page+1)%8;update())
+		park.button("返回",close)
+		return
 	if category==10:
 		if not park.aviary.hint_seen:
 			status="先圈選棲地並連接道路入口，再選擇圍欄與屋頂。錯誤結構將暫停飛行。"

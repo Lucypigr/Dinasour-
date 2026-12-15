@@ -2,9 +2,9 @@ extends Node
 ## Fossil and conservation progression shares the simulation clock and population.
 const SPECIES=preload("res://ParkSpecies.gd").DATA
 const DINOS=preload("res://ParkSpecies.gd").PREHISTORIC
-const MODERN=["tiger","elephant","rhino","jaguar","hippo","koala"]+preload("res://ParkSpecies.gd").PHASE242+preload("res://ParkSpecies.gd").PHASE243+preload("res://ParkSpecies.gd").BIRDS_244
+const MODERN=["tiger","elephant","rhino","jaguar","hippo","koala"]+preload("res://ParkSpecies.gd").PHASE242+preload("res://ParkSpecies.gd").PHASE243+preload("res://ParkSpecies.gd").BIRDS_244+preload("res://ParkSpecies.gd").MARINE_MODERN
 const OLD_LOCKED=["stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","spinosaurus","tiger","elephant"]
-const LOCKED=OLD_LOCKED+preload("res://ParkSpecies.gd").NEW_DINOS+preload("res://ParkSpecies.gd").EXTRA_DINOS+["rhino","jaguar","hippo","koala"]+preload("res://ParkSpecies.gd").PHASE242+preload("res://ParkSpecies.gd").PHASE243+preload("res://ParkSpecies.gd").PHASE244
+const LOCKED=OLD_LOCKED+preload("res://ParkSpecies.gd").NEW_DINOS+preload("res://ParkSpecies.gd").EXTRA_DINOS+["rhino","jaguar","hippo","koala"]+preload("res://ParkSpecies.gd").PHASE242+preload("res://ParkSpecies.gd").PHASE243+preload("res://ParkSpecies.gd").PHASE244+preload("res://ParkSpecies.gd").PHASE245
 const LAB_COST=90
 const HATCHERY_COST=75
 const EXPEDITION_COST=24
@@ -142,6 +142,10 @@ func hatch(k: String,gender: String,cell: Variant) -> bool:
 	var uid: int=park.population.next_id
 	park.population.next_id+=1
 	var child: Dictionary=park.population.founder(uid,"%s %d"%[SPECIES[k].name,uid],gender,0.0,park.population.rng.randf(),k)
+	if k in preload("res://ParkSpecies.gd").MARINE_REPTILES:
+		var embryo:Dictionary={"child":child,"remaining":SPECIES[k].incubation,"position":park.aquarium.safe_position(k,id),"relocated":true,"marine_embryo":true}
+		park.population.eggs.append(embryo)
+		return finish("史前海洋人工復育中（胎生推測），已預留水槽容量")
 	var egg: Dictionary={"child":child,"remaining":SPECIES[k].incubation,"position":park.cell_slot(uid,cell),"relocated":true}
 	park.population.eggs.append(egg)
 	park.population.draw_egg(egg)

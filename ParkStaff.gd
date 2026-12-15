@@ -65,7 +65,7 @@ func road(c: Vector2i) -> bool:
 	return starter_road(c) or park.construction.paths.has(c) or park.construction.entrance_cells.has(c)
 
 func walkable(c: Vector2i) -> bool:
-	if park.construction.wet_cells.has(c):return false
+	if park.construction.wet_cells.has(c) or (park.aquarium!=null and park.aquarium.water(c)):return false
 	return road(c) or starter_inside(c) or (c==PREP and prep_built) or (c==REST and rest_built) or park.habitats.usable(park.habitats.region_at(c))
 
 func allowed(a: Vector2i,b: Vector2i) -> bool:
@@ -323,6 +323,8 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 					if park.habitats.region_at(f)==id:amount+=int(supply[f])
 				if amount<=1 and same_zone(c,zone) and park.cash>=park.feed_cost(kind):
 					result.append({"kind":"feed","target":c,"starter":false,"priority":110 if park.hunger[i]<30 else 80,"diet":kind})
+	for c in park.aquarium.props:
+		if park.aquarium.service_target(c) and same_zone(c,zone) and park.cash>=REPAIR_COST:result.append({"kind":"filter","target":c,"priority":85})
 	for c in park.wetland.props:
 		if park.wetland.filter_target(c) and same_zone(c,zone) and park.cash>=REPAIR_COST:result.append({"kind":"filter","target":c,"priority":85})
 	for c in waste:
@@ -362,7 +364,7 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 	if w.get("role","keeper") in ["keeper","vet"] and patrol_clock>=float(w.get("patrol_due",INF)):
 		for offset in park.animals.size():
 			var i:=posmod(offset+int(patrol_clock/30)+int(w.get("id",0)),park.animals.size())
-			var c:=animal_cell(i)
+			var c:=vet_target(i) if park.aquarium!=null and park.aquarium.water(animal_cell(i)) else animal_cell(i)
 			if not park.crisis.escaped(i) and same_zone(c,zone):
 				result.append({"kind":"patrol","target":c,"priority":5})
 				break
@@ -463,7 +465,7 @@ func job_valid(job: Dictionary) -> bool:
 				if total<=1 and kind in park.food_options(i) and park.relocated[i] and park.habitats.region_at(animal_cell(i))==id:
 					return true
 			return false
-		"filter":return park.wetland.filter_target(c) and park.cash>=REPAIR_COST
+		"filter":return (park.wetland.filter_target(c) or park.aquarium.service_target(c)) and park.cash>=REPAIR_COST
 		"clean": return waste.get(c,0)>0
 		"repair": return park.welfare.facilities.has(c) and condition.get(c,100)<60
 		"water": return park.welfare.facilities.get(c)=="water" and water_stock.get(c,park.welfare.water_capacity(c))<45 and serviceable(c)
@@ -501,7 +503,9 @@ func complete_job(w: Dictionary):
 					b.reconsider=0.0
 			else:completed=false
 		"filter":
-			park.cash-=REPAIR_COST;repairs_spent+=REPAIR_COST;park.wetland.clean(c)
+			park.cash-=REPAIR_COST;repairs_spent+=REPAIR_COST
+			if park.aquarium.props.has(c):park.aquarium.maintain(c)
+			else:park.wetland.clean(c)
 		"clean":
 			waste.erase(c)
 			draw_waste()

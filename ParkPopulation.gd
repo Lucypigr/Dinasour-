@@ -340,6 +340,7 @@ func eligible(i: int) -> bool:
 	return r.get("breeding",true) and not park.crisis.ill(i) and not park.crisis.escaped(i) and stage(r)=="成年" and r.cooldown<=0 and r.pregnancy.is_empty() and park.welfare_scores(i).min()>=55 and park.welfare.overall(park.welfare_scores(i))>=72
 
 func room(i: int) -> bool:
+	if preload("res://ParkSpecies.gd").MARINE.has(records[i].species):return park.aquarium.rejection(records[i].species,park.crisis.home_id(i)).is_empty()
 	var required: float=profile(records[i]).area
 	for j in records.size():
 		if park.same_habitat(i,j):
@@ -398,6 +399,11 @@ func finish_pregnancy(i: int):
 		var egg: Dictionary={"child":child,"remaining":profile(r).incubation,"position":pos,"relocated":park.relocated[i]}
 		if nest is Vector2i:
 			egg.nest=nest;egg.position=park.construction.cell_world(nest)
+		if r.species in ["green_sea_turtle","hawksbill"]:
+			var space:Dictionary=park.aquarium.space(park.crisis.home_id(i),r.species)
+			if space.shore!=null:
+				egg.position=park.construction.cell_world(space.shore)
+				for d:Vector2i in park.aquarium.DIR:egg.position.y=maxf(egg.position.y,park.aquarium.depth(space.shore+d))
 		eggs.append(egg)
 		draw_egg(egg)
 		last_event="%s 產蛋"%r.name
@@ -414,7 +420,8 @@ func add_child_record(child: Dictionary,pos: Vector3,relocated: bool):
 	park.population_changed()
 
 func draw_egg(egg: Dictionary):
-	egg.position=park.construction.grounded(egg.position)
+	if egg.get("marine_embryo",false):return
+	if not preload("res://ParkSpecies.gd").MARINE.has(egg.child.species):egg.position=park.construction.grounded(egg.position)
 	var height:float=0.0
 	if egg.get("nest") is Vector2i and park.aviary!=null and park.aviary.props.has(egg.nest):height=float(park.aviary.PROPS[park.aviary.props[egg.nest]][2])
 	var n: Node3D=park.shape(park,egg.position+Vector3.UP*(0.24+height),Vector3(0.34,0.48,0.34),"efe0b6",true)

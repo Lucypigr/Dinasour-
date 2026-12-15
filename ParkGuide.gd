@@ -666,6 +666,12 @@ func update_catalog(key: String):
 		var f:Array=CATALOG.FLIGHT[key]
 		text+="翼展 %.1f m｜屋頂 %.1f m｜飛行體積 %.0f m³（遊戲值）\n"%[f[0],f[1],f[2]] if f[0]>0 else "不具飛行能力｜夜行地面覓食\n"
 		if key in CATALOG.PTEROSAURS:text+="翼膜、骨架及化石為已知證據；飛行、社交、繁殖數值是遊戲化推測。\n"
+	if CATALOG.MARINE.has(key):
+		var marine:Dictionary=CATALOG.MARINE[key]
+		text+="海水 %.0f‰｜水溫 %.0f°C｜水深 %.1f m｜游泳體積 %.0f m³（遊戲值）\n"%[marine.salinity,marine.temperature,marine.depth,marine.volume]
+		text+=("需定期換氣｜" if marine.air else "全水域活動｜")+("需休息／產卵岸" if marine.shore else "不應移動到陸地")+"\n"
+		if key in CATALOG.MARINE_REPTILES:text+="化石支持其類群水中胎生；此物種繁殖、游泳及社交細節為遊戲化推測。\n"
+		if key=="moon_jelly":text+="水母以水中幼體與水螅期簡化為遊戲繁殖週期。\n"
 	var meta:Dictionary=CATALOG.META.get(key,{})
 	if not meta.is_empty():text=meta.english+"｜"+meta.scientific+"\n"+meta.region+"\n"+text
 	text+="價格 %d｜面積 %d｜建議空間 %d｜%s\n"%[SPECIES[key].price,SPECIES[key].area,SPECIES[key].space,"已解鎖" if park.research.unlocked(key) else "未解鎖"]

@@ -24,7 +24,7 @@ func frames():
 func run():
 	root.size=Vector2i(820,400)
 	var keys:Array=S.NEW_MODERN+S.NEW_DINOS
-	check(S.DATA.size()==17+keys.size()+S.EXTRA_MODERN.size()+S.EXTRA_DINOS.size()+S.PTEROSAURS.size() and S.ECOLOGY.size()==S.DATA.size(),"catalog complete; no placeholder species")
+	check(S.DATA.size()==17+keys.size()+S.EXTRA_MODERN.size()+S.EXTRA_DINOS.size()+S.PTEROSAURS.size()+S.MARINE_REPTILES.size() and S.ECOLOGY.size()==S.DATA.size(),"catalog complete; no placeholder species")
 	check(S.DINOS.size()==8+S.NEW_DINOS.size()+S.EXTRA_DINOS.size() and not S.is_dinosaur("ostrich"),"bird is not prehistoric research")
 	check(S.DATA.ostrich.mode=="egg" and S.matches("ostrich",2,"",true),"natural egg-laying bird category")
 	check(S.matches("wild_boar",5,"野豬",true) and not S.matches("wild_boar",4,"",true),"omnivore category and search")
