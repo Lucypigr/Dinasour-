@@ -8,7 +8,7 @@
 ## Phase 24.5｜大型海洋水族館與史前海洋生態（2026-12-16）
 - 85→105 物種（83現生、16恐龍、3翼龍、3海洋爬行動物）。20 個獨立正式低面數骨架 GLB，9 個 Animundo CC BY 4.0 原始素材、11 個獨立原創 Blender；20 種皆接入研究、市場、沙盒、百科、觀察室、福利、疾病、繁殖、存檔及員工。所有舊物種/ID與容量不變。
 - 新增 ParkAquarium.gd：水槽格與體積、海淡水與溫度、真實 XYZ 水下游泳、浮出換氣、休息岸、群體、專用飼料、付費維護、玻璃隧道分層路網及遊客實際穿越和觀景收益。入口：建造或棲地→水族館，六種海洋及淡水起始預設、可擴建；拒絕不安全拆除。史前三種使用海洋胚胎復育而非陸地蛋。保留 24動物／12員工、17步教學、3挑戰。
-- 驗證：44套本地回歸0失敗，新增安全擴建後6973 PASS（+1263），Phase39–44隔離 PCK 1103 PASS；Godot import、smoke、Web export 成功。44張實際 Xvfb/Mesa 畫面與 227–462 draw calls，1–5軟體FPS；本地PCK 14,881,012 bytes（+23.70%）。[完整驗收、截圖、限制](docs/PHASE24_5_VERIFICATION.md)。發布前記錄，遠端CI、正式Pages及下載雜湊須另行核對。
+- 驗證：44套本地回歸0失敗，新增安全擴建後6973 PASS（+1263），Phase39–44隔離 PCK 1103 PASS；Godot import、smoke、Web export 成功。44張實際 Xvfb/Mesa 畫面與 227–462 draw calls，1–5軟體FPS；本地PCK 14,881,012 bytes（+23.70%）。[完整驗收、截圖、限制](docs/PHASE24_5_VERIFICATION.md)。正式 GitHub [回歸 CI](https://github.com/Lucypigr/Dinasour-/actions/runs/49587615913) success（實際日誌6973 PASS／0 FAIL）；[Pages build/deploy](https://github.com/Lucypigr/Dinasour-/actions/runs/49587615961) success。程式 commit 6260127a4837652bb48686d0792d5d225adbf2ab。普通與版本查詢首頁均使用正式雜湊，JS/WASM HTTP 200，正式 PCK 14,887,284 bytes（+23.75%）SHA256 fa8f7a2de71ee8a08bc5817e28aaf04b515064e3b49aafae7156fb85e34bb0d5，實際下載一致、隔離 smoke／phase39–44 1103 PASS／0 FAIL。雲端 Chrome 首頁 HTTP 200 但缺少 WebGL2，未進入實際 Web 渲染。
 - 限制：格狀抬高水槽及地面入口水下通道，並非地下地形挖掘或自由坡道；部分建築採共用簡化模型，無完整粒子、體積光、寫實生態或真機效能承諾。未驗證iPhone實機。下一階段 Phase26 大型園區和效能，尚未增加容量。
 
 ## Phase 24.4｜大型鳥園、飛行生態與史前翼龍擴充（2026-12-15）
