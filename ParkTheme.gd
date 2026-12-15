@@ -89,7 +89,9 @@ static func create_theme()->Theme:
 	bird_font.data=Marshalls.base64_to_raw(preload("res://ParkBirdFont.gd").DATA).decompress(preload("res://ParkBirdFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
 	var marine_font := FontFile.new()
 	marine_font.data=Marshalls.base64_to_raw(preload("res://ParkMarineFont.gd").DATA).decompress(preload("res://ParkMarineFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	font.fallbacks=[extra_font,wetland_font,bird_font,marine_font]
+	var title_font:=FontFile.new()
+	title_font.data=Marshalls.base64_to_raw(preload("res://ParkTitleFont.gd").DATA).decompress(preload("res://ParkTitleFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	font.fallbacks=[extra_font,wetland_font,bird_font,marine_font,title_font]
 	theme.default_font = font
 	theme.default_font_size = 16
 	var panel := StyleBoxFlat.new()

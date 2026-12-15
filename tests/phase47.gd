@@ -113,6 +113,10 @@ func run():
  var cash:int=p.cash
  p.progress.observe_journey(1)
  check(p.cash==cash,"no achievement currency duplication")
+ p.progress.achievements["birth"]=true;p.progress.healthy_species["capybara"]=true;p.progress.welfare_streak=28.0;p.persist()
+ await fresh(named,"career")
+ check(p.progress.achievements.has("birth") and p.progress.healthy_species.has("capybara") and p.progress.welfare_streak==28.0,"achievement history actually persists on reload")
+
  # Explicitly open every existing modal and all management / finance / progress tabs at mobile widths.
  for extent in [Vector2i(390,844),Vector2i(844,390)]:
   root.size=extent

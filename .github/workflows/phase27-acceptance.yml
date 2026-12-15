@@ -30,13 +30,13 @@ jobs:
           godot --headless --editor --import
           export POND_VISUAL_DIR="$RUNNER_TEMP/visual"
           export XDG_DATA_HOME="$(mktemp -d)"
-          xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path . --script res://tools/visual_phase27.gd | tee "$POND_VISUAL_DIR/render.log"
+          xvfb-run -a -s "-screen 0 1600x1000x24" godot --audio-driver Dummy --rendering-method gl_compatibility --path . --script res://tools/visual_phase27.gd | tee "$POND_VISUAL_DIR/render.log"
           test "$(find "$POND_VISUAL_DIR" -name '*.png' | wc -l)" -eq 10
       - name: Candidate performance
         run: |
           set -euo pipefail
           export XDG_DATA_HOME="$(mktemp -d)"
-          xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path . --script res://tools/benchmark_phase27.gd | tee "$RUNNER_TEMP/visual/candidate.log"
+          xvfb-run -a -s "-screen 0 1600x1000x24" godot --audio-driver Dummy --rendering-method gl_compatibility --path . --script res://tools/benchmark_phase27.gd | tee "$RUNNER_TEMP/visual/candidate.log"
       - uses: actions/checkout@v4
         with:
           ref: e7673282de91b6b70f5b9970f2e829bb213b48f0
@@ -47,7 +47,7 @@ jobs:
           cp tools/benchmark_phase27.gd prior/tools/
           godot --headless --editor --path prior --import
           export XDG_DATA_HOME="$(mktemp -d)"
-          xvfb-run -a -s "-screen 0 1600x1000x24" godot --rendering-method gl_compatibility --path prior --script res://tools/benchmark_phase27.gd | tee "$RUNNER_TEMP/visual/baseline.log"
+          xvfb-run -a -s "-screen 0 1600x1000x24" godot --audio-driver Dummy --rendering-method gl_compatibility --path prior --script res://tools/benchmark_phase27.gd | tee "$RUNNER_TEMP/visual/baseline.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

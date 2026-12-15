@@ -8,7 +8,7 @@ func run():
  for tier in [0,1,2]:
   seed(2700)
   var p:Node=load("res://Park.tscn").instantiate()
-  p.save_path="user://bench27-%d.cfg"%tier;p.sandbox=true
+  p.save_path="user://phase26-bench27-%d.cfg"%tier;p.sandbox=true
   root.add_child(p);p.guide.dismiss();p.set_process(false);p.performance_mode.set_process(false);p.performance_mode.apply_level(2)
   var t:=Time.get_ticks_usec()
   if not preload("res://ParkStressScenario.gd").build(p,tier):quit(1);return

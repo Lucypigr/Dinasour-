@@ -61,11 +61,12 @@ func journey_values(values:Dictionary)->Dictionary:
 	result.aviary=0
 	for c in park.aviary.roofs:
 		var id:int=park.habitats.region_at(c)
-		if park.habitats.usable(id) and park.aviary.doors.keys().any(func(e):return park.habitats.region_at(park.construction.adjacent_cells(e)[0])==id or park.habitats.region_at(park.construction.adjacent_cells(e)[1])==id):
+		if park.aviary.sealed(id).closed:
 			result.aviary=1;break
 	result.marine=0
 	for c in park.aquarium.tanks:
-		if park.habitats.usable(park.habitats.region_at(c)):
+		var id:int=park.habitats.region_at(c)
+		if park.habitats.usable(id) and park.aquarium.space(id,"ocellaris_clownfish").volume>=10.0:
 			result.marine=1;break
 	result.profit_days=park.economy.history.filter(func(r):return int(r.get("operating_profit",0))>0).size()
 	result.welfare_streak=floori(welfare_streak)
@@ -206,6 +207,20 @@ func restore(data: Variant):
 	welfare_time=clampf(float(saved),0,20) if (saved is float or saved is int) and is_finite(float(saved)) else 0.0
 	var sample: Variant=data.get("sample",0.0)
 	sample_time=clampf(float(sample),0,.999) if (sample is float or sample is int) and is_finite(float(sample)) else 0.0
+	var earned:Variant=data.get("achievements",[])
+	if earned is Array:
+		for achievement in JOURNEY:
+			if earned.has(achievement[0]):achievements[achievement[0]]=true
+	var species:Variant=data.get("healthy_species",[])
+	if species is Array:
+		for key in species:
+			if key is String and preload("res://ParkSpecies.gd").DATA.has(key):healthy_species[key]=true
+	var streak:Variant=data.get("welfare_streak",0.0)
+	welfare_streak=clampf(float(streak),0,120) if (streak is int or streak is float) and is_finite(float(streak)) else 0.0
+	last_births=park.population.births
+	for key in park.research.dna:
+		if park.research.dna[key]>=100:last_dna+=1
+
 
 func button(parent: Control,title: String,callback: Callable,width:=76) -> Button:
 	var b:=Button.new()

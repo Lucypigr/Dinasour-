@@ -29,7 +29,7 @@ func run():
  await capture("04-new-park",Vector2i(844,390))
  title.queue_free();await process_frame
  p=load("res://Park.tscn").instantiate()
- p.save_path="user://p27-visual.cfg";p.sandbox=true
+ p.save_path="user://phase26-p27-visual.cfg";p.sandbox=true
  root.add_child(p);p.set_process(false);p.guide.dismiss();p.performance_mode.set_process(false)
  p.performance_mode.apply_level(2)
  if not preload("res://ParkStressScenario.gd").build(p,2):
