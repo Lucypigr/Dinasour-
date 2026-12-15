@@ -57,3 +57,10 @@
 - 固定 30Hz、7200 次更新，240 模擬秒／2 個完整財務日。動物 80 隻與員工 32 位保留；初始 120 遊客全數完成離園；死亡 0、員工有工作、薪資 1248、完成治療共 58 次。現金變動 -2703。
 - 棲地安全檢查通過（明確的逃脫事件與原始棲地個體排除於該檢查之外）。期末原感染個體仍患病、剩餘起始垃圾 1、1 個未完成救援的逃脫事件、訪客 0；不能宣稱大型滿載健康管理已完成。夾具用大量動物、少量初始餵飼／設施與種植園區製造高負荷，並非示範正常照護的經營攻略。日常規模及已擴建低載正常財務驗收另見七日紀錄。
 - 本地繁忙同主機另跑回歸、匯出和金融模擬，步進 P50 70.58ms／P95 931.32ms，完整記錄不掩飾；不和空載或同主機短渲染結果混為一談。高容量保持實驗性，使用者須自行選入；iPhone 實機 FPS 無證據。原始數據：[longrun.json](phase27/longrun.json)。
+
+## 正式部署驗證（2026-12-16）
+- 程式 commit [90c0b9884492c8db410cc6e817f34164cb8a0987](https://github.com/Lucypigr/Dinasour-/commit/90c0b9884492c8db410cc6e817f34164cb8a0987)，已直接寫入 main，樹 SHA 2ef95359f8a78212b413ce95e39e3e3520b2c48a 與本地完全相同。
+- [GitHub Pages 發布 run 49615651460](https://github.com/Lucypigr/Dinasour-/actions/runs/49615651460) build／deploy 皆成功。[正式遊戲入口](https://lucypigr.github.io/Dinasour-/) version.json：Phase 27.0、1.0-rc1，HTML 使用 pond-2c5132d4e66a。從正式網址下載 PCK **15,024,712 bytes**、SHA256 **2c5132d4e66a34cdf305dc89b6a4ddb2d965de4a96c4a3d9a85e4c2f061c538b**，與 version.json 逐位核對一致。JS 279815 bytes、WASM 39514754 bytes 實際下載成功。正式 PCK 在隔離目錄執行 phase47：154 PASS／0 FAIL。
+- 雲端 Chrome 載入正式 HTML HTTP 200，但顯示 Godot WebGL2 硬體／設定缺少，無法進入 3D 遊戲；實際 Godot 原生畫面、正式資源下載與 PCK 驗證已通過。這不是 iPhone 真機效能驗收。
+- [GitHub Actions 全量回歸 run 49615651585](https://github.com/Lucypigr/Dinasour-/actions/runs/49615651585) 完成 SUCCESS；job 152796738662 原始日誌逐行核對 7185 PASS／0 FAIL／0 SCRIPT ERROR，與本地 46 套一致。
+- [獨立遠端固定 30Hz 長壓測 run 49613938412](https://github.com/Lucypigr/Dinasour-/actions/runs/49613938412) 完成 SUCCESS；job 152790536125 原始日誌核對 7200 次、240 秒／2 日、80 動物 0 死亡、32 員工、初始 120 遊客全離園、現金 -2703、薪資 1248、安全棲地及實際工作（原感染者期末仍患病）。高負荷遠端步進 P50 48.806 ms／P95 615.361 ms；同樣非健康滿載驗收，需保留實驗性上限。

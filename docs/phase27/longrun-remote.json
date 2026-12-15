@@ -1,0 +1,23 @@
+{
+  "animals": 80,
+  "births": 0,
+  "care_work_observed": true,
+  "cash_change": -2703,
+  "deaths": 0,
+  "departed": 120,
+  "financial_days": 2,
+  "infected": true,
+  "safe_habitats": true,
+  "seconds": 239.999999999989,
+  "sightings": 0,
+  "staff": 32,
+  "starter_waste_remaining": 1,
+  "step_p50_ms": 48.806,
+  "step_p95_ms": 615.361,
+  "steps": 7200,
+  "treated": false,
+  "visitors": 0,
+  "wages": 1248,
+  "workflow_run": 49613938412,
+  "job": 152790536125
+}

@@ -184,3 +184,5 @@ Phase 21（建築與造景系統大型擴充，2026-12-13）：五種新圍欄�
 - 遠距骨架 pose 降頻；近景與生命模擬不變。同 CI 軟體渲染配對 24／48／80 動物 FPS 13.89→13.78、10.98→11.42、9.80→10.24；draw calls 不變。高容量仍是實驗選項，不宣稱 iPhone 真機 30 FPS 或完成全模型 LOD。
 - [Phase 27 實際驗收、原始數據與畫面](docs/PHASE27_VERIFICATION.md)；新 phase47 154 PASS。原 7031 項回歸保留；Godot 4.7.2 原生 Compatibility、Web 單執行緒匯出；獨立 PCK 154 PASS。
 - 最終完整回歸 46 套 7185 PASS／0 FAIL；滿容量 240 秒／7200 次固定模擬，0 死亡、實際工作、58 次已完成治療、120 遊客完成離園，但照護不足與未救援逃脫仍存在，不視為高容量健康營運驗收。保留實驗性，上述問題及真機效能為後續驗收重點。
+- 正式 Pages Phase 27.0／1.0-rc1 已發布；main 程式 commit 90c0b98、Pages run 49615651460 成功。實際正式 PCK 15,024,712 bytes、SHA256 2c5132d4e66a34cdf305dc89b6a4ddb2d965de4a96c4a3d9a85e4c2f061c538b、隔離 154 PASS。
+- 正式 main 回歸 run 49615651585 SUCCESS，原始遠端日誌 7185 PASS／0 FAIL；遠端獨立 240 秒長壓測 run 49613938412 SUCCESS，完整結果與限制見驗收報告。

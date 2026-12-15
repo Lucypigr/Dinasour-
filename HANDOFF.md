@@ -13,6 +13,8 @@
 - ParkVisualBudget.gd：遠距視覺骨架更新約 8–10Hz，不更動模擬時步；原 24／12／24、實驗 48／24／80、80／32／120（動物／員工／遊客）。保留效能測試與一鍵報告；沒有全面替換 LOD 模型，未完成 iPhone 實機效能、觸控、Safari/WebGL2 驗收。
 - [完整驗收報告](docs/PHASE27_VERIFICATION.md)、[實際 10 張畫面](docs/phase27/contact.jpg)、[七財務日原始紀錄](docs/phase27/finance.json)、[同主機效能對照](docs/phase27/benchmark.json)。三園區七日現金均一致，原價格未改；Phase47 新增 154 項，原 7031 回歸保留。
 - 最終 46 套 7185 PASS／0 FAIL（7031+154）。滿載 80 隻／32 名員工／120 起始遊客固定 30Hz 7200 次、240 秒／2 日，0 死亡、58 次治療、實際員工工作，120 名遊客全離園；現金 -2703、個體仍患病且有未救援逃脫，不能聲稱高容量穩健經營。高容量保持實驗性；可重現原始數據與限制見驗收報告。
+- 正式 Pages 已發布 Phase 27.0／1.0-rc1；程式 commit 90c0b9884492c8db410cc6e817f34164cb8a0987，Pages run 49615651460 成功。正式下載 PCK 15,024,712 bytes，SHA256 2c5132d4e66a34cdf305dc89b6a4ddb2d965de4a96c4a3d9a85e4c2f061c538b，隔離 154 PASS；Chrome 雲端環境缺 WebGL2，iPhone 真機待驗收。
+- 遠端 GitHub Actions run 49615651585 完成 SUCCESS，原始日誌 7185 PASS／0 FAIL／0 SCRIPT ERROR；獨立遠端長負荷 run 49613938412 SUCCESS，240 秒結果與本地一致。
 - 不新增物種、不改引擎、不提前開發任何下一階段大型系統。後續優先 iPhone 真機量測、實驗大容量維持照護／營運壓測，以及分級 LOD 和 draw calls 改善。
 
 ## Phase 26｜大型園區擴建與手機效能最佳化（2026-12-16）
