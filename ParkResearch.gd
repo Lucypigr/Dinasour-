@@ -382,7 +382,7 @@ func buttons():
 	else:
 		park.button("物種研究 −45",start.bind("modern",key)).disabled=not job.is_empty() or reputation<55 or researched.get(key,false) or park.sandbox
 	park.button("保育",toggle_conservation)
-	park.button("經營模式" if park.sandbox else "沙盒模式",park.switch_mode)
+	park.button("返回主選單" if not park.slot_mode.is_empty() else ("經營模式" if park.sandbox else "沙盒模式"),park.switch_mode)
 	park.button("返回",close)
 
 func adapt(extent:Vector2):

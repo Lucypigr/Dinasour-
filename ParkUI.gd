@@ -297,6 +297,18 @@ func resize():
 	top.offset_right=-4-safe.z
 	top.offset_top=4+safe.y
 	bottom.offset_top=-bottom.get_combined_minimum_size().y-4-safe.w
+	# Full-screen modal safe areas follow the same CSS logical insets as the HUD.
+	for owner in [park.management,park.finance,park.progress,park.challenge,park.expansion,park.performance_mode,park.builder]:
+		if is_instance_valid(owner) and is_instance_valid(owner.panel):
+			owner.panel.offset_left=8+safe.x
+			owner.panel.offset_top=8+safe.y
+			owner.panel.offset_right=-8-safe.z
+			owner.panel.offset_bottom=-8-safe.w
+	if is_instance_valid(park.guide.gallery):
+		park.guide.gallery.offset_left=8+safe.x
+		park.guide.gallery.offset_top=8+safe.y
+		park.guide.gallery.offset_right=-8-safe.z
+		park.guide.gallery.offset_bottom=-8-safe.w
 	# Container minimum sizes may settle one frame later.
 	if not resize_queued:
 		resize_queued=true

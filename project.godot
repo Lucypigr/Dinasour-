@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="池畔手記"
-run/main_scene="res://Park.tscn"
+run/main_scene="res://ParkTitle.tscn"
 config/features=PackedStringArray("4.7","GL Compatibility")
 
 [display]

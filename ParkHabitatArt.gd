@@ -139,6 +139,7 @@ func place(kind: String,c: Variant) -> bool:
 	park.cash-=cost
 	park.ledger[2]+=cost
 	draw_item(c)
+	if is_instance_valid(park.builder):park.builder.note_prop(c,kind,cost)
 	return finish("已設置 "+ITEMS[kind][0])
 
 func remove(c: Variant) -> bool:
@@ -468,7 +469,7 @@ func preview_prop():
 			m.albedo_color=Color(.35,1,.5,.55) if ok else Color(1,.25,.22,.6)
 			m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 			child.material_override=m
-	status="%s｜%s｜%s"%[ITEMS[pending][0],"純裝飾" if CATALOG.group(pending)=="decor" else "棲地景物","可確認" if ok else "位置或資金不符"]
+	status="%s｜%s｜%s"%[ITEMS[pending][0],"純裝飾" if CATALOG.group(pending)=="decor" else "棲地景物","可確認" if ok else ("資金不足" if moving==null and park.cash<ITEMS[pending][1] else "格子須平坦、空置且符合棲地")]
 
 func select_prop(kind:String):
 	pending=kind
@@ -501,6 +502,14 @@ func start_move():
 	preview_prop()
 	update()
 
+func rotate_existing(c:Vector2i)->bool:
+	if park.crisis.closed() or not items.has(c) or not CATALOG.public_prop(items[c]):return false
+	# Only visual rotation. Functional arboreal links and resources never change.
+	rotations[c]=(int(rotations.get(c,0))+1)%4
+	drop_node(c);draw_item(c)
+	if is_instance_valid(park.builder):park.builder.undo.clear()
+	return finish("已旋轉")
+
 func move_prop(from:Vector2i,to:Vector2i)->bool:
 	if park.crisis.closed() or not items.has(from) or not free_cell(to,CATALOG.public_prop(items[from])): return false
 	park.arboreal.invalidate_cell(from)
@@ -530,7 +539,7 @@ func confirm_prop():
 	if moving!=null:
 		if move_prop(moving,target): cancel_prop()
 	else:
-		place(pending,target)
+		if place(pending,target) and is_instance_valid(park.builder) and not park.builder.continuous:cancel_prop()
 	preview_prop()
 	update()
 
@@ -611,5 +620,9 @@ func buttons():
 			park.button("取消",func(): cancel_prop(); update())
 		else:
 			park.button("移動",start_move).disabled=not items.has(target)
+			park.button("旋轉現有",rotate_at_target).disabled=not items.has(target) or not CATALOG.public_prop(items.get(target,""))
 			park.button("拆除",remove.bind(target)).disabled=not items.has(target)
 	park.button("返回",close)
+
+func rotate_at_target():
+	if target is Vector2i:rotate_existing(target)

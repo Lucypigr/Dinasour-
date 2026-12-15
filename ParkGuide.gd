@@ -757,6 +757,9 @@ func play_clip(name: String):
 
 func close_gallery():
 	if modal!="gallery": return
+	if park.preview_session:
+		park.return_home()
+		return
 	gallery_view.render_target_update_mode=SubViewport.UPDATE_DISABLED
 	gallery.hide()
 	if is_instance_valid(gallery_model):
