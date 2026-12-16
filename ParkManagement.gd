@@ -432,17 +432,11 @@ func staff_page():
 	for role in staff.ROLES:
 		var spec: Dictionary=staff.ROLES[role]
 		button(hires,"%s −%d"%[spec.label,spec.hire],staff_action.bind("hire",-1,role)).disabled=staff.workers.size()>=park.capacity.staff_limit() or park.cash<spec.hire
+	var load_report:Dictionary=staff.workload()
+	row("補給待辦 %d｜累計完成 %d｜改派 %d"%[load_report.shortages,load_report.completed.values().reduce(func(a,b):return a+b,0),load_report.preemptions])
 	for role in staff.ROLES:
-		var count:=0
-		var jobs: Dictionary={}
-		for j in staff.job_candidates({"role":role,"zone":null}):
-			if not staff.task_reserved(j,-1): jobs[staff.job_key(j)]=true
-		for w in staff.workers:
-			if w.role==role:
-				count+=1
-				for j in staff.job_candidates(w):
-					if not staff.task_reserved(j,-1): jobs[staff.job_key(j)]=true
-		row("%s｜人數 %d｜待處理 %d"%[staff.ROLES[role].label,count,jobs.size()])
+		var work:Dictionary=load_report.roles[role]
+		row("%s｜%d 人｜執行 %d｜待處理 %d｜積壓 %d｜缺人 %d"%[staff.ROLES[role].label,work.staff,work.active,work.pending,work.overdue,work.uncovered])
 	for i in staff.workers.size():
 		var w: Dictionary=staff.workers[i]
 		var spec: Dictionary=staff.ROLES[w.role]
@@ -499,19 +493,13 @@ func alerts() -> Array[String]:
 		if w.debt>0: out.append("員工欠薪｜#%d"%w.id)
 		if w.state=="blocked": out.append("道路不通｜#%d"%w.id)
 		if w.state=="tired": out.append("員工體力不足｜#%d"%w.id)
-	for role in park.staff.ROLES:
-		var capable:=false
-		for w in park.staff.workers:
-			if w.role==role and w.debt==0: capable=true
-		# Role needs are evaluated on actual pending work, not an arbitrary headcount.
-		var pending: Array=park.staff.job_candidates({"role":role,"zone":null})
-		if pending.size()>0 and (not capable or pending.size()>3*park.staff.workers.filter(func(w):return w.role==role and w.debt==0).size()):
-			out.append("人力不足｜"+park.staff.ROLES[role].label)
-		if not capable and pending.is_empty():
-			if role=="vet" and not park.crisis.sick.is_empty(): out.append("人力不足｜獸醫")
-			if role=="cleaner" and not park.staff.litter.is_empty(): out.append("人力不足｜清潔員")
-			if role=="mechanic" and not park.crisis.gate_health.values().filter(func(x):return x<75).is_empty(): out.append("人力不足｜維修員")
-			if role=="keeper" and park.animals.size()>0: out.append("人力不足｜飼養員")
+	var work:Dictionary=park.staff.workload()
+	if work.shortages>0:out.append("補給不足｜%d 項飼料或水槽待服務"%work.shortages)
+	for role in work.roles:
+		var r:Dictionary=work.roles[role]
+		if r.uncovered>0 or r.pending>3*r.staff:out.append("人力不足｜"+park.staff.ROLES[role].label)
+		if r.overdue>0:out.append("工作積壓｜%s %d 項"%[park.staff.ROLES[role].label,r.overdue])
+	if not park.crisis.sick.is_empty() and not park.crisis.clinic:out.append("缺少獸醫中心")
 	if park.economy.upkeep_debt>0: out.append("營運欠款 %d"%park.economy.upkeep_debt)
 	if park.economy.arrears()>0:out.append("貸款逾期 %d"%park.economy.arrears())
 	if park.economy.health()>=2:out.append("財務警告｜請查看財務管理")

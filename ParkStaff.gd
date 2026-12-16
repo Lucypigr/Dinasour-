@@ -14,7 +14,7 @@ const ROLES := {
 	"cleaner":{"label":"清潔員","hire":22,"wage":8,"speed":2.0,"work":1.5,"energy":.25,"color":"548a72"},
 	"mechanic":{"label":"維修員","hire":35,"wage":14,"speed":1.9,"work":2.0,"energy":.35,"color":"527fbc"}
 }
-const JOB_LABEL := {"feed":"補料","clean":"清潔","repair":"維護","gate":"大門維修","vet":"診療","litter":"垃圾清理","water":"補水","patrol":"巡查","nursery":"育幼","filter":"水質維護"}
+const JOB_LABEL := {"feed":"補料","clean":"清潔","repair":"維護","gate":"大門維修","vet":"診療","litter":"垃圾清理","water":"補水","patrol":"巡查","nursery":"育幼","filter":"水質維護","capture":"捕捉救援"}
 var water_stock: Dictionary = {}
 var litter: Dictionary = {}
 var bin_load: Dictionary = {}
@@ -43,6 +43,83 @@ var waste_group: MultiMeshInstance3D
 var route_cache := {}
 var open_gates: Array[Vector3i] = []
 var starter_open := false
+# One short-lived shared board per simulation interval; public queries still
+# collect fresh tasks, and dispatch/completion always revalidate real resources.
+var task_board:Array[Dictionary]=[]
+var board_due:=0.0
+var in_staff_step:=false
+var first_seen:Dictionary={}
+var completed_jobs:Dictionary={}
+var preemptions:=0
+var travel_seconds:=0.0
+var work_seconds:=0.0
+
+func invalidate_board():
+	board_due=0.0
+	task_board.clear()
+
+func habitat_supply(id:int,kind:String)->Dictionary:
+	var count:=0
+	var lowest:=100.0
+	for i in park.animals.size():
+		if park.relocated[i] and not park.crisis.escaped(i) and park.habitats.region_at(animal_cell(i))==id and kind in park.food_options(i):
+			count+=1
+			lowest=minf(lowest,park.hunger[i])
+	var total:=0
+	var supply:Dictionary=park.food_supply(kind)
+	for c in supply:
+		if park.habitats.region_at(c)==id:total+=int(supply[c])
+	return {"count":count,"lowest":lowest,"total":total,"threshold":1 if count<=2 else mini(8,count*2-1)}
+
+func feed_priority(amount:int,lowest:float)->int:
+	return 118 if lowest<25 or amount==0 else 94 if lowest<45 else 80
+
+func refresh_board():
+	task_board=collect_jobs()
+	var ages:Dictionary={}
+	for job in task_board:
+		var key:=job_key(job)
+		ages[key]=first_seen.get(key,patrol_clock)
+	first_seen=ages
+	board_due=patrol_clock+.75
+
+func workload()->Dictionary:
+	var jobs:=collect_jobs()
+	var out:Dictionary={}
+	for role in ROLES:out[role]={"staff":0,"active":0,"pending":0,"overdue":0,"uncovered":0}
+	for w in workers:
+		out[w.role].staff+=1
+		if not w.job.is_empty():out[w.role].active+=1
+	var shortages:=0
+	var supplies:Dictionary={}
+	if park.site>=0 and park.stock<=1: supplies["starter"]=true
+	for i in park.animals.size():
+		if not park.relocated[i] or park.crisis.escaped(i):continue
+		var id:int=park.habitats.region_at(animal_cell(i))
+		if not park.habitats.usable(id):continue
+		for kind:String in park.food_options(i):
+			var key:=str(id)+":"+kind
+			if not supplies.has(key):
+				var demand:=habitat_supply(id,kind)
+				supplies[key]=demand.total<=demand.threshold
+	shortages=supplies.values().count(true)
+	for c in park.welfare.facilities:
+		if park.welfare.facilities[c]=="water" and water_stock.get(c,park.welfare.water_capacity(c))<45:shortages+=1
+	for job in jobs:
+		var role:=job_role(job)
+		if task_reserved(job,-1):continue
+		var row:Dictionary=out[role]
+		row.pending+=1
+		if patrol_clock-float(first_seen.get(job_key(job),patrol_clock))>=30:row.overdue+=1
+		var covered:=false
+		for w in workers:
+			if w.debt==0 and same_zone(job.target,w.zone) and supports(w,job):
+				var from:Vector2i=park.construction.cell(w.node.position)
+				var dest:Vector2i=PREP if job.kind=="feed" and not feed_prepared(w,job) else job.target
+				if not route(from,dest).is_empty() and not route(dest,job.target).is_empty():covered=true;break
+		if not covered:row.uncovered+=1
+	return {"roles":out,"shortages":shortages,"completed":completed_jobs.duplicate(),"travel_seconds":travel_seconds,"work_seconds":work_seconds,"preemptions":preemptions}
+
 
 func _init(p: Node):
 	park = p
@@ -128,6 +205,7 @@ func can_rebuild() -> bool:
 	return true
 
 func reconcile():
+	invalidate_board()
 	route_cache.clear()
 	for c in waste.keys():
 		if not starter_inside(c) and not park.habitats.usable(park.habitats.region_at(c)):
@@ -281,10 +359,18 @@ func has_specialist(role: String, target: Vector2i) -> bool:
 			return true
 	return false
 
+func job_role(job:Dictionary)->String:
+	return {"feed":"keeper","water":"keeper","clean":"cleaner","litter":"cleaner","repair":"mechanic","gate":"mechanic","capture":"mechanic","vet":"vet","nursery":"keeper","filter":"mechanic"}.get(job.kind,"keeper")
+
 func supports(w: Dictionary, job: Dictionary) -> bool:
-	var role: String={"feed":"keeper","water":"keeper","clean":"cleaner","litter":"cleaner","repair":"mechanic","gate":"mechanic","vet":"vet","nursery":"keeper","filter":"mechanic","patrol":w.get("role","keeper")}[job.kind]
+	var role: String=w.get("role","keeper") if job.kind=="patrol" else job_role(job)
 	# A basic keeper retains emergency habitat cleaning/maintenance in small or migrated parks.
-	return w.get("role","keeper")==role or (w.get("role","keeper")=="keeper" and job.kind in ["clean","repair","filter"] and not has_specialist(role,job.target))
+	if w.get("role","keeper")==role:return true
+	if w.get("role","keeper")!="keeper" or job.kind not in ["clean","repair","filter"]:return false
+	# A keeper can assist a long-overdue hazardous enclosure even when all
+	# cleaners are committed. Urgent food and water still outrank assistance.
+	if job.kind=="clean" and patrol_clock-float(first_seen.get(job_key(job),patrol_clock))>=30:return true
+	return not has_specialist(role,job.target)
 
 func vet_target(i: int) -> Vector2i:
 	if not park.relocated[i]: return STARTER_GATE
@@ -298,36 +384,37 @@ func gate_target(e: Vector3i) -> Variant:
 		if park.habitats.usable(park.habitats.region_at(c)): return c
 	return null
 
-func job_candidates(w: Dictionary) -> Array[Dictionary]:
+func collect_jobs() -> Array[Dictionary]:
 	var result: Array[Dictionary]=[]
-	var zone = w.zone
-	if prep_built and park.cash>=FOOD_COST:
+	var zone:Variant=null
+	if prep_built:
 		if park.site>=0 and park.stock<=1:
 			var c: Vector2i=park.construction.cell(park.SITES[park.site])
+			var lowest:=100.0
+			var count:=0
 			for i in park.animals.size():
-				if not park.relocated[i] and same_zone(c,zone):
-					result.append({"kind":"feed","target":c,"starter":true,"priority":110 if park.hunger[i]<30 else 80})
-					break
+				if not park.relocated[i] and not park.crisis.escaped(i):
+					lowest=minf(lowest,park.hunger[i]);count+=1
+			if count>0 and park.cash>=FOOD_COST:
+				result.append({"kind":"feed","target":c,"starter":true,"priority":feed_priority(park.stock,lowest)})
 		var seen: Dictionary={}
 		for i in park.animals.size():
-			if not park.relocated[i] or park.crisis.escaped(i):
-				continue
+			if not park.relocated[i] or park.crisis.escaped(i):continue
 			var id: int=park.habitats.region_at(animal_cell(i))
-			if id<0 or not park.habitats.usable(id):continue
-			var kinds:Array=park.food_options(i)
-			for kind:String in kinds:
+			if not park.habitats.usable(id):continue
+			for kind:String in park.food_options(i):
 				var key:=str(id)+":"+kind
 				if seen.has(key):continue
 				seen[key]=true
 				var target:Variant=park.feed_target(id,kind)
 				if target==null:continue
-				var c:Vector2i=target
-				var amount:=0
-				var supply:Dictionary=park.food_supply(kind)
-				for f in supply:
-					if park.habitats.region_at(f)==id:amount+=int(supply[f])
-				if amount<=1 and same_zone(c,zone) and park.cash>=park.feed_cost(kind):
-					result.append({"kind":"feed","target":c,"starter":false,"priority":110 if park.hunger[i]<30 else 80,"diet":kind})
+				var supply:=habitat_supply(id,kind)
+				if supply.total<=supply.threshold and park.cash>=park.feed_cost(kind):
+					result.append({"kind":"feed","target":target,"starter":false,"priority":feed_priority(supply.total,supply.lowest),"diet":kind})
+	if park.crisis.closed() and park.crisis.escape.repaired and park.crisis.escape.capture<=0:
+		var edge:Vector3i=park.crisis.escape.gate
+		var target:Variant=gate_target(edge)
+		if target!=null:result.append({"kind":"capture","target":target,"edge":edge,"priority":240})
 	for c in park.aquarium.props:
 		if park.aquarium.service_target(c) and same_zone(c,zone) and park.cash>=REPAIR_COST:result.append({"kind":"filter","target":c,"priority":85})
 	for c in park.wetland.props:
@@ -340,7 +427,7 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 			result.append({"kind":"repair","target":c,"priority":100-int(condition[c])})
 	for c in park.welfare.facilities:
 		if park.welfare.facilities[c]=="water" and water_stock.get(c,park.welfare.water_capacity(c))<45 and same_zone(c,zone) and serviceable(c):
-			result.append({"kind":"water","target":c,"priority":102 if water_stock.get(c,park.welfare.water_capacity(c))<=5 else 72})
+			result.append({"kind":"water","target":c,"priority":120 if water_stock.get(c,park.welfare.water_capacity(c))<=5 else 84})
 	for i in park.animals.size():
 		if park.population.needs_keeper(i):
 			var c:=vet_target(i)
@@ -351,12 +438,12 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 		if i>=0 and park.crisis.clinic and d.treatment<=0 and not park.crisis.escaped(i):
 			var c:=vet_target(i)
 			if same_zone(c,zone):
-				result.append({"kind":"vet","target":c,"uid":uid,"priority":105+int(d.severity)})
+				result.append({"kind":"vet","target":c,"uid":uid,"priority":128+int(d.severity*.7)})
 	for e in park.crisis.gate_health:
 		if not park.construction.gates.has(e) or park.crisis.condition(e)>=75: continue
 		var c: Variant=gate_target(e)
 		if c!=null and same_zone(c,zone) and (park.cash>=park.crisis.REPAIR_COST or park.crisis.closed()):
-			result.append({"kind":"gate","target":c,"edge":e,"priority":170-int(park.crisis.condition(e))})
+			result.append({"kind":"gate","target":c,"edge":e,"priority":220 if park.crisis.closed() and park.crisis.escape.gate==e else 170-int(park.crisis.condition(e))})
 	for c in litter:
 		if litter[c]>0 and road(c) and same_zone(c,zone):
 			result.append({"kind":"litter","target":c,"priority":35+int(litter[c])*7})
@@ -366,6 +453,14 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 			if same_zone(a,zone):
 				result.append({"kind":"litter","target":a,"bin":c,"priority":55+int(bin_load[c])*5})
 				break
+	return result
+
+func job_candidates(w:Dictionary)->Array[Dictionary]:
+	var zone:Variant=w.zone
+	var source:Array[Dictionary]=task_board if in_staff_step else collect_jobs()
+	var result:Array[Dictionary]=[]
+	for j in source:
+		if same_zone(j.target,zone):result.append(j)
 	if w.get("role","keeper") in ["keeper","vet"] and patrol_clock>=float(w.get("patrol_due",INF)):
 		for offset in park.animals.size():
 			var i:=posmod(offset+int(patrol_clock/30)+int(w.get("id",0)),park.animals.size())
@@ -388,18 +483,30 @@ func job_candidates(w: Dictionary) -> Array[Dictionary]:
 	result.sort_custom(func(a,b): return task_score(w,a,from)>task_score(w,b,from))
 	return result
 
+func feed_prepared(w:Dictionary,job:Dictionary)->bool:
+	return w.get("prepared_portions",0)>0 and w.get("prepared_diet","")==job.get("diet","plant")
+
 func task_score(w: Dictionary,j: Dictionary,from: Vector2i) -> float:
 	var distance:=Vector2(from-Vector2i(j.target)).length()
 	var urgent:=float(j.priority)
-	# Local-first still cannot put routine work ahead of emergencies.
-	return urgent-distance*(1.0 if w.get("priority","urgent")=="near" and urgent<100 else .12)
+	# Age only boosts routine work, capped below emergencies. Distance accounts
+	# for mandatory travel to the preparation room rather than a straight line.
+	if j.kind=="feed" and not feed_prepared(w,j):distance=Vector2(from-PREP).length()+Vector2(PREP-Vector2i(j.target)).length()
+	var age:=clampf((patrol_clock-float(first_seen.get(job_key(j),patrol_clock)))*.25,0,18)
+	if j.kind in ["clean","litter"]:
+		# Clean contiguous areas before traversing the park for a single pile.
+		var local:bool=same_zone(j.target,"starter") and same_zone(from,"starter") or (road(j.target) and road(from)) or (park.habitats.region_at(from)>=0 and park.habitats.region_at(from)==park.habitats.region_at(j.target))
+		return urgent+age-distance*2.8+(8 if local else 0)
+	return urgent+age*(1.0 if urgent<100 else .0)-distance*(1.0 if w.get("priority","urgent")=="near" and urgent<100 else .18)
 
 func job_key(job: Dictionary) -> String:
 	return str(job.get("kind",""))+":"+str(job.get("uid",job.get("edge",job.get("bin",job.get("target")))))+":"+str(job.get("diet","plant"))
 
 func task_reserved(job: Dictionary,except: int) -> bool:
 	for w in workers:
-		if w.id!=except and not w.job.is_empty() and job_key(w.job)==job_key(job): return true
+		if w.id==except or w.job.is_empty():continue
+		if job_key(w.job)==job_key(job):return true
+		if job.kind==w.job.kind and job.kind in ["clean","litter"] and not job.has("bin") and w.job.get("sweep",[]).has(job.target):return true
 	return false
 
 func release(w: Dictionary):
@@ -429,15 +536,16 @@ func decide(w: Dictionary):
 		return
 	var blocked:=false
 	for job in job_candidates(w):
-		if task_reserved(job,w.id):
+		if task_reserved(job,w.id) or not job_valid(job):
 			continue
 		var from: Vector2i=park.construction.cell(w.node.position)
-		var start:=PREP if job.kind=="feed" else Vector2i(job.target)
+		var needs_prep:bool=job.kind=="feed" and not feed_prepared(w,job)
+		var start:=PREP if needs_prep else Vector2i(job.target)
 		if route(start,job.target).is_empty() or route(from,start).is_empty():
 			blocked=true
 			continue
 		w.job=job
-		start_path(w,start,"to_prep" if job.kind=="feed" else "to_job")
+		start_path(w,start,"to_prep" if needs_prep else "to_job")
 		return
 	w.state="blocked" if blocked else "idle"
 	w.wait=1.5+float(w.id%8)*.05 if park.capacity.tier()>0 else 1.5
@@ -460,16 +568,9 @@ func job_valid(job: Dictionary) -> bool:
 			var id: int=park.habitats.region_at(c)
 			if not park.habitats.usable(id) or c!=park.feed_target(id,str(job.get("diet","plant"))):
 				return false
-			var total:=0
-			var kind: String=job.get("diet","plant")
-			var supply: Dictionary=park.food_supply(kind)
-			for f in supply:
-				if park.habitats.region_at(f)==id:
-					total+=int(supply[f])
-			for i in park.animals.size():
-				if total<=1 and kind in park.food_options(i) and park.relocated[i] and park.habitats.region_at(animal_cell(i))==id:
-					return true
-			return false
+			var supply:=habitat_supply(id,str(job.get("diet","plant")))
+			return supply.count>0 and supply.total<=supply.threshold
+		"capture":return park.crisis.closed() and park.crisis.escape.repaired and park.crisis.escape.capture<=0 and park.crisis.escape.gate==job.edge and gate_target(job.edge)==c
 		"filter":return (park.wetland.filter_target(c) or park.aquarium.service_target(c)) and park.cash>=REPAIR_COST
 		"clean": return waste.get(c,0)>0
 		"repair": return park.welfare.facilities.has(c) and condition.get(c,100)<60
@@ -484,6 +585,27 @@ func job_valid(job: Dictionary) -> bool:
 			return i>=0 and park.population.needs_keeper(i) and vet_target(i)==c
 		"patrol": return walkable(c)
 	return false
+
+func plan_sweep(w:Dictionary)->int:
+	var job:Dictionary=w.job
+	if not cleaning_built or job.kind not in ["clean","litter"] or job.has("bin"):return 0
+	var cells:Array[Vector2i]=[]
+	var c:Vector2i=job.target
+	var supply:Dictionary=waste if job.kind=="clean" else litter
+	for d in DIRS:
+		var n:Vector2i=c+d
+		if supply.get(n,0)>0 and same_zone(n,w.zone) and allowed(c,n) and not task_reserved({"kind":job.kind,"target":n},w.id):
+			cells.append(n)
+		if cells.size()>=3:break
+	job.sweep=cells
+	return cells.size()
+
+func finish_sweep(w:Dictionary,job:Dictionary):
+	var source:Dictionary=waste if job.kind=="clean" else litter
+	for c:Vector2i in job.get("sweep",[]):
+		if source.get(c,0)>0 and same_zone(c,w.zone) and allowed(job.target,c):
+			source.erase(c)
+			completed_jobs[job.kind]=int(completed_jobs.get(job.kind,0))+1
 
 func complete_job(w: Dictionary):
 	var job: Dictionary=w.job
@@ -504,6 +626,8 @@ func complete_job(w: Dictionary):
 					park.sync_bowl()
 				else:
 					park.add_habitat_food(c,kind)
+				# A prepared pack is consumed only on an actual paid delivery.
+				w.prepared_portions=maxi(0,int(w.get("prepared_portions",0))-1)
 				for b in park.brains:
 					b.reconsider=0.0
 			else:completed=false
@@ -513,6 +637,7 @@ func complete_job(w: Dictionary):
 			else:park.wetland.clean(c)
 		"clean":
 			waste.erase(c)
+			finish_sweep(w,job)
 			draw_waste()
 		"repair":
 			if park.cash>=REPAIR_COST:
@@ -525,17 +650,23 @@ func complete_job(w: Dictionary):
 		"water":
 			water_stock[c]=park.welfare.water_capacity(c)
 			for b in park.brains: b.reconsider=0.0
-		"vet": park.crisis.treat(park.population.index_of(job.uid))
-		"gate": park.crisis.repair(job.edge)
+		"vet": completed=park.crisis.treat(park.population.index_of(job.uid))
+		"gate": completed=park.crisis.repair(job.edge)
+		"capture": completed=park.crisis.capture()
 		"litter":
 			if job.has("bin"): bin_load.erase(job.bin)
-			else: litter.erase(c)
+			else:
+				litter.erase(c)
+				finish_sweep(w,job)
 			draw_litter()
 		"nursery": park.population.tend(park.population.index_of(job.uid))
 		"patrol":
 			w.patrol_due=patrol_clock+30.0
 			w.last_patrol=c
-	if completed:park.guide.tutorial.staff_event(w,c,job.kind)
+	if completed:
+		completed_jobs[job.kind]=int(completed_jobs.get(job.kind,0))+1
+		park.guide.tutorial.staff_event(w,c,job.kind)
+	invalidate_board()
 	release(w)
 	park.persist()
 
@@ -585,7 +716,10 @@ func step(dt: float):
 				c=park.habitats.regions[home].entries[0]
 			waste[c]=mini(int(waste.get(c,0))+1,6)
 		draw_waste()
+	in_staff_step=true
+	if patrol_clock>=board_due:refresh_board()
 	for w in workers:
+		if patrol_clock>=board_due:refresh_board()
 		w.pay+=dt
 		if w.pay>=WAGE_PERIOD:
 			w.pay-=WAGE_PERIOD
@@ -603,30 +737,44 @@ func step(dt: float):
 			if w.energy>=95:
 				release(w)
 			continue
-		if not w.job.is_empty() and (not job_valid(w.job) or not same_zone(w.job.target,w.zone)):
+		if not w.job.is_empty() and (not same_zone(w.job.target,w.zone) or (patrol_clock>=float(w.get("validate_due",0)) and not job_valid(w.job))):
 			release(w)
+		if patrol_clock>=float(w.get("validate_due",0)):w.validate_due=patrol_clock+.5
 		if not w.job.is_empty() and w.state!="work" and patrol_clock>=w.dispatch_due:
 			w.dispatch_due=patrol_clock+2.0+(float(w.id%8)*.03 if park.capacity.tier()>0 else 0.0)
 			for urgent in job_candidates(w):
-				if urgent.priority>=100 and urgent.priority>int(w.job.priority)+20 and not task_reserved(urgent,w.id):
-					var start: Vector2i=PREP if urgent.kind=="feed" else urgent.target
+				if urgent.priority>=110 and urgent.priority>int(w.job.priority)+30 and not task_reserved(urgent,w.id) and job_valid(urgent) and patrol_clock>=float(w.get("preempt_due",0)):
+					var start: Vector2i=PREP if urgent.kind=="feed" and not feed_prepared(w,urgent) else urgent.target
 					if not route(park.construction.cell(w.node.position),start).is_empty() and not route(start,urgent.target).is_empty():
+						preemptions+=1
+						w.preempt_due=patrol_clock+6.0
 						release(w)
 						break
 		if w.energy<10 and not w.job.is_empty():
 			release(w)
 		if w.state in ["to_prep","prep","to_job","work","to_rest"]:
 			w.energy=maxf(0,w.energy-dt*float(ROLES[w.role].energy))
+		if w.state in ["to_prep","to_job","to_rest"]:travel_seconds+=dt
+		if w.state in ["prep","work"]:work_seconds+=dt
 		if w.state in ["to_prep","to_job","to_rest"]:
 			if walk(w,dt):
 				match w.state:
 					"to_prep": w.state="prep"; w.wait=2.0
-					"to_job": w.state="work"; w.wait=float(ROLES[w.role].work)*(0.65 if (maintenance_built and w.job.kind in ["repair","gate"]) or (cleaning_built and w.job.kind in ["clean","litter"]) else 1.0)
+					"to_job":
+						w.state="work"
+						w.wait=float(ROLES[w.role].work)*(0.65 if (maintenance_built and w.job.kind in ["repair","gate"]) or (cleaning_built and w.job.kind in ["clean","litter"]) else 1.0)
+						# Adjacent unobstructed cells are within actual cleaning reach.
+						# Reserve and pay extra working time, no remote cleanup.
+						w.wait+=plan_sweep(w)*.75
 					"to_rest": w.state="rest"
 		elif w.state=="prep":
 			w.wait-=dt
-			if w.wait<=0 and not start_path(w,w.job.target,"to_job"):
-				release(w)
+			if w.wait<=0:
+				# A real trip to the prep room packs at most three portions of
+				# one diet. Charges and stock transfers occur only on delivery.
+				w.prepared_diet=w.job.get("diet","plant")
+				w.prepared_portions=3 if park.capacity.tier()>0 else 1
+				if not start_path(w,w.job.target,"to_job"):release(w)
 		elif w.state=="work":
 			w.wait-=dt
 			w.node.get_node("Tool").rotation.z=sin(w.wait*8.0)*.6
@@ -636,6 +784,7 @@ func step(dt: float):
 			w.wait-=dt
 			if w.wait<=0:
 				decide(w)
+	in_staff_step=false
 	update_gate_access()
 
 func walk(w: Dictionary,dt: float) -> bool:

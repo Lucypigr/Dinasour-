@@ -90,7 +90,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物"}
-const GAME_VERSION="1.0-rc1"
+const GAME_VERSION="1.0-rc2"
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
 var slot_mode:=""
@@ -1795,7 +1795,7 @@ func decide_animal(i: int):
 			return
 	var companion := -1
 	var nearest := INF
-	for j in animals.size():
+	for j in local_animal_indices(i):
 		if i != j and same_habitat(i,j) and population.records[i].species==population.records[j].species:
 			var distance := animals[i].position.distance_squared_to(animals[j].position)
 			if distance < nearest:
@@ -1850,6 +1850,12 @@ func safe_step(i: int, from: Vector3,to: Vector3) -> bool:
 	# Never cut a corner or cross a fenced edge, even during avoidance.
 	return habitats.region_at(a)==habitats.region_at(b) and habitats.neighbors(a).has(b)
 
+func local_animal_indices(i:int)->Array:
+	if tick_grouping:
+		var id:int=habitats.region_at(construction.cell(animals[i].position)) if relocated[i] else -1
+		return tick_groups.get(Vector2i(1 if relocated[i] else 0,id),{}).get("members",[])
+	return range(animals.size())
+
 func move_animal(i: int,target: Vector3,dt: float) -> bool:
 	var animal := animals[i]
 	var diff := target-animal.position
@@ -1874,7 +1880,7 @@ func move_animal(i: int,target: Vector3,dt: float) -> bool:
 			continue
 		var acceptable := true
 		var penalty := 0.0
-		for j in animals.size():
+		for j in local_animal_indices(i):
 			if i==j or not same_habitat(i,j):
 				continue
 			var old := start.distance_to(animals[j].position)

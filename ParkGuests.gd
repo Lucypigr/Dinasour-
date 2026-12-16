@@ -34,6 +34,7 @@ const REPORT_LIMIT:=24
 const EXP=preload("res://ParkGuestExperience.gd")
 const SPECIES=preload("res://ParkSpecies.gd").DATA
 var quality_cache:Dictionary={}
+var itinerary_interest:Dictionary={}
 var view_index:Dictionary={}
 var quality_by_cell:Dictionary={}
 var education:Dictionary={}
@@ -213,6 +214,7 @@ func reconcile():
 	service_queues.clear()
 
 func refresh_views():
+	itinerary_interest.clear()
 	views.clear()
 	view_index.clear()
 	quality_cache.clear()
@@ -387,10 +389,12 @@ func choose(g: Dictionary):
 					spot=n
 					target=c
 			continue
-		if g.needs[idx]>=60.0 or not park.economy.can_buy(kind,g,g.needs[idx]):
-			continue
+		if not park.economy.can_buy(kind,g,g.needs[idx]):continue
 		for n in access(c):
-			var score: float=(60.0-g.needs[idx])*profile.service-Vector2(from-n).length()*0.5-service_queues.get(c,[]).size()*4.0+park.economy.price_bonus(kind)+guide_bonus(from,kind,c,"")
+			var distance:float=Vector2(from-n).length()
+			var projected:float=g.needs[idx]-minf(20.0,distance*2.0/1.7*DECAY[idx]*profile.decay[idx])
+			if g.needs[idx]>=70.0 or projected>=60.0:continue
+			var score: float=(60.0-projected)*profile.service-distance*.9-service_queues.get(c,[]).size()*4.0+park.economy.price_bonus(kind)+guide_bonus(from,kind,c,"")
 			if score>best_score:
 				best_score=score
 				spot=n
@@ -404,7 +408,10 @@ func choose(g: Dictionary):
 	var interests:Dictionary={}
 	for view in views:
 		if g.visited.has(view.key):continue
-		if not interests.has(view.key):interests[view.key]=interest(g,view)
+		if not interests.has(view.key):
+			var key: String=str(EXP.type_of(g))+":"+view.key+":"+str(view.platform)
+			if not itinerary_interest.has(key):itinerary_interest[key]=interest(g,view)
+			interests[view.key]=itinerary_interest[key]
 		var score:float=Vector2(from-view.cell).length()+float(occupancy.get(view.cell,0))*2.0-(3.0 if view.platform else 0.0)-interests[view.key]*8.0+(8 if view.get("opaque",false) else 0)
 		shortlist.append({"view":view,"score":score})
 	shortlist.sort_custom(func(a,b):return a.score<b.score)
@@ -682,6 +689,7 @@ func pose(g: Dictionary,dt: float,moving: bool,direction:=Vector3.ZERO):
 		g.walk_phase+=dt*10.0
 		if direction.length_squared()>0.0001:
 			g.node.rotation.y=atan2(-direction.x,-direction.z)
+	if g.node.get_meta("crowd_far",false):return
 	var swing:=sin(g.walk_phase)*.55 if moving else 0.0
 	for limb in ["LegL","LegR","ArmL","ArmR"]:
 		var part: Node3D=g.node.get_node_or_null(limb)
@@ -691,6 +699,17 @@ func pose(g: Dictionary,dt: float,moving: bool,direction:=Vector3.ZERO):
 func speed(c: Vector2i) -> float:
 	# Civic entrance boulevard is a faster, non-congested arrival corridor.
 	return (4.2 if park.construction.entrance_cells.has(c) else 1.7)/maxf(1.0,float(occupancy.get(c,0))*0.4)
+
+func admission_interval()->float:
+	var base:float=clampf(5.8-attraction*0.025,3.3,5.8)*park.economy.arrival_factor()
+	# Larger developed zoos can serve more paying visitors. Empty land, closed
+	# gates, poor ratings and unaffordable prices cannot create revenue.
+	if park.capacity.tier()==0:return base
+	var occupied:Dictionary={}
+	for view in views:
+		if not view.animals.is_empty():occupied[view.key]=true
+	var multiplier:=1.0+minf(2.2,maxi(0,occupied.size()-1)*.38)*clampf(attraction/60.0,.2,1.0)
+	return maxf(1.2,base/multiplier)
 
 func step(dt: float):
 	if dt<=0: return
@@ -703,7 +722,7 @@ func step(dt: float):
 		refresh_guide_labels()
 	park.arrival-=dt
 	if not park.crisis.closed() and park.arrival<=0 and park.visitors.size()<mini(park.capacity.guest_limit(),12+maxi(0,reachable.size()-park.construction.entrance_cells.size()-12)/4):
-		park.arrival=clampf(5.8-attraction*0.025,3.3,5.8)*park.economy.arrival_factor()
+		park.arrival=admission_interval()
 		spawn()
 	occupancy.clear()
 	for g in park.visitors:
