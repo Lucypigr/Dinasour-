@@ -27,4 +27,7 @@
 - 6張縮圖均為實際場景渲染，沿用原素材：[開局縮圖](../art/career)。原生 OpenGL Compatibility（Mesa llvmpipe）640×360場景 277–469 draw calls；不同場景配置，非相同壓力測試前後或真機FPS。高容量不提升。
 - [直向生涯選單](screenshots/phase29/title-390x844.jpg)、[橫向生涯選單](screenshots/phase29/title-932x430.jpg)、[雨林目標直向](screenshots/phase29/story_rainforest-portrait.jpg)、[海洋目標橫向](screenshots/phase29/story_ocean-landscape.jpg)。透過原生模擬 ScreenTouch 390×844／932×430 實際進生涯選單、選擇新劇情園區，4 PASS。畫面並非 iPhone 實機。
 - 環境 Chromium 執行檔缺失，Web 手動/觸控及 iPhone Safari 實機 FPS/記憶體驗收仍未執行；原生觸控與 Web PCK 測試分開記錄。
-- 遠端發布前本機核心門檻已通過；GitHub Actions 與正式 Pages 結果待本次 commit 核對。額外正常大型園區14日再驗證正在執行，不能先宣稱與基準逐日完全相同。
+## 正式發布與額外營運回歸
+- 程式 main `92140e11307d3d0e227dfa1e3f8656f73dc683cf`：[Pages run 49830960620 SUCCESS](https://github.com/Lucypigr/Dinasour-/actions/runs/49830960620)，[CI run 49830960580 SUCCESS（7739 PASS／0 FAIL／0 SCRIPT ERROR）](https://github.com/Lucypigr/Dinasour-/actions/runs/49830960580)。正式 HTML/meta、版本檔與下載 PCK SHA256 `96347348fbf5699dbbebe0fb7253627c495b0d78234b65c7ecf46207c235c04c`（18,148,880 bytes）一致；獨立正式 PCK Phase53 70 PASS。[核對紀錄](phase29/official.json)。
+- 正常大型園區使用 Phase28.1 完全相同的種子和 `2 managed stations` 配置再運行完整14日：逐日全部營運資料及非耗時彙總完全相同。淨利 +2468、後七日 +1161、14日每日正淨利、末日27隻／患病及死亡0、福利平均/最低84.19/74.55、清潔待辦/逾期30/1；P50/P95 9.518/43.022 ms → 9.168/42.128 ms（不同執行負載，不能宣稱效能加速）。另一組 `managed_plus` 14日 +1880，部分日虧損與中途患病，末日零患病/死亡。[原始資料](phase29/finance.json)。
+- 正式入口的雲端 Chrome 可載入 HTML，但顯示缺少 WebGL2，未進入3D操作。原生模擬觸控已通過；Web瀏覽器實際觸控和 iPhone Safari 實機效能/記憶體仍未驗證。

@@ -1,0 +1,22 @@
+{
+  "phase": "29",
+  "version": "1.2",
+  "pck_sha256": "96347348fbf5699dbbebe0fb7253627c495b0d78234b65c7ecf46207c235c04c",
+  "asset_stem": "pond-96347348fbf5",
+  "bytes": 18148880,
+  "code_commit": "92140e11307d3d0e227dfa1e3f8656f73dc683cf",
+  "pages_run": 49830960620,
+  "pages_status": "success",
+  "download_hash_matches": true,
+  "html_meta_hash_matches": true,
+  "official_pck_test_passes": 70,
+  "official_pck_test_failures": 0,
+  "native_touch_passes": 4,
+  "web_browser": "cloud Chrome: WebGL2 unsupported; no actual Web interaction",
+  "iphone_real_device": "not tested",
+  "ci_run": 49830960580,
+  "ci_status": "success",
+  "ci_passes": 7739,
+  "ci_failures": 0,
+  "ci_script_errors": 0
+}

@@ -5,10 +5,10 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
-## Phase 29｜V1.2 園長生涯與經營劇情模式（2026-12-16）— 本機發布門檻通過
+## Phase 29｜V1.2 園長生涯與經營劇情模式（2026-12-16）— 已發布
 - 基準 main `58fadb1`，首頁→園長生涯：六個獨立真實園區，各銅/銀/金三階段，獎牌收藏、重玩、續玩、即時建議、學院課程；原三挑戰、115種、五章17步、17學院課、存檔、容量保持，不發額外資源。核心 `ParkCareer.gd`、`ParkCareerSeed.gd`。
 - 52套7739 PASS（+70），六劇情分別於財務日3/4/9/2/3/2取得金牌、全體健康；真實付費交易、繁殖野放、完整DNA及孵化、水下觀景、連續營業淨利。海洋修復不可達廢棄物、冗餘設備工單、低速巡游休息；淡水箱仍無適配物種，維持空水槽展示。
-- Godot import/smoke/Web export、獨立PCK 70 PASS；實際6張3D縮圖、390×844/932×430原生模擬觸控4 PASS。Chromium執行檔缺失，Web實際操作及iPhone真機尚未驗；14日額外回歸及遠端CI/Pages核對待補記。
+- Godot import/smoke/Web export、獨立PCK 70 PASS；實際6張3D縮圖、390×844/932×430原生模擬觸控4 PASS。程式 main `92140e1`，Pages run 49830960620 SUCCESS，正式下載PCK SHA256/HTML/版本檔一致，70 PASS；CI run 49830960580 SUCCESS（7739 PASS／0 FAIL／0 SCRIPT ERROR）。14日相同配置逐日營運數據完全一致、淨利+2468、後七日+1161、末日零患病/死亡、福利84.19/74.55；另一配置+1880但有中途虧損及疾病。雲端 Chrome 缺WebGL2，Web觸控與iPhone真機尚未驗。
 - [驗收與畫面](docs/PHASE29_VERIFICATION.md)、[回歸](docs/phase29/regression.txt)、[六劇情營運](docs/phase29/career-gold.txt)。不提前實作Phase 30。
 
 ## Phase 28.1｜V1.1.1 沉浸式新手教學與漸進式經營引導（2026-12-16）— 已發布
