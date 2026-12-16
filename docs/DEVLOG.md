@@ -1,5 +1,10 @@
 # 開發日誌
 
+## 2026-12-16｜Phase 29 V1.2 園長生涯與經營劇情模式
+- 首頁新增六個真實不同的場景與18階段獎牌、獨立存檔/續玩/重玩、最佳獎牌收藏、學院推薦；保留原挑戰、115種及既有教學。
+- 六場均取得金牌；52套7739 PASS（+70），Godot import、smoke、Web匯出、PCK 70 PASS。實際3D場景與兩種手機尺寸原生模擬觸控。修復海洋實際不可達廢棄物、設備錯派及休息缺口。
+- [驗收數據與實際畫面](PHASE29_VERIFICATION.md)。本機門檻通過，正式遠端核對、額外14日營運、Web瀏覽器及iPhone真機待補記。
+
 ## 2026-12-16｜Phase 28.1 V1.1.1 沉浸式新手教學與漸進式經營引導
 - 五章17個真實完成條件、微操作/高亮/詳細進度、情境課與17門園長學院選修（管理/教學詳情入口）、每園區獨立保存；保留所有經營功能、115種、存檔及一次補助。主要 `ParkTutorial.gd`、`ParkGuide.gd`、`ParkAcademy.gd`、各既有UI操作事件。
 - 51套7669 PASS／0 FAIL，Godot import、smoke、Web export、獨立PCK 133 PASS；同種子14日營運逐日相同（淨利+2468，後七日+1161）。Chromium WebGL2 932×430/390×844 觸控由新園至第二章、園長學院實際員工課；iPhone 實機未驗。正式程式 main 407e57e、CI run 49781565027 SUCCESS（原始遠端日誌 7669 PASS／0 FAIL/ERROR）、Pages run 49781565025 SUCCESS；正式 PCK SHA256 a33f33eb684144b33189d59cbba785e33621bf2a6c059d2883b3c049195a07be／16505476 bytes，獨立133 PASS，官方下載Web觸控重驗。

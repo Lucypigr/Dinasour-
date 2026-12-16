@@ -2,7 +2,8 @@ extends Node3D
 ## Lightweight actual 3D pond diorama. Park simulation and saves are never loaded behind the title.
 const SLOTS=preload("res://ParkSaveSlots.gd")
 const PARK=preload("res://Park.gd")
-const VERSION="V1.1.1"
+const VERSION="V1.2"
+const CAREER=preload("res://ParkCareer.gd")
 var diorama:Node3D
 var root:=Control.new()
 var panel:=PanelContainer.new()
@@ -118,6 +119,7 @@ func home():
  button("新建動物園",create_page.bind("career"),home_grid)
  button("沙盒模式",create_page.bind("sandbox"),home_grid)
  button("挑戰模式",challenges,home_grid)
+ button("園長生涯",career_page,home_grid)
  button("動物百科",encyclopedia,home_grid)
  button("遊戲設定",settings,home_grid)
  button("製作及素材授權名單",credits,home_grid)
@@ -130,7 +132,34 @@ func challenges():
   var spec:Dictionary=preload("res://ParkChallenge.gd").SCENARIOS[kind]
   label("%s｜%d 模擬秒｜起始 %d 元"%[spec.name,int(spec.limit),spec.cash])
   button("新建 "+spec.name,create_page.bind(kind))
+ button("園長生涯（劇情）",career_page)
  button("讀取既有挑戰",show_slots)
+ button("返回",home)
+
+func career_page():
+ page="stories";clear("園長生涯")
+ label("六座獨立園區｜無限時｜銅、銀、金逐步完成")
+ var slots:=SLOTS.list_slots()
+ for key in CAREER.STORIES:
+  var spec:Dictionary=CAREER.STORIES[key]
+  var best:Dictionary=CAREER.best(key)
+  var card:=VBoxContainer.new();content.add_child(card)
+  var thumb_path:String="res://art/career/"+key+".jpg"
+  if ResourceLoader.exists(thumb_path):
+   var thumb:=TextureRect.new();thumb.texture=load(thumb_path);thumb.custom_minimum_size.y=140
+   thumb.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;thumb.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;card.add_child(thumb)
+  label(spec.name+"｜"+spec.difficulty+"｜"+CAREER.MEDALS[clampi(int(best.get("medal",0)),0,3)],card)
+  label(spec.story,card)
+  var goals:Array[String]=[]
+  for stage in spec.stages:
+   for g in stage:goals.append(g[1])
+  label("委託："+ "、".join(goals),card)
+  if best.has("day"):label("最佳紀錄：第 %d 日／%d 模擬秒"%[best.day,int(best.seconds)],card)
+  button("建立新劇情園區",create_page.bind(key),card,true)
+  for row in slots:
+   if row.get("valid",false) and row.mode==key:
+    button("繼續 "+row.name+"｜第 %d 日"%row.day,slot_detail.bind(row.id),card)
+  card.add_child(HSeparator.new())
  button("返回",home)
 
 func create_page(kind:String):
@@ -139,7 +168,7 @@ func create_page(kind:String):
  name_edit=LineEdit.new();name_edit.placeholder_text="輸入園區名稱";name_edit.text="我的動物園" if kind=="career" else "我的沙盒" if kind=="sandbox" else SLOTS.NAMES[kind];name_edit.max_length=32;name_edit.custom_minimum_size.y=50;content.add_child(name_edit)
  label("建立獨立存檔，不會覆蓋其他園區。")
  button("開始遊戲",new_park,content,true)
- button("返回",home)
+ button("返回",career_page if CAREER.owns(kind) else home)
 
 func new_park():
  var title:=name_edit.text.strip_edges()

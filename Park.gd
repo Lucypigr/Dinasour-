@@ -152,6 +152,9 @@ func _ready():
 		if challenge.SCENARIOS.has(slot_mode):
 			challenge.id=slot_mode
 			cash=challenge.SCENARIOS[slot_mode].cash
+		elif challenge.CAREER.owns(slot_mode):
+			challenge.id=slot_mode
+			cash=challenge.CAREER.STORIES[slot_mode].cash
 	elif save_path==SAVE and challenge.SCENARIOS.has(session_challenge):
 		challenge.id=session_challenge
 		save_path=challenge.path(session_challenge)
@@ -246,7 +249,7 @@ func _ready():
 	if first_game:
 		guide.open_help()
 		persist()
-	elif not slot_mode.is_empty() and not preview_session and not FileAccess.file_exists(save_path):
+	elif not challenge.is_story() and not slot_mode.is_empty() and not preview_session and not FileAccess.file_exists(save_path):
 		persist()
 	if preview_session:
 		set_speed(0)
@@ -255,6 +258,12 @@ func _ready():
 	add_child(builder)
 	builder.setup()
 	install_photo()
+	if challenge.is_story() and not FileAccess.file_exists(save_path):
+		challenge.career.seed()
+		if challenge.career.ready:persist()
+		refresh()
+	elif challenge.is_story() and challenge.career.ready and challenge.medal>0:
+		challenge.career.record_best()
 
 func build_ui():
 	var layer := CanvasLayer.new()
@@ -717,7 +726,7 @@ func draw_buttons():
 	button("百科",func(): guide.open_encyclopedia())
 	button("管理中心",func(): management.open())
 	button("目標",func(): progress.open())
-	button("挑戰模式",challenge.open)
+	button("園長生涯" if challenge.is_story() else "挑戰模式",challenge.open)
 	button("回到全園" if watching else "近看動物",toggle_view).disabled=animals.is_empty()
 
 func enter_guests():
@@ -1636,7 +1645,9 @@ func refresh():
 	if is_instance_valid(guide) and is_instance_valid(guide.help_button):
 		guide.observe()
 		detail=guide.live_text(detail)
-	if not challenge.id.is_empty():
+	if challenge.is_story():
+		detail="生涯｜"+challenge.CAREER.STORIES[challenge.id].name+"｜"+challenge.CAREER.MEDALS[challenge.medal]+"｜"+challenge.career.hud()+"｜"+detail
+	elif not challenge.id.is_empty():
 		detail="挑戰｜"+challenge.SCENARIOS[challenge.id].name+"｜"+("已完成" if challenge.status=="won" else "時間到" if challenge.status=="lost" else "剩餘 %d 秒"%ceili(challenge.SCENARIOS[challenge.id].limit-challenge.seconds))+"｜"+detail
 	if is_instance_valid(progress) and elapsed<progress.event_until and not ux.active_mode() and guide.modal.is_empty():detail=progress.event_text+"｜"+detail
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
@@ -2243,6 +2254,7 @@ func step_visitors(dt: float):
 	guests.step(dt)
 
 func persist():
+	if challenge.is_story() and (challenge.career.seeding or not challenge.career.ready):return
 	if preview_session or (is_instance_valid(performance_mode) and is_instance_valid(performance_mode.benchmark)):return
 	progress.evaluate()
 	var file := ConfigFile.new()
@@ -2377,6 +2389,7 @@ func restore():
 	aviary.restore(file.get_value("park","aviary",{}))
 	aviary.reconcile()
 	aquarium.restore(file.get_value("park","aquarium",{}))
+	staff.reconcile_aquatic_waste()
 	rainforest.restore(file.get_value("park","rainforest",{}))
 	for i in animals.size():
 		if population.records[i].species in preload("res://ParkSpecies.gd").PHASE244 and relocated[i] and construction.wet_cells.has(construction.cell(animals[i].position)):aviary.ground(i)

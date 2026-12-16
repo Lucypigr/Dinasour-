@@ -416,6 +416,7 @@ func add_child_record(child: Dictionary,pos: Vector3,relocated: bool):
 	record_evidence(child,"birth")
 	park.append_individual(child,pos,relocated)
 	births+=1
+	if park.challenge.is_story() and child.parents.is_empty() and child.species in park.research.DINOS:park.challenge.career.hatches+=1
 	last_event="%s 出生"%child.name
 	park.population_changed()
 

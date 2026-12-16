@@ -812,6 +812,27 @@ func deposit_litter(c: Vector2i):
 			return
 	litter[c]=mini(6,int(litter.get(c,0))+1)
 
+# Waste from raised water tanks is collected at the real dry service
+# point, just like wetland waste. Staff still travel and clean normally.
+func aquatic_waste_target(c:Vector2i)->Vector2i:
+	if park.aquarium==null or not park.aquarium.water(c):return c
+	var id:int=park.habitats.region_at(c)
+	if not park.habitats.usable(id):return c
+	var feeder:Variant=park.aquarium.feeder(id)
+	if feeder is Vector2i and serviceable(feeder):return feeder
+	for entry:Vector2i in park.habitats.regions[id].entries:
+		if serviceable(entry):return entry
+	return c
+
+func reconcile_aquatic_waste():
+	var changed:=false
+	for c:Vector2i in waste.keys():
+		var target:=aquatic_waste_target(c)
+		if target==c:continue
+		waste[target]=int(waste.get(target,0))+int(waste[c])
+		waste.erase(c);changed=true
+	if changed:invalidate_board();draw_waste()
+
 func step(dt: float):
 	patrol_clock+=dt
 	litter_clock+=dt
@@ -830,7 +851,9 @@ func step(dt: float):
 				var home:int=park.habitats.region_at(c)
 				if not park.habitats.usable(home):continue
 				c=park.habitats.regions[home].entries[0]
-			waste[c]=mini(int(waste.get(c,0))+1,6)
+			var collected:=aquatic_waste_target(c)
+			if collected!=c:waste[collected]=int(waste.get(collected,0))+1
+			else:waste[c]=maxi(int(waste.get(c,0)),mini(int(waste.get(c,0))+1,6))
 		draw_waste()
 	in_staff_step=true
 	if patrol_clock>=board_due:refresh_board()

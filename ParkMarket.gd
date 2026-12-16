@@ -335,7 +335,7 @@ func sell() -> bool:
 	return true
 
 # A complete enclosure with visitor road, gate, water and resting area.
-func blueprint() -> Dictionary:
+func blueprint(min_side:int=0,north_first:=false) -> Dictionary:
 	var p: Dictionary=SPECIES[species]
 	var side:=maxi(3,ceili(sqrt(p.space*maxi(p.social,1)/4.0)))
 	if CATALOG.FLIGHT.has(species) and CATALOG.FLIGHT[species][0]>0:side=maxi(side,ceili(float(CATALOG.FLIGHT[species][0]))+3)
@@ -344,8 +344,9 @@ func blueprint() -> Dictionary:
 		var m:Dictionary=CATALOG.MARINE[species]
 		side=maxi(side,ceili(sqrt(float(m.volume)*maxi(1,p.social)/(4.0*m.depth)))+2*ceili(m.radius/2.0)+2)
 		marine_setup=m.duplicate()
+	side=maxi(side,min_side)
 	var data: RefCounted=park.construction
-	for row in [2,-5]:
+	for row in ([-5,2] if north_first else [2,-5]):
 		for x in range(6,26-side):
 			var z: int=row if row==2 else row-side+1
 			var clear:=true
@@ -400,12 +401,12 @@ func blueprint() -> Dictionary:
 	return {}
 
 var cached_plan: Dictionary={}
-func quick_build() -> bool:
+func quick_build(min_side:int=0,north_first:=false) -> bool:
 	if park.crisis.closed():
 		status="緊急閉園中，無法施工"
 		update()
 		return false
-	var plan:=blueprint()
+	var plan:=blueprint(min_side,north_first)
 	if plan.is_empty() or park.cash<plan.get("cost",999999):
 		status="沒有可用建地或資金不足"
 		update()

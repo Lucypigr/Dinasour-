@@ -233,7 +233,14 @@ func habitat_score(i:int)->float:
   if S.MARINE.has(k):need+=S.MARINE[k].volume
  return minf(100,sp.volume/maxf(1,need)*100)*.4+quality(id)*.38+temperature*.22
 func service_target(c:Vector2i)->bool:
- return props.get(c) in ["filter","temperature","oxygen","circulation"] and (quality(region(c))<85 or tank_cells(region(c)).any(func(n):return absf(tanks[n].temp-tanks[n].setpoint)>2)) and park.staff.serviceable(c)
+ if not park.staff.serviceable(c):return false
+ var cells:=tank_cells(region(c))
+ match props.get(c,""):
+  "temperature":return cells.any(func(n):return absf(tanks[n].temp-tanks[n].setpoint)>2)
+  "filter":return cells.any(func(n):return tanks[n].quality<85)
+  "oxygen":return cells.any(func(n):return tanks[n].oxygen<85)
+  "circulation":return cells.any(func(n):return minf(tanks[n].quality,tanks[n].oxygen)<85)
+ return false
 func maintain(c:Vector2i):
  for cell:Vector2i in tank_cells(region(c)):
   if props.get(c) in ["filter","circulation"]:tanks[cell].quality=minf(100,tanks[cell].quality+48)
@@ -306,6 +313,7 @@ func step_animal(i:int,dt:float)->Variant:
  var clip:="swim";var state:="water"
  var goal:Vector3=a.position
  var hungry:bool=park.hunger[i]<75
+ var cruising_rest:bool=not profile.shore and not hungry and st.rest>=16.0 and park.welfare.individuals[i].energy<90.0
  if profile.air and st.air>9.0:
   clip="surface";goal.y=max_y
   if absf(a.position.y-goal.y)<.06:st.air=0.0;breaths+=1
@@ -336,7 +344,7 @@ func step_animal(i:int,dt:float)->Variant:
     if park.eating[i]>=1.0:
      supply[f]-=1;park.eating[i]=0.0;park.hunger[i]=minf(100,park.hunger[i]+35);meals+=1;st.erase("feed_destination")
     break
- if clip not in ["surface","bask","water_forage"] and not hungry and not st.has("landing") and profile.style not in ["jelly","octopus"]:
+ if clip not in ["surface","bask","water_forage"] and not hungry and not cruising_rest and not st.has("landing") and profile.style not in ["jelly","octopus"]:
   # Bounded schooling and courtship: follow a real same-species individual, not decorative fish.
   var partner:int=park.population.index_of(int(r.get("mate",-1)))
   if partner<0 and S.ecology(key).group:
@@ -374,11 +382,14 @@ func step_animal(i:int,dt:float)->Variant:
   elif profile.style=="octopus":clip="bottom_walk"
   elif st.time>4 and fmod(st.time,9)<2:clip="swim_fast"
  if clip=="water_forage":goal=a.position;state="eat"
+ if cruising_rest and clip not in ["surface","water_forage"]:
+  state="rest";clip="drift" if profile.style=="jelly" else "bottom_walk" if profile.style=="octopus" else "swim"
+  if st.rest>=20.0:st.rest=0.0
  var direction:Vector3=goal-a.position
  if Vector2(direction.x,direction.z).length()>.03:a.rotation.y=lerp_angle(a.rotation.y,atan2(direction.x,direction.z),minf(1,dt*4))
- a.position=a.position.move_toward(goal,dt*species_speed*(1.4 if clip=="swim_fast" else 1.0))
+ a.position=a.position.move_toward(goal,dt*species_speed*(.45 if state=="rest" and cruising_rest else 1.4 if clip=="swim_fast" else 1.0))
  park.animate(i,clip)
- park.actions[i]={"surface":"水面換氣","water_forage":"水中覓食","bask":"休息岸邊","bottom_walk":"海底活動","drift":"浮游","swim_fast":"加速巡遊"}.get(clip,"水下巡遊")
+ park.actions[i]="低速巡游休息" if cruising_rest and state=="rest" else {"surface":"水面換氣","water_forage":"水中覓食","bask":"休息岸邊","bottom_walk":"海底活動","drift":"浮游","swim_fast":"加速巡遊"}.get(clip,"水下巡遊")
  # Marine hydration is homeostatic, not terrestrial drinking.
  park.welfare.individuals[i].water=100.0
  return state
@@ -433,6 +444,7 @@ func step_guest(g:Dictionary,dt:float)->bool:
   g.erase("aquarium_tour");g.aquarium_done=true;g.state="choose";crossings+=1
   g.satisfaction=minf(100,g.satisfaction+minf(12,tour.seen*.8))
   if tour.seen>1.0:
+   if park.challenge.is_story():park.challenge.career.underwater_views+=1
    park.guests.sightings+=1
    if not g.paid:
     var donation:int=mini(g.budget,9);g.paid=true;g.budget-=donation;park.cash+=donation;park.ledger[1]+=donation

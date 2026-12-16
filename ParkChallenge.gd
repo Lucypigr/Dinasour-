@@ -5,6 +5,10 @@ const SCENARIOS={
 	"visitor":{"name":"人氣園區","cash":850,"limit":720.0,"goals":[["species2","可觀賞物種",2],["service","服務種類",3],["happy","滿意離園人次",15]]},
 	"finance":{"name":"精打細算","cash":450,"limit":720.0,"goals":[["profit_days","正營業淨利期數",2],["cash","現金",400],["sight","成功觀賞",20]]}
 }
+const CAREER=preload("res://ParkCareer.gd")
+var career:RefCounted
+var story_course:Button
+var classic_nodes:Array[Control]=[]
 var park:Node
 var id:=""
 var seconds:=0.0
@@ -22,6 +26,9 @@ var hint:=Label.new()
 
 func _init(p:Node):
 	park=p
+	career=CAREER.new(p,self)
+
+func is_story()->bool:return CAREER.owns(id)
 
 static func path(key:String)->String:
 	return "user://pond-challenge-"+key+"-v1.cfg" if SCENARIOS.has(key) else ""
@@ -39,6 +46,7 @@ func safe_park()->bool:
 	return park.progress.good_welfare() and park.economy.upkeep_debt==0 and park.economy.loan.is_empty() and park.staff.workers.all(func(w):return w.debt==0)
 
 func step(dt:float):
+	if is_story():career.step(dt);return
 	if id.is_empty() or status!="running":return
 	var limit:float=SCENARIOS[id].limit
 	var delta:=minf(maxf(dt,0),limit-seconds)
@@ -59,10 +67,12 @@ func step(dt:float):
 		if status!="running":park.persist()
 
 func snapshot()->Dictionary:
+	if is_story():return career.snapshot()
 	return {"id":id,"seconds":seconds,"stable":stable,"status":status,"medal":medal,"sample":sample}
 
 func restore(data:Variant):
 	if id.is_empty() or not data is Dictionary or data.get("id")!=id:return
+	if is_story():career.restore(data);return
 	seconds=clampf(float(data.get("seconds",0)),0,SCENARIOS[id].limit)
 	stable=clampf(float(data.get("stable",0)),0,seconds)
 	sample=clampf(float(data.get("sample",0)),0,0.999)
@@ -110,9 +120,14 @@ func build_ui():
 		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(label)
 		buttons[key]=button(body,"",choose.bind(key))
+		classic_nodes.append(label);classic_nodes.append(buttons[key])
 	hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(hint)
 	exit_button=button(body,"回到經營模式",choose.bind(""))
+	story_course=button(body,"相關園長學院課程",func():
+		var course:String=CAREER.STORIES[id].course
+		close();park.guide.open_academy(course))
+	story_course.hide()
 	panel.hide()
 
 func open():
@@ -130,6 +145,14 @@ func close():
 	park.guide.resume_from_modal()
 
 func update_panel():
+	for node in classic_nodes:node.visible=not is_story()
+	story_course.visible=is_story()
+	if is_story():
+		title.text=CAREER.STORIES[id].name+"｜園長生涯"
+		detail.text=career.description()
+		hint.text="三階段目標無時限；獎牌不解鎖物種、不發放額外資源。"
+		exit_button.visible=true;exit_button.text="返回主選單"
+		return
 	title.text="挑戰模式"
 	detail.text="各挑戰使用獨立園區存檔，無須重置經營或沙盒。完成所有目標且健康、無維護欠款與貸款才通過。"
 	if not id.is_empty():
@@ -149,6 +172,9 @@ func update_panel():
 	hint.text="獎牌依完成時間：60% 期限內金牌、85% 內銀牌、期限內銅牌。切換模式會儲存目前園區。"
 
 func choose(key:String):
+	if is_story():
+		if key.is_empty():park.return_home()
+		return
 	if key==id or (not key.is_empty() and not SCENARIOS.has(key)):return
 	if not park.change_challenge(key):
 		hint.text="無法儲存目前園區，未切換。"

@@ -5,7 +5,8 @@ const EXT=".cfg"
 const MIGRATION="user://pond-migration-v1.cfg"
 const LIMIT=12*1024*1024
 const MODES=["career","sandbox","care","visitor","finance"]
-const NAMES={"career":"原經營園區","sandbox":"原沙盒園區","care":"照護典範","visitor":"人氣園區","finance":"精打細算"}
+const STORY_MODES=["story_founder","story_rescue","story_savanna","story_rainforest","story_ocean","story_prehistoric"]
+const NAMES={"career":"原經營園區","sandbox":"原沙盒園區","care":"照護典範","visitor":"人氣園區","finance":"精打細算","story_founder":"白手起家","story_rescue":"失落的動物園","story_savanna":"非洲草原保育計畫","story_rainforest":"雨林深處","story_ocean":"蔚藍海洋","story_prehistoric":"史前世界"}
 const SPECIES=preload("res://ParkSpecies.gd")
 const LEGACY={"career":"user://pond-v1.cfg","sandbox":"user://pond-sandbox-v1.cfg","care":"user://pond-challenge-care-v1.cfg","visitor":"user://pond-challenge-visitor-v1.cfg","finance":"user://pond-challenge-finance-v1.cfg"}
 
@@ -53,7 +54,7 @@ static func valid(cfg:ConfigFile,strict:=true)->bool:
  var size:Variant=construction.get("size_index",0)
  if not size is int or size<0 or size>2:return false
  var mode:Variant=cfg.get_value("slot","mode","career")
- if not mode in MODES:return false
+ if not mode in MODES and not mode in STORY_MODES:return false
  var limit:int=[24,48,80][size] if capacity.get("experimental",false)==true and mode in ["career","sandbox"] else 24
  var ids:Dictionary={}
  var pending:int=pop.records.size()+pop.get("eggs",[]).size()
@@ -88,6 +89,11 @@ static func valid(cfg:ConfigFile,strict:=true)->bool:
  if mode not in ["career","sandbox"]:
   var challenge:Variant=cfg.get_value("park","challenge",{})
   if not challenge is Dictionary or challenge.get("id","")!=mode:return false
+  if str(mode).begins_with("story_") :
+   if challenge.get("career_version")!=1 or challenge.get("ready")!=true or not challenge.get("medal") is int or challenge.medal<0 or challenge.medal>3 or not finite(challenge.get("seconds")) or challenge.seconds<0 or not finite(challenge.get("stable",0)) or not challenge.get("baseline") is Dictionary:return false
+   if not challenge.baseline.get("evidence",{}) is Dictionary or not challenge.get("hatches",0) is int or challenge.get("hatches",0)<0 or not challenge.get("underwater_views",0) is int or challenge.get("underwater_views",0)<0:return false
+   for e in challenge.baseline.get("evidence",{}).values():
+    if not e is Dictionary:return false
  return true
 
 static func stamp(cfg:ConfigFile,kind:String,title:String):
@@ -112,7 +118,7 @@ static func migrate()->Array:
  var failed:Array=[]
  var state:=ConfigFile.new()
  state.load(MIGRATION)
- for kind in MODES:
+ for kind in LEGACY:
   var old:String=LEGACY[kind]
   var dest:=path("legacy_"+kind)
   if state.get_value("migrated",kind,false)==true or not FileAccess.file_exists(old):continue
