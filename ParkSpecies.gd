@@ -108,13 +108,34 @@ const DATA := {
 "allosaurus":{"name":"異特龍","adult":4,"elder":22,"lifespan":32,"gestation":70,"incubation":60,"mode":"egg","area":60,"space":78,"social":1,"diet":"meat","price":195,"speed":1.5,"length":4.8,"rate":0.87,"water_rate":1.15,"upkeep":3,"appeal":1.35},
 "dilophosaurus":{"name":"雙冠龍","adult":3,"elder":15,"lifespan":23,"gestation":55,"incubation":50,"mode":"egg","area":36,"space":48,"social":1,"diet":"meat","price":125,"speed":1.8,"length":3.2,"rate":0.68,"water_rate":0.95,"upkeep":2,"appeal":1.2},
 "iguanodon":{"name":"禽龍","adult":4,"elder":21,"lifespan":30,"gestation":70,"incubation":60,"mode":"egg","area":48,"space":62,"social":2,"diet":"plant","price":145,"speed":1.2,"length":4.0,"rate":0.72,"water_rate":1.1,"upkeep":2,"appeal":1.2},
-"gallimimus":{"name":"似雞龍","adult":2,"elder":13,"lifespan":20,"gestation":48,"incubation":45,"mode":"egg","area":32,"space":42,"social":3,"diet":"mixed","price":110,"speed":2.5,"length":2.7,"rate":0.58,"water_rate":0.9,"upkeep":1,"appeal":1.18}
+"gallimimus":{"name":"似雞龍","adult":2,"elder":13,"lifespan":20,"gestation":48,"incubation":45,"mode":"egg","area":32,"space":42,"social":3,"diet":"mixed","price":110,"speed":2.5,"length":2.7,"rate":0.58,"water_rate":0.9,"upkeep":1,"appeal":1.18},
+"green_iguana":{"name":"綠鬣蜥","adult":2.0,"elder":13.68,"lifespan":19,"gestation":50,"incubation":60,"mode":"egg","area":12,"space":20,"social":1,"diet":"plant","price":66,"speed":1.1,"length":1.55,"rate":0.32,"water_rate":0.75,"upkeep":1,"appeal":1.1},
+"panther_chameleon":{"name":"七彩變色龍","adult":1.0,"elder":5.04,"lifespan":7,"gestation":50,"incubation":60,"mode":"egg","area":5,"space":10,"social":1,"diet":"insect","price":64,"speed":1.1,"length":0.55,"rate":0.32,"water_rate":0.75,"upkeep":1,"appeal":1.1},
+"tokay_gecko":{"name":"大壁虎","adult":1.0,"elder":8.64,"lifespan":12,"gestation":50,"incubation":60,"mode":"egg","area":5,"space":10,"social":1,"diet":"insect","price":48,"speed":1.1,"length":0.35,"rate":0.32,"water_rate":0.75,"upkeep":1,"appeal":1.1},
+"leopard_gecko":{"name":"豹紋守宮","adult":1.0,"elder":14.399999999999999,"lifespan":20,"gestation":50,"incubation":60,"mode":"egg","area":5,"space":10,"social":1,"diet":"insect","price":42,"speed":1.1,"length":0.28,"rate":0.32,"water_rate":0.75,"upkeep":1,"appeal":1.1},
+"ball_python":{"name":"球蟒","adult":2.0,"elder":18.0,"lifespan":25,"gestation":50,"incubation":60,"mode":"egg","area":10,"space":18,"social":1,"diet":"rodent","price":64,"speed":0.9,"length":1.35,"rate":0.26,"water_rate":0.75,"upkeep":1,"appeal":1.1},
+"green_tree_python":{"name":"綠樹蟒","adult":2.0,"elder":14.399999999999999,"lifespan":20,"gestation":50,"incubation":60,"mode":"egg","area":10,"space":18,"social":1,"diet":"rodent","price":82,"speed":0.9,"length":1.65,"rate":0.26,"water_rate":0.75,"upkeep":1,"appeal":1.1},
+"red_foot_tortoise":{"name":"紅腿陸龜","adult":1.0,"elder":32.4,"lifespan":45,"gestation":50,"incubation":60,"mode":"egg","area":10,"space":18,"social":1,"diet":"fruit","price":58,"speed":0.55,"length":0.45,"rate":0.32,"water_rate":0.75,"upkeep":1,"appeal":1.1},
+"amazon_milk_frog":{"name":"亞馬遜牛奶蛙","adult":1.0,"elder":7.199999999999999,"lifespan":10,"gestation":35,"incubation":35,"mode":"egg","area":4,"space":8,"social":2,"diet":"insect","price":38,"speed":1.1,"length":0.12,"rate":0.32,"water_rate":0.95,"upkeep":1,"appeal":1.1},
+"white_lipped_tree_frog":{"name":"白唇樹蛙","adult":1.0,"elder":8.64,"lifespan":12,"gestation":35,"incubation":35,"mode":"egg","area":4,"space":8,"social":2,"diet":"insect","price":40,"speed":1.1,"length":0.14,"rate":0.32,"water_rate":0.95,"upkeep":1,"appeal":1.1},
+"dyeing_dart_frog":{"name":"染色箭毒蛙","adult":1.0,"elder":8.64,"lifespan":12,"gestation":35,"incubation":35,"mode":"egg","area":4,"space":8,"social":2,"diet":"insect","price":45,"speed":1.1,"length":0.055,"rate":0.32,"water_rate":0.95,"upkeep":1,"appeal":1.1}
 }
 
 # Social/landscape preferences are game-scale values, not real zoo husbandry minima.
 # [group, ideal, max adults, territory, activity, aggression, biomes, trees, ponds,
 #  shelter, enrichments, visitor sensitivity, slope preference, habitat guild]
 const ECOLOGY := {
+"green_iguana":[false,1,2,0.56,0.52,0.27,["jungle","grass"],1,0,1,["arboreal","shelter"],0.35,"flat","exhibit"],
+"panther_chameleon":[false,1,2,0.74,0.35,0.48,["jungle"],1,0,1,["arboreal","shelter"],0.51,"flat","exhibit"],
+"tokay_gecko":[false,1,2,0.64,0.44,0.52,["jungle","leaf"],1,0,1,["arboreal","shelter"],0.46,"flat","exhibit"],
+"leopard_gecko":[false,1,2,0.32,0.43,0.2,["desert"],0,0,1,["shelter","log"],0.3,"flat","exhibit"],
+"ball_python":[false,1,2,0.44,0.24,0.19,["grass","jungle"],0,0,1,["shelter","log"],0.42,"flat","exhibit"],
+"green_tree_python":[false,1,2,0.58,0.27,0.38,["jungle"],1,0,1,["arboreal","shelter"],0.48,"flat","exhibit"],
+"red_foot_tortoise":[false,1,3,0.17,0.31,0.12,["jungle","grass"],0,1,1,["log","shelter"],0.2,"flat","exhibit"],
+"amazon_milk_frog":[true,2,4,0.18,0.5,0.12,["jungle"],1,1,1,["arboreal","bath"],0.32,"flat","exhibit"],
+"white_lipped_tree_frog":[true,2,4,0.21,0.6,0.14,["jungle"],1,1,1,["arboreal","bath"],0.37,"flat","exhibit"],
+"dyeing_dart_frog":[true,2,4,0.29,0.69,0.29,["jungle","leaf"],0,1,1,["log","bath"],0.44,"flat","exhibit"],
+
 "whale_shark":[false,1,4,0.18,0.571,0.15,["grass"],0,0,0,["feeder"],0.26,"flat","marine"],
 "blacktip_reef_shark":[true,2,5,0.551,0.804,0.8,["grass"],0,0,0,["feeder"],0.279,"flat","marine"],
 "scalloped_hammerhead":[true,2,5,0.572,0.75,0.8,["grass"],0,0,0,["feeder"],0.298,"flat","marine"],
@@ -244,6 +265,7 @@ static func mixing(a: String,b: String) -> Dictionary:
 	var y:=ecology(b)
 	if a==b:
 		return {"level":0,"reason":"同類群居"} if x.group else {"level":1,"reason":"獨居領域，僅短期配對或親代照護"}
+	if a in REPTILES_11 or b in REPTILES_11:return {"level":2,"reason":"展示箱個別物種管理，禁止跨物種混養"}
 	if a in PHASE245 or b in PHASE245:
 		if a not in PHASE245 or b not in PHASE245:return {"level":2,"reason":"海洋與陸棲需求不相容"}
 		if MARINE[a].predator or MARINE[b].predator:return {"level":2,"reason":"海洋捕食風險"}
@@ -270,7 +292,9 @@ const BIRDS_244=["blue_yellow_macaw","scarlet_macaw","sulphur_cockatoo","african
 const PTEROSAURS=["pteranodon","quetzalcoatlus","rhamphorhynchus"]
 const PHASE244=BIRDS_244+PTEROSAURS
 const FLIGHT={"blue_yellow_macaw":[1.15,4,38,2.8,false,"nest_box"],"scarlet_macaw":[1.18,4,42,3.0,false,"nest_box"],"sulphur_cockatoo":[0.95,4,32,2.5,false,"nest_box"],"african_grey":[0.7,4,28,2.3,false,"nest_box"],"toco_toucan":[0.9,4,30,2.1,false,"nest_box"],"indian_peafowl":[1.35,4,30,1.8,false,"ground_nest"],"bald_eagle":[2.35,6,100,3.6,false,"high_nest"],"snowy_owl":[1.62,6,64,2.8,false,"ground_nest"],"barn_owl":[1.05,4,36,2.8,true,"nest_box"],"great_white_pelican":[2.9,6,105,3.1,false,"ground_nest"],"white_stork":[2.0,6,70,3.2,false,"high_nest"],"north_island_kiwi":[0,0,0,0,true,"ground_nest"],"pteranodon":[4.0,8,180,4.2,false,"high_nest"],"quetzalcoatlus":[5.2,10,320,4.5,false,"ground_nest"],"rhamphorhynchus":[1.65,4,55,3.0,false,"high_nest"]}
-const EXTRA_MODERN=["koala"]+PHASE242+PHASE243+BIRDS_244+MARINE_MODERN
+const REPTILES_11=["green_iguana","panther_chameleon","tokay_gecko","leopard_gecko","ball_python","green_tree_python","red_foot_tortoise","amazon_milk_frog","white_lipped_tree_frog","dyeing_dart_frog"]
+const EXHIBIT={"green_iguana":{"box":"arboreal","temperature":29,"humidity":75,"activity":"day","motion":"climb"},"panther_chameleon":{"box":"arboreal","temperature":27,"humidity":70,"activity":"day","motion":"climb"},"tokay_gecko":{"box":"arboreal","temperature":27,"humidity":75,"activity":"night","motion":"climb"},"leopard_gecko":{"box":"dry","temperature":29,"humidity":35,"activity":"night","motion":"crawl"},"ball_python":{"box":"ground","temperature":28,"humidity":65,"activity":"night","motion":"slither"},"green_tree_python":{"box":"arboreal","temperature":28,"humidity":75,"activity":"night","motion":"slither"},"red_foot_tortoise":{"box":"ground","temperature":27,"humidity":75,"activity":"day","motion":"crawl"},"amazon_milk_frog":{"box":"humid","temperature":25,"humidity":85,"activity":"night","motion":"hop"},"white_lipped_tree_frog":{"box":"humid","temperature":26,"humidity":80,"activity":"night","motion":"hop"},"dyeing_dart_frog":{"box":"humid","temperature":25,"humidity":90,"activity":"day","motion":"hop"}}
+const EXTRA_MODERN=["koala"]+PHASE242+PHASE243+BIRDS_244+MARINE_MODERN+REPTILES_11
 const EXTRA_DINOS=["allosaurus","dilophosaurus","iguanodon","gallimimus"]
 const DINOS=["triceratops","raptor","stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","trex","spinosaurus"]+NEW_DINOS+EXTRA_DINOS
 const MARINE_REPTILES=["mosasaurus","plesiosaurus","ichthyosaurus"]
@@ -279,6 +303,17 @@ const PHASE245=MARINE_MODERN+MARINE_REPTILES
 const MARINE={"whale_shark":{"depth":6,"volume":420,"temperature":25,"salinity":35,"radius":3.8500000000000005,"air":false,"shore":false,"style":"shark","predator":false},"blacktip_reef_shark":{"depth":3,"volume":68,"temperature":26,"salinity":35,"radius":0.9075,"air":false,"shore":false,"style":"shark","predator":true},"scalloped_hammerhead":{"depth":4,"volume":150,"temperature":25,"salinity":35,"radius":1.7600000000000002,"air":false,"shore":false,"style":"shark","predator":true},"reef_manta":{"depth":4,"volume":150,"temperature":26,"salinity":35,"radius":1.9800000000000002,"air":false,"shore":false,"style":"ray","predator":false},"bottlenose_dolphin":{"depth":4,"volume":150,"temperature":22,"salinity":35,"radius":1.54,"air":true,"shore":false,"style":"cetacean","predator":false},"dugong":{"depth":3,"volume":100,"temperature":26,"salinity":35,"radius":1.4850000000000003,"air":true,"shore":false,"style":"cetacean","predator":false},"california_sea_lion":{"depth":3,"volume":86,"temperature":17,"salinity":35,"radius":1.2100000000000002,"air":true,"shore":true,"style":"seal","predator":false},"ringed_seal":{"depth":3,"volume":62,"temperature":4,"salinity":35,"radius":0.7975,"air":true,"shore":true,"style":"seal","predator":false},"sea_otter":{"depth":2,"volume":42,"temperature":12,"salinity":35,"radius":0.66,"air":true,"shore":true,"style":"otter","predator":false},"green_sea_turtle":{"depth":3,"volume":48,"temperature":25,"salinity":35,"radius":0.7150000000000001,"air":true,"shore":true,"style":"turtle","predator":false},"hawksbill":{"depth":2,"volume":35,"temperature":26,"salinity":35,"radius":0.49500000000000005,"air":true,"shore":true,"style":"turtle","predator":false},"ocellaris_clownfish":{"depth":2,"volume":10,"temperature":26,"salinity":35,"radius":0.2,"air":false,"shore":false,"style":"fish","predator":false},"blue_tang":{"depth":2,"volume":14,"temperature":26,"salinity":35,"radius":0.24750000000000003,"air":false,"shore":false,"style":"fish","predator":false},"lionfish":{"depth":2,"volume":16,"temperature":25,"salinity":35,"radius":0.264,"air":false,"shore":false,"style":"fish","predator":true},"threadfin_butterflyfish":{"depth":2,"volume":12,"temperature":26,"salinity":35,"radius":0.2,"air":false,"shore":false,"style":"fish","predator":false},"giant_pacific_octopus":{"depth":2,"volume":48,"temperature":11,"salinity":35,"radius":1.1550000000000002,"air":false,"shore":false,"style":"octopus","predator":true},"moon_jelly":{"depth":2,"volume":14,"temperature":18,"salinity":35,"radius":0.264,"air":false,"shore":false,"style":"jelly","predator":false},"mosasaurus":{"depth":7,"volume":480,"temperature":23,"salinity":35,"radius":4.4,"air":true,"shore":false,"style":"mosasaur","predator":true},"plesiosaurus":{"depth":5,"volume":210,"temperature":20,"salinity":35,"radius":2.365,"air":true,"shore":false,"style":"plesiosaur","predator":true},"ichthyosaurus":{"depth":4,"volume":125,"temperature":21,"salinity":35,"radius":1.7600000000000002,"air":true,"shore":false,"style":"ichthyosaur","predator":true}}
 const PREHISTORIC=DINOS+PTEROSAURS+MARINE_REPTILES
 const META={
+"green_iguana":{"english":"Green iguana","scientific":"Iguana iguana","region":"中南美洲熱帶林"},
+"panther_chameleon":{"english":"Panther chameleon","scientific":"Furcifer pardalis","region":"馬達加斯加林地"},
+"tokay_gecko":{"english":"Tokay gecko","scientific":"Gekko gecko","region":"東南亞熱帶林"},
+"leopard_gecko":{"english":"Leopard gecko","scientific":"Eublepharis macularius","region":"南亞乾燥岩地"},
+"ball_python":{"english":"Ball python","scientific":"Python regius","region":"西非與中非草地林緣"},
+"green_tree_python":{"english":"Green tree python","scientific":"Morelia viridis","region":"新幾內亞及澳洲熱帶林"},
+"red_foot_tortoise":{"english":"Red-footed tortoise","scientific":"Chelonoidis carbonarius","region":"南美洲林地及草原"},
+"amazon_milk_frog":{"english":"Amazon milk frog","scientific":"Trachycephalus resinifictrix","region":"亞馬遜雨林樹冠"},
+"white_lipped_tree_frog":{"english":"White-lipped tree frog","scientific":"Nyctimystes infrafrenatus","region":"新幾內亞與澳洲北部"},
+"dyeing_dart_frog":{"english":"Dyeing poison dart frog","scientific":"Dendrobates tinctorius","region":"南美洲圭亞那地盾雨林"},
+
 "whale_shark":{"english":"Whale shark","scientific":"Rhincodon typus","region":"熱帶及暖溫帶遠洋"},
 "blacktip_reef_shark":{"english":"Blacktip reef shark","scientific":"Carcharhinus melanopterus","region":"印度太平洋近岸礁區"},
 "scalloped_hammerhead":{"english":"Scalloped hammerhead","scientific":"Sphyrna lewini","region":"暖海大陸棚與外海"},
@@ -372,12 +407,12 @@ const META={
 "gallimimus":{"english":"Gallimimus","scientific":"Gallimimus bullatus","region":"晚白堊紀蒙古"}
 }
 
-const CATEGORIES=["全部","哺乳類","鳥類","草食動物","肉食動物","雜食動物","恐龍","已解鎖","未解鎖","靈長類","亞洲動物","濕地動物","爬蟲類","翼龍","鳥園","海洋動物","史前海洋爬行動物","魚類","海洋無脊椎"]
+const CATEGORIES=["全部","哺乳類","鳥類","草食動物","肉食動物","雜食動物","恐龍","已解鎖","未解鎖","靈長類","亞洲動物","濕地動物","爬蟲類","翼龍","鳥園","海洋動物","史前海洋爬行動物","魚類","海洋無脊椎","兩棲類","生態展示箱"]
 static func diet_label(key:String)->String:
 	if key=="tree_kangaroo":return "嫩葉蔬果（葉食）"
 	if key=="sun_bear":return "雜食（蔬果配方）"
 	if key=="cassowary":return "果食（蔬果配方）"
-	return {"plant":"草食","meat":"肉食","mixed":"雜食","eucalyptus":"桉葉專食","bamboo":"竹葉專食","fruit":"蔬果專食","primate":"靈長混合飼料","fish":"魚類配方","aquatic":"水生無脊椎配方","seed":"種子配方","insect":"昆蟲配方","algae":"藻類配方","seagrass":"海草配方","plankton":"浮游生物配方"}[DATA[key].diet]
+	return {"plant":"草食","rodent":"囓齒類獵物配方","meat":"肉食","mixed":"雜食","eucalyptus":"桉葉專食","bamboo":"竹葉專食","fruit":"蔬果專食","primate":"靈長混合飼料","fish":"魚類配方","aquatic":"水生無脊椎配方","seed":"種子配方","insect":"昆蟲配方","algae":"藻類配方","seagrass":"海草配方","plankton":"浮游生物配方"}[DATA[key].diet]
 static func is_dinosaur(key:String)->bool:
 	return key in DINOS
 static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
@@ -388,10 +423,10 @@ static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
 	var hay: String=(terrain_text+" "+d.name+" "+key+" "+str(m.get("english",""))+" "+str(m.get("scientific",""))+" "+str(m.get("region",""))+" "+str(d.price)+" "+str(e.biomes)+" "+str(e.guild)).to_lower()
 	if not query.strip_edges().is_empty() and not hay.contains(query.strip_edges().to_lower()):return false
 	match category:
-		1:return (key in ["bottlenose_dolphin","dugong","california_sea_lion","ringed_seal","sea_otter"]) or key not in PHASE245 and key not in PHASE244 and not is_dinosaur(key) and key not in ["ostrich","cassowary","rockhopper","flamingo","nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
+		1:return (key in ["bottlenose_dolphin","dugong","california_sea_lion","ringed_seal","sea_otter"]) or key not in REPTILES_11 and key not in PHASE245 and key not in PHASE244 and not is_dinosaur(key) and key not in ["ostrich","cassowary","rockhopper","flamingo","nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
 		2:return key in BIRDS_244 or key in ["ostrich","cassowary","rockhopper","flamingo"]
 		3:return d.diet in ["plant","eucalyptus","bamboo","seagrass","algae"] or key=="tree_kangaroo"
-		4:return d.diet in ["meat","fish","insect"] or key in ["platypus","flamingo"]
+		4:return d.diet in ["meat","fish","insect","rodent"] or key in ["platypus","flamingo"]
 		5:return d.diet in ["mixed","fruit","primate","seed"] and key!="tree_kangaroo"
 		6:return is_dinosaur(key)
 		7:return unlocked
@@ -399,26 +434,39 @@ static func matches(key:String,category:int,query:String,unlocked:bool)->bool:
 		9:return key in PRIMATES
 		10:return key in PHASE242.slice(0,6) or key in ["orangutan","proboscis_monkey","eurasian_lynx","tiger"]
 		11:return key in ["great_white_pelican","white_stork"] or key in PHASE243 or key in ["capybara","hippo","tapir"]
-		12:return key in ["nile_crocodile","american_alligator","green_anaconda","red_ear_slider"]
+		12:return key in ["nile_crocodile","american_alligator","green_anaconda","red_ear_slider"] or key in REPTILES_11.slice(0,7)
 		13:return key in PTEROSAURS
 		14:return key in PHASE244
 		15:return key in PHASE245
 		16:return key in MARINE_REPTILES
 		17:return key in PHASE245 and MARINE[key].style in ["fish","shark","ray"]
 		18:return key in ["giant_pacific_octopus","moon_jelly"]
+		19:return key in REPTILES_11.slice(7)
+		20:return key in REPTILES_11
 	return true
 
-const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus","koala","allosaurus","dilophosaurus","iguanodon","gallimimus"]+PHASE242+PHASE243+PHASE244+PHASE245
+const THUMB_KEYS=["ankylosaurus","apatosaurus","capybara","carnotaurus","deer","dingo","elephant","fox","giraffe","hippo","hyena","impala","jaguar","leopard","lion","moose","ostrich","oviraptor","pachycephalosaurus","parasaurolophus","raptor","rhino","spinosaurus","stegosaurus","tapir","tasmanian_devil","tiger","trex","triceratops","warthog","wild_boar","wildebeest","wolf","zebra","brachiosaurus","koala","allosaurus","dilophosaurus","iguanodon","gallimimus"]+PHASE242+PHASE243+PHASE244+PHASE245+REPTILES_11
 
 static func thumbnail(key:String)->Texture2D:
 	var i:=THUMB_KEYS.find(key)
 	if i<0:return null
 	var t:=AtlasTexture.new()
-	t.atlas=load("res://art/marine_atlas.png")
+	t.atlas=load("res://art/reptile_atlas.png")
 	t.region=Rect2((i%8)*64,(i/8)*64,64,64)
 	return t
 
 const TEMPERATURE={
+"green_iguana":29,
+"panther_chameleon":27,
+"tokay_gecko":27,
+"leopard_gecko":29,
+"ball_python":28,
+"green_tree_python":28,
+"red_foot_tortoise":27,
+"amazon_milk_frog":25,
+"white_lipped_tree_frog":26,
+"dyeing_dart_frog":25,
+
 "whale_shark":25,
 "blacktip_reef_shark":26,
 "scalloped_hammerhead":25,

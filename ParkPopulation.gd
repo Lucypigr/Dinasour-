@@ -424,7 +424,10 @@ func draw_egg(egg: Dictionary):
 	if not preload("res://ParkSpecies.gd").MARINE.has(egg.child.species):egg.position=park.construction.grounded(egg.position)
 	var height:float=0.0
 	if egg.get("nest") is Vector2i and park.aviary!=null and park.aviary.props.has(egg.nest):height=float(park.aviary.PROPS[park.aviary.props[egg.nest]][2])
-	var n: Node3D=park.shape(park,egg.position+Vector3.UP*(0.24+height),Vector3(0.34,0.48,0.34),"efe0b6",true)
+	var size:Vector3=Vector3(.34,.48,.34)
+	if preload("res://ParkSpecies.gd").EXHIBIT.has(egg.child.species):
+		size*=clampf(float(SPECIES[egg.child.species].length)*.26,.065,.55)
+	var n: Node3D=park.shape(park,egg.position+Vector3.UP*(size.y*.5+height),size,"efe0b6",true)
 	egg_nodes[egg.child.id]=n
 
 func reconcile_nests():

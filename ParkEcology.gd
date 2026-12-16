@@ -192,6 +192,11 @@ func calculate(i: int) -> Dictionary:
 		parts["海洋水族館"]=tank_fit
 		result=tank_fit*.70+social*.20+mix*.10
 		if tank_fit<70:advice.append("檢查海水溫度、溶氧、水質及游泳體積")
+	var enclosure_fit:float=park.rainforest.score(i)
+	if park.rainforest.cell_rooms.has(park.construction.cell(park.animals[i].position)) or SPECIES.EXHIBIT.has(park.population.records[i].species):
+		parts["室內溫濕度"]=enclosure_fit
+		result=enclosure_fit*.65+result*.35 if SPECIES.EXHIBIT.has(park.population.records[i].species) else result*.75+enclosure_fit*.25
+		if enclosure_fit<70:advice.append("檢查展示箱溫濕度、通風和照明")
 	return {"score":clampf(result,0,100),"parts":parts,"count":count,"mix":mix,"advice":advice}
 
 func report(i: int) -> Dictionary:

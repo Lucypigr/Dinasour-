@@ -237,7 +237,7 @@ func build_gallery():
 		var b:=make_button(tools,pair[0],play_clip.bind(pair[1]))
 		water_buttons.append(b)
 		b.hide()
-	for pair in [["起飛","takeoff"],["拍翅","flap"],["滑翔","glide"],["降落","land"],["停棲","perch"],["求偶","court"],["築巢","nest"]]:
+	for pair in [["起飛","takeoff"],["拍翅","flap"],["滑翔","glide"],["降落","land"],["停棲","perch"],["求偶","court"],["築巢","nest"],["攀爬","climb"],["跳躍","hop"],["蜿蜒","slither"],["隱藏","hide"]]:
 		var b:=make_button(tools,pair[0],play_clip.bind(pair[1]))
 		b.set_meta("clip",pair[1]);flight_buttons.append(b);b.hide()
 	gallery.hide()
@@ -654,7 +654,7 @@ func open_encyclopedia(key: String="capybara",index: int=-1):
 func update_catalog(key: String):
 	var p: Dictionary=preload("res://ParkSpecies.gd").ecology(key)
 	var dinos: bool=key in CATALOG.PREHISTORIC
-	var labels={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地","mud":"泥土","snow":"雪地","leaf":"落葉","ball":"球","log":"木樁","feeder":"覓食器","bath":"浸水池","arboreal":"樹棲攀爬"}
+	var labels={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地","mud":"泥土","snow":"雪地","leaf":"落葉","ball":"球","log":"木樁","feeder":"覓食器","bath":"浸水池","arboreal":"樹棲攀爬","shelter":"躲藏處"}
 	var text: String="%s｜%s｜%s\n%s｜理想 %d／上限 %d\n領域 %d%%｜活動 %d%%\n攻擊傾向 %d%%｜遊客敏感 %d%%\n地表 %s｜地形 %s\n植被 %d｜水景 %d｜遮蔽 %d\n豐容 %s\n"%[SPECIES[key].name,"史前生物（遊戲推測）" if dinos else "現生動物",CATALOG.diet_label(key),"群居" if p.group else "獨居",p.ideal,p.max_group,roundi(p.territory*100),roundi(p.activity*100),roundi(p.aggression*100),roundi(p.sensitivity*100),"／".join(p.biomes.map(func(k):return labels[k])),"平坦" if p.slope=="flat" else "起伏",p.trees,p.ponds,p.shelter,"／".join(p.enrich.map(func(k):return labels[k]))]
 	if key in CATALOG.PHASE242:
 		text+="偏好溫度（遊戲值） %d°C｜冷暖區可調整局部適合度\n"%CATALOG.preferred_temperature(key)
@@ -666,6 +666,9 @@ func update_catalog(key: String):
 		var f:Array=CATALOG.FLIGHT[key]
 		text+="翼展 %.1f m｜屋頂 %.1f m｜飛行體積 %.0f m³（遊戲值）\n"%[f[0],f[1],f[2]] if f[0]>0 else "不具飛行能力｜夜行地面覓食\n"
 		if key in CATALOG.PTEROSAURS:text+="翼膜、骨架及化石為已知證據；飛行、社交、繁殖數值是遊戲化推測。\n"
+	if CATALOG.EXHIBIT.has(key):
+		var ex:Dictionary=CATALOG.EXHIBIT[key]
+		text+="%s｜%.0f°C / %.0f%% RH（遊戲值）｜%s｜%s\n"%[park.rainforest.TYPES[ex.box][0],ex.temperature,ex.humidity,"日行" if ex.activity=="day" else "夜行",{"climb":"攀爬","crawl":"爬行","slither":"蜿蜒","hop":"跳躍"}[ex.motion]]
 	if CATALOG.MARINE.has(key):
 		var marine:Dictionary=CATALOG.MARINE[key]
 		text+="海水 %.0f‰｜水溫 %.0f°C｜水深 %.1f m｜游泳體積 %.0f m³（遊戲值）\n"%[marine.salinity,marine.temperature,marine.depth,marine.volume]
@@ -712,7 +715,7 @@ func select_dino(key: String):
 	gallery_gesture.reset()
 	magnification=1.0
 	gallery_model=park.create_animal_visual(gallery_root,1.0,key)
-	var h: float=maxf(.45,float(gallery_model.get_meta("focus_height",.45)))
+	var h: float=maxf(.012 if CATALOG.EXHIBIT.has(key) else .45,float(gallery_model.get_meta("focus_height",.45)))
 	focus=Vector3(0,h,0)
 	base_size=maxf(h*2.9,float(SPECIES[key].length)*.86)
 	for k in gallery_cards:
@@ -753,7 +756,7 @@ func play_clip(name: String):
 	player.speed_scale=preload("res://ParkAnimalMotion.gd").playback_rate(name)
 	var source: String=gallery_model.get_meta("motion_sources").get(name,"derived")
 	var source_label: String={"native":"原生動作","procedural":"自製動作","derived":"補製動作","walk_variant":"延伸動作","authored":"原創骨架動作"}.get(source,"")
-	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食","swim":"游泳","dive":"潛水","wade":"涉水","bask":"曬背","water_forage":"水中覓食","bottom_walk":"水底推進","takeoff":"起飛","flap":"拍翅","glide":"滑翔","land":"降落","perch":"停棲","court":"求偶","nest":"築巢"}[name],source_label]
+	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食","swim":"游泳","dive":"潛水","wade":"涉水","bask":"曬背","water_forage":"水中覓食","bottom_walk":"水底推進","takeoff":"起飛","flap":"拍翅","glide":"滑翔","land":"降落","perch":"停棲","court":"求偶","nest":"築巢","climb":"攀爬","hop":"跳躍","slither":"蜿蜒","hide":"隱藏"}[name],source_label]
 
 func close_gallery():
 	if modal!="gallery": return

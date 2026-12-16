@@ -428,6 +428,8 @@ func collect_jobs() -> Array[Dictionary]:
 		var edge:Vector3i=park.crisis.escape.gate
 		var target:Variant=gate_target(edge)
 		if target!=null:result.append({"kind":"capture","target":target,"edge":edge,"priority":240})
+	for c in park.rainforest.rooms:
+		if park.rainforest.service_target(c) and same_zone(c,zone) and park.cash>=REPAIR_COST:result.append({"kind":"filter","target":c,"priority":85})
 	for c in park.aquarium.props:
 		if park.aquarium.service_target(c) and same_zone(c,zone) and park.cash>=REPAIR_COST:result.append({"kind":"filter","target":c,"priority":85})
 	for c in park.wetland.props:
@@ -658,7 +660,7 @@ func job_valid(job: Dictionary) -> bool:
 			var supply:=habitat_supply(id,str(job.get("diet","plant")))
 			return supply.count>0 and supply.total<=supply.threshold
 		"capture":return park.crisis.closed() and park.crisis.escape.repaired and park.crisis.escape.capture<=0 and park.crisis.escape.gate==job.edge and gate_target(job.edge)==c
-		"filter":return (park.wetland.filter_target(c) or park.aquarium.service_target(c)) and park.cash>=REPAIR_COST
+		"filter":return (park.wetland.filter_target(c) or park.aquarium.service_target(c) or park.rainforest.service_target(c)) and park.cash>=REPAIR_COST
 		"clean": return waste.get(c,0)>0
 		"repair": return park.welfare.facilities.has(c) and condition.get(c,100)<60
 		"water": return park.welfare.facilities.get(c)=="water" and water_stock.get(c,park.welfare.water_capacity(c))<45 and serviceable(c)
@@ -742,6 +744,7 @@ func complete_job(w: Dictionary):
 		"filter":
 			park.cash-=REPAIR_COST;repairs_spent+=REPAIR_COST
 			if park.aquarium.props.has(c):park.aquarium.maintain(c)
+			elif park.rainforest.rooms.has(c):park.rainforest.maintain(c)
 			else:park.wetland.clean(c)
 		"clean":
 			waste.erase(c)

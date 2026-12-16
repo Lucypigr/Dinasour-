@@ -35,7 +35,7 @@ func commit(msg:String,cost:int)->bool:
  cache.clear();draw();park.ecology.invalidate();park.guests.refresh_views()
  return park.habitat_art.finish(msg)
 func available(c:Vector2i)->bool:
- return park.habitats.usable(region(c)) and park.construction.flat_cell(c) and not park.construction.wet_cells.has(c) and not park.habitat_art.items.has(c) and not park.wetland.props.has(c) and not park.aviary.props.has(c) and not park.welfare.facilities.has(c) and not park.habitats.regions[region(c)].entries.has(c)
+ return park.habitats.usable(region(c)) and (park.rainforest==null or not park.rainforest.occupied(c)) and park.construction.flat_cell(c) and not park.construction.wet_cells.has(c) and not park.habitat_art.items.has(c) and not park.wetland.props.has(c) and not park.aviary.props.has(c) and not park.welfare.facilities.has(c) and not park.habitats.regions[region(c)].entries.has(c)
 func configure(c:Vector2i,depth:float,temp:float,salt:float):
  tanks[c]={"depth":depth,"temp":temp,"setpoint":temp,"salt":salt,"oxygen":100.0,"quality":100.0}
 func members(id:int)->Array:

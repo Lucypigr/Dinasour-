@@ -1,0 +1,33 @@
+{
+  "webgl2": true,
+  "errors": [],
+  "failed": [],
+  "console": [
+    [
+      "log",
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org"
+    ],
+    [
+      "log",
+      "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL"
+    ],
+    [
+      "log",
+      "Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support."
+    ],
+    [
+      "warning",
+      "The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio"
+    ]
+  ],
+  "canvas": 1,
+  "final_export": {
+    "phase": "28",
+    "version": "1.1",
+    "pck_sha256": "80310d8002606c46d8e1ef264d1743085ca21fef552d1f57b704a66a87e77270",
+    "asset_stem": "pond-80310d800260",
+    "bytes": 16450232
+  },
+  "packed_phase51_pass": 188,
+  "browser_scope": "Local Web build before final species ecology-only parameter changes; imported actual fixture through Web touch UI then entered park. Final PCK rerun separately."
+}

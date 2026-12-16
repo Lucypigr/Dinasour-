@@ -153,7 +153,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 		body.set_meta("focus_height",bounds.size.y*factor*0.45)
 	# These eight authored models used sRGB palette values in a linear GLTF slot.
 	# Correct once on the shared imported materials (not per animal instance).
-	if (species in preload("res://ParkSpecies.gd").PHASE243 and species not in ["rockhopper","beaver"]) or species in preload("res://ParkSpecies.gd").PHASE244 or species in ["whale_shark","ocellaris_clownfish","ichthyosaurus","mosasaurus","plesiosaurus","california_sea_lion","sea_otter","hawksbill","reef_manta","giant_pacific_octopus","moon_jelly"]:
+	if (species in preload("res://ParkSpecies.gd").REPTILES_11 and species not in ["green_iguana","amazon_milk_frog","white_lipped_tree_frog"]) or (species in preload("res://ParkSpecies.gd").PHASE243 and species not in ["rockhopper","beaver"]) or species in preload("res://ParkSpecies.gd").PHASE244 or species in ["whale_shark","ocellaris_clownfish","ichthyosaurus","mosasaurus","plesiosaurus","california_sea_lion","sea_otter","hawksbill","reef_manta","giant_pacific_octopus","moon_jelly"]:
 		for piece:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
 			for n in piece.mesh.get_surface_count():
 				var mat:Material=piece.get_active_material(n)
@@ -167,6 +167,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 				if mat is StandardMaterial3D:
 					mat.vertex_color_use_as_albedo=true
 					mat.vertex_color_is_srgb=true
+	body.set_meta("exhibit_animal",preload("res://ParkSpecies.gd").EXHIBIT.has(species))
 	model.set_meta("base_y",model.position.y)
 	var player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 	body.set_meta("animation_player",player)

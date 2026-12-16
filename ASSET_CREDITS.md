@@ -154,3 +154,22 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 - 主畫面場景直接實例化原有 Habitat.gd、原有 Animundo 水豚模型及原創池畔景物；不新增外部圖片或概念圖。
 - ParkAudio.gd 新事件提示音由程式原創合成，非動物真實錄音。原有物種模型、骨架、動畫及外部素材授權保持不變。
 - ParkTitleFont.gd：Noto Sans CJK TC（SIL Open Font License，見 FontLicense.txt）現有字體的 35 個新介面字形子集。來源為系統 Noto Sans CJK Regular TC 字型，沒有引進其他字體家族。
+
+## V1.1 熱帶雨林與兩棲爬蟲館（2026-12-16）
+
+三個 Animundo 原始 GLB 依 CC BY 4.0 授權直接使用（保留原骨架、五段動畫；遊戲縮放與衍生動作不改原檔）。[授權](https://creativecommons.org/licenses/by/4.0/)。Gobkit 免費 API [清單](https://gobkit.com/api/free) 只匹配 GlassFrog、TortoiseBeetle 等非目標物種，未採用。七個其餘物種由本專案 Blender Python 原創生成獨立網格、骨架與動作；未借用商業遊戲或其他物種模型。
+
+| 物種 | 作者／來源 | 三角面 | 骨骼 | 原生動畫 |
+|---|---|---:|---:|---:|
+| green_iguana | [Animundo — green iguana (CC BY 4.0)](https://animundo.app/animals/green_iguana/) | 522 | 9 | 5 |
+| panther_chameleon | 池畔手記原創 Blender | 1644 | 21 | 14 |
+| tokay_gecko | 池畔手記原創 Blender | 3206 | 19 | 14 |
+| leopard_gecko | 池畔手記原創 Blender | 2558 | 19 | 14 |
+| ball_python | 池畔手記原創 Blender | 2104 | 12 | 14 |
+| green_tree_python | 池畔手記原創 Blender | 1240 | 12 | 14 |
+| red_foot_tortoise | 池畔手記原創 Blender | 2260 | 15 | 14 |
+| amazon_milk_frog | [Animundo — amazon milk frog (CC BY 4.0)](https://animundo.app/animals/amazon_milk_frog/) | 670 | 7 | 5 |
+| white_lipped_tree_frog | [Animundo — white lipped tree frog (CC BY 4.0)](https://animundo.app/animals/white_lipped_tree_frog/) | 600 | 7 | 5 |
+| dyeing_dart_frog | 池畔手記原創 Blender | 2694 | 15 | 14 |
+
+原始 GLB SHA-256、尺寸、動畫名稱與來源： [tools/reptile_model_stats.json](tools/reptile_model_stats.json)。原創生成腳本：[tools/generate_reptile_animals.py](tools/generate_reptile_animals.py)；圖鑑以 GLB 實際渲染：[tools/render_reptile_atlas.py](tools/render_reptile_atlas.py)。

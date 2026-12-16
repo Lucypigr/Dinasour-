@@ -6,8 +6,8 @@ const CATALOG=preload("res://ParkBuildCatalog.gd")
 const MODELS=preload("res://ParkSceneryModels.gd")
 const ITEMS=CATALOG.PROPS
 const ITEM_LIMIT=160
-const CATEGORIES=CATALOG.PAGES+[[],[],[]]
-const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景","濕地水域","鳥園","水族館"]
+const CATEGORIES=CATALOG.PAGES+[[],[],[],[]]
+const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景","濕地水域","鳥園","水族館","雨林與展示箱"]
 var themes:Dictionary={}
 var rotations:Dictionary={}
 var paid:Dictionary={}
@@ -410,7 +410,11 @@ func tap(p: Vector3):
 	update()
 
 func refresh_target():
-	if category in [3,9]:
+	if category==12:
+		park.terrain_editor.select(null)
+		park.construction_view.highlight_habitat([target] if target is Vector2i else [])
+		status="選擇場館棲地或可達步道"
+	elif category in [3,9]:
 		park.construction_view.highlight_habitat([])
 		park.terrain_editor.select(target,wide_brush)
 		status=("選擇挖水、加深、排水或建造" if category==9 else "選擇地格後升降或平整") if target is Vector2i else "請點選地面"
@@ -421,6 +425,7 @@ func refresh_target():
 		status="已選擇地格" if valid else "點選園區空地" if category==2 or category>=4 else "請選擇封閉新棲地"
 
 func details() -> String:
+	if category==12:return park.rainforest.details(target)+"\n"+status
 	if category==11:return park.aquarium.details(target)+"\n"+status
 	if category==10:return park.aviary.details(target)+"\n"+status
 	if category==9:
@@ -552,6 +557,17 @@ func buttons():
 	menu.set_meta("base_title","分類")
 	park.buttons.add_child(menu)
 	menu.item_selected.connect(func(i):category=i;page=0;cancel_prop();refresh_target();update())
+	if category==12:
+		if page==0:
+			for k in park.rainforest.TYPES:park.button(park.rainforest.TYPES[k][0],park.rainforest.edit.bind(target,k))
+		elif page==1:
+			for k in park.rainforest.EQUIPMENT:park.button(park.rainforest.EQUIPMENT[k],park.rainforest.edit.bind(target,k))
+			for pair in [["升溫","warm"],["降溫","cool"],["加濕","moist"],["降低濕度","dry_air"]]:park.button(pair[0],park.rainforest.edit.bind(target,pair[1]))
+		else:
+			for pair in [["步道玻璃屋頂 −28","canopy"],["切換屋頂","roof"],["拆除場館／屋頂","remove"]]:park.button(pair[0],park.rainforest.edit.bind(target,pair[1]))
+		park.button("下一頁",func():page=(page+1)%3;update())
+		park.button("返回",close)
+		return
 	if category==11:
 		if page==0:
 			for k in park.aquarium.THEMES:park.button(park.aquarium.THEMES[k][0],park.aquarium.preset.bind(target,k))

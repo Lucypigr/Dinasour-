@@ -15,7 +15,7 @@ func run():
  if OS.get_environment("XDG_DATA_HOME").is_empty():quit(1);return
  await fresh("user://phase26-expand.cfg")
  var d:RefCounted=p.construction
- check(S.DATA.size()==105,"105 species preserved")
+ check(S.DATA.size()-S.REPTILES_11.size()==105,"105 species preserved")
  check(is_equal_approx(p.ground.scale.x,260.0) and is_equal_approx(p.ground.scale.z,260.0),"legacy ground retains actual size")
  check(d.upper()-d.MIN==52 and p.capacity.animal_limit()==24 and p.capacity.staff_limit()==12 and p.capacity.guest_limit()==24,"legacy dimensions and limits")
  var pos:=Vector2i(25,25);var old_world:Vector3=d.cell_world(pos)

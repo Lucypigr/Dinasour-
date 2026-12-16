@@ -153,6 +153,7 @@ func upkeep_rate() -> int:
 	if park.aviary!=null:
 		amount+=ceili(park.aviary.walls.size()/16.0)+ceili(park.aviary.roofs.size()/24.0)+ceili(park.aviary.props.size()/4.0)
 	if park.aquarium!=null:amount+=ceili(park.aquarium.tanks.size()/16.0)+ceili(park.aquarium.props.size()/2.0)+ceili(park.aquarium.tunnels.size()/6.0)
+	if park.rainforest!=null:amount+=park.rainforest.upkeep()
 	for r in park.population.records: amount+=int(park.population.profile(r).get("upkeep",0))
 	return amount
 

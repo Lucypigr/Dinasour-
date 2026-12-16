@@ -1,0 +1,385 @@
+[
+  {
+    "species": "green_iguana",
+    "mesh_local_bounds_min": [
+      -0.409199982881546,
+      -0.014612123370170593,
+      -1.0739258527755737
+    ],
+    "mesh_local_bounds_max": [
+      0.409199982881546,
+      0.19784137606620789,
+      1.268525242805481
+    ],
+    "mesh_local_dimensions": [
+      0.8184,
+      0.212453,
+      2.342451
+    ],
+    "triangles": 522,
+    "materials": 1,
+    "bones": 9,
+    "bytes": 60176,
+    "sha256": "2b18f3d7afa17e353e8080663c295986991472b42f092a518d253bc423687a0a",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/green_iguana/"
+  },
+  {
+    "species": "panther_chameleon",
+    "mesh_local_bounds_min": [
+      -0.48099997639656067,
+      -0.0027142055332660675,
+      -0.8795694708824158
+    ],
+    "mesh_local_bounds_max": [
+      0.47202378511428833,
+      0.9185479283332825,
+      0.6687999963760376
+    ],
+    "mesh_local_dimensions": [
+      0.953024,
+      0.921262,
+      1.548369
+    ],
+    "triangles": 1644,
+    "materials": 4,
+    "bones": 21,
+    "bytes": 491184,
+    "sha256": "d758a265694bb2a412676491525632ec1adc50545514bc07afcd2fd074f5ec08",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "climb",
+      "hop",
+      "slither",
+      "bask",
+      "hide"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null
+  },
+  {
+    "species": "tokay_gecko",
+    "mesh_local_bounds_min": [
+      -0.498199999332428,
+      -0.0027142055332660675,
+      -1.3241649866104126
+    ],
+    "mesh_local_bounds_max": [
+      0.49185070395469666,
+      0.44199827313423157,
+      0.7135999798774719
+    ],
+    "mesh_local_dimensions": [
+      0.990051,
+      0.444712,
+      2.037765
+    ],
+    "triangles": 3206,
+    "materials": 5,
+    "bones": 19,
+    "bytes": 586460,
+    "sha256": "148bf02e4233173aa4edca0291911c976b1fe87d2dd40c922a8be6cec895f0e8",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "climb",
+      "hop",
+      "slither",
+      "bask",
+      "hide"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null
+  },
+  {
+    "species": "leopard_gecko",
+    "mesh_local_bounds_min": [
+      -0.4293999969959259,
+      -0.0027142055332660675,
+      -1.5963271856307983
+    ],
+    "mesh_local_bounds_max": [
+      0.42042380571365356,
+      0.38999998569488525,
+      0.8367999792098999
+    ],
+    "mesh_local_dimensions": [
+      0.849824,
+      0.392714,
+      2.433127
+    ],
+    "triangles": 2558,
+    "materials": 5,
+    "bones": 19,
+    "bytes": 528580,
+    "sha256": "c157c9eb24986ba9eff69569fe8f1bc69323ec067787eeace0afa25692ea5cf0",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "climb",
+      "hop",
+      "slither",
+      "bask",
+      "hide"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null
+  },
+  {
+    "species": "ball_python",
+    "mesh_local_bounds_min": [
+      -0.6848694086074829,
+      0.012603983283042908,
+      -0.8815587162971497
+    ],
+    "mesh_local_bounds_max": [
+      0.3442564904689789,
+      0.28866666555404663,
+      0.8500000238418579
+    ],
+    "mesh_local_dimensions": [
+      1.029126,
+      0.276063,
+      1.731559
+    ],
+    "triangles": 2104,
+    "materials": 5,
+    "bones": 12,
+    "bytes": 446608,
+    "sha256": "08628c44a547224cbc8bbd70a0b26353fa45e5e48d5f05f87215eeda5139f38b",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "climb",
+      "hop",
+      "slither",
+      "bask",
+      "hide"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null
+  },
+  {
+    "species": "green_tree_python",
+    "mesh_local_bounds_min": [
+      -0.2108408808708191,
+      0.03125198930501938,
+      -2.248626470565796
+    ],
+    "mesh_local_bounds_max": [
+      0.22138622403144836,
+      0.3104880154132843,
+      0.8500000238418579
+    ],
+    "mesh_local_dimensions": [
+      0.432227,
+      0.279236,
+      3.098626
+    ],
+    "triangles": 1240,
+    "materials": 5,
+    "bones": 12,
+    "bytes": 370232,
+    "sha256": "ef0dfd8baa0625d1a73d1d4b21b72ba029fddcbe4c9a4c0838ac074e1ec09848",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "climb",
+      "hop",
+      "slither",
+      "bask",
+      "hide"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null
+  },
+  {
+    "species": "red_foot_tortoise",
+    "mesh_local_bounds_min": [
+      -0.7562000155448914,
+      -0.0027142055332660675,
+      -0.6966000199317932
+    ],
+    "mesh_local_bounds_max": [
+      0.7472238540649414,
+      1.0740000009536743,
+      0.8032000064849854
+    ],
+    "mesh_local_dimensions": [
+      1.503424,
+      1.076714,
+      1.4998
+    ],
+    "triangles": 2260,
+    "materials": 5,
+    "bones": 15,
+    "bytes": 410872,
+    "sha256": "5bd9590a51811eb438fd846a162dffad6a4ec0294f8ec5aa2194c61c03867169",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "climb",
+      "hop",
+      "slither",
+      "bask",
+      "hide"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null
+  },
+  {
+    "species": "amazon_milk_frog",
+    "mesh_local_bounds_min": [
+      -0.029729420319199562,
+      0.00019991745648439974,
+      -0.03570937737822533
+    ],
+    "mesh_local_bounds_max": [
+      0.0289620291441679,
+      0.03150000050663948,
+      0.04526789113879204
+    ],
+    "mesh_local_dimensions": [
+      0.058691,
+      0.0313,
+      0.080977
+    ],
+    "triangles": 670,
+    "materials": 1,
+    "bones": 7,
+    "bytes": 54112,
+    "sha256": "9a54abada2c2f1d549e01ba4439de0a4ad1c99ab75c028b67546c2456da595a7",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/amazon_milk_frog/"
+  },
+  {
+    "species": "white_lipped_tree_frog",
+    "mesh_local_bounds_min": [
+      -0.0426003634929657,
+      -0.00041038705967366695,
+      -0.05176535248756409
+    ],
+    "mesh_local_bounds_max": [
+      0.0420527383685112,
+      0.046799998730421066,
+      0.05857833847403526
+    ],
+    "mesh_local_dimensions": [
+      0.084653,
+      0.04721,
+      0.110344
+    ],
+    "triangles": 600,
+    "materials": 1,
+    "bones": 7,
+    "bytes": 56648,
+    "sha256": "f8bf98669aa9fd968099af19df90252054c12f8540bf046d5452a77ec7ef4df0",
+    "animations": [
+      "eat",
+      "idle",
+      "run",
+      "sleep",
+      "walk"
+    ],
+    "source": "Animundo CC BY 4.0",
+    "url": "https://animundo.app/animals/white_lipped_tree_frog/"
+  },
+  {
+    "species": "dyeing_dart_frog",
+    "mesh_local_bounds_min": [
+      -0.6358000040054321,
+      -0.020191021263599396,
+      -0.6244000196456909
+    ],
+    "mesh_local_bounds_max": [
+      0.6268237829208374,
+      0.5600000023841858,
+      0.6575999855995178
+    ],
+    "mesh_local_dimensions": [
+      1.262624,
+      0.580191,
+      1.282
+    ],
+    "triangles": 2694,
+    "materials": 5,
+    "bones": 15,
+    "bytes": 449248,
+    "sha256": "d78edd3ecf29f0ddd2e4f96c5b2b21b4f38b69e14176077761fb3211f88bbfac",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "climb",
+      "hop",
+      "slither",
+      "bask",
+      "hide"
+    ],
+    "source": "Pond Journal original Blender",
+    "url": null
+  }
+]

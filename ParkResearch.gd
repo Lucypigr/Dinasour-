@@ -2,9 +2,9 @@ extends Node
 ## Fossil and conservation progression shares the simulation clock and population.
 const SPECIES=preload("res://ParkSpecies.gd").DATA
 const DINOS=preload("res://ParkSpecies.gd").PREHISTORIC
-const MODERN=["tiger","elephant","rhino","jaguar","hippo","koala"]+preload("res://ParkSpecies.gd").PHASE242+preload("res://ParkSpecies.gd").PHASE243+preload("res://ParkSpecies.gd").BIRDS_244+preload("res://ParkSpecies.gd").MARINE_MODERN
+const MODERN=["tiger","elephant","rhino","jaguar","hippo","koala"]+preload("res://ParkSpecies.gd").PHASE242+preload("res://ParkSpecies.gd").PHASE243+preload("res://ParkSpecies.gd").BIRDS_244+preload("res://ParkSpecies.gd").MARINE_MODERN+preload("res://ParkSpecies.gd").REPTILES_11
 const OLD_LOCKED=["stegosaurus","parasaurolophus","apatosaurus","brachiosaurus","spinosaurus","tiger","elephant"]
-const LOCKED=OLD_LOCKED+preload("res://ParkSpecies.gd").NEW_DINOS+preload("res://ParkSpecies.gd").EXTRA_DINOS+["rhino","jaguar","hippo","koala"]+preload("res://ParkSpecies.gd").PHASE242+preload("res://ParkSpecies.gd").PHASE243+preload("res://ParkSpecies.gd").PHASE244+preload("res://ParkSpecies.gd").PHASE245
+const LOCKED=OLD_LOCKED+preload("res://ParkSpecies.gd").NEW_DINOS+preload("res://ParkSpecies.gd").EXTRA_DINOS+["rhino","jaguar","hippo","koala"]+preload("res://ParkSpecies.gd").PHASE242+preload("res://ParkSpecies.gd").PHASE243+preload("res://ParkSpecies.gd").PHASE244+preload("res://ParkSpecies.gd").PHASE245+preload("res://ParkSpecies.gd").REPTILES_11
 const LAB_COST=90
 const HATCHERY_COST=75
 const EXPEDITION_COST=24

@@ -88,9 +88,9 @@ const WELFARE_LABELS := ["飽足","水分","體力","健康","舒適","空間","
 var habitat_food: Dictionary = {}
 var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
-var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{}}
-const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物"}
-const GAME_VERSION="1.0-rc2"
+var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
+const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
+const GAME_VERSION="1.1"
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
 var slot_mode:=""
@@ -109,6 +109,7 @@ var tick_all_safe:=true
 var expansion:Node
 var performance_mode:Node
 var aquarium:Node3D
+var rainforest:Node3D
 var wetland:Node3D
 var aviary:Node3D
 var arboreal:RefCounted
@@ -202,6 +203,8 @@ func _ready():
 	add_child(aviary)
 	aquarium=preload("res://ParkAquarium.gd").new(self)
 	add_child(aquarium)
+	rainforest=preload("res://ParkRainforest.gd").new(self)
+	add_child(rainforest)
 	progress=preload("res://ParkProgress.gd").new(self)
 	add_child(progress)
 	var first_game:=(save_path==SAVE or slot_mode=="career") and not preview_session and not FileAccess.file_exists(save_path)
@@ -543,6 +546,7 @@ func remove_individual(i: int):
 
 func population_changed():
 	if aquarium!=null:aquarium.reconcile()
+	if rainforest!=null:rainforest.reconcile()
 	if ecology!=null: ecology.invalidate()
 	guests.refresh_views()
 	draw_buttons()
@@ -654,6 +658,7 @@ func draw_buttons():
 			button("返回棲地",toggle_facilities)
 			return
 		button("水族館",open_aquarium)
+		button("雨林館",open_rainforest)
 		button("上一隻",cycle_habitat_animal.bind(-1)).disabled = animals.size()<2
 		button("下一隻",cycle_habitat_animal.bind(1)).disabled = animals.size()<2
 		button("原棲地",select_starter)
@@ -668,6 +673,7 @@ func draw_buttons():
 		return
 	if not build_mode.is_empty():
 		button("水族館",open_aquarium)
+		button("雨林館",open_rainforest)
 		if is_instance_valid(builder):button("建造工具箱",builder.open)
 		button("步道", select_build_mode.bind("path")).disabled = build_mode == "path"
 		button("圍欄", select_build_mode.bind("fence")).disabled = build_mode == "fence"
@@ -1007,6 +1013,9 @@ func apply_construction():
 	if not construction.commit(build_plan,cash):
 		return
 	habitats.rebuild()
+	var extra_room_cost:int=rainforest.topology_cost()
+	if extra_room_cost<0 or cash<build_plan.price+extra_room_cost:
+		construction.restore(before);habitats.rebuild();info="先移除展示箱／雨林屋頂或準備擴建資金。";refresh();return
 	for c in aquarium.tanks:
 		if not habitats.usable(habitats.region_at(c)):
 			construction.restore(before);habitats.rebuild();info="請先拆除空水族館或轉移動物。";refresh();return
@@ -1055,7 +1064,7 @@ func apply_construction():
 	reconcile_habitats()
 	staff.reconcile()
 	guests.reconcile()
-	var cost: int = build_plan.price
+	var cost: int = build_plan.price+extra_room_cost
 	if is_instance_valid(builder) and build_mode in ["path","fence"]:builder.used(build_mode+":"+build_style)
 	cash -= cost
 	ledger[2] += cost
@@ -1110,6 +1119,14 @@ func enter_habitat():
 	info = "已辨識 %d 個新棲地。選動物，再點選封閉區域。" % habitats.regions.size()
 	draw_buttons()
 	refresh()
+
+func open_rainforest():
+	if habitat_mode:exit_habitat()
+	if not build_mode.is_empty():exit_construction()
+	habitat_art.open()
+	habitat_art.category=12
+	habitat_art.page=0
+	habitat_art.update()
 
 func open_aquarium():
 	if habitat_mode:exit_habitat()
@@ -1270,7 +1287,7 @@ func food_supply(kind: String) -> Dictionary:
 	return habitat_eucalyptus if kind=="eucalyptus" else habitat_meat if kind=="meat" else habitat_food
 
 func feed_cost(kind: String) -> int:
-	return {"plant":12,"meat":18,"eucalyptus":20,"bamboo":19,"fruit":17,"primate":22,"fish":22,"aquatic":20,"seed":15,"insect":20,"algae":14,"seagrass":18,"plankton":24}.get(kind,12)
+	return {"plant":12,"meat":18,"eucalyptus":20,"bamboo":19,"fruit":17,"primate":22,"fish":22,"aquatic":20,"seed":15,"insect":20,"algae":14,"seagrass":18,"plankton":24,"rodent":23}.get(kind,12)
 
 func add_habitat_food(c: Vector2i,kind: String):
 	var supply:=food_supply(kind)
@@ -1641,6 +1658,7 @@ func simulate(dt: float):
 	elapsed += dt
 	wetland.step(dt)
 	aquarium.step(dt)
+	rainforest.step(dt)
 	ecology.step(dt)
 	tick_grouping=animals.size()>12
 	if tick_grouping:build_tick_index()
@@ -1804,6 +1822,7 @@ func decide_animal(i: int):
 	if not b.intent.is_empty() and valid_goal(i):
 		return
 	if population.parental_goal(i): return
+	if rainforest.leisure(i):return
 	if population.records[i].species in preload("res://ParkSpecies.gd").PHASE242 and population.dependency(i)>0:
 		var parent:int=population.parent_index(i)
 		if parent>=0 and same_habitat(i,parent):
@@ -2115,7 +2134,7 @@ func step_animal(i: int,dt: float):
 	var visual:Node3D=animals[i].get_meta("motion_model")
 	var bathing:bool=active=="enrich" and habitat_art.items.get(brains[i].resource)=="wallow"
 	var hop:float=absf(sin(float(elapsed)*7.0))*.19 if population.records[i].species=="red_kangaroo" and players[i].current_animation in ["walk","run"] else 0.0
-	visual.position.y=move_toward(visual.position.y,float(visual.get_meta("base_y",0.0))-(.20 if bathing else 0.0)+hop,dt*2.5)
+	visual.position.y=move_toward(visual.position.y,float(visual.get_meta("base_y",0.0))-(.20 if bathing else 0.0)+hop+rainforest.pose(i,active,dt),dt*2.5)
 	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active in ["rest","tree_rest"],active in ["social","enrich","tree_rest","wet_activity","flight"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0)))
 	if brains[i].intent=="explore" and players[i].current_animation=="run":
 		welfare.individuals[i].energy=maxf(0.0,welfare.individuals[i].energy-dt*.28)
@@ -2125,6 +2144,7 @@ func step_animal(i: int,dt: float):
 		guide.tutorial.animal_event(i,active)
 
 func animate(i: int, clip: String):
+	if rainforest!=null:clip=rainforest.motion_clip(i,clip)
 	if players[i].current_animation != clip:
 		players[i].play(clip,0.18)
 		var rate: float=preload("res://ParkAnimalMotion.gd").playback_rate(clip)
@@ -2148,7 +2168,7 @@ func frame_subject():
 	if subject<0 or subject>=animals.size(): return
 	var length: float=population.profile(population.records[subject]).length*animals[subject].scale.x
 	var height: float=float(animals[subject].get_meta("focus_height",.48))*animals[subject].scale.x
-	camera_control.eye_distance=clampf(maxf(length*1.95,height*3.2),2.6,11.5)
+	camera_control.eye_distance=clampf(maxf(length*1.95,height*3.2),.12 if rainforest.S.EXHIBIT.has(population.records[subject].species) else 2.6,11.5)
 	camera_control.track(animals[subject])
 
 func track_subject():
@@ -2251,6 +2271,7 @@ func persist():
 	file.set_value("park","wetland",wetland.snapshot())
 	file.set_value("park","aviary",aviary.snapshot())
 	file.set_value("park","aquarium",aquarium.snapshot())
+	file.set_value("park","rainforest",rainforest.snapshot())
 	file.set_value("park","tutorial_step",guide.step)
 	file.set_value("park","tutorial_v2",guide.tutorial.snapshot())
 	file.set_value("park","progress",progress.snapshot())
@@ -2357,6 +2378,7 @@ func restore():
 	aviary.restore(file.get_value("park","aviary",{}))
 	aviary.reconcile()
 	aquarium.restore(file.get_value("park","aquarium",{}))
+	rainforest.restore(file.get_value("park","rainforest",{}))
 	for i in animals.size():
 		if population.records[i].species in preload("res://ParkSpecies.gd").PHASE244 and relocated[i] and construction.wet_cells.has(construction.cell(animals[i].position)):aviary.ground(i)
 	population.reconcile_nests()

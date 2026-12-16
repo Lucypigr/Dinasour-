@@ -123,7 +123,7 @@ func update_preview():
 	preview_model=park.create_animal_visual(preview_root,1.0,species)
 	preview_key=species
 	var p: Dictionary=SPECIES[species]
-	var h: float=maxf(.48,float(preview_model.get_meta("focus_height",.48)))
+	var h: float=maxf(.012 if CATALOG.EXHIBIT.has(species) else .48,float(preview_model.get_meta("focus_height",.48)))
 	var focus:=Vector3(0,h,0)
 	preview_camera.position=focus+Vector3(5,2.1,5)
 	preview_camera.look_at(focus)
@@ -213,6 +213,8 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 	if not marine_error.is_empty():return marine_error
 	var aviary_error:String=park.aviary.rejection(key,id,exclude)
 	if not aviary_error.is_empty():return aviary_error
+	var exhibit_error:String=park.rainforest.rejection(key,id,exclude)
+	if not exhibit_error.is_empty():return exhibit_error
 	var required: float=p.area
 	for i in park.animals.size():
 		if i==exclude: continue
@@ -387,7 +389,11 @@ func blueprint() -> Dictionary:
 				cost+=4*side*int(park.aviary.WALLS[wall][1])+side*side*int(park.aviary.ROOFS[roof][1])+26
 				bird_setup={"wall":wall,"roof":roof,"gate":edge}
 			if not marine_setup.is_empty():cost+=side*side*14+130
-			return {"marine":marine_setup,"data":copy.snapshot(),"cost":cost,"cell":Vector2i(x,z if row==2 else z+side-1),"water":Vector2i(x+1,z),"rest":Vector2i(x+2,z),"rack":Vector2i(x+1,z+1),"tree":Vector2i(x+2,z+1),"bird":bird_setup}
+			var exhibit:String=CATALOG.EXHIBIT.get(species,{}).get("box","")
+			if not exhibit.is_empty():
+				if park.rainforest.total_cells()+side*side>park.rainforest.MAX_CELLS:continue
+				cost+=park.rainforest.cost(side*side,exhibit)
+			return {"exhibit":exhibit,"marine":marine_setup,"data":copy.snapshot(),"cost":cost,"cell":Vector2i(x,z if row==2 else z+side-1),"water":Vector2i(x+1,z),"rest":Vector2i(x+2,z),"rack":Vector2i(x+1,z+1),"tree":Vector2i(x+2,z+1),"bird":bird_setup}
 	return {}
 
 var cached_plan: Dictionary={}
@@ -445,6 +451,7 @@ func quick_build() -> bool:
 		for e in park.aviary.edges(id):park.aviary.walls[e]=plan.bird.wall
 		for c in park.habitats.regions[id].cells:park.aviary.roofs[c]=plan.bird.roof
 		park.aviary.doors[plan.bird.gate]="double"
+	if not plan.get("exhibit","").is_empty():park.rainforest.register_box(plan.cell,plan.exhibit,true)
 	park.reconcile_habitats()
 	park.staff.reconcile()
 	park.guests.reconcile()
@@ -455,7 +462,7 @@ func quick_build() -> bool:
 	panel.hide()
 	picking=false
 	highlight()
-	status="海洋水族館已完工，包含海水及餵食站。" if not plan.marine.is_empty() else "鳥園已完工，含防逃入口、屋頂、水槽與飼料。" if not plan.bird.is_empty() else "新棲地已完工，含水槽、休息區及飼料。"
+	status="生態展示箱已完工，含環控、休息區及飼料。" if not plan.get("exhibit","").is_empty() else "海洋水族館已完工，包含海水及餵食站。" if not plan.marine.is_empty() else "鳥園已完工，含防逃入口、屋頂、水槽與飼料。" if not plan.bird.is_empty() else "新棲地已完工，含水槽、休息區及飼料。"
 	park.persist()
 	update()
 	return true

@@ -34,7 +34,7 @@ func unlock(k:String):
  check(p.research.unlocked(k),k+" unlocked")
 func run():
  if OS.get_environment("XDG_DATA_HOME").is_empty():quit(1);return
- check(S.DATA.size()==85+S.PHASE245.size() and S.BIRDS_244.size()==12 and S.PTEROSAURS.size()==3 and S.DINOS.size()==16,"85 distinct species and prehistoric taxonomy")
+ check(S.DATA.size()==85+S.PHASE245.size()+S.REPTILES_11.size() and S.BIRDS_244.size()==12 and S.PTEROSAURS.size()==3 and S.DINOS.size()==16,"85 distinct species and prehistoric taxonomy")
  check(S.PREHISTORIC.size()==19+S.MARINE_REPTILES.size() and S.THUMB_KEYS.size()==S.DATA.size(),"catalogue complete")
  for k:String in S.PHASE244:
   if not species_subset.is_empty() and not species_subset.has(k):continue

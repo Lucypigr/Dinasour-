@@ -256,7 +256,7 @@ func refresh_views():
 				if opaque:
 					for d:Vector2i in DIRS:
 						var e:Vector3i=park.habitats.edge(c,c+d)
-						if park.construction.fences.has(e) and (park.construction.transparency(e)>.1 or park.aviary!=null and park.aviary.walls.has(e)) and park.habitats.region_at(c+d)==park.habitats.region_at(park.construction.cell(park.animals[group.animals[0]].position)):opaque=false
+						if park.construction.fences.has(e) and (park.construction.transparency(e)>.1 or park.aviary!=null and park.aviary.walls.has(e) or park.rainforest.glass(e)) and park.habitats.region_at(c+d)==park.habitats.region_at(park.construction.cell(park.animals[group.animals[0]].position)):opaque=false
 				views.append({"key":key,"cell":c,"animals":group.animals,"platform":platforms.has(c) or (park.aviary!=null and park.aviary.props.get(c)=="high_walk"),"opaque":opaque})
 				view_index[[key,c]]=views[-1]
 	var total:=0.0
@@ -563,7 +563,7 @@ func sightline(origin:Vector3,animal:Vector3,eye:float,target_height:float)->flo
 				checked[e]=true
 				var style:Array=park.BUILD_CATALOG.FENCES[park.construction.fence_styles.get(e,"legacy")]
 				# A wall never awards a full view; a tall animal may be partially visible.
-				var trans:float=.87 if park.aviary!=null and park.aviary.walls.has(e) else style[4]
+				var trans:float=.91 if park.rainforest.glass(e) else .87 if park.aviary!=null and park.aviary.walls.has(e) else style[4]
 				visibility*=trans if height<=float(style[2]) else lerpf(trans,1.0,.65)
 			prev=c
 		if not checked.has(c):
@@ -594,7 +594,12 @@ func view_sample(view:Dictionary)->Dictionary:
 		var distance:=sample_origin.distance_to(animal)
 		if distance>reach: continue
 		var species:String=park.population.records[i].species
+		if park.rainforest.S.EXHIBIT.has(species):
+			if distance>3.2:continue
+			var model:Node3D=park.animals[i].get_meta("motion_model")
+			animal.y+=model.position.y-float(model.get_meta("base_y",0.0))
 		var visibility:=sightline(origin,animal,2.8 if elevated else 1.35 if view.platform else .95,clampf(float(SPECIES[species].length)*.45,.48,2.6))
+		visibility*=park.rainforest.visibility(i)
 		if underwater:
 			if through_glass:visibility=.90*park.wetland.pool_quality(park.habitats.region_at(park.construction.cell(animal)))/100.0
 			else:visibility*=.28
@@ -604,7 +609,7 @@ func view_sample(view:Dictionary)->Dictionary:
 		var welfare:float=park.welfare.overall(park.welfare_scores(i))
 		var eco:Dictionary=park.ecology.report(i)
 		var landscape:=float(eco.score)*.6+scenery_at(view.cell)*.4
-		var active:bool=park.players[i].current_animation in ["social","eat","drink","run","forage","swim","dive","wade","bottom_walk","water_forage","takeoff","flap","glide","land","court","nest"]
+		var active:bool=park.players[i].current_animation in ["social","eat","drink","run","forage","swim","dive","wade","bottom_walk","water_forage","takeoff","flap","glide","land","court","nest","climb","hop","slither","bask"]
 		var crowd:=maxi(0,int(occupancy.get(view.cell,0))-2)
 		var quality:=clampf((welfare*.52+park.staff.cleanliness(i)*.18+landscape*.3+(8 if active else 0))*(.88+.12*maxf(0,1-distance/reach))*visibility-crowd*6+(5 if view.platform else 0),0,100)
 		if view.get("opaque",false) and not through_glass:quality=minf(quality,25.0)

@@ -152,3 +152,17 @@
 | 魚龍 | [Cheng et al. 2004](https://pubmed.ncbi.nlm.nih.gov/15549103/) — 海洋爬行動物胎生文獻及魚龍既有證據；本種遊戲行為推測。 |
 
 水深、體積、轉彎半徑、溫度鹽度、水質、飼料與繁殖時間皆為遊戲化平衡，不是實際水族館飼養或保育標準。史前海洋動物不以陸地產卵重建；原研究孵化流程改為計時的海洋胚胎復育，詳細行為非確定古生物結論。
+
+
+## V1.1 兩棲爬蟲（2026-12-16）
+此處資料用於區分快樂度、場館類型、活動節律、食性、動作及環境偏好；遊戲溫濕度、行為時間、個體容量、產蛋及孵化週期均為遊戲化近似，不是現實飼養規範。
+- 綠鬣蜥：Merck Veterinary Manual [reptile husbandry table](https://www.merckvetmanual.com/multimedia/table/important-husbandry-requirements-for-selected-reptiles)；植物食、樹棲、熱帶。遊戲走原植物飼料。
+- 七彩變色龍：[Zoo Zürich](https://zoo.ch/en/conservation/animal-and-plant-encyclopedia/panther-chameleon)、[MNHN](https://www.mnhn.fr/en/the-panther-chameleon)；白天、獨居領域、枝條抓握、昆蟲食。遊戲使用一般補水工作（不模擬滴水舌捕獵）。
+- 大壁虎：[Smithsonian National Zoo](https://nationalzoo.si.edu/animals/tokay-gecko)；夜行、樹棲、捕食昆蟲，吸附足趾。
+- 豹紋守宮：上述 Merck 表、[UC Davis feeding guide](https://cvet.vetmed.ucdavis.edu/sites/g/files/dgvnsk13661/files/inline-files/CVET%20Avian%20and%20Exotics%20Animal%20Care%20and%20Feeding%20Guide%20010725.pdf)；乾燥地表、昆蟲食、夜間活動。
+- 球蟒：上述 Merck 表；地棲、肉食，使用付費囓齒類飼料配方。
+- 綠樹蟒：[Smithsonian National Zoo](https://nationalzoo.si.edu/animals/green-tree-python)；雨林枝條、夜間狩獵，與球蟒的體型、姿態及場館需求不同。
+- 紅腿陸龜：[Smithsonian National Zoo](https://nationalzoo.si.edu/animals/red-footed-tortoise)；以植物為主、亦攝取少量其他食物，遊戲簡化為蔬果配方、慢速地棲。
+- 亞馬遜牛奶蛙：[San Francisco Zoo](https://www.sfzoo.org/animals-exhibits/a-to-z/amazon-milk-frog/)、[Cleveland Metroparks](https://resourcelibrary.clevelandmetroparks.com/animals/12)；雨林、昆蟲食、攀爬與跳躍。
+- 白唇樹蛙：[Queensland Government](https://www.qld.gov.au/environment/plants-animals/animals/discovering-wildlife/frogs/white-lipped-tree-frog)；暖濕熱帶、樹棲、昆蟲食。
+- 染色箭毒蛙：[San Diego Zoo poison frog](https://animals.sandiegozoo.org/animals/poison-frog)；雨林底層、日間活動、昆蟲食，與兩種樹蛙的活動時間和環境區分。卵→幼體是既有簡化繁殖流程，不新增蝌蚪生命階段。

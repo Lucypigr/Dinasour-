@@ -127,6 +127,21 @@ static func install(model: Node3D, player: AnimationPlayer, species: String):
 					derived.rotation_track_insert_key(t,duration*n/12.0,(rest.slerp(q,amplitude)*offset).normalized())
 			derived.loop_mode=Animation.LOOP_LINEAR
 			lib.add_animation(key,derived);cache[token]={"animation":derived,"source":"derived native skeletal track"};sources[key]="derived native skeletal track"
+	if species in preload("res://ParkSpecies.gd").REPTILES_11:
+		for key in ["climb","hop","slither","bask","hide"]:
+			if player.has_animation(key):
+				player.get_animation(key).loop_mode=Animation.LOOP_LINEAR
+				sources[key]="native"
+				continue
+			var base:String={"climb":"walk","hop":"run","slither":"walk","bask":"rest","hide":"rest"}[key]
+			var token:String=species+":"+key
+			if cache.has(token):lib.add_animation(key,cache[token].animation)
+			else:
+				var anim:Animation=player.get_animation(base).duplicate()
+				anim.loop_mode=Animation.LOOP_LINEAR
+				lib.add_animation(key,anim)
+				cache[token]={"animation":anim,"source":"native gait variant"}
+			sources[key]="native gait variant"
 	model.set_meta("motion_sources",sources)
 
 static func derive(model: Node3D, base: Animation, key: String) -> Animation:

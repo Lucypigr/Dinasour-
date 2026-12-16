@@ -2,7 +2,7 @@ extends Node3D
 ## Lightweight actual 3D pond diorama. Park simulation and saves are never loaded behind the title.
 const SLOTS=preload("res://ParkSaveSlots.gd")
 const PARK=preload("res://Park.gd")
-const VERSION="V1.0 RC2"
+const VERSION="V1.1"
 var diorama:Node3D
 var root:=Control.new()
 var panel:=PanelContainer.new()
@@ -108,7 +108,7 @@ func button(text:String,action:Callable,parent:Control=null,primary:=false)->But
 
 func home():
  page="home";clear("池畔手記")
- label("經營你的動物園，照顧 105 種生物。")
+ label("經營你的動物園，照顧 115 種生物。")
  var rows:=SLOTS.list_slots()
  button("繼續經營  ›",show_slots,content,true)
  home_grid=GridContainer.new();home_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL

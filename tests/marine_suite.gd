@@ -46,7 +46,7 @@ func unlock(k:String):
  check(p.research.unlocked(k),k+" unlocked")
 func run():
  if OS.get_environment("XDG_DATA_HOME").is_empty():quit(1);return
- check(S.DATA.size()==105 and S.MARINE_MODERN.size()==17 and S.MARINE_REPTILES.size()==3 and S.DINOS.size()==16 and S.PTEROSAURS.size()==3,"105 species taxonomy")
+ check(S.DATA.size()-S.REPTILES_11.size()==105 and S.MARINE_MODERN.size()==17 and S.MARINE_REPTILES.size()==3 and S.DINOS.size()==16 and S.PTEROSAURS.size()==3,"105 species taxonomy")
  for k:String in subset:
   var path:="user://marine-"+k+".cfg"
   await fresh(path)

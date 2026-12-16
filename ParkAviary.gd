@@ -72,7 +72,7 @@ func finish(msg:String)->bool:
 func fail(msg:String)->bool:return park.habitat_art.fail(msg)
 func build_wall(c:Variant,kind:String)->bool:
  var id:=region(c);var boundary:=edges(id)
- if boundary.is_empty() or not WALLS.has(kind):return fail("先建造有道路入口的封閉棲地")
+ if boundary.is_empty() or not WALLS.has(kind) or park.rainforest.room_for(id)!=null:return fail("先建造有道路入口的封閉棲地")
  var cost:=0
  for e in boundary:
   if walls.get(e)!=kind:cost+=int(WALLS[kind][1])
@@ -81,7 +81,7 @@ func build_wall(c:Variant,kind:String)->bool:
  return finish("鳥園框架已更新")
 func build_roof(c:Variant,kind:String)->bool:
  var id:=region(c)
- if not park.habitats.usable(id) or not ROOFS.has(kind):return fail("先選擇封閉棲地")
+ if not park.habitats.usable(id) or not ROOFS.has(kind) or park.rainforest.room_for(id)!=null:return fail("先選擇封閉棲地")
  var cells:Array=park.habitats.regions[id].cells
  if cells.size()>park.capacity.scaled_limit(LIMIT) or roofs.size()+cells.size()-cells.filter(func(v):return roofs.has(v)).size()>park.capacity.scaled_limit(LIMIT):return fail("已達園區屋頂格數上限")
  var cost:=0
@@ -106,7 +106,7 @@ func build_door(c:Variant,kind:String)->bool:
  return finish("入口已加裝防逃雙門")
 func preset(c:Variant,k:String)->bool:
  var id:=region(c)
- if not THEMES.has(k) or not park.habitats.usable(id) or (park.aquarium!=null and not park.aquarium.tank_cells(id).is_empty()):return fail("請選擇封閉棲地")
+ if not THEMES.has(k) or not park.habitats.usable(id) or (park.aquarium!=null and not park.aquarium.tank_cells(id).is_empty()) or park.rainforest.room_for(id)!=null:return fail("請選擇封閉棲地")
  var d:Array=THEMES[k];var rim:=edges(id);var cells:Array=park.habitats.regions[id].cells
  if roofs.size()+cells.size()-cells.filter(func(v):return roofs.has(v)).size()>park.capacity.scaled_limit(LIMIT):return fail("已達園區屋頂格數上限")
  var total:=0

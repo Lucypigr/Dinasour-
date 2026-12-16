@@ -83,7 +83,7 @@ static func valid(cfg:ConfigFile,strict:=true)->bool:
   for item in values:
    if key=="paths" and not item is Vector2i:return false
    if key!="paths" and not item is Vector3i:return false
- for key in ["welfare","staff","guest_sim","economy","research","crisis","ecology","habitat_art","wetland","aviary","aquarium","progress","tutorial_v2"]:
+ for key in ["welfare","staff","guest_sim","economy","research","crisis","ecology","habitat_art","wetland","aviary","aquarium","rainforest","progress","tutorial_v2"]:
   if cfg.has_section_key("park",key) and not cfg.get_value("park",key) is Dictionary:return false
  if mode not in ["career","sandbox"]:
   var challenge:Variant=cfg.get_value("park","challenge",{})
