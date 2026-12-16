@@ -59,6 +59,7 @@
 
 - 原 46 套 7185 項回歸 + Phase48 26 項，47 套 7211 PASS / 0 FAIL；正常場景財務核對三組及分期一組完成。新項目包含真實付費捕捉、防重派工、實際補給消耗、相鄰清潔保留、過期警告、候選索引、遠距人群恢復及付費入園。
 - Godot 4.7.2 import、主場景 smoke 及 Web 匯出成功，最後首頁 RC2 標籤修改後重跑 Phase47、Phase48；最終 PCK Phase48 26 PASS，SHA256 23e59e98e3cede3fd2aedff3a78aa0dc539c1695aeea250e899cda0d5fa1c30e（15,049,364 bytes）。
+- 以最終 Web 匯出在 Chromium 軟體 WebGL2，932×430 手機橫向＋觸控模擬：RC2 首頁→新建園區→開始遊戲→17 步新手教學→略過教學→管理中心。實際畫面受檢查，所有 JS/WASM/PCK 資產 HTTP 200、無頁面 JavaScript 錯誤。未在 iPhone 實機執行；未聲稱員工分頁的完整觸控流程已驗。
 - 專項財務/福利整體未達標，暫不推 main、不觸發正式 Pages。下一步依各區域最短路徑行程/污物堆積/候診統計改善，例如評估付費分區補給與休息、完整清掃班表、旅客服務佈點與容量；保持成本與所有生命模擬。必須重測完整七日、滿載、舊存檔、iPhone 真機 Safari/WebGL2、觸控與 FPS，達標後才將候選合併並部署。
 
 原始資料：[七日營運與各日](phase27_1/finance.json)；[效能對照與 profiling](phase27_1/profiling.json)。

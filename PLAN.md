@@ -189,7 +189,7 @@ Phase 21（建築與造景系統大型擴充，2026-12-13）：五種新圍欄�
 
 ## Phase 27.1｜V1.0 RC2 大型園區平衡與營運智慧最佳化（2026-12-16）— 候選分支／未發布
 - 基準 main `cd24e69a880e69b8179859d9ff40add97f31db3b`，正式版本仍為 RC1。候選 `phase27-1-rc2`：真實付費自動捕捉、共享派工與防重複、任務等待/區域調度、工作量與缺料告警、付費備料攜帶、相鄰清掃、已開發園區的真實入園需求與服務選擇；動物區域索引、遠距遊客/員工材質合併，保留105種物種、原存檔及近距美術。
-- 原46套7185、Phase48新26，完整47套7211 PASS／0 FAIL；Godot import、smoke、Web export，最終 PCK Phase48 26 PASS，PCK SHA256 `23e59e98e3cede3fd2aedff3a78aa0dc539c1695aeea250e899cda0d5fa1c30e`。原生軟體渲染滿載 draw calls 2382→1278（-46.3%），模擬 P95 46.20→31.16ms，FPS 未有一致改善。
+- 原46套7185、Phase48新26，完整47套7211 PASS／0 FAIL；Godot import、smoke、Web export，最終 PCK Phase48 26 PASS，PCK SHA256 `23e59e98e3cede3fd2aedff3a78aa0dc539c1695aeea250e899cda0d5fa1c30e`。本地 Chromium WebGL2 932×430 觸控模擬首頁→新建→教學→管理中心成功；正式 RC1 未變。原生軟體渲染滿載 draw calls 2382→1278（-46.3%），模擬 P95 46.20→31.16ms，FPS 未有一致改善。
 - 七日營運驗收：52/80/104格，起始8/14/26動物，6/10/16員工；現金淨利 +71/+202/-1107，分期大園20隻12員工 -593。全部核帳一致、零死亡、未閉園、無欠薪及維護債務；大型期末15隻病、分期16隻病，清潔待辦44/106，仍**未達營運穩健與獲利機會要求**。不可發佈為正式 RC2。
 - [驗收報告](docs/PHASE27_1_VERIFICATION.md)；[每日原始數據](docs/phase27_1/finance.json)；[效能原始數據](docs/phase27_1/profiling.json)；[47套回歸](docs/phase27_1/regression.txt)。
 - **下一步：** 從候選分支延續，重點是員工實際路段/空走、分區補給和休息（需付費及存檔相容）、清潔優先和疾病積壓、正常遊客路線/評價、合理盈虧。保持同一財務測試與分期樣本；完成後重新核對回歸、Web匯出及 Pages；iPhone 實機 Safari/WebGL2 FPS、觸控仍待驗。
