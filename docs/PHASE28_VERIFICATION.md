@@ -14,10 +14,10 @@
 | Phase51 | 188 PASS，實際買賣、四種展示箱、付費環控、四職業、動物出生、存檔、實體遊客路徑 |
 | 完整 | 50套7536 PASS / 0 FAIL / 0 SCRIPT ERROR |
 | Godot 4.7.2 import / smoke / Web export | 成功；最終PCK獨立188 PASS |
-| Web本機 Chromium 觸控模擬 | WebGL2，實際選檔匯入付費驗收園區→進園→橫向拖曳；0 page errors/failed requests；首版 Web 音訊需使用者手勢（正常瀏覽器限制） |
+| Web本機 Chromium 觸控模擬 | WebGL2，實際選檔匯入付費驗收園區→進園→橫向拖曳；0 page errors/failed requests；最終雜湊 Web 包復驗成功；Web 音訊需使用者手勢（正常瀏覽器限制） |
 | PCK | SHA256 80310d8002606c46d8e1ef264d1743085ca21fef552d1f57b704a66a87e77270；16,450,232 bytes |
 
-[完整回歸](phase28/regression.txt)・[Web紀錄](phase28/web.json)・[匯入畫面](phase28/01-web-import.jpg)・[橫向園區畫面](phase28/02-web-park.jpg)・[實際拖曳畫面](phase28/03-web-pan.jpg)・[十種GLB獨立模型檢視](phase28/04-model-review.jpg)。
+[完整回歸](phase28/regression.txt)・[Web紀錄](phase28/web.json)・[匯入畫面](phase28/01-web-import.jpg)・[橫向園區畫面](phase28/02-web-park.jpg)・[實際拖曳畫面](phase28/03-web-pan.jpg)・[十種GLB獨立模型檢視](phase28/04-model-review.jpg)・[最終匯出實際雨林館及三座展示箱](phase28/05-web-rainforest.jpg)。
 
 ## RC2 營運保護
 相同 managed tier 2 種子14日重跑，正常交易/薪資/維護/補料，資金7594→10062，收入14083、支出11615、淨利+2468，D8–14 +1161（與RC2完全相同）。20→27動物，0死亡、期末0患病、0重複病例、0欠薪與欠債，清潔待辦30/逾期1，期末福利84.19/最低74.55，遊客474離園、322有觀景，飲水不足185/474=39.0%、休息不足0、餐飲不足236/474=49.8%。不保證不良配置盈利。這是舊園區回歸而非新展示箱長期獲利測試。[完整14日](phase28/finance.json)。
