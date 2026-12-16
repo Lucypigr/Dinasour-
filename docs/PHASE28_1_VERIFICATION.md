@@ -36,3 +36,9 @@ Chromium WebGL2 / 觸控模擬（非 iPhone 實機）。新建園區 → 開始�
 |80／32／120|16.60 / 46.69|11.12 / 36.33|
 
 滿載 Godot 靜態記憶體 141.28 → 143.61 MB（約 +2.32 MB），主要為教學介面與字型；P95 受 CPU 波動影響，不宣稱硬體 FPS 改善。既有 LOD、材質及生命模擬未改動，未提升容量。[原始測量](phase28_1/profiling.json)。
+
+## 正式發布核對
+- 程式 commit [407e57e](https://github.com/Lucypigr/Dinasour-/commit/407e57eb1cd10e201340f4baff07db2e129dd099)，[Pages run 49781565025](https://github.com/Lucypigr/Dinasour-/actions/runs/49781565025) SUCCESS。
+- 正式 https://lucypigr.github.io/Dinasour-/version.json 回傳 Phase28.1 / V1.1.1；HTML pond-build 與下載 PCK 一致：SHA256 `a33f33eb684144b33189d59cbba785e33621bf2a6c059d2883b3c049195a07be`／16,505,476 bytes。獨立載入正式 PCK Phase52 133 PASS。
+- 下載正式 HTML/JS/WASM/PCK 後本機提供給實際 Chromium WebGL2 瀏覽器，按觸控新建→繼續操作→詳情→園長學院，直向／橫向無 JS、console error、資源載入失敗；[正式新手教學](phase28_1/09-official-welcome.jpg)、[正式直向學院](phase28_1/10-official-academy.jpg)、[瀏覽器紀錄](phase28_1/web-official.json)。非 iPhone 實機。
+- [遠端回歸 run 49781565027](https://github.com/Lucypigr/Dinasour-/actions/runs/49781565027) SUCCESS；解析原始完整 CI 日誌 7669 PASS／0 FAIL／0 SCRIPT ERROR／0 Parse Error。發布後補記僅文檔及實測截圖，不再觸發程式重建。

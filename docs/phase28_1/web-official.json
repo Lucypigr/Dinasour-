@@ -1,0 +1,31 @@
+{
+  "webgl2": true,
+  "errors": [],
+  "failed": [],
+  "console": [
+    [
+      "log",
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org"
+    ],
+    [
+      "log",
+      "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL"
+    ],
+    [
+      "log",
+      "Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support."
+    ]
+  ],
+  "canvas": 1,
+  "tested_distribution": "downloaded official Pages HTML, WASM, JS and matching PCK; locally served for browser touch simulation",
+  "distribution": {
+    "phase": "28.1",
+    "version": "1.1.1",
+    "pck_sha256": "a33f33eb684144b33189d59cbba785e33621bf2a6c059d2883b3c049195a07be",
+    "asset_stem": "pond-a33f33eb6841",
+    "bytes": 16505476
+  },
+  "program_commit": "407e57eb1cd10e201340f4baff07db2e129dd099",
+  "pages_run": 49781565025,
+  "pck_phase52_pass": 133
+}

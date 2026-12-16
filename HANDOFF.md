@@ -5,10 +5,10 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
-## Phase 28.1｜V1.1.1 沉浸式新手教學與漸進式經營引導（2026-12-16）— 本機發布門檻通過
+## Phase 28.1｜V1.1.1 沉浸式新手教學與漸進式經營引導（2026-12-16）— 已發布
 - 基準 V1.1 main `2153389`。新園區五章17個原真實里程碑，赤狐百科移至迎接新成員；進度/操作提示/定位/實際等待，保留暫停、跳過、重播、換建地及一次600補助。園長學院入口「管理→園長學院」或「教學→詳情→園長學院」；17選修依真實操作完成、每園區保存、緊急優先、分類與搜尋；不自動購買/建造或額外發資源。115種、原存檔與營運保持。核心 `ParkTutorial.gd`、`ParkGuide.gd`、`ParkAcademy.gd`。
 - 51套7669 PASS／0 FAIL／0腳本錯誤（既有7536＋133）；原Phase26完整實作流程，含付費赤狐照護、遊客真實觀景、30秒福利門檻、舊存檔及重播；Godot import/smoke/Web export、最終 PCK Phase52 133 PASS。十四日財務逐日相同，淨利+2468，後七日+1161、末日零患病/死亡、福利84.19/74.55。
-- [驗收報告](docs/PHASE28_1_VERIFICATION.md)、[回歸](docs/phase28_1/regression.txt)、[Web操作](docs/phase28_1/web.json)。Web 觸控從新園至第二章、園長學院員工課及直橫向驗證；完整主線以原場景測試完成。下一步僅核對正式Pages/CI與iPhone Safari 實機觸控/FPS/記憶體；無下一版實作。
+- [驗收報告](docs/PHASE28_1_VERIFICATION.md)、[回歸](docs/phase28_1/regression.txt)、[Web操作](docs/phase28_1/web.json)。Web 觸控從新園至第二章、園長學院員工課及直橫向驗證；完整主線以原場景測試完成。程式 main `407e57e`，遠端CI run 49781565027 SUCCESS／7669 PASS，Pages run 49781565025 SUCCESS。正式版本檔/HTML/下載PCK SHA256 `a33f33eb684144b33189d59cbba785e33621bf2a6c059d2883b3c049195a07be`（16505476 bytes）一致，正式PCK 133 PASS、Chromium官方下載版直橫向及教學/學院入口重驗成功。下一步僅 iPhone Safari 實機觸控/FPS/記憶體；完整手動17步與選修仍待真機驗收。無下一版實作。
 
 ## Phase 28｜V1.1 熱帶雨林與兩棲爬蟲館（2026-12-16）— 本機發布門檻通過
 - 基準 RC2 main `b824164`；115種真實模型，原105種、四職業、原存檔／容量不變。新增玻璃雨林館、四種展示箱、付費環控、棲地與園區路網整合。入口 `ParkRainforest.gd`，造景→雨林與展示箱、動物市場→快速建造；屋頂可見性相容建造觸控。
