@@ -5,11 +5,12 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
-## Phase 27.3｜V1.0 RC2 營運穩定化（2026-12-16）— 營運及本機發布門檻通過
+## Phase 27.3｜V1.0 RC2 營運穩定化（2026-12-16）— 正式 RC2 已發布
 - 接續 `phase27-1-rc2` 的 `8dfe90c`；保留105種、正式首頁、原存檔及四職業。動物實體餵食格避讓／同格完成、已付費清潔工具不重複赴站、相鄰清潔與回程飲水休息路徑。正常交易、薪資、需求及繁殖不變。
 - 14日同種子原配置仍虧損，原6清潔員無法負荷健康出生後增長；合理管理採8清潔、1獸醫、4飼養、1維修，付費公共設施、使用既有繁殖切換限制同時擴張。淨利 +2,468，D8–14 +1,161（逐日均正）；末日清潔待辦/逾期 36/11→30/1；福利平均/最低 57.0/36.5→84.2/74.6，期末患病10→0、重複病例117→0。飲水不足 87.3%→39.0%、休息不足 66.8%→0.0%；餐飲仍需改善。管理不善仍可能虧損。
-- 49套7268 PASS／0 FAIL／0 SCRIPT ERROR、Godot 4.7.2 import/smoke/Web匯出、PCK 20項重驗；Chromium 932×430 WebGL2 觸控模擬新建→教學。候選PCK SHA256 `b72e14e6420be72e1b15cb251ca2b2b0426f6b5301797140f6e5df19db2a1335`。營運發布門檻通過；正式 Pages/CI 需以本次發布 commit 核對，尚非實機驗收。
-- [驗收報告](docs/PHASE27_3_VERIFICATION.md)、[原始數據](docs/phase27_3/finance.json)、[完整回歸](docs/phase27_3/regression.txt)。下一步：發佈核對，iPhone Safari/WebGL2 FPS、記憶體及觸控；餐飲和高容量仍需觀察，保留實驗性。
+- 49套7268 PASS／0 FAIL／0 SCRIPT ERROR、Godot 4.7.2 import/smoke/Web匯出、PCK 20項重驗；Chromium 932×430 WebGL2 觸控模擬新建→教學。候選PCK SHA256 `b72e14e6420be72e1b15cb251ca2b2b0426f6b5301797140f6e5df19db2a1335`。營運發布門檻通過，正式 Pages/CI 已核對；尚非實機驗收。
+- 正式 RC2：main 發布 commit `b8241648c7fbe7914a4faea7a036d9fe8f19065b`；[Pages 49764523817](https://github.com/Lucypigr/Dinasour-/actions/runs/49764523817) build/deploy success，[Godot CI 49764523830](https://github.com/Lucypigr/Dinasour-/actions/runs/49764523830) success，原始遠端日誌 7268 PASS／0 FAIL／0 SCRIPT ERROR。[正式版本 27.3／1.0-rc2](https://lucypigr.github.io/Dinasour-/version.json)，HTML/JS/WASM/PCK HTTP 200；正式下載 PCK 15,102,096 bytes／SHA256 `c7e383b93dd5af764616f35b9b8298533f48943a0b9f8ab643fb3a2f8787af10`，雜湊/大小一致，隔離執行Phase50 再20 PASS。候選分支以僅日誌的補充提交記錄實際發布結果，不重新部署或改動遊戲。
+- [驗收報告](docs/PHASE27_3_VERIFICATION.md)、[原始數據](docs/phase27_3/finance.json)、[完整回歸](docs/phase27_3/regression.txt)。下一步：iPhone Safari/WebGL2 FPS、記憶體及觸控；餐飲和高容量仍需觀察，保留實驗性。
 
 ## Phase 27.2｜RC2 營運穩定性修復（2026-12-16）— 候選分支／未發布
 - 延續 `phase27-1-rc2` 的 `62258bd582ff9ee898f5141da3e8aa44c7f54282`，**不是 RC1 main**。正式 main／Pages 保留 RC1。105 種物種、正式首頁、原近距美術、生命模擬及存檔保留。

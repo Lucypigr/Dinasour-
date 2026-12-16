@@ -77,3 +77,7 @@
 - 高容量仍為實驗性；iPhone Safari/WebGL2、實機 FPS/記憶體、完整觸控驗收未執行。不得用軟體渲染模擬替代。
 
 [14日原始數據](phase27_3/finance.json)｜[完整回歸摘要](phase27_3/regression.txt)｜[最終Web觸控畫面](phase27_3/web-park.jpg)｜[Web資源及錯誤摘要](phase27_3/web.json)｜[短測profiling](phase27_3/profiling.json)
+
+## 正式發布核對（2026-12-16）
+
+- 正式 RC2：main 發布 commit `b8241648c7fbe7914a4faea7a036d9fe8f19065b`；[Pages 49764523817](https://github.com/Lucypigr/Dinasour-/actions/runs/49764523817) build/deploy success，[Godot CI 49764523830](https://github.com/Lucypigr/Dinasour-/actions/runs/49764523830) success，原始遠端日誌 7268 PASS／0 FAIL／0 SCRIPT ERROR。[正式版本 27.3／1.0-rc2](https://lucypigr.github.io/Dinasour-/version.json)，HTML/JS/WASM/PCK HTTP 200；正式下載 PCK 15,102,096 bytes／SHA256 `c7e383b93dd5af764616f35b9b8298533f48943a0b9f8ab643fb3a2f8787af10`，雜湊/大小一致，隔離執行Phase50 再20 PASS。候選分支以僅日誌的補充提交記錄實際發布結果，不重新部署或改動遊戲。
