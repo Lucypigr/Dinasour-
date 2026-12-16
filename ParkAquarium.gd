@@ -40,6 +40,7 @@ func configure(c:Vector2i,depth:float,temp:float,salt:float):
  tanks[c]={"depth":depth,"temp":temp,"setpoint":temp,"salt":salt,"oxygen":100.0,"quality":100.0}
 func members(id:int)->Array:
  if park.population==null:return []
+ if park.tick_grouping and id>=0 and park.tick_all_safe:return park.tick_groups.get(Vector2i(1,id),{}).get("members",[])
  var result=[]
  for i in park.animals.size():
   if park.relocated[i] and region(park.construction.cell(park.animals[i].position))==id:result.append(i)
@@ -153,7 +154,7 @@ func space(id:int,key:String)->Dictionary:
   if props[c]=="shore" and region(c)==id:
    for d:Vector2i in DIR:
     if best.has(c+d):shore=c
- var result:Dictionary={"cells":best,"volume":volume,"shore":shore}
+ var result:Dictionary={"cells":best,"volume":volume,"shore":shore,"feed_nearest":{}}
  cache[token]=result;return result
 func isolation(id:int)->bool:
  for c:Vector2i in props:
@@ -326,9 +327,13 @@ func step_animal(i:int,dt:float)->Variant:
   var supply:Dictionary=park.food_supply(S.DATA[key].diet)
   for f:Vector2i in supply:
    if region(f)==id and supply[f]>0:
-    var nearest:Vector2i=c
-    for n:Vector2i in sp.cells:
-     if Vector2(n-f).length_squared()<Vector2(nearest-f).length_squared():nearest=n
+    if not sp.feed_nearest.has(f):
+     var best:Vector2i=c
+     for n:Vector2i in sp.cells:
+      if (n-f).length_squared()<(best-f).length_squared():best=n
+     sp.feed_nearest[f]=best
+    var nearest:Vector2i=sp.feed_nearest[f]
+    if (c-f).length_squared()==(nearest-f).length_squared():nearest=c
     if c!=nearest:
      if st.get("feed_destination")!=nearest or st.route.is_empty():st.route=route(sp.cells,c,nearest);st.feed_destination=nearest
      break
@@ -339,7 +344,7 @@ func step_animal(i:int,dt:float)->Variant:
  if clip not in ["surface","bask","water_forage"] and not hungry and not st.has("landing") and profile.style not in ["jelly","octopus"]:
   # Bounded schooling and courtship: follow a real same-species individual, not decorative fish.
   var partner:int=park.population.index_of(int(r.get("mate",-1)))
-  if partner<0 and S.ecology(key).group:
+  if partner<0 and park.ecology.profile(i).group:
    for j in members(id):
     if j!=i and park.population.records[j].species==key and park.population.records[j].id<r.id:
      partner=j;break

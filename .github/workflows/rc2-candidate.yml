@@ -1,0 +1,56 @@
+name: RC2 candidate verification
+on:
+  push:
+    branches: [phase271-rc-check]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install Godot 4.7.2 and native renderer
+        run: |
+          set -eu
+          release=https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable
+          curl -fLsS --retry 2 "$release/Godot_v4.7.2-stable_linux.x86_64.zip" -o /tmp/editor.zip
+          unzip -q /tmp/editor.zip -d /tmp/godot
+          sudo ln -sf /tmp/godot/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          curl -fLsS --retry 2 "$release/Godot_v4.7.2-stable_export_templates.tpz" -o /tmp/templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          unzip -jq /tmp/templates.tpz templates/web_nothreads_release.zip -d "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-utils
+      - name: Import, smoke, Web and standalone pack
+        run: |
+          set -e
+          mkdir -p /tmp/rc2/site /tmp/rc2/results
+          godot --headless --editor --import >/tmp/rc2/results/import.log 2>&1
+          XDG_DATA_HOME=$(mktemp -d) godot --headless --quit-after 120 >/tmp/rc2/results/smoke.log 2>&1
+          XDG_DATA_HOME=$(mktemp -d) godot --headless --script tests/phase48.gd >/tmp/rc2/results/phase48.log 2>&1
+          godot --headless --export-release Web /tmp/rc2/site/index.html >/tmp/rc2/results/export.log 2>&1
+          python3 tools/version_web_export.py /tmp/rc2/site
+          cp /tmp/rc2/site/version.json /tmp/rc2/results/version.json
+          cd /tmp
+          pck=$(find /tmp/rc2/site -name '*.pck' -print -quit)
+          XDG_DATA_HOME=$(mktemp -d) godot --headless --main-pack "$pck" --script res://tests/phase48.gd >/tmp/rc2/results/pack.log 2>&1
+          cat /tmp/rc2/results/version.json /tmp/rc2/results/phase48.log /tmp/rc2/results/pack.log
+          if grep -Eq 'SCRIPT ERROR:|Parse Error:|^ERROR:|^FAIL ' /tmp/rc2/results/*.log; then exit 1; fi
+      - name: Same runner real rendered benchmark (RC1 and RC2)
+        run: |
+          set -eu
+          git worktree add --detach /tmp/rc1 cd24e69a880e69b8179859d9ff40add97f31db3b
+          godot --headless --path /tmp/rc1 --editor --import >/tmp/rc2/results/baseline-import.log 2>&1
+          XDG_DATA_HOME=$(mktemp -d) LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path /tmp/rc1 --script tools/benchmark_phase27.gd | tee /tmp/rc2/results/baseline.log
+          XDG_DATA_HOME=$(mktemp -d) LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --script tools/benchmark_phase27.gd | tee /tmp/rc2/results/candidate.log
+          test "$(grep -c P27BENCH /tmp/rc2/results/baseline.log)" = 3
+          test "$(grep -c P27BENCH /tmp/rc2/results/candidate.log)" = 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rc2-verification
+          path: /tmp/rc2/results/

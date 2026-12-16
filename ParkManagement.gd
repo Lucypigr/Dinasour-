@@ -432,17 +432,15 @@ func staff_page():
 	for role in staff.ROLES:
 		var spec: Dictionary=staff.ROLES[role]
 		button(hires,"%s −%d"%[spec.label,spec.hire],staff_action.bind("hire",-1,role)).disabled=staff.workers.size()>=park.capacity.staff_limit() or park.cash<spec.hire
+	var workload:Dictionary=staff.workload()
 	for role in staff.ROLES:
-		var count:=0
-		var jobs: Dictionary={}
-		for j in staff.job_candidates({"role":role,"zone":null}):
-			if not staff.task_reserved(j,-1): jobs[staff.job_key(j)]=true
-		for w in staff.workers:
-			if w.role==role:
-				count+=1
-				for j in staff.job_candidates(w):
-					if not staff.task_reserved(j,-1): jobs[staff.job_key(j)]=true
-		row("%s｜人數 %d｜待處理 %d"%[staff.ROLES[role].label,count,jobs.size()])
+		var stats:Dictionary=workload.roles[role]
+		row("%s｜人數 %d｜工作 %d｜待處理 %d｜未派工 %d｜最久 %.0f 秒"%[staff.ROLES[role].label,stats.workers,stats.busy,stats.pending,stats.unassigned,stats.oldest])
+		if stats.pending>0 and (stats.available==0 or stats.unassigned>stats.available*3 or stats.oldest>60):
+			row("人力不足｜"+staff.ROLES[role].label)
+	for stock in workload.low_feed:
+		row("飼料預警｜%s %s｜%d / %d"%[str(stock.cell),park.FOOD_LABELS.get(stock.diet,stock.diet),stock.stock,stock.threshold])
+	row("已完成 %d｜最久等待 %.0f 秒"%[workload.completed.values().reduce(func(a,b):return a+b,0),workload.wait_max])
 	for i in staff.workers.size():
 		var w: Dictionary=staff.workers[i]
 		var spec: Dictionary=staff.ROLES[w.role]

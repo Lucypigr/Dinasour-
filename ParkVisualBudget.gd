@@ -4,10 +4,12 @@ var tracked:Dictionary={}
 var accum:Dictionary={}
 var elapsed:=0.0
 var far_count:=0
+var crowd=preload("res://ParkCrowdLOD.gd").new()
 
 func update(park:Node,delta:float):
  if not is_instance_valid(park.camera_control):return
  elapsed+=delta
+ crowd.update(park)
  var active:Dictionary={}
  far_count=0
  for i in park.players.size():

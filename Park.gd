@@ -90,7 +90,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物"}
-const GAME_VERSION="1.0-rc1"
+const GAME_VERSION="1.0-rc2"
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
 var slot_mode:=""
@@ -1630,6 +1630,7 @@ func refresh():
 		debug_stats.text = "FPS %d | Nodes %d | Draw %d" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
 
 func set_speed(value: int):
+	if value==0 and sim_dirty and not sim_saving:persist()
 	clock.set_speed(value)
 	for i in speed_buttons.size():
 		speed_buttons[i].set_pressed_no_signal(i == clock.speed)
@@ -1637,29 +1638,59 @@ func set_speed(value: int):
 		players[i].speed_scale = 0.0 if clock.suspended else float(clock.speed)*float(animals[i].get_meta("motion_rate",1.0))
 	refresh()
 
+var rc2_profile:Dictionary={}
+var rc2_profiling:=false
+var sim_saving:=false
+var sim_dirty:=false
+var sim_save_due:=0.0
+func profile_segment(k:String,start:int)->int:
+	var t:=Time.get_ticks_usec()
+	if rc2_profiling:rc2_profile[k]=int(rc2_profile.get(k,0))+t-start
+	return t
+
 func simulate(dt: float):
+	sim_saving=capacity.tier()>0
+	var stamp:=Time.get_ticks_usec()
 	elapsed += dt
 	wetland.step(dt)
+	if rc2_profiling:stamp=profile_segment("wetland.step",stamp)
 	aquarium.step(dt)
+	if rc2_profiling:stamp=profile_segment("aquarium.step",stamp)
 	ecology.step(dt)
+	if rc2_profiling:stamp=profile_segment("ecology.step",stamp)
 	tick_grouping=animals.size()>12
 	if tick_grouping:build_tick_index()
 	for i in animals.size():
 		step_animal(i, dt)
 	tick_grouping=false
+	if rc2_profiling:stamp=profile_segment("tick_grouping=false",stamp)
 	population.step(dt)
+	if rc2_profiling:stamp=profile_segment("population.step",stamp)
 	market.tick_candidate()
+	if rc2_profiling:stamp=profile_segment("market.tick_candidate",stamp)
 	tick_grouping=animals.size()>12
 	if tick_grouping:build_tick_index()
 	step_visitors(dt)
+	if rc2_profiling:stamp=profile_segment("step_visitors",stamp)
 	tick_grouping=false
+	if rc2_profiling:stamp=profile_segment("tick_grouping=false",stamp)
 	staff.step(dt)
+	if rc2_profiling:stamp=profile_segment("staff.step",stamp)
 	crisis.step(dt)
+	if rc2_profiling:stamp=profile_segment("crisis.step",stamp)
 	research.step(dt)
+	if rc2_profiling:stamp=profile_segment("research.step",stamp)
 	economy.step(dt)
+	if rc2_profiling:stamp=profile_segment("economy.step",stamp)
 	progress.step(dt)
+	if rc2_profiling:stamp=profile_segment("progress.step",stamp)
 	guide.tutorial.tick(dt)
 	challenge.step(dt)
+	if rc2_profiling:stamp=profile_segment("challenge.step",stamp)
+	sim_saving=false
+	if sim_dirty and elapsed>=sim_save_due:
+		persist()
+		if rc2_profiling:profile_segment("coalesced_save",stamp)
 
 func _process(delta: float):
 	if clock.suspended:
@@ -2188,6 +2219,11 @@ func step_visitors(dt: float):
 	guests.step(dt)
 
 func persist():
+	if sim_saving:
+		sim_dirty=true
+		return
+	sim_dirty=false
+	sim_save_due=elapsed+1.0
 	if preview_session or (is_instance_valid(performance_mode) and is_instance_valid(performance_mode.benchmark)):return
 	progress.evaluate()
 	var file := ConfigFile.new()
