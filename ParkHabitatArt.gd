@@ -99,7 +99,7 @@ func valid_cell(c: Variant) -> bool:
 	return park.habitats.usable(id) and not park.habitats.regions[id].entries.has(c)
 
 func decor_cell(c: Variant) -> bool:
-	return c is Vector2i and park.construction.within_cell(c) and not park.construction.protected_path(c) and not park.staff.road(c) and not park.guests.facilities.has(c) and not park.guests.platforms.has(c) and (valid_cell(c) or park.habitats.region_at(c)<0)
+	return c is Vector2i and not park.staff.logistics.sites.has(c) and park.construction.within_cell(c) and not park.construction.protected_path(c) and not park.staff.road(c) and not park.guests.facilities.has(c) and not park.guests.platforms.has(c) and (valid_cell(c) or park.habitats.region_at(c)<0)
 
 func free_cell(c: Variant,decor:=false) -> bool:
 	if park.aviary!=null and park.aviary.props.has(c):return false

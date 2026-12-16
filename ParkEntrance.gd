@@ -17,7 +17,7 @@ func free_cell(c:Vector2i)->bool:
 	if not d.within_cell(c) or not d.flat_cell(c) or d.protected_path(c) or park.habitats.region_at(c)>=0:return false
 	if additional_blocked.has(c):return false
 	if d.paths.has(c) and not d.public_path(c):return false
-	if park.guests.facilities.has(c) or park.guests.platforms.has(c) or park.habitat_art.items.has(c) or park.habitat_art.terrain.has(c) or park.welfare.facilities.has(c):return false
+	if park.staff.logistics.sites.has(c) or park.guests.facilities.has(c) or park.guests.platforms.has(c) or park.habitat_art.items.has(c) or park.habitat_art.terrain.has(c) or park.welfare.facilities.has(c):return false
 	if park.habitat_food.has(c) or park.habitat_meat.has(c) or park.habitat_eucalyptus.has(c):return false
 	for supply in park.specialist_food.values():
 		if supply.has(c):return false

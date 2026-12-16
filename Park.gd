@@ -76,7 +76,7 @@ var guest_preview:Variant=null
 var guest_selected := -1
 var guest_facility_selected: Variant=null
 var staff_selected := 0
-const STAFF_STATES := {"idle":"待命","to_prep":"前往備料室","prep":"準備飼料","to_job":"前往工作","work":"執行工作","to_rest":"前往休息室","rest":"休息","unpaid":"欠薪停工","tired":"體力不足","blocked":"道路未連接"}
+const STAFF_STATES := {"idle":"待命","to_prep":"前往備料室","prep":"準備飼料","to_job":"前往工作","work":"執行工作","to_rest":"前往休息室","to_unload":"退回庫存","rest":"休息","unpaid":"欠薪停工","tired":"體力不足","blocked":"道路未連接"}
 var welfare_panel := PanelContainer.new()
 var welfare_name := Label.new()
 var welfare_warning := Label.new()
@@ -978,7 +978,7 @@ func construction_tap(p: Vector3):
 		else:
 			build_end_selected = true
 		build_plan = construction.path_preview(build_anchor,point,build_style,build_theme,build_replace) if build_mode == "path" else construction.fence_preview(build_anchor,point,build_style,build_theme,build_replace)
-	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or aviary.props.has(c) or aquarium.occupied(c) or guests.facilities.has(c) or welfare.facilities.has(c)):
+	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or aviary.props.has(c) or aquarium.occupied(c) or guests.facilities.has(c) or welfare.facilities.has(c) or staff.logistics.sites.has(c)):
 		build_plan.valid=false
 	var anchor: Vector3 = construction.cell_world(build_anchor) if build_mode == "path" else construction.vertex_world(build_anchor)
 	var price: int = build_plan.get("price",0)
@@ -2309,6 +2309,9 @@ func restore():
 			for key in ["facilities","platforms"]:
 				if gs.get(key) is Dictionary:
 					for c in gs[key]:entrance.additional_blocked[c]=true
+		var local_staff:Variant=file.get_value("park","staff",{})
+		if local_staff is Dictionary and local_staff.get("logistics") is Dictionary:
+			for c in local_staff.logistics:entrance.additional_blocked[c]=true
 		entrance.migrate(entrance_saved)
 		entrance.additional_blocked.clear()
 	staff.restore(file.get_value("park","staff",{}))

@@ -138,9 +138,9 @@ func clear_medic(uid: int):
 	if is_instance_valid(n): n.queue_free()
 	medics.erase(uid)
 
-func treat(i: int) -> bool:
+func treat(i: int,local_kit:=false) -> bool:
 	var uid:=id_at(i)
-	if not clinic or not sick.has(uid) or sick[uid].treatment>0 or escaped(i):
+	if (not clinic and not (local_kit and park.staff.logistics.has_kind("clinic"))) or not sick.has(uid) or sick[uid].treatment>0 or escaped(i):
 		return fail("需要獸醫中心及尚未治療的患病動物")
 	if not pay(TREAT_COST,true,"treatment"): return false
 	sick[uid].treatment=18.0

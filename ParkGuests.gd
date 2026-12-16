@@ -18,6 +18,12 @@ var cache := {}
 var facilities := {}
 var platforms := {}
 var service_queues := {}
+var committed_services:Dictionary={}
+var view_attempts:=0
+var view_failures:=0
+var completed_departures_with_view:=0
+var departure_low_needs:Dictionary={}
+var departure_abandons:=0
 var next_ticket := 1
 var platform_labels := {}
 var service_labels := {}
@@ -127,7 +133,7 @@ func access(c: Vector2i) -> Array[Vector2i]:
 	return out
 
 func valid_site(c: Vector2i) -> bool:
-	return park.construction.within_cell(c) and not park.construction.protected_path(c) and park.construction.flat_cell(c) and not park.staff.road(c) and (park.habitat_art==null or not park.habitat_art.items.has(c)) and park.habitats.region_at(c)<0 and not access(c).is_empty()
+	return not park.staff.logistics.sites.has(c) and park.construction.within_cell(c) and not park.construction.protected_path(c) and park.construction.flat_cell(c) and not park.staff.road(c) and (park.habitat_art==null or not park.habitat_art.items.has(c)) and park.habitats.region_at(c)<0 and not access(c).is_empty()
 
 func valid_platform(c: Vector2i) -> bool:
 	if not reachable.has(c) or (park.aviary!=null and park.aviary.props.has(c)):
@@ -365,6 +371,24 @@ func goal(g: Dictionary,c: Vector2i,state: String) -> bool:
 	g.lesson=""
 	return true
 
+func travel_options(from:Vector2i)->Dictionary:
+	# Traverse the public graph once per decision; never use staff/animal gates.
+	var costs:Dictionary={from:0.0}
+	if not reachable.has(from):return {}
+	var queue:Array[Vector2i]=[from]
+	var head:=0
+	while head<queue.size():
+		var c:=queue[head];head+=1
+		for n in neighbors(c):
+			if costs.has(n):continue
+			costs[n]=float(costs[c])+park.construction.CELL/maxf(.4,speed(n))
+			queue.append(n)
+	return costs
+
+func predicted_wait(c:Vector2i)->float:
+	var capacity:int=SERVICE_CAPACITY.get(facilities.get(c),1)
+	return 2.0*float(maxi(0,int(committed_services.get(c,0))-capacity+1))/maxi(1,capacity)
+
 func choose(g: Dictionary):
 	var from: Vector2i=park.construction.cell(g.node.position)
 	if g.leave or (g.budget<=0 and g.age>20 and guide_bonus(from,"exit",START,"")>0) or g.age>=EXP.profile(g).stay+minf(12.0,maxf(0.0,g.satisfaction-75)*.45) or (g.needs.min()<12 and g.age>20):
@@ -373,6 +397,7 @@ func choose(g: Dictionary):
 		return
 	if park.aquarium!=null and park.aquarium.choose_guest(g):return
 	var profile:Dictionary=EXP.profile(g)
+	var travel:Dictionary=travel_options(from)
 	var best_score:=0.0
 	var spot:=START
 	var target:=START
@@ -383,44 +408,50 @@ func choose(g: Dictionary):
 		if idx<0:
 			if kind not in ["souvenir","education"] or g.get("extras",[]).has(kind) or g.age<12 or (kind=="souvenir" and not park.economy.can_buy(kind,g,30)) or (kind=="education" and (not lesson_available(c) or profile.education<.7)): continue
 			for n in access(c):
-				var score:float=12.0*float(profile[kind])-Vector2(from-n).length()*.5-service_queues.get(c,[]).size()*3.0+park.economy.price_bonus(kind)+guide_bonus(from,kind,c,"")
+				if not travel.has(n):continue
+				var score:float=12.0*float(profile[kind])-float(travel[n])*.5-predicted_wait(c)*1.3+park.economy.price_bonus(kind)+guide_bonus(from,kind,c,"")
 				if score>best_score:
 					best_score=score
 					spot=n
 					target=c
 			continue
-		if not park.economy.can_buy(kind,g,g.needs[idx]):continue
 		for n in access(c):
-			var distance:float=Vector2(from-n).length()
-			var projected:float=g.needs[idx]-minf(20.0,distance*2.0/1.7*DECAY[idx]*profile.decay[idx])
-			if g.needs[idx]>=70.0 or projected>=60.0:continue
-			var score: float=(60.0-projected)*profile.service-distance*.9-service_queues.get(c,[]).size()*4.0+park.economy.price_bonus(kind)+guide_bonus(from,kind,c,"")
+			if not travel.has(n):continue
+			var duration:float=float(travel[n])
+			var delay:=predicted_wait(c)
+			var projected:float=maxf(0,g.needs[idx]-(duration+delay+2.0)*DECAY[idx]*profile.decay[idx])
+			if g.needs[idx]>=76.0 or projected>=60.0 or not park.economy.can_buy(kind,g,projected):continue
+			if g.age+duration+delay>profile.stay+12.0:continue
+			var score:float=(60.0-projected)*profile.service-duration*.65-delay*1.8+park.economy.price_bonus(kind)+guide_bonus(from,kind,c,"")
 			if score>best_score:
 				best_score=score
 				spot=n
 				target=c
 	if best_score>0 and goal(g,spot,"service"):
 		g.target=target
+		committed_services[target]=int(committed_services.get(target,0))+1
 		return
 	var best:=INF
 	var pick:Dictionary={}
 	var shortlist:Array=[]
 	var interests:Dictionary={}
 	for view in views:
-		if g.visited.has(view.key):continue
+		if g.visited.has(view.key) or not travel.has(view.cell) or g.get("failed_views",{}).has([view.key,view.cell]):continue
 		if not interests.has(view.key):
 			var key: String=str(EXP.type_of(g))+":"+view.key+":"+str(view.platform)
 			if not itinerary_interest.has(key):itinerary_interest[key]=interest(g,view)
 			interests[view.key]=itinerary_interest[key]
-		var score:float=Vector2(from-view.cell).length()+float(occupancy.get(view.cell,0))*2.0-(3.0 if view.platform else 0.0)-interests[view.key]*8.0+(8 if view.get("opaque",false) else 0)
+		var score:float=float(travel[view.cell])*.75+float(occupancy.get(view.cell,0))*2.0-(3.0 if view.platform else 0.0)-interests[view.key]*8.0+(8 if view.get("opaque",false) else 0)
 		shortlist.append({"view":view,"score":score})
 	shortlist.sort_custom(func(a,b):return a.score<b.score)
 	for entry in shortlist.slice(0,12):
 		var view:Dictionary=entry.view
-		var score:float=entry.score-profile.view*maxf(0,view_sample(view).quality)*.07-guide_bonus(from,"habitat",view.cell,view.key)
+		var quality:float=view_sample(view).quality
+		var score:float=entry.score-profile.view*maxf(0,quality)*.16+(18.0 if quality<0 else 0.0)-guide_bonus(from,"habitat",view.cell,view.key)
 		if score<best:best=score;pick=view
 	if not pick.is_empty() and goal(g,pick.cell,"view"):
 		g.view_key=pick.key
+		view_attempts+=1
 		return
 	# Roam the promenade briefly after sightseeing so needs have time to develop.
 	if g.age<minf(38.0,EXP.profile(g).stay*.45) and g.budget>0 and from!=VIEW and not g.get("roamed",false) and goal(g,VIEW,"roam"):
@@ -565,9 +596,12 @@ func record_observation(g: Dictionary):
 func record_departure(g: Dictionary):
 	var happy: bool=g.satisfaction>=75
 	if happy: satisfied_departures+=1
+	if not g.observed.is_empty():completed_departures_with_view+=1
+	departure_abandons+=int(g.abandons)
 	var low: Array=[]
 	for i in NEEDS.size():
-		if g.needs[i]<45: low.append(NEEDS[i])
+		if g.needs[i]<45:
+			low.append(NEEDS[i]);departure_low_needs[NEEDS[i]]=int(departure_low_needs.get(NEEDS[i],0))+1
 	var e:=experience(g)
 	var row:Dictionary={"rating":floori(clampf(g.satisfaction,0,100)),"seen":g.paid or not g.observed.is_empty(),"low":low,"abandons":g.abandons,"services":g.services,"type":EXP.type_of(g),"age":g.age,"experience":e.duplicate(true)}
 	row.comment=comment(row)
@@ -648,7 +682,9 @@ func queue_count(c: Vector2i) -> int:
 
 func rebuild_queues():
 	service_queues.clear()
+	committed_services.clear()
 	for g in park.visitors:
+		if g.state=="service" and facilities.has(g.target):committed_services[g.target]=int(committed_services.get(g.target,0))+1
 		if g.state!="service" or not g.path.is_empty() or not facilities.has(g.target) or park.construction.cell(g.node.position)!=g.destination:
 			continue
 		if g.queue_ticket==0:
@@ -711,6 +747,17 @@ func admission_interval()->float:
 	var multiplier:=1.0+minf(2.2,maxi(0,occupied.size()-1)*.38)*clampf(attraction/60.0,.2,1.0)
 	return maxf(1.2,base/multiplier)
 
+func admission_capacity()->int:
+	var road_cap:=12+maxi(0,reachable.size()-park.construction.entrance_cells.size()-12)/4
+	if park.capacity.tier()==0:return mini(park.capacity.guest_limit(),road_cap)
+	var occupied:Dictionary={}
+	for v in views:
+		if not v.animals.is_empty():occupied[v.key]=true
+	var slots:=0
+	for c in facilities:
+		if not access(c).is_empty():slots+=int(SERVICE_CAPACITY.get(facilities[c],0))
+	return mini(park.capacity.guest_limit(),road_cap+mini(slots,occupied.size()*2))
+
 func step(dt: float):
 	if dt<=0: return
 	experience_time+=dt
@@ -721,7 +768,7 @@ func step(dt: float):
 		update_scores()
 		refresh_guide_labels()
 	park.arrival-=dt
-	if not park.crisis.closed() and park.arrival<=0 and park.visitors.size()<mini(park.capacity.guest_limit(),12+maxi(0,reachable.size()-park.construction.entrance_cells.size()-12)/4):
+	if not park.crisis.closed() and park.arrival<=0 and park.visitors.size()<admission_capacity():
 		park.arrival=admission_interval()
 		spawn()
 	occupancy.clear()
@@ -808,9 +855,17 @@ func step(dt: float):
 				face_view(g)
 				if g.wait>=6.0+minf(4.0,maxf(0.0,quality-65)*.1):
 					if g.seen<1.2:
-						if observation(g).blocked: e.blocked+=1
+						if observation(g).blocked:e.blocked+=1
 						g.satisfaction=maxf(0.0,g.satisfaction-5.0)
-					g.visited.append(g.view_key)
+						view_failures+=1
+						var failed:Dictionary=g.get("failed_views",{})
+						failed[[g.view_key,g.destination]]=true
+						g.failed_views=failed
+						var attempts:=0
+						for k in failed:
+							if k[0]==g.view_key:attempts+=1
+						if attempts>=2:g.visited.append(g.view_key)
+					else:g.visited.append(g.view_key)
 					g.state="choose"
 			"service":
 				if not facilities.has(g.target):

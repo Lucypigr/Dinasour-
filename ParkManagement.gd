@@ -14,6 +14,9 @@ var breed_species:="capybara"
 var family_uid:=-1
 var conservation_species:="capybara"
 var pop_status:=""
+var logistics_zone:Variant=null
+var logistics_diet:="plant"
+var logistics_status:=""
 const SPECIES=preload("res://ParkSpecies.gd").DATA
 
 func _init(p: Node):
@@ -404,6 +407,10 @@ func staff_action(action: String,index: int,arg: Variant=null):
 		"zone":
 			staff.workers[index].zone=arg
 			staff.release(staff.workers[index])
+		"assist":
+			var worker:Dictionary=staff.workers[index]
+			worker.assist=not worker.get("assist",false)
+			staff.release(worker)
 		"priority":
 			var w: Dictionary=staff.workers[index]
 			w.priority="near" if w.priority=="urgent" else "urgent"
@@ -419,6 +426,81 @@ func staff_action(action: String,index: int,arg: Variant=null):
 	park.persist()
 	rebuild()
 
+func logistics_zones()->Array:
+	var zones:Array=[null,"starter","public"]
+	for id in park.habitats.regions.size():
+		if park.habitats.usable(id):zones.append(park.habitats.regions[id].entries[0])
+	for x in ceili(park.construction.SIZES[park.construction.size_index]/26.0):
+		for z in ceili(park.construction.SIZES[park.construction.size_index]/26.0):
+			zones.append(Vector3i(x,z,1))
+	return zones
+
+func logistics_zone_name(zone:Variant)->String:
+	if zone==null:return "全園共享"
+	if zone is String and zone=="starter":return "原棲地"
+	if zone is String and zone=="public":return "公共步道"
+	if zone is Vector3i:return park.capacity.zone_name(Vector2i(zone.x,zone.y))
+	if zone is Vector2i:return "棲地 %d"%(park.habitats.region_at(zone)+1)
+	return "全園共享"
+
+func logistics_build(kind:String):
+	var l:RefCounted=park.staff.logistics
+	var site:Variant=l.find_site(logistics_zone)
+	if site==null:park.info="選定區域沒有可達的空地。"
+	elif l.build(kind,site,logistics_zone):park.info="已付費建造 "+str(l.SPEC[kind].label)+" "+str(site)
+	else:park.info="無法建造：檢查預算、路線及站點上限。"
+	logistics_status=park.info
+	park.refresh();rebuild()
+
+func select_logistics_zone(n:int,zones:Array):
+	logistics_zone=zones[n];rebuild()
+
+func assign_logistics_zone(n:int,c:Vector2i,zones:Array):
+	park.staff.logistics.assign(c,zones[n]);park.persist();rebuild()
+
+func choose_logistics_diet(n:int,diets:Array):
+	logistics_diet=diets[n];rebuild()
+
+func restock_logistics(c:Vector2i):
+	var count:int=park.staff.logistics.restock(c,logistics_diet,3)
+	park.info="已付費補貨 %d 包"%count;logistics_status=park.info;park.persist();park.refresh();rebuild()
+
+func remove_logistics(c:Vector2i):
+	if park.staff.logistics.remove(c):park.info="已拆除，無退款。"
+	else:park.info="站點仍有庫存或員工使用。"
+	logistics_status=park.info;park.refresh();rebuild()
+
+func station_section():
+	var l:RefCounted=park.staff.logistics
+	row("區域後勤｜站點須在可達步道旁；施工、補貨及每日維護計費")
+	var zones:=logistics_zones()
+	var picker:=OptionButton.new();picker.custom_minimum_size.y=44;listing.add_child(picker)
+	for zone in zones:picker.add_item(logistics_zone_name(zone))
+	picker.select(maxi(0,zones.find(logistics_zone)));picker.item_selected.connect(select_logistics_zone.bind(zones))
+	var candidate:Variant=l.find_site(logistics_zone)
+	row("建議可達空地："+str(candidate) if candidate!=null else "所選區域沒有可建空地。")
+	if not logistics_status.is_empty():row(logistics_status)
+	var builds:=HFlowContainer.new();listing.add_child(builds)
+	for kind in l.SPEC:
+		var spec:Dictionary=l.SPEC[kind]
+		button(builds,"%s −%d"%[spec.label,spec.cost],logistics_build.bind(kind)).disabled=park.cash<spec.cost or candidate==null
+	var diets:Array=park.FOOD_LABELS.keys()
+	var diet_picker:=OptionButton.new();diet_picker.custom_minimum_size.y=44;listing.add_child(diet_picker)
+	for diet in diets:diet_picker.add_item(park.FOOD_LABELS[diet])
+	diet_picker.select(maxi(0,diets.find(logistics_diet)));diet_picker.item_selected.connect(choose_logistics_diet.bind(diets))
+	for c in l.sites:
+		var site:Dictionary=l.sites[c]
+		var spec:Dictionary=l.SPEC[site.kind]
+		var details:="｜維護 %d/日"%spec.upkeep
+		if site.kind=="prep":details+="｜庫存 "+str(site.stock)
+		row(spec.label+" "+str(c)+details)
+		var bar:=HFlowContainer.new();listing.add_child(bar)
+		var selector:=OptionButton.new();selector.custom_minimum_size.y=44;bar.add_child(selector)
+		for zone in zones:selector.add_item(logistics_zone_name(zone))
+		selector.select(maxi(0,zones.find(site.zone)));selector.item_selected.connect(assign_logistics_zone.bind(c,zones))
+		if site.kind=="prep":button(bar,"購買3包 −%d"%(park.feed_cost(logistics_diet)*3),restock_logistics.bind(c)).disabled=park.cash<park.feed_cost(logistics_diet)
+		button(bar,"拆除（無退款）",remove_logistics.bind(c)).disabled=not site.stock.is_empty()
+
 func staff_page():
 	var staff: Node=park.staff
 	row("員工 %d/%d｜薪資每 60 秒｜點選工作區域與優先順序"%[staff.workers.size(),park.capacity.staff_limit()])
@@ -427,6 +509,7 @@ func staff_page():
 	button(rooms,"備料室 −45",staff_action.bind("room",-1,"prep")).disabled=staff.prep_built or park.cash<staff.PREP_COST
 	button(rooms,"休息室 −30",staff_action.bind("room",-1,"rest")).disabled=staff.rest_built or park.cash<staff.REST_COST
 	button(rooms,"獸醫中心 −80",staff_action.bind("clinic",-1)).disabled=park.crisis.clinic or park.cash<park.crisis.CLINIC_COST
+	station_section()
 	var hires:=HFlowContainer.new()
 	listing.add_child(hires)
 	for role in staff.ROLES:
@@ -441,10 +524,12 @@ func staff_page():
 		var w: Dictionary=staff.workers[i]
 		var spec: Dictionary=staff.ROLES[w.role]
 		row("#%d %s｜薪資 %d｜體力 %d｜%s %s｜欠薪 %d"%[w.id,spec.label,spec.wage,roundi(w.energy),park.STAFF_STATES.get(w.state,"待命"),staff.JOB_LABEL.get(w.job.get("kind"),""),w.debt])
+		if not w.get("cargo",{}).is_empty():row("已付費攜帶 "+str(w.cargo)+"｜須配送或入庫後才能解僱")
 		var bar:=HBoxContainer.new()
 		listing.add_child(bar)
 		button(bar,"定位",staff_action.bind("locate",i))
-		button(bar,"解僱",staff_action.bind("fire",i)).disabled=park.cash<w.debt
+		button(bar,"解僱",staff_action.bind("fire",i)).disabled=park.cash<w.debt or not w.get("cargo",{}).is_empty()
+		button(bar,"跨區支援開" if w.get("assist",false) else "跨區支援關",staff_action.bind("assist",i))
 		button(bar,"急迫優先" if w.priority=="urgent" else "鄰近優先",staff_action.bind("priority",i))
 		var choice:=OptionButton.new()
 		choice.custom_minimum_size.y=44

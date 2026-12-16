@@ -5,6 +5,14 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
+## Phase 27.2｜RC2 營運穩定性修復（2026-12-16）— 候選分支／未發布
+- 延續 `phase27-1-rc2` 的 `62258bd582ff9ee898f5141da3e8aa44c7f54282`，**不是 RC1 main**。正式 main／Pages 保留 RC1。105 種物種、正式首頁、原近距美術、生命模擬及存檔保留。
+- 管理→員工→區域後勤：付費倉庫／休息／清潔／醫療站，建議可達空地、站點分區指派、飲食種類付費儲存與真實運送、維護及診療成本；站點、庫存、在途貨物及跨區支援選擇可存檔。入口 `ParkLogistics.gd`、`ParkStaff.gd`、`ParkManagement.gd`；既有四職業、區域派工、薪資、疾病療程與需求保持。
+- 真實路徑評估、連續移動、途中及相鄰清掃預約、原任務保留、動態派工與貨物搬運；`ParkGuests.gd` 公共路網旅行/排隊預估、觀景失敗重試、實際服務容量。沒有免費補給、營運中注資、改價或降需求。
+- 同原四園區七日淨利 +398/+1606/+198/+1170；大型原樣−1107→+198、患病15→4、待辦53→40、末日福利52.0→57.2、移動8563.3→7768.6員工秒。另8站原大型+26，改善配置大型+775、末日65.8福利/2患病/38待辦/評價33.9；最後三日−110及原大型−404，**未達營運驗收，不可發布**。六組均真實核帳、零死亡、未閉園、零欠薪／維護欠款。測試入口 `tools/finance_phase272.gd`。
+- 48 套7248 PASS／0 FAIL／0 SCRIPT ERROR（原7211＋37），Godot import/smoke/Web匯出成功，獨立PCK Phase49 37 PASS。PCK SHA256 `8cd635a54cb2f881482c60473430b9cfc61d73b7530ef86c049d9e87780e5676`。Chromium 932×430 WebGL2 觸控模擬實際從首頁進員工頁並付費建造倉庫。原生軟體滿載1278 draw calls 保持，模擬 P95 31.16→16.09ms（併行負載不同，不可歸因為等負載提升）。
+- [驗收報告](docs/PHASE27_2_VERIFICATION.md)、[七日原始紀錄](docs/phase27_2/finance.json)、[效能資料](docs/phase27_2/profiling.json)、[完整回歸摘要](docs/phase27_2/regression.txt)。下一步：延續候選，清潔積壓、疾病原因/具體福利子項、遊客尤其飲料休息與回程需求、七日後營運。iPhone Safari/WebGL2、FPS、記憶體、完整區域站點觸控未驗，高容量仍實驗性。
+
 ## Phase 27.1｜V1.0 RC2 大型園區平衡與營運智慧最佳化（2026-12-16）— 候選分支／未發布
 - 基準 main `cd24e69a880e69b8179859d9ff40add97f31db3b`，正式版本仍為 RC1。候選 `phase27-1-rc2`：真實付費自動捕捉、共享派工與防重複、任務等待/區域調度、工作量與缺料告警、付費備料攜帶、相鄰清掃、已開發園區的真實入園需求與服務選擇；動物區域索引、遠距遊客/員工材質合併，保留105種物種、原存檔及近距美術。
 - 原46套7185、Phase48新26，完整47套7211 PASS／0 FAIL；Godot import、smoke、Web export，最終 PCK Phase48 26 PASS，PCK SHA256 `23e59e98e3cede3fd2aedff3a78aa0dc539c1695aeea250e899cda0d5fa1c30e`。本地 Chromium WebGL2 932×430 觸控模擬首頁→新建→教學→管理中心成功；正式 RC1 未變。原生軟體渲染滿載 draw calls 2382→1278（-46.3%），模擬 P95 46.20→31.16ms，FPS 未有一致改善。
