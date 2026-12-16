@@ -173,3 +173,4 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 | dyeing_dart_frog | 池畔手記原創 Blender | 2694 | 15 | 14 |
 
 原始 GLB SHA-256、尺寸、動畫名稱與來源： [tools/reptile_model_stats.json](tools/reptile_model_stats.json)。原創生成腳本：[tools/generate_reptile_animals.py](tools/generate_reptile_animals.py)；圖鑑以 GLB 實際渲染：[tools/render_reptile_atlas.py](tools/render_reptile_atlas.py)。
+- Phase 28.1: original assistant layout and tutorial indicators reuse existing assets; ParkLessonFont.gd adds 28 glyphs from Noto Sans CJK TC Regular (SIL OFL 1.1; FontLicense.txt). No new third-party models, artwork, audio, or texture.

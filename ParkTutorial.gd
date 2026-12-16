@@ -4,7 +4,27 @@ const SPECIES="fox"
 const SUBSIDY=600
 const SIDE=3
 const TITLES=["操作鏡頭","建造水豚食槽","補料與進食","查看動物福利","認識赤狐","連接公共步道","建造封閉圍欄","設置大門","生活設施","準備肉類與水","棲地造景","引進赤狐","聘僱與派工","實際動物照護","接待遊客","穩定福利","確認經營成果"]
-const CHAPTERS=["認識園區","規劃新棲地","準備生活環境","引進新動物"]
+# Keep the original evidence IDs stable for v2 saves, while changing the presentation order.
+const ORDER=[0,1,2,3,5,6,7,8,9,10,4,11,12,13,14,15,16]
+const CHAPTERS=["歡迎來到動物園","建造第一座新棲地","打造動物的家","迎接新成員","成為動物園園長"]
+const WHY=[
+	"先熟悉視角，才容易找到動物和施工位置。",
+	"食槽讓飼養員和動物有固定的補給位置。",
+	"有食物不等於吃到了；請觀察實際進食。",
+	"福利分數指出動物還缺少哪些照護。",
+	"先了解赤狐的空間、食性與混養需求。",
+	"公共步道讓遊客入園並讓員工接近棲地。",
+	"安全封閉的圍欄能保護動物及遊客。",
+	"員工需要一扇連通道路的門才能照護。",
+	"食槽、飲水、休息各自滿足不同需求。",
+	"赤狐吃肉；水景不能代替可飲用的水槽。",
+	"樹木、遮蔭及豐容提供安全感與活動。",
+	"確認相容棲地再花錢迎接新成員。",
+	"分區派工、備料及休息讓照護持續運作。",
+	"真正的進食、飲水、休息和完工才算照護。",
+	"遊客須實際抵達觀景位置，才能看見動物。",
+	"短暫高分不夠；持續健康安全才算穩定。",
+	"收支及管理資料能幫你安排下一次擴建。"]
 const LESSONS=["拖曳、雙指縮放、旋轉、全園，四種操作都試一次。","選近側食槽並確認，花費 60。","補料 12 元，等水豚真正吃掉飼料。","點選水豚，查看七項福利數值。","百科選赤狐：獨居肉食，至少 20 平方公尺；推薦 36。","自由建造 → 步道，依亮點選起點與終點。","圍欄 → 原圍欄，沿亮點建造四邊。","大門 → 點亮起的圍欄，確認；必須連通公共道路。","棲地 → 設施，建大食槽、水槽、休息區各一。","補肉；水槽建成即滿，可補水。裝飾水景不能飲用。","造景：樹木、遮蔭棚、氣味木各一。","市場選赤狐，查看性別與遺傳，選新棲地並購買。","員工：聘僱飼養員、備料室與休息室，點新棲地派工。","保持供應，等赤狐實際進食、飲水、休息和員工完工。","至少一位遊客實際看見赤狐；保持步道及視線暢通。","福利至少 70%，無危急需求、疾病、逃脫，持續 30 秒。","查看帳本報表，管理中心選棲地或遊客，確認經營成果。"]
 var park: Node
 var status:="not_started"
@@ -30,6 +50,14 @@ var contextual_enabled:=true
 var context_message:=""
 var context_until:=0.0
 var initial_budget:=0
+# Optional lessons share the per-park tutorial save but do not affect main evidence.
+var courses:Dictionary={}
+var course_active:=""
+var course_manual:=false
+var course_notices:Dictionary={}
+var course_evidence:Dictionary={}
+var chapter_seen:Dictionary={}
+
 
 func _init(p:Node):
 	park=p
@@ -68,8 +96,75 @@ func restart():
 	management_viewed=false
 	start(false)
 
+func ordinal(index:int)->int:
+	return maxi(0,ORDER.find(index))
+
+func chapter_index(index:int)->int:
+	var n:=ordinal(index)
+	return 0 if n<4 else 1 if n<7 else 2 if n<10 else 3 if n<13 else 4
+
 func chapter(index:int)->String:
-	return CHAPTERS[0 if index<4 else 1 if index<8 else 2 if index<11 else 3]
+	return CHAPTERS[chapter_index(index)]
+
+func course_status(key:String)->String:
+	return str(courses.get(key,"not_started"))
+
+func course_begin(key:String,manual:=false):
+	if course_status(key)!="completed":
+		courses[key]="in_progress"
+	course_active=key
+	course_manual=manual
+
+func course_complete(key:String):
+	courses[key]="completed"
+	if course_active==key:
+		course_active=""
+		course_manual=false
+
+func remaining_stable()->String:
+	if not target_valid():return "先重新引進赤狐"
+	if not gate_ok():return "檢查道路、大門與圍欄"
+	if not keeper_ready():return "員工、備料或休息區尚未就緒"
+	if park.crisis.closed():return "先解除緊急閉園"
+	var i:=uid_index()
+	if park.crisis.ill(i):return "赤狐患病，請使用獸醫照護"
+	var scores:Array=park.welfare_scores(i)
+	if scores.min()<30:return "有危急福利項目，請查看動物面板"
+	if scores[5]<100 or scores[6]<80 or park.crisis.enclosure_safety(i)<100:return "檢查棲地安全、空間與相容性"
+	if park.welfare.overall(scores)<70:return "整體福利需達 70%"
+	if not ready(8) or not ready(10):return "補回缺少的設施或造景"
+	if not ready(13):return "等待實際照護"
+	if not seen:return "等待遊客成功觀賞"
+	return "保持健康安全，不要中斷"
+
+func micro_progress(index:int)->String:
+	match index:
+		0:return "鏡頭 %d/4"%[ [1,2,4,8].filter(func(b):return (camera_bits&b)!=0).size() ]
+		1:return "食槽 %d/1"%int(ready(1))
+		2:return "實際進食 %d/1"%int(starter_ate)
+		3:return "福利檢視 %d/1"%int(inspected)
+		4:return "百科 %d/1"%int(encyclopedia)
+		5:return "連通道路 %d/%d"%[range(origin.x,origin.x+SIDE).filter(func(x):return park.guests.reachable.has(Vector2i(x,origin.y-1))).size(),SIDE] if planned else "尚未找到建地"
+		6:
+			var c:=corners_at(origin)
+			var count:=0
+			for i in 4:
+				var plan:Dictionary=park.construction.fence_preview(c[i],c[i+1])
+				if plan.items.is_empty():count+=1
+			return "規劃圍欄 %d/4；需安全封閉"%count
+		7:return "員工可達 %d/1"%int(gate_ok())
+		8:return "生活設施 %d/3"%["food","water","rest"].filter(func(k):return facility(k)!=null).size()
+		9:return "補肉與飲水 %d/2"%[int(facility("food")!=null and park.habitat_meat.get(facility("food"),0)>0)+int(facility("water")!=null and park.staff.water_available(facility("water")))]
+		10:return "造景 %d/3"%["tree","shelter","log"].filter(func(k):return deco(k)).size()
+		11:return "赤狐安置 %d/1"%int(target_valid())
+		12:return "飼養員與後勤 %d/3"%[int(park.staff.prep_built)+int(park.staff.rest_built)+int(park.staff.workers.any(func(w):return w.role=="keeper" and in_home(w.zone) and w.debt==0))]
+		13:return "進食%s 飲水%s 休息%s 員工%s"%[checkmark(evidence.has("food")),checkmark(evidence.has("water")),checkmark(evidence.has("rest")),checkmark(care)]
+		14:return "實際觀賞 %d/1"%int(seen)
+		15:return "福利 %d%%｜穩定 %d/30 秒"%[roundi(park.welfare.overall(park.welfare_scores(uid_index()))) if target_valid() else 0,floori(stable)]
+		16:return "報表%s 管理%s｜穩定 %d/30 秒"%[checkmark(ledger_viewed),checkmark(management_viewed),floori(stable)]
+	return ""
+
+func checkmark(value:bool)->String:return "✓" if value else "−"
 
 func choose_plot()->bool:
 	# Search empty rectangular plots beside the existing starter public road extension.
@@ -238,21 +333,23 @@ func evaluate()->bool:
 	if status!="active":return false
 	# Missing critical prerequisites cause a repair step, not permanent false success.
 	var before:=step
-	if step>5:
-		for i in [5,6,7,8,10,11,12]:
-			if i>=step:break
-			if not ready(i):
-				step=i
-				break
-	while step<TITLES.size() and ready(step):
-		step+=1
-	if step>=TITLES.size():
+	var pos:=ordinal(step)
+	for i in [5,6,7,8,10,11,12]:
+		if ordinal(i)>=pos:break
+		if not ready(i):
+			pos=ordinal(i)
+			break
+	# Historic saves may already have the encyclopedia evidence. The reordered
+	# story does not erase that evidence or require purchasing anything again.
+	while pos<ORDER.size() and ready(ORDER[pos]):pos+=1
+	if pos>=ORDER.size():
 		step=-1
 		status="completed"
+	else:step=ORDER[pos]
 	return step!=before
 
 func snapshot()->Dictionary:
-	return {"version":2,"status":status,"step":step,"origin":origin,"planned":planned,"baseline":baseline,"subsidy":subsidy,"initial_budget":initial_budget,"camera":camera_bits,"starter_ate":starter_ate,"inspected":inspected,"encyclopedia":encyclopedia,"uid":target_uid,"evidence":evidence.duplicate(),"care":care,"care_kind":care_kind,"seen":seen,"stable":stable,"ledger":ledger_viewed,"management":management_viewed,"contexts":contexts.duplicate(),"contextual":contextual_enabled}
+	return {"version":2,"status":status,"step":step,"origin":origin,"planned":planned,"baseline":baseline,"subsidy":subsidy,"initial_budget":initial_budget,"camera":camera_bits,"starter_ate":starter_ate,"inspected":inspected,"encyclopedia":encyclopedia,"uid":target_uid,"evidence":evidence.duplicate(),"care":care,"care_kind":care_kind,"seen":seen,"stable":stable,"ledger":ledger_viewed,"management":management_viewed,"contexts":contexts.duplicate(),"contextual":contextual_enabled,"courses":courses.duplicate(),"course_active":course_active,"course_manual":course_manual,"course_notices":course_notices.duplicate(),"course_evidence":course_evidence.duplicate(true),"chapter_seen":chapter_seen.duplicate()}
 
 func restore(d:Variant):
 	if not d is Dictionary or d.get("version")!=2:return
@@ -278,3 +375,12 @@ func restore(d:Variant):
 	management_viewed=d.get("management",false)==true
 	contexts=d.get("contexts",{}).duplicate() if d.get("contexts") is Dictionary else {}
 	contextual_enabled=d.get("contextual",true)==true
+
+	courses=d.get("courses",{}).duplicate() if d.get("courses") is Dictionary else {}
+	for key in courses.keys():
+		if courses[key] not in ["not_started","in_progress","completed"]:courses.erase(key)
+	course_active=str(d.get("course_active",""))
+	course_manual=d.get("course_manual",false)==true
+	course_notices=d.get("course_notices",{}).duplicate() if d.get("course_notices") is Dictionary else {}
+	course_evidence=d.get("course_evidence",{}).duplicate(true) if d.get("course_evidence") is Dictionary else {}
+	chapter_seen=d.get("chapter_seen",{}).duplicate() if d.get("chapter_seen") is Dictionary else {}

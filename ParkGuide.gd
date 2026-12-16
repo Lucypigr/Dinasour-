@@ -22,6 +22,17 @@ var context_button:Button
 var replan_button:Button
 var context_review:Button
 var success_pending:=false
+var academy:Node
+var chapter_feedback:=""
+var course_modal_note:=Label.new()
+var course_note_parent:Node
+var assistant_row:=HBoxContainer.new()
+var assistant_section:=Label.new()
+var assistant_progress:=ProgressBar.new()
+var assistant_detail:Button
+var assistant_icon:=TextureRect.new()
+var last_instruction:=""
+
 var help_button: Button
 var dino_button: Button
 var help_panel:=PanelContainer.new()
@@ -70,6 +81,35 @@ func make_button(parent: Control,caption: String,action: Callable,min_width:=64)
 	return btn
 
 func build_ui(header: HBoxContainer):
+	# Use the existing HUD strip: no floating card over the 3D build target.
+	var hud:Node=park.banner.get_parent()
+	hud.add_child(assistant_row)
+	hud.move_child(assistant_row,park.banner.get_index())
+	assistant_icon.texture=park.ux.icon("staff")
+	assistant_icon.custom_minimum_size=Vector2(20,20)
+	assistant_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	assistant_icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	assistant_row.add_child(assistant_icon)
+	assistant_section.add_theme_font_size_override("font_size",13)
+	assistant_section.add_theme_color_override("font_color",Color("edda9d"))
+	assistant_section.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	assistant_section.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	assistant_row.add_child(assistant_section)
+	assistant_progress.max_value=TUTORIAL.ORDER.size()
+	assistant_progress.show_percentage=false
+	assistant_progress.custom_minimum_size=Vector2(58,9)
+	assistant_progress.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	assistant_row.add_child(assistant_progress)
+	assistant_detail=make_button(assistant_row,"詳情",open_assistant_detail,48)
+	assistant_detail.add_theme_font_size_override("font_size",13)
+	assistant_detail.custom_minimum_size.y=30
+	assistant_row.hide()
+	park.ui.add_child(course_modal_note)
+	course_modal_note.hide()
+	course_modal_note.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	course_modal_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	course_modal_note.add_theme_font_size_override("font_size",14)
+	course_modal_note.add_theme_color_override("font_color",Color("edda9d"))
 	help_button=make_button(header,"教學",open_help)
 	dino_button=make_button(header,"動物觀察室",open_gallery,86)
 	park.ui.add_child(help_panel)
@@ -98,6 +138,7 @@ func build_ui(header: HBoxContainer):
 	make_button(row,"略過教學",dismiss,96)
 	var bottom:=HBoxContainer.new()
 	park.ux.row_scroll(col,bottom)
+	make_button(bottom,"園長學院",open_academy,96)
 	make_button(bottom,"重新開始",restart,96)
 	catalog_button=make_button(bottom,"赤狐百科",catalog_from_help,96)
 	context_button=make_button(bottom,"情境提示 開",toggle_context,110)
@@ -127,6 +168,9 @@ func build_ui(header: HBoxContainer):
 	locate_button=make_button(park.speed_buttons[0].get_parent(),"定位",locate,54)
 	locate_button.hide()
 	build_gallery()
+	academy=preload("res://ParkAcademy.gd").new(self)
+	add_child(academy)
+	academy.build_ui()
 	refresh_button()
 
 var gallery_row:BoxContainer
@@ -244,7 +288,7 @@ func build_gallery():
 
 func refresh_button():
 	if is_instance_valid(help_button):
-		help_button.text="教學 %d/%d"%[step+1,TUTORIAL.TITLES.size()] if step>=0 else "教學"
+		help_button.text="教學 %d/%d"%[tutorial.ordinal(step)+1,TUTORIAL.ORDER.size()] if step>=0 else "教學"
 
 func pause_for_modal():
 	saved_speed=park.clock.speed
@@ -263,31 +307,50 @@ func open_help():
 	pause_for_modal()
 	modal="help"
 	park.set_speed(0)
-	review_step=maxi(0,tutorial.step)
+	review_step=tutorial.step if tutorial.step>=0 else TUTORIAL.ORDER.back() if tutorial.status=="completed" else 0
 	help_panel.show()
 	update_lesson()
 	update_guidance()
 
 func update_lesson():
 	var completed:bool=tutorial.status=="completed"
-	lesson_title.text="恭喜成為動物園管理者" if completed and review_step==TUTORIAL.TITLES.size()-1 else "%s %d/%d  %s"%[tutorial.chapter(review_step),review_step+1,TUTORIAL.TITLES.size(),TUTORIAL.TITLES[review_step]]
-	lesson_text.text=("新棲地：赤狐｜福利 %d%%｜已完成照護及遊客觀賞。自由經營開始！"%roundi(park.welfare.overall(park.welfare_scores(tutorial.uid_index()))) if tutorial.target_valid() else "已完成教學，可自由經營及回顧。") if completed and review_step==TUTORIAL.TITLES.size()-1 else TUTORIAL.LESSONS[review_step]
-	if tutorial.status=="not_started":lesson_text.text+=" 舊園區不重置，不另發補助。"
-	elif tutorial.subsidy and review_step==0:lesson_text.text+=" 初始 160＋一次教學補助 600。"
-	previous_button.disabled=review_step==0
-	next_button.disabled=review_step>= (TUTORIAL.TITLES.size()-1 if completed else maxi(0,tutorial.step))
-	next_button.text="下一步"
+	var n:int=tutorial.ordinal(review_step)
+	lesson_title.text="恭喜成為動物園園長" if completed and review_step==TUTORIAL.ORDER.back() else "第%d章｜%s  %d/%d"%[tutorial.chapter_index(review_step)+1,tutorial.chapter(review_step),n+1,TUTORIAL.ORDER.size()]
+	if completed and review_step==TUTORIAL.ORDER.back():
+		lesson_text.text="新棲地：赤狐｜福利 %d%%｜已完成照護及遊客觀賞。自由經營開始！"%roundi(park.welfare.overall(park.welfare_scores(tutorial.uid_index()))) if tutorial.target_valid() else "已完成教學，可自由經營及回顧。"
+	else:
+		lesson_text.text=TUTORIAL.TITLES[review_step]+"｜"+TUTORIAL.LESSONS[review_step]+"
+"+TUTORIAL.WHY[review_step]
+		if tutorial.status=="active" and review_step==tutorial.step:lesson_text.text+="
+"+tutorial.micro_progress(review_step)
+	if tutorial.status=="not_started":lesson_text.text+="
+舊園區不重置，不另發補助。"
+	elif tutorial.subsidy and review_step==0:lesson_text.text+="
+一次教學補助 600。"
+	previous_button.disabled=n==0
+	next_button.disabled=n>=(TUTORIAL.ORDER.size()-1 if completed else tutorial.ordinal(tutorial.step))
+	next_button.text="回顧下一步"
 	practice_button.text="繼續操作" if tutorial.status in ["active","paused","skipped"] else "開始操作" if not completed else "返回園區"
 	catalog_button.visible=review_step==4
-	replan_button.visible=not completed and tutorial.status!="not_started" and tutorial.target_uid<0 and tutorial.step>=4
+	replan_button.visible=not completed and tutorial.status!="not_started" and tutorial.target_uid<0 and tutorial.ordinal(tutorial.step)>=tutorial.ordinal(5)
 	context_review.visible=not tutorial.contexts.is_empty()
 	context_button.text="情境提示 開" if tutorial.contextual_enabled else "情境提示 關"
 	refresh_button()
 
 func manual_step(direction: int):
 	if modal!="help":return
-	review_step=clampi(review_step+direction,0,TUTORIAL.TITLES.size()-1 if tutorial.status=="completed" else maxi(0,tutorial.step))
+	var max_pos:int=TUTORIAL.ORDER.size()-1 if tutorial.status=="completed" else tutorial.ordinal(tutorial.step)
+	review_step=TUTORIAL.ORDER[clampi(tutorial.ordinal(review_step)+direction,0,max_pos)]
 	update_lesson()
+
+func open_academy(key:String=""):
+	if modal=="help":close_help()
+	if is_instance_valid(academy):academy.open(key)
+
+func open_assistant_detail():
+	var key:String=academy.primary() if is_instance_valid(academy) else ""
+	if not key.is_empty():open_academy(key)
+	else:open_help()
 
 func restart():
 	if tutorial.status=="not_started":tutorial.start()
@@ -298,7 +361,9 @@ func restart():
 
 func practice():
 	if modal!="help": return
-	if tutorial.status!="completed": tutorial.start()
+	if tutorial.status!="completed":
+		tutorial.start()
+		if tutorial.course_manual:tutorial.course_active="";tutorial.course_manual=false
 	close_help()
 	park.persist()
 
@@ -321,14 +386,16 @@ func dismiss():
 
 func toggle_context():
 	tutorial.contextual_enabled=not tutorial.contextual_enabled
-	if not tutorial.contextual_enabled:tutorial.context_message=""
+	if not tutorial.contextual_enabled:
+		tutorial.context_message=""
+		if is_instance_valid(academy):academy.notice_key=""
 	update_lesson()
 	park.persist()
 
 func replan():
 	if tutorial.target_uid>=0 or tutorial.status=="completed":return
 	if tutorial.choose_plot():
-		tutorial.step=mini(tutorial.step,5)
+		if tutorial.ordinal(tutorial.step)>=tutorial.ordinal(5):tutorial.step=5
 		review_step=tutorial.step
 		update_lesson()
 		lesson_text.text+=" 新建地已選定；原有建築與金錢保留。"
@@ -352,8 +419,14 @@ func camera_action(kind:String="rotate"):
 
 func observe():
 	if tutorial==null:return
+	var previous:int=tutorial.step
 	if modal.is_empty() and tutorial.evaluate():
-		feedback_until=Time.get_ticks_msec()+1800
+		feedback_until=Time.get_ticks_msec()+2400
+		var previous_chapter:int=tutorial.chapter_index(previous)
+		if tutorial.status=="completed" or tutorial.chapter_index(tutorial.step)!=previous_chapter:
+			chapter_feedback="完成第%d章"%[previous_chapter+1]
+			tutorial.chapter_seen[previous_chapter]=true
+		else:chapter_feedback="完成："+TUTORIAL.TITLES[previous]
 		refresh_button()
 		park.persist()
 		if tutorial.status=="completed":
@@ -366,52 +439,118 @@ func show_success():
 	if not success_pending or not modal.is_empty():return
 	success_pending=false
 	open_help()
-	review_step=TUTORIAL.TITLES.size()-1
+	review_step=TUTORIAL.ORDER.back()
 	update_lesson()
 
 func context_check():
-	if not tutorial.contextual_enabled:return
-	if park.research.active:context("research","研究：探勘化石、解析 DNA、孵化恐龍；需研究室及孵化中心。")
-	if not park.crisis.sick.is_empty():context("vet","疾病：危機 → 獸醫中心，或聘僱獸醫進行診療。")
-	if park.population.births>0:context("birth","出生：管理 → 繁殖，可看血統、親代及育幼。")
-	if park.guests.occupancy.values().any(func(v):return v>=4):context("crowd","壅塞：管理 → 遊客 → 道路熱區，改善步道。")
+	if is_instance_valid(academy):academy.observe()
 
 func context(key:String,message:String):
-	if not tutorial.contextual_enabled or tutorial.contexts.has(key):return
+	# Existing integrations retain their stored text, including older save keys.
+	if not tutorial.contextual_enabled:return
+	if is_instance_valid(academy) and academy.COURSES.has(key):
+		academy.trigger(key,key=="vet")
+		return
+	if tutorial.contexts.has(key):return
 	tutorial.contexts[key]=message
 	tutorial.context_message=message
 	tutorial.context_until=park.elapsed+20.0
 	park.persist()
 
+func learning_event(key:String,proof:String):
+	if is_instance_valid(academy):academy.evidence(key,proof)
+
 func hint()->String:
 	if tutorial==null:return ""
-	if park.elapsed>=tutorial.context_until:tutorial.context_message=""
-	if not tutorial.context_message.is_empty() and (step<0 or park.research.active or park.crisis.active):return tutorial.context_message
-	if step<0:return ""
-	var prefix:="%s %d/%d "%[tutorial.chapter(step),step+1,TUTORIAL.TITLES.size()]
-	if Time.get_ticks_msec()<feedback_until:prefix="✓ "+prefix
+	var course:String=academy.primary() if is_instance_valid(academy) else ""
+	if not course.is_empty():
+		if course=="vet" and park.crisis.closed():return "緊急閉園：先修復破損大門，再捕捉逃脫動物。"
+		if course=="vet" and not park.crisis.sick.is_empty():return "患病 %d 隻：進入危機，選取病患並診療。"%park.crisis.sick.size()
+		return academy.COURSES[course][4]
+	if step<0:
+		if park.elapsed>=tutorial.context_until:tutorial.context_message=""
+		return tutorial.context_message
 	var tip:=instruction()
-	if not tutorial.planned and step>=4:tip+="｜教學 → 換建地。清理空地再試。"
-	if park.cash<18 or (park.build_plan.get("valid",false) and park.cash<int(park.build_plan.get("price",0))):tip+="｜資金不足：目標補助、等門票收入。"
-	if step>=11 and tutorial.target_uid<0 and step>11:tip+="｜動物已離園，請重新引進。"
-	if step in [2,3] and not park.population.records.any(func(r):return r.species=="capybara"):tip+="｜市場先補回水豚。"
-	if step in [13,14,15] and park.stock<=1:tip+="｜水豚食槽也需補料。"
-	if step in [13,14,15,16] and tutorial.target_valid():
-		var i:int=tutorial.uid_index()
-		if park.crisis.ill(i):tip+="｜赤狐患病：危機／獸醫。"
-		elif park.welfare.overall(park.welfare_scores(i))<70:tip+="｜查看赤狐福利，改善不足項目。"
-	if park.crisis.closed():tip+="｜先開啟危機修復大門及捕捉動物。"
-	return prefix+tip
+	if not tutorial.planned and tutorial.ordinal(step)>=tutorial.ordinal(5):return "找不到建地：詳情→換建地，先整理道路旁空地。"
+	if park.cash<18 or (park.build_plan.get("valid",false) and park.cash<int(park.build_plan.get("price",0))):return "資金不足：查看目標補助或等待收入。可暫停教學，不扣額外資源。"
+	if step>=11 and tutorial.target_uid<0 and step>11:return "赤狐已離園，請重新引進。"
+	if step in [2,3] and not park.population.records.any(func(r):return r.species=="capybara"):return "缺少水豚：可從市場補回水豚。"
+	if park.crisis.closed():return "緊急閉園：先修復大門及捕捉逃脫動物。"
+	if step in [13,14,15,16] and tutorial.target_valid() and park.crisis.ill(tutorial.uid_index()):return "赤狐患病：危機→獸醫，先處理疾病。"
+	return tip
+
+# Do not replace the operational readout or auto-scroll a different tool
+# while the player freely explores outside the current lesson.
+func main_relevant()->bool:
+	if park.crisis.active or park.research.active:return false
+	if park.habitat_art.active:return step==10
+	if park.market.active:return step==11
+	if park.guest_mode:return step==14
+	if park.staff_mode:return step in [12,14]
+	if park.account:return step==16
+	if not park.build_mode.is_empty():return step in [5,6,7]
+	if park.habitat_mode:return step in [8,9]
+	return true
+
+func live_text(detail:String)->String:
+	var course:String=academy.primary() if is_instance_valid(academy) else ""
+	var main:bool=step>=0 and course.is_empty()
+	var assist:bool=main or not course.is_empty()
+	if not is_instance_valid(assistant_detail):return detail
+	assistant_row.visible=assist and modal.is_empty()
+	assistant_progress.visible=main
+	if main:
+		var chapter:int=tutorial.chapter_index(step)+1
+		var header:String="園長助理 %d/5｜%s %d/17"%[chapter,tutorial.chapter(step),tutorial.ordinal(step)+1]
+		if Time.get_ticks_msec()<feedback_until:header="✓ "+chapter_feedback+"｜"+str(tutorial.ordinal(step)+1)+"/17"
+		assistant_section.text=header
+		assistant_progress.value=tutorial.ordinal(step)
+		if not main_relevant():
+			assistant_section.text="下一步："+TUTORIAL.TITLES[step]
+			return detail
+		var text:String=hint()
+		# Preserve concrete build failure reasons without duplicating long simulation summaries.
+		var progress:String=tutorial.micro_progress(step)
+		var explanation:String=recovery(detail)
+		if not explanation.is_empty():progress=explanation
+		return text+"
+"+progress
+	if not course.is_empty():
+		assistant_section.text="園長助理｜"+academy.COURSES[course][1]
+		var urgent:bool=course=="vet" and (park.crisis.closed() or not park.crisis.sick.is_empty())
+		if urgent:assistant_section.text="園長助理｜緊急營運"
+		return hint()+"
+"+(park.crisis.details().split("
+")[0] if urgent else academy.COURSES[course][5])
+	if is_instance_valid(academy) and Time.get_ticks_msec()<academy.completion_until and modal.is_empty():
+		return "✓ "+academy.completion+"｜"+detail
+	if tutorial.status=="completed" and Time.get_ticks_msec()<feedback_until:return "✓ 主線教學完成｜"+detail
+	var old:=hint()
+	return old+"｜"+detail if not old.is_empty() else detail
+
+func recovery(detail:String)->String:
+	if step in [5,6,7] and (park.build_end_selected or park.build_mode=="gate") and not park.build_plan.get("valid",false) and not park.build_plan.is_empty():
+		return "位置不合：保護區／地形／重疊；取消後依亮點重選。"
+	if step==8 and park.facility_mode and tutorial.in_home(park.habitat_target):
+		var k:String="food" if tutorial.facility("food")==null else "water" if tutorial.facility("water")==null else "rest"
+		if not park.facility_valid(k):
+			return "空格或資金不足：選另一亮起空格，檢查剩餘現金。"
+	if step==10 and not park.habitat_art.pending.is_empty():
+		if not park.habitat_art.free_cell(park.habitat_art.target):return "位置衝突：選亮起空格或取消重選。"
+		if park.cash<park.habitat_art.ITEMS[park.habitat_art.pending][1]:return "資金不足，等待收入後再確認。"
+	if step==11 and park.market.active and not park.market.status.is_empty():return park.market.status
+	if step>=13 and step<=16 and tutorial.target_valid() and not tutorial.healthy():return tutorial.remaining_stable()
+	return ""
 
 func instruction()->String:
 	match step:
 		0:
 			for pair in [[1,"拖曳園區"],[2,"雙指縮放"],[4,"點旋轉"],[8,"點全園"]]:
 				if (tutorial.camera_bits & pair[0])==0:return pair[1]
-		1:return "選近側食槽，再確認建造。"
-		2:return "補料，等待水豚實際進食；可用 3x。"
+		1:return "選近側食槽。" if park.preview<0 else "確認建造食槽（60 元）。"
+		2:return "補料（12 元）。" if park.stock<=0 else "等待水豚實際進食；可用 3x。"
 		3:return "點水豚查看七項福利。"
-		4:return "教學 → 赤狐百科。獨居肉食；推薦 36 平方公尺。"
+		4:return "點詳情，再開啟赤狐百科。"
 		5:
 			if park.build_mode!="path":return "點自由建造 → 步道，再按定位。"
 			if not park.build_anchored:return "點亮起的道路起點 1。"
@@ -427,12 +566,32 @@ func instruction()->String:
 			if not park.habitat_mode:return "返回後點棲地。"
 			if not tutorial.in_home(park.habitat_target):return "點亮起的棲地地格。"
 			if not park.facility_mode:return "點設施。"
-			return "選亮起空格，建"+("大食槽" if tutorial.facility("food")==null else "水槽" if tutorial.facility("water")==null else "休息區")+"。"
-		9:return "返回棲地 → 補肉；水槽須有水。水景不能飲用。"
+			var kind:String="food" if tutorial.facility("food")==null else "water" if tutorial.facility("water")==null else "rest"
+			if not park.facility_valid(kind):return "點亮起的空格，換一個可建位置。"
+			return "點建造"+{"food":"大食槽","water":"水槽","rest":"休息區"}[kind]+"。"
+		9:
+			if not park.habitat_mode:return "開啟棲地。"
+			var food:Variant=tutorial.facility("food")
+			var water:Variant=tutorial.facility("water")
+			if food!=null and park.habitat_meat.get(food,0)<=0:
+				if park.facility_mode:return "返回棲地。"
+				if not tutorial.in_home(park.habitat_target):return "點選新棲地。"
+				return "補肉（18 元）。"
+			if water!=null:
+				if not park.facility_mode:return "點設施，選取水槽。"
+				if park.habitat_target!=water:return "點亮起的水槽。"
+				return "補水。"
+			return "先建水槽。"
 		10:
 			if not park.habitat_art.active:return "返回後點造景。"
-			if not park.habitat_art.pending.is_empty():return "點亮格，確認放置。"
-			return "選"+("裝飾 → 樹木" if not tutorial.deco("tree") else "裝飾 → 遮蔭棚" if not tutorial.deco("shelter") else "豐容 → 氣味木")+"，點亮格。"
+			var needed:String="tree" if not tutorial.deco("tree") else "shelter" if not tutorial.deco("shelter") else "log"
+			var category:=2 if needed!="log" else 1
+			if not park.habitat_art.pending.is_empty():
+				if park.habitat_art.pending!=needed:return "先取消目前預覽，再選需要的造景。"
+				if not tutorial.in_home(park.habitat_art.target) or not park.habitat_art.free_cell(park.habitat_art.target):return "點亮起的空格。"
+				return "確認放置"+park.habitat_art.ITEMS[needed][0]+"。"
+			if park.habitat_art.category!=category:return "切換分類至"+park.habitat_art.LABELS[category]+"。"
+			return "選擇"+park.habitat_art.ITEMS[needed][0]+"。"
 		11:
 			if not park.market.active:return "返回後點市場。"
 			if park.market.species!="fox":return "選赤狐 50 元，查看性別及遺傳。"
@@ -445,10 +604,17 @@ func instruction()->String:
 			if not park.staff.prep_built:return "建備料室，員工才能補料。"
 			if not park.staff.rest_built:return "建休息室，讓員工恢復體力。"
 			return "切換至飼養員，點亮棲地指派。"
-		13:return "等實際照護：進食 %s 飲水 %s 休息 %s 員工 %s；可用 3x。"%[yes("food"),yes("water"),yes("rest"),"✓" if tutorial.care else "−"]
+		13:
+			if not tutorial.evidence.has("food"):return "等待赤狐實際進食；檢查肉類庫存。"
+			if not tutorial.evidence.has("water"):return "等待赤狐飲水；保持水槽可用。"
+			if not tutorial.evidence.has("rest"):return "等待赤狐進入休息區。"
+			return "等待飼養員完成一項照護；可用 3x。"
 		14:return "等遊客親眼看見赤狐；保持道路及視線暢通。"
-		15:return "福利穩定 %d/30 秒；缺料、水或健康問題請改善。"%floori(tutorial.stable)
-		16:return "帳本 → 報表；管理 → 棲地／遊客。福利 %d/30 秒。"%floori(tutorial.stable)
+		15:return "保持福利 70% 及安全健康，持續 30 秒。" if tutorial.healthy() else tutorial.remaining_stable()
+		16:
+			if not tutorial.ledger_viewed:return "點報表，查看營運收支。" if park.account else "開啟帳本。"
+			if not tutorial.management_viewed:return "返回園區，再開啟管理。" if park.account else "管理→棲地或遊客，確認經營成果。"
+			return tutorial.remaining_stable()
 	return ""
 
 func yes(key:String)->String:
@@ -456,12 +622,50 @@ func yes(key:String)->String:
 
 func locate():
 	if step<5 or not tutorial.planned:return
+	# Focus the exact next real target in the exposed scene, not underneath
+	# the HUD. The camera itself remains the same freely movable camera.
+	park.selected=-1
 	park.camera_control.center=park.construction.cell_world(tutorial.origin+Vector2i.ONE)
 	park.camera_control.overview_size=12.0
 	park.set_view(false)
 	park.refresh()
+	fit_guidance_points()
+	fit_guidance_points.call_deferred()
+
+func fit_guidance_points():
+	if step<5 or not tutorial.planned or not modal.is_empty() or park.watching:return
+	var points:Array=expected_points()
+	if points.is_empty():points=[park.construction.cell_world(tutorial.origin+Vector2i.ONE)]
+	var center:=Vector3.ZERO
+	for pt:Vector3 in points:center+=pt
+	center/=float(points.size())
+	var extent:Vector2=park.get_viewport().get_visible_rect().size
+	var top:Control=park.ui.get_child(0)
+	var bottom:Control=park.ux.bottom
+	var min_y:float=top.get_global_rect().end.y+12
+	var max_y:float=bottom.get_global_rect().position.y-12
+	if max_y<=min_y:return
+	var camera_control:RefCounted=park.camera_control
+	camera_control.center=center
+	camera_control.overview_size=12.0
+	for i in 3:
+		camera_control.apply_overview()
+		var lo:=Vector2(INF,INF)
+		var hi:=Vector2(-INF,-INF)
+		for pt:Vector3 in points:
+			var screen:Vector2=park.camera.unproject_position(pt+Vector3.UP*.3)
+			lo=lo.min(screen);hi=hi.max(screen)
+		var span:=hi-lo
+		var factor:=maxf(1.0,maxf(span.x/maxf(1.0,extent.x-36),span.y/maxf(1.0,max_y-min_y)))
+		if factor<=1.01:
+			camera_control.pan(Vector2(extent.x*.5,(min_y+max_y)*.5)-(lo+hi)*.5)
+			break
+		camera_control.overview_size=minf(60.0,camera_control.overview_size*factor*1.05)
 
 func expected_points()->Array:
+	if step==3 and not park.animals.is_empty():
+		for i in park.animals.size():
+			if park.population.records[i].species=="capybara":return [park.animals[i].global_position+Vector3.UP*.6]
 	if not tutorial.planned:return []
 	var a:Vector2i=tutorial.origin
 	var m=park.construction
@@ -483,7 +687,12 @@ func expected_points()->Array:
 		8:
 			for pair in [["food",Vector2i(1,0)],["water",Vector2i(2,0)],["rest",Vector2i(0,1)]]:
 				if tutorial.facility(pair[0])==null:return [m.cell_world(free_tile(a+pair[1]))]
-		9:return [m.cell_world(a+Vector2i(1,0))]
+		9:
+			var food:Variant=tutorial.facility("food")
+			var water:Variant=tutorial.facility("water")
+			if food!=null and park.habitat_meat.get(food,0)<=0:return [m.cell_world(food)]
+			if water!=null:return [m.cell_world(water)]
+			return []
 		10:
 			for pair in [["tree",Vector2i(2,2)],["shelter",Vector2i(0,2)],["log",Vector2i(1,2)]]:
 				if not tutorial.deco(pair[0]):return [m.cell_world(free_tile(a+pair[1]))]
@@ -505,7 +714,7 @@ func free_tile(preferred:Vector2i)->Vector2i:
 	if id<0:return preferred
 	var cells:Array=[preferred]+park.habitats.regions[id].cells
 	for c:Vector2i in cells:
-		if not park.habitats.regions[id].entries.has(c) and not park.welfare.facilities.has(c) and not park.habitat_art.items.has(c) and not park.habitat_food.has(c) and not park.habitat_meat.has(c) and park.construction.flat_cell(c):return c
+		if not park.habitats.regions[id].entries.has(c) and not park.welfare.facilities.has(c) and not park.habitat_art.items.has(c) and not park.habitat_food.has(c) and not park.habitat_meat.has(c) and not park.wetland.props.has(c) and not park.aviary.props.has(c) and not park.aquarium.occupied(c) and not park.habitat_eucalyptus.has(c) and not park.specialist_food.values().any(func(supply):return supply.has(c)) and park.construction.flat_cell(c):return c
 	return preferred
 
 func target_caption()->String:
@@ -518,8 +727,10 @@ func target_caption()->String:
 		return "返回"
 	if park.habitat_art.active:
 		if step!=10:return "返回"
-		if not park.habitat_art.pending.is_empty():return "確認"
 		var group:="tree" if not tutorial.deco("tree") else "shelter" if not tutorial.deco("shelter") else "log"
+		if not park.habitat_art.pending.is_empty():
+			if park.habitat_art.pending!=group:return "取消"
+			return "確認" if tutorial.in_home(park.habitat_art.target) and park.habitat_art.free_cell(park.habitat_art.target) else ""
 		var category:=2 if group!="log" else 1
 		return ("樹木" if group=="tree" else "遮蔭棚" if group=="shelter" else "氣味木") if park.habitat_art.category==category else park.habitat_art.LABELS[park.habitat_art.category]
 	if park.habitat_mode:
@@ -527,7 +738,10 @@ func target_caption()->String:
 			if not tutorial.in_home(park.habitat_target):return ""
 			if not park.facility_mode:return "設施"
 			return "大食槽" if tutorial.facility("food")==null else "水槽" if tutorial.facility("water")==null else "休息區"
-		if step==9:return "返回棲地" if park.facility_mode else "補肉" if tutorial.in_home(park.habitat_target) else ""
+		if step==9:
+			var food:Variant=tutorial.facility("food")
+			if food!=null and park.habitat_meat.get(food,0)<=0:return "返回棲地" if park.facility_mode else "補肉" if tutorial.in_home(park.habitat_target) else ""
+			return "補水" if park.facility_mode and park.habitat_target==tutorial.facility("water") else "設施" if not park.facility_mode else ""
 		return "返回"
 	if not park.build_mode.is_empty():
 		if step not in [5,6,7]:return "返回"
@@ -546,9 +760,9 @@ func target_caption()->String:
 	if park.account:return "報表" if step==16 and not tutorial.ledger_viewed else "返回"
 	match step:
 		1:return "近側食槽" if park.preview<0 else "確認 −60"
-		2:return "補料"
+		2:return "補料" if park.stock<=0 else "3x" if park.clock.speed<3 else ""
 		3:return "動物"
-		4:return "教學"
+		4:return "詳情"
 		5,6,7:return "自由建造"
 		8,9:return "棲地"
 		10:return "造景"
@@ -566,12 +780,15 @@ func find_button(node:Node,caption:String)->Button:
 	return null
 
 func update_guidance():
-	var active:bool=step>=0 and modal.is_empty()
-	var modal_target:bool=step==4 and modal in ["help","gallery"] or step==16 and modal=="management"
+	var course:String=academy.primary() if is_instance_valid(academy) else ""
+	var active:bool=step>=0 and modal.is_empty() and course.is_empty() and main_relevant()
+	var modal_target:bool=course.is_empty() and (step==4 and modal in ["help","gallery"] or step==16 and modal=="management")
+	var course_target:bool=not course.is_empty() and modal not in ["academy","help"]
+	update_modal_course(course)
 	locate_button.visible=active and step>=5 and step<=15 and tutorial.planned
 	for b in park.speed_buttons:b.custom_minimum_size.x=48
 	world_markers.visible=active
-	if not active and not modal_target:
+	if not active and not modal_target and not course_target:
 		outline.hide()
 		arrow.hide()
 		return
@@ -591,10 +808,10 @@ func update_guidance():
 			mark.no_depth_test=true
 			world_markers.add_child(mark)
 			mark.position=points[j]+Vector3.UP*.3
-	var caption:=target_caption() if active else "赤狐百科" if modal=="help" else "返回園區" if modal=="gallery" else "返回" if tutorial.management_viewed else "棲地"
-	if active and not caption.is_empty():park.ux.reveal(caption)
-	var scope:Node=park.ui if active else help_panel if modal=="help" else gallery if modal=="gallery" else park.management.panel
-	var b:Button=find_button(scope,caption) if not caption.is_empty() else null
+	var caption:String=academy.caption(course) if course_target else target_caption() if active else "赤狐百科" if modal=="help" else "返回園區" if modal=="gallery" else "返回" if tutorial.management_viewed else "棲地"
+	if (active or (course_target and modal.is_empty())) and not caption.is_empty():park.ux.reveal(caption)
+	var scope:Node=park.ui if modal.is_empty() else modal_panel()
+	var b:Button=find_button(scope,caption) if scope!=null and not caption.is_empty() else null
 	if b==null:
 		outline.hide()
 		arrow.hide()
@@ -614,8 +831,32 @@ func update_guidance():
 	outline.position=rect.position
 	outline.size=rect.size
 	outline.show()
-	arrow.position=Vector2(rect.get_center().x-10,rect.position.y-23)
+	var bounds:=park.get_viewport().get_visible_rect()
+	arrow.position=Vector2(clampf(rect.get_center().x-10,0,bounds.size.x-22),maxf(0,rect.position.y-23))
 	arrow.show()
+
+func modal_panel()->Control:
+	match modal:
+		"help": return help_panel
+		"gallery": return gallery
+		"management": return park.management.panel
+		"finance":return park.finance.panel
+		"build_tools":return park.builder.panel
+	return null
+
+func update_modal_course(key:String):
+	if not is_instance_valid(course_modal_note):return
+	var panel:Control=modal_panel()
+	var host:Node=panel.get_child(0) if panel!=null and modal not in ["help"] else null
+	if not key.is_empty() and host is VBoxContainer:
+		if course_note_parent!=host:
+			if course_modal_note.get_parent()!=null:course_modal_note.get_parent().remove_child(course_modal_note)
+			host.add_child(course_modal_note)
+			host.move_child(course_modal_note,mini(1,host.get_child_count()-1))
+			course_note_parent=host
+		course_modal_note.text="園長助理｜"+academy.COURSES[key][4]
+		course_modal_note.show()
+	else:course_modal_note.hide()
 
 func ensure_visible(scroll:ScrollContainer,b:Button):
 	if is_instance_valid(scroll) and is_instance_valid(b) and scroll.is_ancestor_of(b):scroll.ensure_control_visible(b)
@@ -707,6 +948,7 @@ func select_dino(key: String):
 	if is_instance_valid(gallery_model): gallery_model.free()
 	species=key
 	if encyclopedia_mode and key=="fox" and tutorial.status=="active": tutorial.encyclopedia=true
+	if encyclopedia_mode and key in CATALOG.PREHISTORIC:learning_event("dinosaur","百科："+SPECIES[key].name)
 	for i in encyclopedia_selector.item_count:
 		if encyclopedia_selector.get_item_metadata(i)==key:encyclopedia_selector.select(i)
 	if encyclopedia_mode:update_catalog(key)
@@ -774,6 +1016,7 @@ func close_gallery():
 	park.refresh()
 
 func adapt(extent:Vector2):
+	if is_instance_valid(academy):academy.adapt()
 	if gallery_row==null:return
 	var narrow:=extent.x<650
 	gallery_row.vertical=narrow

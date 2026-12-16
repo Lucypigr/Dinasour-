@@ -153,6 +153,9 @@ func select_species(key: String):
 	species=key
 	status=""
 	update()
+	if active and panel.visible:
+		if key in CATALOG.PREHISTORIC:park.guide.context("dinosaur","百科：查看史前物種的安全、食性與空間。")
+		if CATALOG.EXHIBIT.has(key):park.guide.learning_event("exhibit","市場："+SPECIES[key].name)
 
 func switch_sex():
 	sex="M" if sex=="F" else "F"

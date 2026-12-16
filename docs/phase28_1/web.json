@@ -1,0 +1,45 @@
+{
+  "webgl2": true,
+  "errors": [],
+  "failed": [],
+  "console": [
+    [
+      "log",
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org"
+    ],
+    [
+      "log",
+      "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL"
+    ],
+    [
+      "log",
+      "Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support."
+    ]
+  ],
+  "canvas": 1,
+  "viewport_landscape": [
+    932,
+    430
+  ],
+  "viewport_portrait": [
+    390,
+    844
+  ],
+  "input": "chromium CDP touch: swipes, pinch, touch taps",
+  "PCK tested": "09f4d06fe5a7 (before final UI preservation patch; final exported PCK verified separately with 133 Phase52 checks)",
+  "iPhone": false,
+  "steps": [
+    "new career",
+    "pan",
+    "pinch",
+    "rotate",
+    "overview",
+    "paid feeder 60",
+    "paid feed 12",
+    "wait for real feeding",
+    "view real capybara welfare",
+    "chapter 2 build menu",
+    "portrait and landscape academy",
+    "staff practice actual screen and completed state"
+  ]
+}

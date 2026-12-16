@@ -78,11 +78,10 @@ func open():
 	park.guide.pause_for_modal()
 	park.guide.modal="finance"
 	park.set_speed(0)
-	if park.guide.tutorial.status=="completed" and park.guide.tutorial.contextual_enabled and not park.guide.tutorial.contexts.has("finance"):
-		context_visible=true
-		park.guide.context("finance","財務：先看營業淨利與下一期支出，再決定擴建或借款。")
 	panel.show()
+	park.guide.context("finance","財務：先看營業淨利與下一期支出，再決定擴建或借款。")
 	rebuild()
+	park.guide.update_guidance()
 
 func close():
 	if park.guide.modal!="finance":return
@@ -96,6 +95,8 @@ func choose_tab(i:int):
 	message=""
 	rebuild()
 	scroll.scroll_vertical=0
+	if tab==1 and park.guide.modal=="finance":park.guide.learning_event("finance","收入支出報表")
+	park.guide.update_guidance()
 
 func row(value:String,color:Color=Color("e9f2e8")):
 	var l:=Label.new()

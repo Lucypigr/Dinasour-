@@ -423,6 +423,7 @@ func cycle(delta: int):
 	status=""
 	focus()
 	update()
+	if active and chosen()>=0:park.guide.learning_event("vet","檢視："+park.animal_name(chosen()))
 
 func details() -> String:
 	var i:=chosen()

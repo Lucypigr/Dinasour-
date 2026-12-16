@@ -90,7 +90,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.1"
+const GAME_VERSION="1.1.1"
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
 var slot_mode:=""
@@ -579,6 +579,7 @@ func select_animal(i: int):
 	if watching and changed: frame_subject()
 	account = false
 	refresh()
+	if is_instance_valid(guide) and welfare_panel.visible:guide.learning_event("welfare","福利個體："+animal_name(i))
 
 func button(title: String, action: Callable) -> Button:
 	var b := Button.new()
@@ -1634,9 +1635,7 @@ func refresh():
 	update_welfare_ui()
 	if is_instance_valid(guide) and is_instance_valid(guide.help_button):
 		guide.observe()
-		var hint: String=guide.hint()
-		if not hint.is_empty():
-			detail=hint+"｜"+detail
+		detail=guide.live_text(detail)
 	if not challenge.id.is_empty():
 		detail="挑戰｜"+challenge.SCENARIOS[challenge.id].name+"｜"+("已完成" if challenge.status=="won" else "時間到" if challenge.status=="lost" else "剩餘 %d 秒"%ceili(challenge.SCENARIOS[challenge.id].limit-challenge.seconds))+"｜"+detail
 	if is_instance_valid(progress) and elapsed<progress.event_until and not ux.active_mode() and guide.modal.is_empty():detail=progress.event_text+"｜"+detail

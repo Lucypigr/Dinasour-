@@ -408,6 +408,9 @@ func tap(p: Vector3):
 	refresh_target()
 	preview_prop()
 	update()
+	if active and target is Vector2i and park.construction.within_cell(target):
+		var key:String={9:"wetland",10:"aviary",11:"aquarium",12:"rainforest"}.get(category,"")
+		if not key.is_empty():park.guide.learning_event(key,"查看地格 "+str(target))
 
 func refresh_target():
 	if category==12:
@@ -482,6 +485,7 @@ func select_prop(kind:String):
 	moving=null
 	preview_prop()
 	update()
+	if active and CATALOG.group(kind)=="arboreal":park.guide.learning_event("arboreal","設施預覽："+ITEMS[kind][0])
 
 func turn_prop():
 	rotation_step=(rotation_step+1)%4

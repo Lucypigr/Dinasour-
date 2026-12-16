@@ -1,0 +1,1420 @@
+{
+  "animals": 27,
+  "animals_start": 20,
+  "balanced": true,
+  "births": 7,
+  "cash": 10062,
+  "cash_reconciled": true,
+  "cash_start": 7594,
+  "closed": false,
+  "daily": [
+    {
+      "animals": 20,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 7890,
+      "clean_overdue": 1,
+      "clean_pending": 32,
+      "closed": false,
+      "component_avg": [
+        74.4999999999971,
+        56.1365999999955,
+        64.8506000000045,
+        100.0,
+        77.0403972676707,
+        100.0,
+        91.0
+      ],
+      "day": 1,
+      "deaths": 0,
+      "departed": 0,
+      "departures_day": 0,
+      "disease_cases": 0,
+      "litter_units": 14,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 0,
+        "food": 0,
+        "toilet": 0
+      },
+      "near_waypoint_samples": 50,
+      "pending": 34,
+      "profit": 296,
+      "rating": 70.0,
+      "regions": {
+        "0": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 3,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 28.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 68.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 2,
+          "clean": 68.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 162,
+      "satisfied": 0,
+      "shortages": 3,
+      "sick": 0,
+      "waste_units": 37,
+      "welfare_avg": 80.5039424668097,
+      "welfare_min": 76.3527210725328,
+      "worst": []
+    },
+    {
+      "animals": 20,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 8138,
+      "clean_overdue": 5,
+      "clean_pending": 32,
+      "closed": false,
+      "component_avg": [
+        69.3999999999941,
+        65.6345999999902,
+        89.031600000004,
+        99.0640000000002,
+        79.9860637798272,
+        100.0,
+        91.0
+      ],
+      "day": 2,
+      "deaths": 0,
+      "departed": 42,
+      "departures_day": 42,
+      "disease_cases": 0,
+      "litter_units": 24,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 19,
+        "food": 18,
+        "toilet": 14
+      },
+      "near_waypoint_samples": 118,
+      "pending": 33,
+      "profit": 248,
+      "rating": 67.8037169436615,
+      "regions": {
+        "0": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 68.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 20.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 2,
+          "clean": 84.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 369,
+      "satisfied": 15,
+      "shortages": 1,
+      "sick": 0,
+      "waste_units": 34,
+      "welfare_avg": 84.8737519685451,
+      "welfare_min": 80.7615835955463,
+      "worst": []
+    },
+    {
+      "animals": 23,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 8181,
+      "clean_overdue": 16,
+      "clean_pending": 48,
+      "closed": false,
+      "component_avg": [
+        71.6452173912962,
+        75.795652173903,
+        65.9848695652251,
+        99.9739130434783,
+        79.9857166656088,
+        97.7173913043478,
+        94.7826086956522
+      ],
+      "day": 3,
+      "deaths": 0,
+      "departed": 79,
+      "departures_day": 37,
+      "disease_cases": 0,
+      "litter_units": 23,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 11,
+        "food": 15,
+        "toilet": 13
+      },
+      "near_waypoint_samples": 190,
+      "pending": 48,
+      "profit": 43,
+      "rating": 60.3807023507809,
+      "regions": {
+        "0": {
+          "animals": 4,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 4,
+          "clean": 68.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 28.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 28.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 68.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 60.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 574,
+      "satisfied": 28,
+      "shortages": 2,
+      "sick": 0,
+      "waste_units": 41,
+      "welfare_avg": 83.6979098342159,
+      "welfare_min": 79.9591112582258,
+      "worst": []
+    },
+    {
+      "animals": 24,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 8443,
+      "clean_overdue": 3,
+      "clean_pending": 27,
+      "closed": false,
+      "component_avg": [
+        77.9891666666559,
+        87.6958333333248,
+        86.0140000000072,
+        99.0000000000001,
+        84.0010044200677,
+        97.3958333333333,
+        95.0
+      ],
+      "day": 4,
+      "deaths": 0,
+      "departed": 115,
+      "departures_day": 36,
+      "disease_cases": 0,
+      "litter_units": 16,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 11,
+        "food": 18,
+        "toilet": 12
+      },
+      "near_waypoint_samples": 294,
+      "pending": 27,
+      "profit": 262,
+      "rating": 57.3208478424059,
+      "regions": {
+        "0": {
+          "animals": 4,
+          "clean": 68.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 5,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 68.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 925,
+      "satisfied": 37,
+      "shortages": 2,
+      "sick": 0,
+      "waste_units": 32,
+      "welfare_avg": 89.5851196790556,
+      "welfare_min": 83.1121228506346,
+      "worst": []
+    },
+    {
+      "animals": 25,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 8551,
+      "clean_overdue": 5,
+      "clean_pending": 38,
+      "closed": false,
+      "component_avg": [
+        65.2907999999867,
+        71.0966399999885,
+        65.7896000000108,
+        99.2056000000001,
+        83.6573692959181,
+        97.5,
+        95.2
+      ],
+      "day": 5,
+      "deaths": 0,
+      "departed": 150,
+      "departures_day": 35,
+      "disease_cases": 0,
+      "litter_units": 25,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 13,
+        "food": 17,
+        "toilet": 12
+      },
+      "near_waypoint_samples": 352,
+      "pending": 40,
+      "profit": 108,
+      "rating": 68.3520234737602,
+      "regions": {
+        "0": {
+          "animals": 5,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 5,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 28.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 1132,
+      "satisfied": 51,
+      "shortages": 4,
+      "sick": 0,
+      "waste_units": 34,
+      "welfare_avg": 82.534287042272,
+      "welfare_min": 77.3107807142817,
+      "worst": []
+    },
+    {
+      "animals": 26,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 8795,
+      "clean_overdue": 0,
+      "clean_pending": 32,
+      "closed": false,
+      "component_avg": [
+        73.6296153845996,
+        68.4716923076788,
+        82.3475384615491,
+        99.5046153846155,
+        79.7740828022766,
+        93.7499994131235,
+        95.3846153846154
+      ],
+      "day": 6,
+      "deaths": 0,
+      "departed": 185,
+      "departures_day": 35,
+      "disease_cases": 0,
+      "litter_units": 12,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 15,
+        "food": 19,
+        "toilet": 13
+      },
+      "near_waypoint_samples": 460,
+      "pending": 32,
+      "profit": 244,
+      "rating": 60.2210536205047,
+      "regions": {
+        "0": {
+          "animals": 5,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 6,
+          "clean": 4.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 1472,
+      "satisfied": 63,
+      "shortages": 3,
+      "sick": 0,
+      "waste_units": 35,
+      "welfare_avg": 84.6945941626369,
+      "welfare_min": 75.4351530371876,
+      "worst": []
+    },
+    {
+      "animals": 26,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 8901,
+      "clean_overdue": 0,
+      "clean_pending": 29,
+      "closed": false,
+      "component_avg": [
+        80.3219230769043,
+        78.2869230769102,
+        64.415230769245,
+        99.9884615384616,
+        82.5282345902544,
+        93.7499994131235,
+        95.3846153846154
+      ],
+      "day": 7,
+      "deaths": 0,
+      "departed": 221,
+      "departures_day": 36,
+      "disease_cases": 0,
+      "litter_units": 15,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 12,
+        "food": 17,
+        "toilet": 13
+      },
+      "near_waypoint_samples": 590,
+      "pending": 33,
+      "profit": 106,
+      "rating": 54.0992167087698,
+      "regions": {
+        "0": {
+          "animals": 5,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 6,
+          "clean": 4.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 1858,
+      "satisfied": 76,
+      "shortages": 5,
+      "sick": 0,
+      "waste_units": 34,
+      "welfare_avg": 84.9536268356449,
+      "welfare_min": 78.9725316090249,
+      "worst": []
+    },
+    {
+      "animals": 26,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 9170,
+      "clean_overdue": 9,
+      "clean_pending": 39,
+      "closed": false,
+      "component_avg": [
+        70.9373076922858,
+        85.8461538461403,
+        81.4700000000147,
+        99.1546153846156,
+        82.1657574602254,
+        93.7499994131235,
+        95.3846153846154
+      ],
+      "day": 8,
+      "deaths": 0,
+      "departed": 257,
+      "departures_day": 36,
+      "disease_cases": 0,
+      "litter_units": 30,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 15,
+        "food": 19,
+        "toilet": 11
+      },
+      "near_waypoint_samples": 698,
+      "pending": 40,
+      "profit": 269,
+      "rating": 50.2919470895402,
+      "regions": {
+        "0": {
+          "animals": 5,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 6,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 68.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 68.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 20.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 2220,
+      "satisfied": 86,
+      "shortages": 2,
+      "sick": 0,
+      "waste_units": 35,
+      "welfare_avg": 86.958349883003,
+      "welfare_min": 75.5580042919312,
+      "worst": []
+    },
+    {
+      "animals": 26,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 9219,
+      "clean_overdue": 8,
+      "clean_pending": 35,
+      "closed": false,
+      "component_avg": [
+        77.6296153845905,
+        68.0986153845975,
+        64.2284615384795,
+        95.4607692307695,
+        77.4180707951373,
+        93.7499994131235,
+        95.3846153846154
+      ],
+      "day": 9,
+      "deaths": 0,
+      "departed": 293,
+      "departures_day": 36,
+      "disease_cases": 0,
+      "litter_units": 18,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 16,
+        "food": 18,
+        "toilet": 10
+      },
+      "near_waypoint_samples": 789,
+      "pending": 40,
+      "profit": 49,
+      "rating": 60.1620669055647,
+      "regions": {
+        "0": {
+          "animals": 5,
+          "clean": 28.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 6,
+          "clean": 36.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 28.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 2496,
+      "satisfied": 97,
+      "shortages": 5,
+      "sick": 0,
+      "waste_units": 44,
+      "welfare_avg": 81.710021018759,
+      "welfare_min": 75.2110236725172,
+      "worst": []
+    },
+    {
+      "animals": 26,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 9315,
+      "clean_overdue": 6,
+      "clean_pending": 43,
+      "closed": false,
+      "component_avg": [
+        85.7834615384337,
+        68.294769230747,
+        78.9103076923264,
+        99.9776923076923,
+        79.443748348475,
+        93.7499994131235,
+        95.3846153846154
+      ],
+      "day": 10,
+      "deaths": 0,
+      "departed": 327,
+      "departures_day": 34,
+      "disease_cases": 6,
+      "litter_units": 19,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 16,
+        "food": 17,
+        "toilet": 9
+      },
+      "near_waypoint_samples": 898,
+      "pending": 44,
+      "profit": 96,
+      "rating": 66.8421850481358,
+      "regions": {
+        "0": {
+          "animals": 5,
+          "clean": 20.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 6,
+          "clean": 4.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 2860,
+      "satisfied": 113,
+      "shortages": 5,
+      "sick": 0,
+      "waste_units": 40,
+      "welfare_avg": 85.9349419879162,
+      "welfare_min": 77.2576768467074,
+      "worst": []
+    },
+    {
+      "animals": 26,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 9532,
+      "clean_overdue": 3,
+      "clean_pending": 40,
+      "closed": false,
+      "component_avg": [
+        77.8603846153536,
+        78.4766153845948,
+        65.1515384615604,
+        100.0,
+        77.7230620030109,
+        93.7499994131235,
+        95.3846153846154
+      ],
+      "day": 11,
+      "deaths": 0,
+      "departed": 365,
+      "departures_day": 38,
+      "disease_cases": 6,
+      "litter_units": 19,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 13,
+        "food": 21,
+        "toilet": 13
+      },
+      "near_waypoint_samples": 986,
+      "pending": 43,
+      "profit": 217,
+      "rating": 67.5287194934398,
+      "regions": {
+        "0": {
+          "animals": 5,
+          "clean": 44.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 6,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 36.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 3141,
+      "satisfied": 124,
+      "shortages": 2,
+      "sick": 0,
+      "waste_units": 42,
+      "welfare_avg": 84.0494593231798,
+      "welfare_min": 76.7354553791858,
+      "worst": []
+    },
+    {
+      "animals": 26,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 9643,
+      "clean_overdue": 3,
+      "clean_pending": 32,
+      "closed": false,
+      "component_avg": [
+        67.0142307691968,
+        83.1829230769052,
+        78.6392307692538,
+        96.4169230769236,
+        81.1146648319045,
+        93.7499994131235,
+        95.3846153846154
+      ],
+      "day": 12,
+      "deaths": 0,
+      "departed": 399,
+      "departures_day": 34,
+      "disease_cases": 6,
+      "litter_units": 12,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 15,
+        "food": 18,
+        "toilet": 12
+      },
+      "near_waypoint_samples": 1082,
+      "pending": 34,
+      "profit": 111,
+      "rating": 56.6138023465521,
+      "regions": {
+        "0": {
+          "animals": 5,
+          "clean": 20.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 6,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 68.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 3410,
+      "satisfied": 138,
+      "shortages": 4,
+      "sick": 0,
+      "waste_units": 34,
+      "welfare_avg": 85.0717981888461,
+      "welfare_min": 78.546133019172,
+      "worst": []
+    },
+    {
+      "animals": 27,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 9797,
+      "clean_overdue": 2,
+      "clean_pending": 32,
+      "closed": false,
+      "component_avg": [
+        71.0599999999644,
+        74.318666666649,
+        66.0717037037287,
+        98.4240740740742,
+        75.1211554414605,
+        91.9238671196832,
+        95.5555555555556
+      ],
+      "day": 13,
+      "deaths": 0,
+      "departed": 437,
+      "departures_day": 38,
+      "disease_cases": 6,
+      "litter_units": 13,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 16,
+        "food": 19,
+        "toilet": 10
+      },
+      "near_waypoint_samples": 1161,
+      "pending": 34,
+      "profit": 154,
+      "rating": 58.9472477075093,
+      "regions": {
+        "0": {
+          "animals": 6,
+          "clean": 12.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 6,
+          "clean": 44.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 60.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 28.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 68.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 28.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 3669,
+      "satisfied": 154,
+      "shortages": 3,
+      "sick": 0,
+      "waste_units": 48,
+      "welfare_avg": 81.7821460801594,
+      "welfare_min": 75.6934341295751,
+      "worst": []
+    },
+    {
+      "animals": 27,
+      "below40": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "cash": 10062,
+      "clean_overdue": 1,
+      "clean_pending": 30,
+      "closed": false,
+      "component_avg": [
+        75.1044444444058,
+        72.4919999999789,
+        76.9810370370632,
+        99.0662962962964,
+        78.2281447881598,
+        91.9238671196832,
+        95.5555555555556
+      ],
+      "day": 14,
+      "deaths": 0,
+      "departed": 474,
+      "departures_day": 37,
+      "disease_cases": 6,
+      "litter_units": 17,
+      "low_food_samples": 0,
+      "low_food_with_supply": 0,
+      "low_needs_day": {
+        "bench": 0,
+        "drink": 13,
+        "food": 20,
+        "toilet": 9
+      },
+      "near_waypoint_samples": 1273,
+      "pending": 32,
+      "profit": 265,
+      "rating": 61.4319888569159,
+      "regions": {
+        "0": {
+          "animals": 6,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "1": {
+          "animals": 6,
+          "clean": 20.0,
+          "sick": 0
+        },
+        "2": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "3": {
+          "animals": 3,
+          "clean": 52.0,
+          "sick": 0
+        },
+        "4": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "5": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        },
+        "starter": {
+          "animals": 3,
+          "clean": 76.0,
+          "sick": 0
+        }
+      },
+      "repeat_cases": 0,
+      "resource_travel_samples": 4027,
+      "satisfied": 168,
+      "shortages": 5,
+      "sick": 0,
+      "waste_units": 34,
+      "welfare_avg": 84.1930493201632,
+      "welfare_min": 74.5549625609943,
+      "worst": []
+    }
+  ],
+  "days": 14,
+  "deaths": 0,
+  "debt": 0,
+  "departed": 474,
+  "expense": 11615,
+  "guest_detail": {
+    "attempted_views": 783,
+    "departed_low_needs": {
+      "drink": 185,
+      "food": 236,
+      "toilet": 151
+    },
+    "departed_with_view": 322,
+    "failed_views": 213,
+    "queue_abandons": 0,
+    "service_visits": 2203
+  },
+  "healthy": true,
+  "income": 14083,
+  "managed": true,
+  "managed_plus": false,
+  "max_guests": 42,
+  "net": 2468,
+  "p50_ms": 9.518,
+  "p95_ms": 43.022,
+  "pending_day_peak": 48,
+  "rescues": 0,
+  "safe": true,
+  "satisfied": 168,
+  "sick": 0,
+  "staff": 14,
+  "staged": true,
+  "station_detail": [
+    {
+      "kind": "prep",
+      "stock": {},
+      "zone": null
+    },
+    {
+      "kind": "rest",
+      "stock": {},
+      "zone": null
+    },
+    {
+      "kind": "cleaning",
+      "stock": {},
+      "zone": null
+    },
+    {
+      "kind": "clinic",
+      "stock": {},
+      "zone": null
+    },
+    {
+      "kind": "prep",
+      "stock": {},
+      "zone": null
+    },
+    {
+      "kind": "rest",
+      "stock": {},
+      "zone": null
+    },
+    {
+      "kind": "cleaning",
+      "stock": {},
+      "zone": null
+    },
+    {
+      "kind": "clinic",
+      "stock": {},
+      "zone": null
+    }
+  ],
+  "stations": true,
+  "tier": 2,
+  "totals": {
+    "acquisitions": 0,
+    "animal_sales": 0,
+    "attempts": 516,
+    "borrowed": 0,
+    "clinic_build": 0,
+    "construction": 0,
+    "crisis": 972,
+    "donations": 3031,
+    "drink_sales": 2964,
+    "feed": 2340,
+    "food_sales": 1608,
+    "goods": 2159,
+    "grants": 0,
+    "interest": 0,
+    "marketing": 0,
+    "principal": 0,
+    "refunds": 0,
+    "refused": 0,
+    "repairs": 96,
+    "research": 0,
+    "shops": 6924,
+    "souvenir_sales": 2352,
+    "sponsor": 0,
+    "tickets": 4128,
+    "treatment": 108,
+    "upkeep": 2016,
+    "wages": 4032
+  },
+  "wage_debt": 0,
+  "welfare_min_sampled": 74.5549625609943,
+  "workload": {
+    "completed": {
+      "clean": 1133,
+      "feed": 101,
+      "gate": 36,
+      "litter": 668,
+      "patrol": 88,
+      "repair": 16,
+      "vet": 6
+    },
+    "distance_walked": 37467.9606551965,
+    "empty_walk_seconds": 3873.19999999757,
+    "issued_packs": 171,
+    "preemptions": 28,
+    "purchased_packs": 171,
+    "roles": {
+      "cleaner": {
+        "active": 8,
+        "overdue": 1,
+        "pending": 30,
+        "staff": 8,
+        "uncovered": 0
+      },
+      "keeper": {
+        "active": 4,
+        "overdue": 0,
+        "pending": 2,
+        "staff": 4,
+        "uncovered": 0
+      },
+      "mechanic": {
+        "active": 1,
+        "overdue": 0,
+        "pending": 0,
+        "staff": 1,
+        "uncovered": 0
+      },
+      "vet": {
+        "active": 1,
+        "overdue": 0,
+        "pending": 0,
+        "staff": 1,
+        "uncovered": 0
+      }
+    },
+    "shortages": 5,
+    "station_visits": {
+      "clinic": 1,
+      "prep": 57,
+      "rest": 58
+    },
+    "stations": 8,
+    "travel_seconds": 18776.1000000073,
+    "work_seconds": 2478.49999999884
+  }
+}

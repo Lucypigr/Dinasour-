@@ -294,6 +294,7 @@ func select_species(k: String):
 	key=k
 	status=""
 	update()
+	if active and panel.visible and SPECIES.has(k):park.guide.learning_event("research","研究："+SPECIES[k].name)
 
 func choose_home():
 	picking=true

@@ -37,7 +37,7 @@ func setup():
  var header:=HBoxContainer.new();box.add_child(header)
  var title:=Label.new();title.text="建造工具箱";title.size_flags_horizontal=Control.SIZE_EXPAND_FILL;header.add_child(title)
  button(header,"返回",close)
- search.placeholder_text="搜尋名稱或用途";search.custom_minimum_size.y=44;box.add_child(search);search.text_changed.connect(func(_t):rebuild())
+ search.placeholder_text="搜尋名稱或用途";search.custom_minimum_size.y=44;box.add_child(search);search.text_changed.connect(search_changed)
  box.add_child(tabs)
  for pair in [["all","全部"],["path","道路"],["fence","圍欄"],["prop","造景"],["guest","服務"],["ecology","生態"],["favorites","收藏"],["recent","最近"]]:
   button(tabs,pair[1],func():filter=pair[0];rebuild())
@@ -72,6 +72,8 @@ func open():
  if not park.guide.modal.is_empty():return
  park.guide.pause_for_modal();park.guide.modal="build_tools";park.set_speed(0)
  panel.show();rebuild()
+ park.guide.context("advanced","建造工具箱：搜尋名稱或用途。")
+ park.guide.update_guidance()
 
 func close():
  if park.guide.modal!="build_tools":return
@@ -103,6 +105,13 @@ func rebuild():
  hint.text="選項將開啟既有施工工具。"+("連續放置已開啟" if continuous else "連續放置已關閉")
  var toggle:=panel.find_child("Continuous",true,false)
  if toggle!=null:toggle.text="連續放置 開" if continuous else "連續放置 關"
+
+func search_changed(_value:String):
+ rebuild()
+ var query:=search.text.to_lower().strip_edges()
+ if panel.visible and not query.is_empty() and entries.keys().any(func(id):return (str(entries[id][2])+str(entries[id][4])+id).to_lower().contains(query)):
+  park.guide.learning_event("advanced","工具箱搜尋："+query.left(40))
+  park.guide.update_guidance()
 
 func activate(id:String):
  if not entries.has(id):return

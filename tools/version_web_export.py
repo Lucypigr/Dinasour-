@@ -28,5 +28,5 @@ source = source.replace("</head>", f'<meta name="pond-build" content="{digest}">
 html.write_text(source)
 for ext in ("js", "wasm", "pck"):
     assert (root / f"{stem}.{ext}").stat().st_size == (root / f"index.{ext}").stat().st_size
-(root / "version.json").write_text(json.dumps({"phase": "28", "version": "1.1", "pck_sha256": digest, "asset_stem": stem, "bytes": pck.stat().st_size}, indent=2) + "\n")
+(root / "version.json").write_text(json.dumps({"phase": "28.1", "version": "1.1.1", "pck_sha256": digest, "asset_stem": stem, "bytes": pck.stat().st_size}, indent=2) + "\n")
 print(stem, digest, pck.stat().st_size)

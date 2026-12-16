@@ -49,6 +49,7 @@ func build_ui(parent: Control):
 	button(bar,"熱區",toggle_heat)
 	button(bar,"區域",func():close();park.expansion.open())
 	button(bar,"百科",open_catalog)
+	button(bar,"園長學院",func():close();park.guide.open_academy())
 	button(bar,"返回",close)
 	var scroll:=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
@@ -76,11 +77,17 @@ func open_catalog():
 	close()
 	park.guide.open_encyclopedia()
 
-func choose_tab(i: int):
+func choose_tab(i: int,learning:=true):
 	if park.guide.step==16 and i in [1,2]: park.guide.tutorial.management_viewed=true
 	if i==7: park.guide.context("conservation","保育：真實繁殖、族群多樣及野放里程碑可領一次獎勵。")
+	if i==5:park.guide.context("birth","繁殖：選擇物種查看血統。")
+	if i==4:park.guide.context("logistics","後勤：選擇區域查看補給站。")
 	tab=i
 	rebuild()
+	if learning and park.guide.modal=="management":
+		if i==4:park.guide.learning_event("staff","管理：員工工作量")
+		if i==2:park.guide.learning_event("crowd","管理：遊客需求與道路")
+		park.guide.update_guidance()
 
 func cycle_filter():
 	filter=(filter+1)%filters.size()
@@ -248,11 +255,13 @@ func choose_breed_species(key: String):
 	family_uid=-1
 	pop_status=""
 	rebuild()
+	if park.guide.modal=="management" and tab==5:park.guide.learning_event("birth","繁殖："+SPECIES[key].name)
 
 func view_family(uid: int):
 	family_uid=uid
 	pop_status=""
 	rebuild()
+	if park.guide.modal=="management" and tab==5:park.guide.learning_event("birth","個體血統 "+str(uid))
 
 func gene_bars(r: Dictionary):
 	var labels:=["體型","活力","生育","抗病","適應"]
@@ -362,14 +371,13 @@ func go_breed(key: String):
 func choose_conservation(key: String):
 	conservation_species=key
 	rebuild()
+	if park.guide.modal=="management" and tab==7:park.guide.learning_event("conservation","保育計畫："+SPECIES[key].name)
 
 func claim_plan(key: String,task: int):
 	if park.population.claim(key,task): park.persist()
 	rebuild()
 
 func conservation_page():
-	if park.guide.tutorial.contextual_enabled and park.guide.tutorial.contexts.has("conservation"):
-		row(park.guide.tutorial.contexts["conservation"])
 	var pop: RefCounted=park.population
 	species_picker(conservation_species,choose_conservation)
 	var key:=conservation_species
@@ -453,7 +461,9 @@ func logistics_build(kind:String):
 	park.refresh();rebuild()
 
 func select_logistics_zone(n:int,zones:Array):
+	if n<0 or n>=zones.size():return
 	logistics_zone=zones[n];rebuild()
+	if park.guide.modal=="management" and tab==4:park.guide.learning_event("logistics","後勤工作區："+logistics_zone_name(logistics_zone))
 
 func assign_logistics_zone(n:int,c:Vector2i,zones:Array):
 	park.staff.logistics.assign(c,zones[n]);park.persist();rebuild()
