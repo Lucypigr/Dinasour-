@@ -524,10 +524,9 @@ func prep_site(w:Dictionary,job:Dictionary,from:Vector2i)->Variant:
 		var site:Variant=logistics.best("clinic",from,job.target)
 		if not park.crisis.clinic:return site
 		if site!=null and local_detour(from,site,job.target)<=4:return site
-	if job.kind in ["clean","litter"] and int(w.get("clean_tools",0))<=0 and logistics.has_kind("cleaning"):
+	if job.kind in ["clean","litter"] and not cleaning_built and int(w.get("clean_tools",0))<=0 and logistics.has_kind("cleaning"):
 		var site:Variant=logistics.best("cleaning",from,job.target)
-		if not cleaning_built:return site if site!=null else job.target
-		if site!=null and local_detour(from,site,job.target)<=4:return site
+		return site if site!=null else job.target
 	return job.target
 
 func local_detour(from:Vector2i,site:Vector2i,target:Vector2i)->int:
@@ -621,6 +620,13 @@ func decide(w: Dictionary):
 		w.job=selected.duplicate(true)
 		var prep:bool=selected_start!=selected.target
 		if prep:w.service_site=selected_start
+		elif selected.kind in ["clean","litter"] and not selected.has("bin") and (cleaning_built or int(w.get("clean_tools",0))>0):
+			var approach:=route(from,selected.target)
+			if approach.size()>1:
+				var anchor:Vector2i=approach[-2]
+				if same_zone(anchor,w.zone) and allowed(anchor,selected.target) and (road(anchor) and road(selected.target) or starter_inside(anchor) and starter_inside(selected.target) or park.habitats.region_at(anchor)>=0 and park.habitats.region_at(anchor)==park.habitats.region_at(selected.target)):
+					w.job.anchor=anchor
+					selected_start=anchor
 		start_path(w,selected_start,"to_prep" if prep else "to_job")
 		return
 	if not w.get("cargo",{}).is_empty():
@@ -669,13 +675,14 @@ func job_valid(job: Dictionary) -> bool:
 
 func plan_sweep(w:Dictionary)->int:
 	var job:Dictionary=w.job
-	if not (cleaning_built or int(w.get("clean_tools",0))>0) or job.kind not in ["clean","litter"] or job.has("bin"):return 0
+	if not (cleaning_built or int(w.get("clean_tools",0))>0) or job.kind not in ["clean","litter"]:return 0
 	var cells:Array[Vector2i]=[]
-	var c:Vector2i=job.target
+	var c:Vector2i=job.get("anchor",job.target)
 	var supply:Dictionary=waste if job.kind=="clean" else litter
-	for d in DIRS:
+	for d in [Vector2i.ZERO]+DIRS:
 		var n:Vector2i=c+d
-		if supply.get(n,0)>0 and same_zone(n,w.zone) and allowed(c,n) and not task_reserved({"kind":job.kind,"target":n},w.id):
+		if not job.has("bin") and n==job.target:continue
+		if supply.get(n,0)>0 and same_zone(n,w.zone) and (c==n or allowed(c,n)) and not task_reserved({"kind":job.kind,"target":n},w.id):
 			cells.append(n)
 		if cells.size()>=4:break
 	job.sweep=cells
@@ -683,8 +690,9 @@ func plan_sweep(w:Dictionary)->int:
 
 func finish_sweep(w:Dictionary,job:Dictionary):
 	var source:Dictionary=waste if job.kind=="clean" else litter
+	var anchor:Vector2i=job.get("anchor",job.target)
 	for c:Vector2i in job.get("sweep",[]):
-		if source.get(c,0)>0 and same_zone(c,w.zone) and allowed(job.target,c):
+		if source.get(c,0)>0 and same_zone(c,w.zone) and (anchor==c or allowed(anchor,c)):
 			source.erase(c)
 			completed_jobs[job.kind]=int(completed_jobs.get(job.kind,0))+1
 
@@ -699,7 +707,11 @@ func delivery_packs(w:Dictionary,job:Dictionary)->int:
 
 func complete_job(w: Dictionary):
 	var job: Dictionary=w.job
-	if not job_valid(job) or (w.has("node") and park.construction.cell(w.node.position)!=job.target):
+	if not job_valid(job):
+		release(w)
+		return
+	var anchor:Vector2i=job.get("anchor",job.target)
+	if (w.has("node") and park.construction.cell(w.node.position)!=anchor) or (anchor!=job.target and (job.kind not in ["clean","litter"] or job.has("bin") or not allowed(anchor,job.target))):
 		release(w)
 		return
 	var c: Vector2i=job.target
@@ -753,9 +765,8 @@ func complete_job(w: Dictionary):
 		"capture": completed=park.crisis.capture()
 		"litter":
 			if job.has("bin"): bin_load.erase(job.bin)
-			else:
-				litter.erase(c)
-				finish_sweep(w,job)
+			else:litter.erase(c)
+			finish_sweep(w,job)
 			draw_litter()
 		"nursery": park.population.tend(park.population.index_of(job.uid))
 		"patrol":
@@ -769,7 +780,7 @@ func complete_job(w: Dictionary):
 	release(w)
 	if not resume.is_empty() and job_valid(resume) and not task_reserved(resume,w.id) and w.energy>=10:
 		w.job=resume
-		if not start_path(w,resume.target,"to_job"):release(w)
+		if not start_path(w,resume.get("anchor",resume.target),"to_job"):release(w)
 	park.persist()
 
 func water_available(c: Vector2i) -> bool:

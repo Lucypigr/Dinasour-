@@ -1,0 +1,30 @@
+{
+  "webgl2": true,
+  "version": {
+    "phase": "27.3",
+    "version": "1.0-rc2",
+    "pck_sha256": "b72e14e6420be72e1b15cb251ca2b2b0426f6b5301797140f6e5df19db2a1335",
+    "asset_stem": "pond-b72e14e6420b",
+    "bytes": 15102160
+  },
+  "title": "池畔手記",
+  "body": "",
+  "canvas": 1,
+  "touch_new_park": true,
+  "console": [
+    [
+      "log",
+      "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org"
+    ],
+    [
+      "log",
+      "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL"
+    ],
+    [
+      "log",
+      "Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support."
+    ]
+  ],
+  "errors": [],
+  "failed": []
+}

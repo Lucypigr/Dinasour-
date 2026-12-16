@@ -389,11 +389,55 @@ func predicted_wait(c:Vector2i)->float:
 	var capacity:int=SERVICE_CAPACITY.get(facilities.get(c),1)
 	return 2.0*float(maxi(0,int(committed_services.get(c,0))-capacity+1))/maxi(1,capacity)
 
+func choose_exit(g:Dictionary):
+	g.leave=true
+	# A departing guest may use a needed service directly along the return
+	# route. A bounded detour and one visit per need prevent endless loops.
+	# Emergencies must always go straight to the entrance.
+	var from:Vector2i=park.construction.cell(g.node.position)
+	if not park.crisis.closed() and not g.get("exiting_gate",false):
+		var travel:=travel_options(from)
+		var back:=travel_options(START)
+		var direct:float=travel.get(START,INF)
+		var tried:Array=g.get("return_services",[])
+		var profile:Dictionary=EXP.profile(g)
+		var best:=0.0
+		var target:Variant=null
+		var spot:=START
+		var selected_kind:=""
+		for c in facilities:
+			var kind:=service_kind(facilities[c])
+			if kind not in ["drink","bench"] or tried.has(kind) or (c==g.skip_service and g.age<g.skip_until):continue
+			var idx:=NEEDS.find(kind)
+			var rate:float=DECAY[idx]*profile.decay[idx]
+			var wait:=predicted_wait(c)
+			if wait>6.0:continue
+			for n in access(c):
+				if not travel.has(n) or not back.has(n):continue
+				var arrive:float=travel[n]+wait+2.0
+				var remaining:float=back[n]
+				var detour:float=arrive+remaining-direct
+				var need:float=maxf(0.0,g.needs[idx]-arrive*rate)
+				var at_exit:float=maxf(0.0,g.needs[idx]-(direct+3.0)*rate)
+				if detour>9.0 or need>=60.0 or at_exit>=45.0 or not park.economy.can_buy(kind,g,need):continue
+				# Prefer a stop late enough that its real benefit lasts to exit,
+				# but not one where the visitor has to pass out of the park.
+				var restored:float=clampf(need+55.0-remaining*rate,0,100)
+				var score:float=restored-at_exit-detour*1.4-wait
+				if score>best:
+					best=score;target=c;spot=n;selected_kind=kind
+		if target!=null and goal(g,spot,"service"):
+			g.target=target
+			tried.append(selected_kind)
+			g.return_services=tried
+			committed_services[target]=int(committed_services.get(target,0))+1
+			return
+	goal(g,START,"exit")
+
 func choose(g: Dictionary):
 	var from: Vector2i=park.construction.cell(g.node.position)
 	if g.leave or (g.budget<=0 and g.age>20 and guide_bonus(from,"exit",START,"")>0) or g.age>=EXP.profile(g).stay+minf(12.0,maxf(0.0,g.satisfaction-75)*.45) or (g.needs.min()<12 and g.age>20):
-		g.leave=true
-		goal(g,START,"exit")
+		choose_exit(g)
 		return
 	if park.aquarium!=null and park.aquarium.choose_guest(g):return
 	var profile:Dictionary=EXP.profile(g)
@@ -441,7 +485,11 @@ func choose(g: Dictionary):
 			var key: String=str(EXP.type_of(g))+":"+view.key+":"+str(view.platform)
 			if not itinerary_interest.has(key):itinerary_interest[key]=interest(g,view)
 			interests[view.key]=itinerary_interest[key]
-		var score:float=float(travel[view.cell])*.75+float(occupancy.get(view.cell,0))*2.0-(3.0 if view.platform else 0.0)-interests[view.key]*8.0+(8 if view.get("opaque",false) else 0)
+		var duration:float=travel[view.cell]
+		if g.age+duration+6.0>profile.stay+12.0:continue
+		var projected_min:=100.0
+		for idx in NEEDS.size():projected_min=minf(projected_min,g.needs[idx]-(duration+6.0)*DECAY[idx]*profile.decay[idx])
+		var score:float=duration*.75+maxf(0,40.0-projected_min)*.5+float(occupancy.get(view.cell,0))*2.0-(3.0 if view.platform else 0.0)-interests[view.key]*8.0+(8 if view.get("opaque",false) else 0)
 		shortlist.append({"view":view,"score":score})
 	shortlist.sort_custom(func(a,b):return a.score<b.score)
 	for entry in shortlist.slice(0,12):
@@ -461,8 +509,7 @@ func choose(g: Dictionary):
 		g.state="idle"
 		g.wait=0.0
 	else:
-		g.leave=true
-		goal(g,START,"exit")
+		choose_exit(g)
 
 func preference(g: Dictionary) -> String:
 	# Legacy callers without an explicit type retain their old label.
@@ -732,6 +779,27 @@ func pose(g: Dictionary,dt: float,moving: bool,direction:=Vector3.ZERO):
 		if part!=null:
 			part.rotation.x=swing*(1.0 if limb in ["LegL","ArmR"] else -1.0)
 
+func walk_route(g:Dictionary,dt:float):
+	var remaining:=dt
+	var lane:=float(g.id%3-1)*.22
+	while not g.path.is_empty():
+		var c:Vector2i=g.path[0]
+		var point:Vector3=park.construction.cell_world(c)+Vector3(lane,0,lane)
+		if park.aviary!=null and park.aviary.props.get(c)=="high_walk":point.y=1.45
+		var distance:float=g.node.position.distance_to(point)
+		if distance<=.001:
+			g.path.pop_front()
+			continue
+		if remaining<=0:return
+		var velocity:=speed(c)
+		var used:=minf(remaining,distance/velocity)
+		pose(g,used,true,point-g.node.position)
+		g.node.position=g.node.position.move_toward(point,velocity*used)
+		remaining-=used
+		if g.node.position.distance_to(point)>.001:return
+		g.node.position=point
+		g.path.pop_front()
+
 func speed(c: Vector2i) -> float:
 	# Civic entrance boulevard is a faster, non-congested arrival corridor.
 	return (4.2 if park.construction.entrance_cells.has(c) else 1.7)/maxf(1.0,float(occupancy.get(c,0))*0.4)
@@ -805,22 +873,14 @@ func step(dt: float):
 		e.scenery+=scenery*experience_dt
 		# Scenic enjoyment is earned only while visiting the local area.
 		g.satisfaction=clampf(g.satisfaction+experience_dt*maxf(0,scenery-40)*.002*EXP.profile(g).scenery-experience_dt*EXP.profile(g).comfort*(maxf(0,45-need_min)*0.025+maxi(0,occupancy.get(current,0)-3)*0.15+(100.0-park.staff.public_cleanliness(current))*.012),0,100)
-		if not g.has("aquarium_tour") and g.state!="exit" and g.age>EXP.profile(g).stay+30.0:
-			g.leave=true
-			goal(g,START,"exit")
+		if not g.has("aquarium_tour") and not g.leave and g.state!="exit" and g.age>EXP.profile(g).stay+30.0:
+			choose_exit(g)
 		if g.state=="choose":
 			if travelling_entry and not g.leave and g.path.is_empty():
 				goal(g,Vector2i(-6,1),"arrival_walk")
 			else:choose(g)
 		if not g.path.is_empty():
-			var c: Vector2i=g.path[0]
-			var lane:=float(g.id%3-1)*0.22
-			var p: Vector3=park.construction.cell_world(c)+Vector3(lane,0,lane)
-			if park.aviary!=null and park.aviary.props.get(c)=="high_walk":p.y=1.45
-			pose(g,dt,true,p-g.node.position)
-			g.node.position=g.node.position.move_toward(p,speed(c)*dt)
-			if g.node.position.distance_to(p)<0.025:
-				g.path.pop_front()
+			walk_route(g,dt)
 			continue
 		pose(g,dt,false)
 		if g.state!="service": g.wait+=dt
@@ -931,6 +991,7 @@ func snapshot() -> Dictionary:
 		data["type"]=EXP.type_of(g)
 		data["experience"]=experience(g).duplicate(true)
 		data["roamed"]=g.get("roamed",false)
+		data["return_services"]=g.get("return_services",[]).duplicate()
 		people.append(data)
 	return {"facilities":facilities,"themes":themes,"platforms":platforms,"people":people,"next_id":next_id,"income":shop_income,"rating":rating,"departed":departed,"sightings":sightings,"satisfied":satisfied_departures,"service_visits":service_visits,"reports":reports.duplicate(true),"education":education.duplicate(),"directions":directions.duplicate(true),"experience_time":experience_time,"scores":scores.duplicate(),"score_initialized":score_initialized,"species_visits":species_visits.duplicate(),"point_visits":point_visits.duplicate(),"service_stats":service_stats.duplicate(true)}
 
@@ -983,6 +1044,8 @@ func restore(data: Variant,legacy: Array):
 			g.type=clampi(nonnegative(entry.get("type",posmod(g.id,3))),0,5)
 			g.experience=restore_experience(entry.get("experience",{}))
 			g.roamed=entry.get("roamed",false)==true
+			var prior_return:Variant=entry.get("return_services",[])
+			if prior_return is Array:g.return_services=prior_return.filter(func(k):return k in ["drink","bench"]).slice(0,2)
 			g.aquarium_done=entry.get("aquarium_done",false)==true
 			apply_style(g)
 			g.extras=entry.get("extras",[]).filter(func(v):return v in ["souvenir","education"]) if entry.get("extras",[]) is Array else []

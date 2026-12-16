@@ -1687,6 +1687,32 @@ func cell_slot(i: int,c: Vector2i) -> Vector3:
 	var offset := -0.38 if i % 2 == 0 else 0.38
 	return construction.grounded(construction.cell_world(c)+Vector3(offset,0,offset))
 
+func care_slot(i:int,c:Vector2i)->Vector3:
+	var center:Vector3=construction.cell_world(c)
+	var best:=cell_slot(i,c)
+	var best_score:=INF
+	for n in 8:
+		var angle:=TAU*float(posmod(n+i,8))/8.0
+		var point:=construction.grounded(center+Vector3(cos(angle)*.83,0,sin(angle)*.83))
+		var score:float=animals[i].position.distance_squared_to(point)
+		for j in local_animal_indices(i):
+			if j==i or not same_habitat(i,j):continue
+			if animals[j].position.distance_to(point)<.65:score+=1000.0
+			var other=brains[j]
+			if other.intent in ["food","water","rest"] and other.resource==c and not other.waypoints.is_empty() and other.goal.distance_to(point)<.65:score+=1000.0
+		if score<best_score:best_score=score;best=point
+	return best
+
+func reached_care_waypoint(i:int,point:Vector3,final:bool)->bool:
+	# A movement waypoint is a cell, not an exact collision-locked point.
+	# Only the real resource cell can start a care interaction.
+	if not relocated[i] or brains[i].intent not in ["food","water","rest"]:return false
+	var here:Vector2i=construction.cell(animals[i].position)
+	if here!=construction.cell(point):return false
+	if not final:return animals[i].position.distance_to(point)<=.75
+	if here!=brains[i].resource:return false
+	return animals[i].position.distance_to(construction.grounded(construction.cell_world(here)))<=.92
+
 func starter_slot(i: int,p: Vector3) -> Vector3:
 	return Vector3(clampf(p.x,-5.25,5.25),0,clampf(p.z+(-0.4 if i%2==0 else 0.4),-2.75,2.75))
 
@@ -1742,6 +1768,10 @@ func plan_goal(i: int,kind: String,target: Variant,companion := -1):
 			return
 		for cell in path:
 			b.waypoints.append(cell_slot(i,cell))
+		# Several animals can share a resource cell without converging on
+		# the same two exact parity slots. Reserve a free physical approach.
+		if kind in ["food","water","rest"]:
+			b.waypoints[-1]=care_slot(i,target)
 		b.goal = b.waypoints[-1]
 	else:
 		b.goal = starter_slot(i,target)
@@ -2013,7 +2043,7 @@ func behavior_tick(i: int,dt: float) -> String:
 			if b.activity=="run" and (welfare.individuals[i].energy<55 or crisis.ill(i)):
 				b.activity="patrol" if diet(i)=="meat" else "browse"
 			actions[i]={"patrol":"巡視領域","browse":"探索棲地","run":"短距離奔跑"}.get(b.activity,"探索棲地")
-		if move_animal(i,b.waypoints[0],dt):
+		if reached_care_waypoint(i,b.waypoints[0],b.waypoints.size()==1) or move_animal(i,b.waypoints[0],dt):
 			b.waypoints.pop_front()
 		else:
 			return ""
