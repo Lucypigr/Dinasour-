@@ -259,7 +259,8 @@ func step(dt:float):
   var row:Dictionary=tanks[c]
   row.quality=maxf(0,row.quality-t*.055*count)
   row.oxygen=maxf(0,row.oxygen-t*.04*count)
-  row.temp=move_toward(row.temp,20,t*.009)
+  var outside:float=lerpf(20.0,park.climate.temp,.33) if park.climate!=null and park.climate.active() else 20.0
+  row.temp=move_toward(row.temp,outside,t*.009)
 func route(cells:Dictionary,from:Vector2i,to:Vector2i)->Array:
  if not cells.has(from) or not cells.has(to):return []
  var queue:Array=[from];var prev:Dictionary={from:from};var head:=0

@@ -1,0 +1,11 @@
+DEFAULT true tutorial protected true
+FRAME baseline (932, 430) draws=263 particles=0
+FRAME spring-rain (932, 430) draws=205 particles=96
+FRAME summer-heat (932, 430) draws=204 particles=0
+FRAME autumn-leaves (932, 430) draws=205 particles=96
+FRAME winter-snow (932, 430) draws=205 particles=96
+FRAME winter-effects-off (932, 430) draws=204 particles=0
+PASS touch climate (932, 430)
+FRAME climate-932x430 (932, 430) draws=436 particles=0
+PASS touch climate (390, 844)
+FRAME climate-390x844 (390, 844) draws=509 particles=0

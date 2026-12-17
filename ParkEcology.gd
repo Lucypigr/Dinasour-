@@ -172,10 +172,11 @@ func calculate(i: int) -> Dictionary:
 		parts["樹棲"]=tree_score
 		result=result*.8+tree_score*.2
 		if tree_score<50:advice.append("缺少可攀爬樹棲設施")
-	if park.population.records[i].species in SPECIES.PHASE242+SPECIES.PHASE243+SPECIES.PHASE244:
-		var thermal:=temperature_fit(i)
+	var climate_outdoor:bool=park.climate!=null and park.climate.active() and not SPECIES.MARINE.has(park.population.records[i].species) and not park.rainforest.cell_rooms.has(park.construction.cell(park.animals[i].position)) and not SPECIES.EXHIBIT.has(park.population.records[i].species)
+	if climate_outdoor or (park.climate==null or not park.climate.active()) and park.population.records[i].species in SPECIES.PHASE242+SPECIES.PHASE243+SPECIES.PHASE244:
+		var thermal:float=park.climate.animal(i).score if climate_outdoor else temperature_fit(i)
 		parts["溫度"]=thermal
-		result=result*.90+thermal*.10
+		result=result*.82+thermal*.18 if climate_outdoor else result*.90+thermal*.10
 		if thermal<65:advice.append("調整地表或提供冷暖休息區")
 	if park.population.records[i].species in SPECIES.PHASE243+["great_white_pelican","white_stork"] or (park.population.records[i].species in ["hippo","tapir","capybara"] and park.wetland.has_water(home(i))):
 		var aquatic:float=park.wetland.habitat_score(i)
@@ -210,7 +211,7 @@ func advice(i: int) -> String:
 	var weak: Array[String]=[]
 	var tips: Dictionary={"空間":"擴建棲地","地表":"換合適地表","植被":"加樹","水槽":"補水槽","水景":"加水景","遮蔽":"加遮蔽","豐容":"加豐容","地形":"調整地形","社交":"調整群體","遊客干擾":"增加遮蔽","混養":"分開混養"}
 	for k in r.parts:
-		if r.parts[k]<65: weak.append(tips[k])
+		if r.parts[k]<65: weak.append(tips.get(k,{"溫度":"檢查氣候與冷暖遮蔽","水域":"檢查水質與水溫","室內溫濕度":"檢查室內溫濕度及設備"}.get(k,"檢查"+k)))
 	return "適合度 %d%%｜%s"%[roundi(r.score),"、".join(weak) if not weak.is_empty() else "環境合適"]
 
 func essential(i: int) -> bool:

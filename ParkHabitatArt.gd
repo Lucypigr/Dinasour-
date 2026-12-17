@@ -6,8 +6,8 @@ const CATALOG=preload("res://ParkBuildCatalog.gd")
 const MODELS=preload("res://ParkSceneryModels.gd")
 const ITEMS=CATALOG.PROPS
 const ITEM_LIMIT=160
-const CATEGORIES=CATALOG.PAGES+[[],[],[],[]]
-const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景","濕地水域","鳥園","水族館","雨林與展示箱"]
+const CATEGORIES=CATALOG.PAGES+[[],[],[],[],CATALOG.CLIMATE]
+const LABELS=["地表","豐容","裝飾","地形","植被","岩石","水景","公共裝飾","動物造景","濕地水域","鳥園","水族館","雨林與展示箱","氣候設備"]
 var themes:Dictionary={}
 var rotations:Dictionary={}
 var paid:Dictionary={}
@@ -115,6 +115,7 @@ func free_cell(c: Variant,decor:=false) -> bool:
 func finish(msg: String) -> bool:
 	if park.aviary!=null:park.aviary.invalidate()
 	status=msg
+	if park.climate!=null:park.climate.rebuild_influence()
 	if park.ecology!=null: park.ecology.invalidate()
 	park.persist()
 	update()
@@ -129,6 +130,11 @@ func place(kind: String,c: Variant) -> bool:
 	if park.crisis.closed(): return fail("閉園期間不能施工")
 	if items.size()>=park.capacity.scaled_limit(ITEM_LIMIT): return fail("已達園區景物上限")
 	if not ITEMS.has(kind) or not free_cell(c,CATALOG.public_prop(kind)): return fail("請選擇平坦且無設施的空格")
+	if kind in CATALOG.CLIMATE:
+		if park.climate.readonly():return fail("劇情採原有氣候平衡")
+		if park.rainforest.occupied(c):return fail("室內場館使用原有溫控")
+		if kind=="climate_lamp" and not valid_cell(c) and park.guests.access(c).is_empty():return fail("照明須連接公共道路")
+		if not park.economy.allows("build",ITEMS[kind][1]):return fail("建設預算不足")
 	var cost: int=ITEMS[kind][1]
 	if park.cash<cost: return fail("資金不足")
 	if CATALOG.public_prop(kind) and not park.economy.allows("build",cost):return fail("建設預算不足")
@@ -138,6 +144,7 @@ func place(kind: String,c: Variant) -> bool:
 	paid[c]=cost
 	park.cash-=cost
 	park.ledger[2]+=cost
+	if kind in CATALOG.CLIMATE:park.economy.extras.climate_build+=cost;park.climate.conditions[c]=100.0;park.staff.route_cache.clear()
 	draw_item(c)
 	if is_instance_valid(park.builder):park.builder.note_prop(c,kind,cost)
 	return finish("已設置 "+ITEMS[kind][0])
@@ -152,6 +159,7 @@ func remove(c: Variant) -> bool:
 	park.habitat_eucalyptus.erase(c)
 	for supply in park.specialist_food.values():supply.erase(c)
 	items.erase(c)
+	if park.climate!=null:park.climate.conditions.erase(c);park.staff.route_cache.clear()
 	park.guests.directions.erase(c)
 	park.guests.refresh_guide_labels()
 	themes.erase(c)
@@ -235,6 +243,23 @@ func model(n:Node3D,kind:String,style:String):
 		"puzzle_feeder":
 			piece(n,Vector3(0,.24,0),Vector3(.86,.48,.68),"89664b")
 			for q in 4:piece(n,Vector3(-.29+q*.19,.5,0),Vector3(.12,.08,.38),["d6ac58","799459","d88458","7796a9"][q])
+		"climate_heater","climate_cooler":
+			var color:="bf8058" if kind=="climate_heater" else "679cae"
+			piece(n,Vector3(0,.44,0),Vector3(.90,.88,.63),"605e55")
+			piece(n,Vector3(0,.50,.34),Vector3(.76,.55,.09),color)
+			for j in 4:piece(n,Vector3(-.28+j*.19,.50,.40),Vector3(.07,.50,.04),"d8d8c8")
+			piece(n,Vector3(0,.91,0),Vector3(1.04,.10,.75),"948f80")
+		"rain_shelter","climate_rest":
+			for x in [-.65,.65]:
+				for z in [-.55,.55]:piece(n,Vector3(x,.65,z),Vector3(.13,1.3,.13),"8a7559")
+			piece(n,Vector3(0,1.33,0),Vector3(1.65,.16,1.46),"658d80" if kind=="rain_shelter" else "b18a68")
+			if kind=="climate_rest":
+				piece(n,Vector3(0,.64,-.56),Vector3(1.45,1.22,.10),"997a5b")
+				piece(n,Vector3(0,.13,0),Vector3(1.32,.22,1.1),"d5b684")
+		"climate_lamp":
+			piece(n,Vector3(0,.92,0),Vector3(.14,1.84,.14),"566a61")
+			piece(n,Vector3(0,1.87,0),Vector3(.55,.27,.55),"e8ce86").material_override=park.climate.lamp_material()
+			piece(n,Vector3(0,2.05,0),Vector3(.72,.10,.72),"566a61")
 		"cool_zone","warm_zone":
 			var color: String="75afb9" if kind=="cool_zone" else "bc7f5c"
 			piece(n,Vector3(0,.07,0),Vector3(1.4,.14,1.23),color)
@@ -409,7 +434,7 @@ func tap(p: Vector3):
 	preview_prop()
 	update()
 	if active and target is Vector2i and park.construction.within_cell(target):
-		var key:String={9:"wetland",10:"aviary",11:"aquarium",12:"rainforest"}.get(category,"")
+		var key:String={9:"wetland",10:"aviary",11:"aquarium",12:"rainforest",13:"climate"}.get(category,"")
 		if not key.is_empty():park.guide.learning_event(key,"查看地格 "+str(target))
 
 func refresh_target():
@@ -428,6 +453,7 @@ func refresh_target():
 		status="已選擇地格" if valid else "點選園區空地" if category==2 or category>=4 else "請選擇封閉新棲地"
 
 func details() -> String:
+	if category==13:return park.climate.details(target)+"\n"+status
 	if category==12:return park.rainforest.details(target)+"\n"+status
 	if category==11:return park.aquarium.details(target)+"\n"+status
 	if category==10:return park.aviary.details(target)+"\n"+status
@@ -521,6 +547,12 @@ func rotate_existing(c:Vector2i)->bool:
 
 func move_prop(from:Vector2i,to:Vector2i)->bool:
 	if park.crisis.closed() or not items.has(from) or not free_cell(to,CATALOG.public_prop(items[from])): return false
+	if items[from] in CATALOG.CLIMATE:
+		if park.climate.readonly() or park.rainforest.occupied(to):return fail("室內場館使用原有溫控")
+		if items[from]=="climate_lamp" and not valid_cell(to) and park.guests.access(to).is_empty():return fail("照明須連接公共道路")
+		park.climate.conditions[to]=park.climate.conditions.get(from,100.0)
+		park.climate.conditions.erase(from)
+		park.staff.route_cache.clear()
 	park.arboreal.invalidate_cell(from)
 	if park.habitat_eucalyptus.has(from):
 		park.habitat_eucalyptus[to]=park.habitat_eucalyptus[from]

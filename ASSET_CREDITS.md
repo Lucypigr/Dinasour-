@@ -174,3 +174,7 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 
 原始 GLB SHA-256、尺寸、動畫名稱與來源： [tools/reptile_model_stats.json](tools/reptile_model_stats.json)。原創生成腳本：[tools/generate_reptile_animals.py](tools/generate_reptile_animals.py)；圖鑑以 GLB 實際渲染：[tools/render_reptile_atlas.py](tools/render_reptile_atlas.py)。
 - Phase 28.1: original assistant layout and tutorial indicators reuse existing assets; ParkLessonFont.gd adds 28 glyphs from Noto Sans CJK TC Regular (SIL OFL 1.1; FontLicense.txt). No new third-party models, artwork, audio, or texture.
+
+## Phase 30｜季節與氣候
+- 新增既有 Noto Sans CJK TC Regular 缺字子集（ParkClimateFont.gd；SIL OFL 1.1，FontLicense.txt），未引進其他字型家族或外部美術素材。本次設備（加熱器、降溫器、防雨棚、保暖休息區、園區照明）使用專案原創 primitive 模型和共享色彩；圖示沿用既有圖示生成器。
+- 季節地面、植栽染色、雨雪及落葉為原創 shader／有界 MultiMesh 表現，沿用既有合法材質與模型。既有授權不變。

@@ -141,10 +141,12 @@ func step(dt:float):
  var night:bool=park.economy.day_time>park.economy.DAY_SECONDS*.65
  for a in rooms:
   var r:Dictionary=rooms[a]
-  var outdoor:=20.0 if night else 24.0
+  var dynamic:bool=park.climate!=null and park.climate.active()
+  var outdoor:float=park.climate.temp if dynamic else 20.0 if night else 24.0
+  var outside_h:float=park.climate.humidity if dynamic else 52.0
   var power:float=clampf(r.condition/100.0,0,1)
   var temp:float=lerpf(outdoor,r.target_t,power) if r.heat else outdoor
-  var humidity:float=lerpf(52.0,r.target_h,power) if r.mist or r.vent and r.kind=="dry" else 52.0
+  var humidity:float=lerpf(outside_h,r.target_h,power) if r.mist or r.vent and r.kind=="dry" else outside_h
   if not r.vent:humidity=minf(100,humidity+12)
   r.temperature=move_toward(r.temperature,temp,elapsed*.12)
   r.humidity=move_toward(r.humidity,humidity,elapsed*.4)

@@ -1,0 +1,6 @@
+story_founder.log:FINAL story_founder medal=3 safe=true
+story_ocean.log:FINAL story_ocean medal=3 safe=true
+story_prehistoric.log:FINAL story_prehistoric medal=3 safe=true
+story_rainforest.log:FINAL story_rainforest medal=3 safe=true
+story_rescue.log:FINAL story_rescue medal=3 safe=true
+story_savanna.log:FINAL story_savanna medal=3 safe=true

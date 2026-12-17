@@ -2,7 +2,7 @@ extends Node3D
 ## Lightweight actual 3D pond diorama. Park simulation and saves are never loaded behind the title.
 const SLOTS=preload("res://ParkSaveSlots.gd")
 const PARK=preload("res://Park.gd")
-const VERSION="V1.2"
+const VERSION="V1.3"
 const CAREER=preload("res://ParkCareer.gd")
 var diorama:Node3D
 var root:=Control.new()

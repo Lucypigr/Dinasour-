@@ -5,7 +5,9 @@ const ROADS={"legacy":["原步道",4,"d5c1a0",0],"gravel":["碎石",5,"b3aa91",1
 const FENCES={"legacy":["原圍欄",6,1.0,100,.7,0],"wood":["木製",8,1.15,35,.45,1],"mesh":["金屬網",12,1.55,60,.85,2],"steel":["強化鋼",22,2.1,100,.6,3],"glass":["玻璃",20,1.8,75,.95,3],"wall":["混凝土牆",18,2.2,100,.0,2]}
 const THEMES={"forest":"自然森林","modern":"現代生態","prehistoric":"史前探險"}
 const PALETTES={"forest":["775a3d","52704c","d4ba8a"],"modern":["637a83","b2c9bf","e0e6d9"],"prehistoric":["9a6541","a88b4e","e1b773"]}
+const CLIMATE=["climate_heater","climate_cooler","rain_shelter","climate_rest","climate_lamp"]
 const PROPS={
+"climate_heater":["棲地加熱器",56,"thermal"],"climate_cooler":["棲地降溫器",62,"thermal"],"rain_shelter":["防雨棚",38,"shelter"],"climate_rest":["保暖休息屋",52,"shelter"],"climate_lamp":["園區照明",25,"decor"],
 "rope_high":["高架繩索", 36, "arboreal"],
 "tree_bridge":["樹間吊橋", 46, "arboreal"],
 "climb_tower":["複合攀爬塔", 58, "arboreal"],
@@ -28,6 +30,6 @@ const PAGES=[["grass","jungle","desert","alpine","mud","snow","leaf"],["ball","l
 static func group(kind:String)->String:
 	return PROPS.get(kind,["",0,"decor"])[2]
 static func public_prop(kind:String)->bool:
-	return kind in PAGES[2] or kind in PAGES[4] or kind in PAGES[5] or kind in PAGES[6] or kind in PAGES[7]
+	return kind=="climate_lamp" or kind in PAGES[2] or kind in PAGES[4] or kind in PAGES[5] or kind in PAGES[6] or kind in PAGES[7]
 static func theme(value:Variant)->String:
 	return str(value) if THEMES.has(value) else "forest"

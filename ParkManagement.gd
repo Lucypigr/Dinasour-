@@ -43,8 +43,8 @@ func build_ui(parent: Control):
 	panel.add_child(col)
 	var bar:=HBoxContainer.new()
 	park.ux.row_scroll(col,bar)
-	for i in 8:
-		button(bar,["動物","棲地","遊客","警告","員工","繁殖","族群","保育"][i],choose_tab.bind(i))
+	for i in 9:
+		button(bar,["動物","棲地","遊客","警告","員工","繁殖","族群","保育","氣候"][i],choose_tab.bind(i))
 	filter_button=button(bar,"全部",cycle_filter)
 	button(bar,"熱區",toggle_heat)
 	button(bar,"區域",func():close();park.expansion.open())
@@ -87,6 +87,7 @@ func choose_tab(i: int,learning:=true):
 	if learning and park.guide.modal=="management":
 		if i==4:park.guide.learning_event("staff","管理：員工工作量")
 		if i==2:park.guide.learning_event("crowd","管理：遊客需求與道路")
+		if i==8:park.guide.learning_event("climate","管理：查看氣候與三日預報")
 		park.guide.update_guidance()
 
 func cycle_filter():
@@ -166,7 +167,30 @@ func rebuild():
 		5: breeding_page()
 		6: population_page()
 		7: conservation_page()
+		8: climate_page()
 	if listing.get_child_count()==0: row("無資料")
+
+func climate_page():
+	var c=park.climate
+	row(c.summary())
+	if c.readonly():row("劇情／挑戰固定使用原版氣候，保留原獎牌平衡。");return
+	button(listing,"停用動態氣候" if c.enabled else "啟用動態氣候",func():c.set_enabled(not c.enabled);park.persist();rebuild())
+	if not c.enabled and c.schedule.is_empty():
+		row("每季 %d 財務日"%c.days_per_season)
+		button(listing,"增加季節長度",func():c.set_season_length(c.days_per_season+1);park.persist();rebuild())
+		button(listing,"縮短季節長度",func():c.set_season_length(c.days_per_season-1);park.persist();rebuild())
+	for f in c.forecast():row("預報 第%d日 %s季｜%s｜約 %.0f%% 全天"%[f.day,c.SEASONS[c.season(f.day)],c.NAMES[f.kind],f.duration*100])
+	row("每日氣候設備營運 %d（已含於維護）"%c.cost_rate())
+	row("氣溫圖：藍色＝偏冷，綠色＝溫和，紅色＝偏熱（物種適應區間不同）")
+	button(listing,"棲地氣溫熱區",func():select_heat(4))
+	button(listing,"氣候設備建造",func():close();park.ux.open_category("scenery");park.habitat_art.category=13;park.habitat_art.page=0;park.habitat_art.refresh_target();park.habitat_art.update())
+	button(listing,"天氣粒子：開" if c.effects else "天氣粒子：關",func():c.effects=not c.effects;park.persist();rebuild())
+	for cell in c.conditions:row(c.details(cell))
+	for i in park.animals.size():
+		var cell:Vector2i=park.construction.cell(park.animals[i].position)
+		var e:Dictionary=c.local(cell)
+		var pr:Dictionary=c.profiles[park.population.records[i].species]
+		row("%s｜%.1f°C｜適應 %.0f–%.0f°C｜RH %.0f%%"%[park.animal_name(i),e.temperature,pr.low,pr.high,pr.humidity])
 
 func guest_page():
 	var g:Node=park.guests
@@ -568,6 +592,11 @@ func select_staff_zone(n: int,i: int,zones: Array):
 
 func alerts() -> Array[String]:
 	var out: Array[String]=[]
+	if park.climate.active():
+		for c in park.climate.conditions:
+			if park.climate.service_target(c):out.append("氣候設備維修｜"+str(c))
+		for i in park.animals.size():
+			if park.climate.animal(i).score<65:out.append(park.animal_name(i)+"｜氣候不適，建議設置冷暖設備或遮蔽")
 	for i in park.animals.size():
 		var title: String=park.animal_name(i)
 		if park.crisis.escaped(i): out.append(title+"｜逃脫")
@@ -638,6 +667,16 @@ func refresh_heat():
 					else:
 						for x in range(-3,3):
 							for z in range(-2,1):current[Vector2i(x,z)]=category
+			4:
+				for id in park.habitats.regions.size():
+					if not park.habitats.usable(id):continue
+					for c in park.habitats.regions[id].cells:
+						var t:float=park.climate.local(c).temperature
+						current[c]=0 if t<12 else 2 if t>28 else 1
+				for x in range(-3,3):
+					for z in range(-2,1):
+						var c:=Vector2i(x,z);var t:float=park.climate.local(c).temperature
+						current[c]=0 if t<12 else 2 if t>28 else 1
 	if current==heat_snapshot:return
 	heat_snapshot=current
 	for n in heat.get_children():
@@ -649,7 +688,7 @@ func refresh_heat():
 		bins[current[c]].append(park.construction_view.transform_at(park.construction.grounded(park.construction.cell_world(c))+Vector3.UP*.14,Vector3(1.6,.035,1.6)))
 	for i in 3:
 		if bins[i].is_empty():continue
-		var batch:MultiMeshInstance3D=park.construction_view.batch(Color(["83bd75","e0be58","d76a50"][i]))
+		var batch:MultiMeshInstance3D=park.construction_view.batch(Color((["6bb2e0","83bd75","d76a50"] if heat_mode==4 else ["83bd75","e0be58","d76a50"])[i]))
 		batch.reparent(heat)
 		batch.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		park.construction_view.update_group(batch,bins[i])

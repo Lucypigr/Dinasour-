@@ -464,9 +464,12 @@ func choose(g: Dictionary):
 			var duration:float=float(travel[n])
 			var delay:=predicted_wait(c)
 			var projected:float=maxf(0,g.needs[idx]-(duration+delay+2.0)*DECAY[idx]*profile.decay[idx])
-			if g.needs[idx]>=76.0 or projected>=60.0 or not park.economy.can_buy(kind,g,projected):continue
+			var weather_rest:bool=park.climate.active() and facilities[c]=="pavilion" and g.needs[idx]<85.0 and park.climate.guest_discomfort(from)>.23
+			if (not weather_rest and (g.needs[idx]>=76.0 or projected>=60.0)) or not park.economy.can_buy(kind,g,projected):continue
 			if g.age+duration+delay>profile.stay+12.0:continue
 			var score:float=(60.0-projected)*profile.service-duration*.65-delay*1.8+park.economy.price_bonus(kind)+guide_bonus(from,kind,c,"")
+			if park.climate.active() and facilities[c] in ["pavilion","restaurant"]:score+=park.climate.guest_discomfort(from)*12.0
+			if weather_rest:score=maxf(score,10.0-duration*.65-delay*1.8)
 			if score>best_score:
 				best_score=score
 				spot=n
@@ -496,6 +499,7 @@ func choose(g: Dictionary):
 		var view:Dictionary=entry.view
 		var quality:float=view_sample(view).quality
 		var score:float=entry.score-profile.view*maxf(0,quality)*.16+(18.0 if quality<0 else 0.0)-guide_bonus(from,"habitat",view.cell,view.key)
+		if park.climate.active():score+=park.climate.guest_discomfort(view.cell)*15
 		if score<best:best=score;pick=view
 	if not pick.is_empty() and goal(g,pick.cell,"view"):
 		g.view_key=pick.key
@@ -718,7 +722,8 @@ func consume(g: Dictionary) -> bool:
 		g.services+=1
 		service_visits+=1
 		return true
-	if not park.economy.can_buy(kind,g,g.needs[idx]) or g.needs[idx]>=60.0:
+	var weather_rest:bool=park.climate.active() and facilities[g.target]=="pavilion" and g.needs[idx]<85.0 and park.climate.guest_discomfort(g.destination)>.05
+	if not park.economy.can_buy(kind,g,g.needs[idx]) or (g.needs[idx]>=60.0 and not weather_rest):
 		return false
 	if not park.economy.sale(kind,g,g.needs[idx]):
 		return false
@@ -810,7 +815,7 @@ func speed(c: Vector2i) -> float:
 	return (4.2 if park.construction.entrance_cells.has(c) else 1.7)/maxf(1.0,float(occupancy.get(c,0))*0.4)
 
 func admission_interval()->float:
-	var base:float=clampf(5.8-attraction*0.025,3.3,5.8)*park.economy.arrival_factor()
+	var base:float=clampf(5.8-attraction*0.025,3.3,5.8)*park.economy.arrival_factor()*(park.climate.arrival_multiplier() if park.climate!=null else 1.0)
 	# Larger developed zoos can serve more paying visitors. Empty land, closed
 	# gates, poor ratings and unaffordable prices cannot create revenue.
 	if park.capacity.tier()==0:return base
@@ -866,9 +871,11 @@ func step(dt: float):
 		if park.aquarium!=null and park.aquarium.step_guest(g,dt):continue
 		var travelling_entry:bool=park.construction.entrance_cells.has(park.construction.cell(g.node.position)) and g.state not in ["service","view","idle"]
 		if not travelling_entry:g.age+=dt
-		for i in 4:
-			g.needs[i]=maxf(0.0,g.needs[i]-DECAY[i]*dt*EXP.profile(g).decay[i]*(0.0 if travelling_entry else 1.0))
 		var current: Vector2i=park.construction.cell(g.node.position)
+		var exposure:float=park.climate.guest_discomfort(current) if park.climate!=null else 0.0
+		for i in 4:
+			var weather_rate:=1.0+exposure*(.5 if i==1 else .3 if i==3 else .0)
+			g.needs[i]=maxf(0.0,g.needs[i]-DECAY[i]*dt*EXP.profile(g).decay[i]*(0.0 if travelling_entry else 1.0)*weather_rate)
 		var need_min: float=g.needs.min()
 		var e:=experience(g)
 		var experience_dt:=0.0 if travelling_entry else dt
@@ -876,6 +883,7 @@ func step(dt: float):
 		e.clean+=park.staff.public_cleanliness(current)*experience_dt
 		var scenery:float=scenery_at(current)
 		e.scenery+=scenery*experience_dt
+		if exposure>0:g.satisfaction=maxf(0.0,g.satisfaction-experience_dt*exposure*.08)
 		# Scenic enjoyment is earned only while visiting the local area.
 		g.satisfaction=clampf(g.satisfaction+experience_dt*maxf(0,scenery-40)*.002*EXP.profile(g).scenery-experience_dt*EXP.profile(g).comfort*(maxf(0,45-need_min)*0.025+maxi(0,occupancy.get(current,0)-3)*0.15+(100.0-park.staff.public_cleanliness(current))*.012),0,100)
 		if not g.has("aquarium_tour") and not g.leave and g.state!="exit" and g.age>EXP.profile(g).stay+30.0:
@@ -906,6 +914,7 @@ func step(dt: float):
 					var offset:=Vector3(float(g.id%3-1)*.48,0,float(floori(float(g.id)/3.0)%3-1)*.42)
 					g.node.position=g.node.position.move_toward(center+offset,dt*1.4)
 				var quality:=visible_quality(g)
+				if quality>=0 and park.climate.active():quality=maxf(0.0,quality-exposure*12.0)
 				if quality>=0:
 					g.seen+=dt
 					record_observation(g)

@@ -90,7 +90,8 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.1.1"
+const GAME_VERSION="1.3"
+var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
 var slot_mode:=""
@@ -208,6 +209,8 @@ func _ready():
 	add_child(aquarium)
 	rainforest=preload("res://ParkRainforest.gd").new(self)
 	add_child(rainforest)
+	climate=preload("res://ParkClimate.gd").new(self)
+	add_child(climate)
 	progress=preload("res://ParkProgress.gd").new(self)
 	add_child(progress)
 	var first_game:=(save_path==SAVE or slot_mode=="career") and not preview_session and not FileAccess.file_exists(save_path)
@@ -221,7 +224,9 @@ func _ready():
 	guests.draw_facilities()
 	crisis.draw_clinic()
 	research.draw_buildings()
-	if first_game: guide.tutorial.start(true)
+	if first_game:
+		guide.tutorial.start(true)
+		climate.set_enabled(true)
 	terrain_editor.rebuild()
 	construction_view.rebuild()
 	construction_view.show_food(habitat_food,habitat_meat)
@@ -1499,6 +1504,11 @@ func find_facility(i: int,kind: String,allow_broken:=false) -> Variant:
 			if distance < shortest:
 				shortest = distance
 				closest = f
+	if kind=="rest" and climate!=null and climate.active():
+		for f:Vector2i in habitat_art.items:
+			if habitat_art.items[f]!="climate_rest" or habitats.region_at(f)!=id or float(climate.conditions.get(f,100.0))<20:continue
+			var distance:int=absi(f.x-c.x)+absi(f.y-c.y)
+			if distance<shortest:shortest=distance;closest=f
 	if kind=="water" and population.records[i].species in preload("res://ParkSpecies.gd").BIRDS_244:
 		for f in aviary.props:
 			if aviary.props[f]!="bird_bath" or habitats.region_at(f)!=id or not staff.serviceable(f):continue
@@ -1645,6 +1655,7 @@ func refresh():
 	if is_instance_valid(guide) and is_instance_valid(guide.help_button):
 		guide.observe()
 		detail=guide.live_text(detail)
+	if climate.enabled:detail=climate.summary()+"｜"+detail
 	if challenge.is_story():
 		detail="生涯｜"+challenge.CAREER.STORIES[challenge.id].name+"｜"+challenge.CAREER.MEDALS[challenge.medal]+"｜"+challenge.career.hud()+"｜"+detail
 	elif not challenge.id.is_empty():
@@ -1666,6 +1677,7 @@ func set_speed(value: int):
 
 func simulate(dt: float):
 	elapsed += dt
+	climate.step(dt)
 	wetland.step(dt)
 	aquarium.step(dt)
 	rainforest.step(dt)
@@ -1694,6 +1706,7 @@ func _process(delta: float):
 		return
 	clock.advance(delta, simulate)
 	animation_budgeter.update(self,delta)
+	climate.visuals(delta)
 	if watching:
 		track_subject()
 	if clock.speed > 0:
@@ -1775,6 +1788,7 @@ func valid_goal(i: int) -> bool:
 		"water","rest":
 			if b.intent=="water" and population.records[i].species in preload("res://ParkSpecies.gd").BIRDS_244 and aviary.props.get(b.resource)=="bird_bath":
 				return staff.serviceable(b.resource) and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
+			if b.intent=="rest" and climate.active() and habitat_art.items.get(b.resource)=="climate_rest":return float(climate.conditions.get(b.resource,100.0))>=20 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
 			return not relocated[i] or (welfare.facilities.get(b.resource,"")==b.intent and staff.serviceable(b.resource) and (b.intent!="water" or staff.water_available(b.resource)))
 		"social","herd":
 			return b.companion>=0 and same_habitat(i,b.companion) and population.records[i].species==population.records[b.companion].species
@@ -1916,6 +1930,7 @@ func local_animal_indices(i:int)->Array:
 	return range(animals.size())
 
 func move_animal(i: int,target: Vector3,dt: float) -> bool:
+	if climate.active() and brains[i].intent in ["explore","idle","herd","social"]:dt*=float(climate.animal(i).activity)
 	var animal := animals[i]
 	var diff := target-animal.position
 	diff.y=0.0
@@ -2145,7 +2160,8 @@ func step_animal(i: int,dt: float):
 	var bathing:bool=active=="enrich" and habitat_art.items.get(brains[i].resource)=="wallow"
 	var hop:float=absf(sin(float(elapsed)*7.0))*.19 if population.records[i].species=="red_kangaroo" and players[i].current_animation in ["walk","run"] else 0.0
 	visual.position.y=move_toward(visual.position.y,float(visual.get_meta("base_y",0.0))-(.20 if bathing else 0.0)+hop+rainforest.pose(i,active,dt),dt*2.5)
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active in ["rest","tree_rest"],active in ["social","enrich","tree_rest","wet_activity","flight"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0)))
+	var weather:Dictionary=climate.animal(i) if climate.active() else {}
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active in ["rest","tree_rest"],active in ["social","enrich","tree_rest","wet_activity","flight"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0))*float(weather.get("water",1.0)),float(weather.get("energy",1.0)),float(weather.get("damage",0.0)))
 	if brains[i].intent=="explore" and players[i].current_animation=="run":
 		welfare.individuals[i].energy=maxf(0.0,welfare.individuals[i].energy-dt*.28)
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:
@@ -2283,6 +2299,7 @@ func persist():
 	file.set_value("park","aviary",aviary.snapshot())
 	file.set_value("park","aquarium",aquarium.snapshot())
 	file.set_value("park","rainforest",rainforest.snapshot())
+	file.set_value("park","climate",climate.snapshot())
 	file.set_value("park","tutorial_step",guide.step)
 	file.set_value("park","tutorial_v2",guide.tutorial.snapshot())
 	file.set_value("park","progress",progress.snapshot())
@@ -2396,6 +2413,7 @@ func restore():
 	population.reconcile_nests()
 	guests.refresh_views()
 	economy.restore(file.get_value("park","economy",{}))
+	climate.restore(file.get_value("park","climate",{}))
 	research.restore(file.get_value("park","research") if file.has_section_key("park","research") else null)
 	progress.restore(file.get_value("park","progress",{}))
 	ecology.restore(file.get_value("park","ecology",{}))

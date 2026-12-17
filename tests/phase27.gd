@@ -90,7 +90,7 @@ func run():
 				var key:String=b.get_meta("preview_key")
 				seen[key]=true
 				check(b.icon!=null and b.text.contains(str(p.BUILD_CATALOG.PROPS[key][1])) and not str(b.get_meta("description")).is_empty(),"scenery card "+key)
-	check(seen.size()==p.BUILD_CATALOG.PROPS.size(),"all 46 scenery entries")
+	check(seen.size()==p.BUILD_CATALOG.PROPS.size(),"all original and climate scenery entries")
 	var pictures:Dictionary={}
 	for key in seen:
 		var art:String=ux.prop_art(key)

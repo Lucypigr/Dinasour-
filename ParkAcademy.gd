@@ -4,6 +4,7 @@ extends Node
 # id: [group, title, icon, why, instruction, objective, FAQ]
 const GROUPS=["全部","日常照護","經營管理","研究與保育","專業場館","進階建造"]
 const COURSES={
+	"climate":["經營管理","氣候管理","scenery","季節、預報、冷暖設備與遮蔽影響福利及成本。","管理→氣候，檢查三日預報或造景→氣候設備查看地格。","實際開啟氣候管理或選取氣候地格。","新園教學後自動啟用；原劇情維持原設定。"],
 	"staff":["日常照護","員工與派工","staff","飼養、清潔、維修、獸醫各有工作。","管理→員工，查看目前工作量。","開啟員工管理分頁。","沒有員工？先查看成本與空缺，不必立即聘僱。"],
 	"logistics":["日常照護","區域後勤","staff","區域站能縮短來回路程，補給與維護仍需付費。","管理→員工→區域後勤，選一個工作區。","選擇後勤工作區，查看其設定。","原園區設施仍能使用；新站不是免費飼料。"],
 	"welfare":["日常照護","動物福利","animal","七項需求、環境、健康和安全共同決定福利。","點選一隻動物，檢查福利面板。","實際選取個體並顯示福利。","有食槽仍缺食？檢查食性、庫存與通路。"],
@@ -229,6 +230,8 @@ func practice(key:String):
 			park.habitat_art.update()
 		"exhibit":
 			park.market.open()
+		"climate":
+			park.management.open();park.management.choose_tab(8,false)
 		"advanced":
 			park.builder.open()
 	park.refresh()

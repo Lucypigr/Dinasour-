@@ -159,6 +159,7 @@ func income():
 	for k in LABELS:
 		var out:bool=k in ["wages","feed","treatment","clinic_build","crisis_other","upkeep","repairs","goods","construction","acquisitions","research","marketing","principal","interest"]
 		row("%s %s%d"%[LABELS[k],"−" if out else "+",d.get(k,0)],Color("ffb08e") if out else Color("8be2b0"))
+	row("氣候小計（已含於上述，不重複扣款）：建造 %d／水電維護 %d／維修 %d"%[d.get("climate_build",0),d.get("climate_upkeep",0),d.get("climate_repairs",0)])
 	row("近期趨勢：綠營業收入／橘營業支出／藍營業淨利／黃現金流")
 	var chart:=Trend.new()
 	chart.custom_minimum_size.y=125

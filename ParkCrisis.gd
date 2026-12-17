@@ -284,6 +284,11 @@ func finish_capture():
 	park.arrival=1.0
 	done("已成功捕捉，園區恢復營運")
 
+func climate_storm():
+	for e in park.construction.gates:
+		if not closed() or escape.gate!=e:gate_health[e]=maxf(0,condition(e)-30)
+	if not park.construction.gates.is_empty():status="暴風雨造成大門耗損"
+
 func step(dt: float):
 	for uid in immunity.keys():
 		immunity[uid]-=dt
@@ -326,17 +331,17 @@ func step(dt: float):
 		elif escape.capture>0:
 			escape.capture-=dt
 			if escape.capture<=0: finish_capture()
-	storm_time+=dt
-	storm_left=maxf(0,storm_left-dt)
-	if storm_time>=240:
-		storm_time=fmod(storm_time,240)
-		if not park.construction.gates.is_empty():
-			storm_left=20
-			for e in park.construction.gates:
-				if not closed() or escape.gate!=e:
-					gate_health[e]=maxf(0,condition(e)-30)
-			status="暴風雨造成大門耗損"
-	park.sun.light_energy=sun_energy*(.65 if storm_left>0 else 1.0)
+	if park.climate!=null and park.climate.active():
+		storm_left=20.0 if park.climate.storm_now() else 0.0
+	else:
+		storm_time+=dt
+		storm_left=maxf(0,storm_left-dt)
+		if storm_time>=240:
+			storm_time=fmod(storm_time,240)
+			if not park.construction.gates.is_empty():
+				storm_left=20
+				climate_storm()
+		park.sun.light_energy=sun_energy*(.65 if storm_left>0 else 1.0)
 	sample+=dt
 	if sample<8: return
 	var span:=sample

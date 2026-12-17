@@ -147,7 +147,7 @@ func road(c: Vector2i) -> bool:
 
 func walkable(c: Vector2i) -> bool:
 	if park.construction.wet_cells.has(c) or (park.aquarium!=null and park.aquarium.water(c)):return false
-	return logistics.sites.has(c) or road(c) or starter_inside(c) or (c==PREP and prep_built) or (c==REST and rest_built) or park.habitats.usable(park.habitats.region_at(c))
+	return (park.climate!=null and park.habitat_art.items.get(c)=="climate_lamp" and not park.guests.access(c).is_empty()) or logistics.sites.has(c) or road(c) or starter_inside(c) or (c==PREP and prep_built) or (c==REST and rest_built) or park.habitats.usable(park.habitats.region_at(c))
 
 func allowed(a: Vector2i,b: Vector2i) -> bool:
 	if not walkable(a) or not walkable(b) or absi(a.x-b.x)+absi(a.y-b.y)!=1:
@@ -163,6 +163,7 @@ func allowed(a: Vector2i,b: Vector2i) -> bool:
 	if starter_inside(a) or starter_inside(b):
 		return (starter_inside(a) and starter_inside(b)) or ((a==STARTER_GATE and b==Vector2i(-3,1)) or (b==STARTER_GATE and a==Vector2i(-3,1)))
 	var edge: Vector3i = park.habitats.edge(a,b)
+	if park.climate!=null and (park.habitat_art.items.get(a)=="climate_lamp" or park.habitat_art.items.get(b)=="climate_lamp") and (road(a) or road(b)) and not park.construction.fences.has(edge):return true
 	if road(a) and road(b):
 		return not park.construction.fences.has(edge)
 	var ra: int = park.habitats.region_at(a)
@@ -428,6 +429,9 @@ func collect_jobs() -> Array[Dictionary]:
 		var edge:Vector3i=park.crisis.escape.gate
 		var target:Variant=gate_target(edge)
 		if target!=null:result.append({"kind":"capture","target":target,"edge":edge,"priority":240})
+	if park.climate!=null:
+		for c in park.climate.conditions:
+			if park.climate.service_target(c) and park.cash>=REPAIR_COST:result.append({"kind":"filter","target":c,"priority":80})
 	for c in park.rainforest.rooms:
 		if park.rainforest.service_target(c) and same_zone(c,zone) and park.cash>=REPAIR_COST:result.append({"kind":"filter","target":c,"priority":85})
 	for c in park.aquarium.props:
@@ -660,7 +664,7 @@ func job_valid(job: Dictionary) -> bool:
 			var supply:=habitat_supply(id,str(job.get("diet","plant")))
 			return supply.count>0 and supply.total<=supply.threshold
 		"capture":return park.crisis.closed() and park.crisis.escape.repaired and park.crisis.escape.capture<=0 and park.crisis.escape.gate==job.edge and gate_target(job.edge)==c
-		"filter":return (park.wetland.filter_target(c) or park.aquarium.service_target(c) or park.rainforest.service_target(c)) and park.cash>=REPAIR_COST
+		"filter":return (park.wetland.filter_target(c) or park.aquarium.service_target(c) or park.rainforest.service_target(c) or park.climate!=null and park.climate.service_target(c)) and park.cash>=REPAIR_COST
 		"clean": return waste.get(c,0)>0
 		"repair": return park.welfare.facilities.has(c) and condition.get(c,100)<60
 		"water": return park.welfare.facilities.get(c)=="water" and water_stock.get(c,park.welfare.water_capacity(c))<45 and serviceable(c)
@@ -743,7 +747,8 @@ func complete_job(w: Dictionary):
 				for b in park.brains:b.reconsider=0.0
 		"filter":
 			park.cash-=REPAIR_COST;repairs_spent+=REPAIR_COST
-			if park.aquarium.props.has(c):park.aquarium.maintain(c)
+			if park.climate!=null and park.climate.service_target(c):park.climate.maintain(c);park.economy.extras.climate_repairs+=REPAIR_COST
+			elif park.aquarium.props.has(c):park.aquarium.maintain(c)
 			elif park.rainforest.rooms.has(c):park.rainforest.maintain(c)
 			else:park.wetland.clean(c)
 		"clean":

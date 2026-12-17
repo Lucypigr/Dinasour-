@@ -166,3 +166,10 @@
 - 亞馬遜牛奶蛙：[San Francisco Zoo](https://www.sfzoo.org/animals-exhibits/a-to-z/amazon-milk-frog/)、[Cleveland Metroparks](https://resourcelibrary.clevelandmetroparks.com/animals/12)；雨林、昆蟲食、攀爬與跳躍。
 - 白唇樹蛙：[Queensland Government](https://www.qld.gov.au/environment/plants-animals/animals/discovering-wildlife/frogs/white-lipped-tree-frog)；暖濕熱帶、樹棲、昆蟲食。
 - 染色箭毒蛙：[San Diego Zoo poison frog](https://animals.sandiegozoo.org/animals/poison-frog)；雨林底層、日間活動、昆蟲食，與兩種樹蛙的活動時間和環境區分。卵→幼體是既有簡化繁殖流程，不新增蝌蚪生命階段。
+
+## Phase 30｜動態季節與氣候（2026-12-17）
+- 115 種氣候設定各自使用原物種溫度資料或顯式基礎溫度（`ParkClimateProfiles.gd`），按物種、棲地、寒帶／乾旱／濕潤適應及原展示箱、水族館設定區分。逐種定性棲地參考見本文件之前階段。
+- [AZA Jaguar Care Manual](https://assets.speakcdn.com/assets/2332/aza_jaguar_care_manual.pdf#page=17)：環境應適合物種，管理冷熱壓力，提供遮蔭及防護。
+- [Merck Veterinary Manual – Housing of Reptiles](https://www.merckvetmanual.com/all-other-pets/reptiles/housing-of-reptiles)：多數爬蟲類依環境溫度調節體溫，使用冷暖區與遮蔭。
+- [Reptile welfare assessment literature review](https://pmc.ncbi.nlm.nih.gov/articles/PMC12571689/)：環境溫度梯度、濕度、照明週期與躲藏位置均影響福利評估。
+- 溫度帶、濕度帶、遮蔭權重、季節天氣機率、財務日長、用電及維護價格為遊戲參數，不是獸醫照護閾值；史前物種氣候偏好一律標示推測。

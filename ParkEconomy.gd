@@ -7,7 +7,7 @@ const MAX_PRICE := {"ticket":24,"food":18,"drink":14,"souvenir":20}
 const LABEL := {"ticket":"門票","food":"餐飲","drink":"飲料","souvenir":"紀念品"}
 const GOODS := {"food":2,"drink":1,"souvenir":3}
 const UPKEEP := {"food":4,"drink":3,"toilet":2,"bench":1,"bin":1,"restaurant":8,"souvenir":4,"pavilion":2,"education":3}
-const CATEGORIES := ["tickets","donations","shops","construction","feed","wages","repairs","goods","upkeep","acquisitions","research","crisis","animal_sales","grants","attempts","refused","food_sales","drink_sales","souvenir_sales","sponsor","marketing","borrowed","principal","interest","refunds","treatment","clinic_build"]
+const CATEGORIES := ["tickets","donations","shops","construction","feed","wages","repairs","goods","upkeep","acquisitions","research","crisis","animal_sales","grants","attempts","refused","food_sales","drink_sales","souvenir_sales","sponsor","marketing","borrowed","principal","interest","refunds","treatment","clinic_build","climate_build","climate_upkeep","climate_repairs"]
 # All amounts are fictional game currency, not real lending terms.
 const LOANS=[{"name":"小型營運貸款","amount":150,"fee":12,"days":3,"income":0},
 	{"name":"中型擴建貸款","amount":350,"fee":35,"days":5,"income":60},
@@ -21,7 +21,7 @@ const CONTRACTS=[{"name":"高動物福利園區","reward":90,"days":3},
 	{"name":"家庭友善園區","reward":75,"days":3},{"name":"瀕危動物保育","reward":120,"days":5},
 	{"name":"多樣化物種園區","reward":110,"days":5},{"name":"史前動物教育","reward":100,"days":4},
 	{"name":"優質遊客服務","reward":85,"days":4}]
-var extras:Dictionary={"food_sales":0,"drink_sales":0,"souvenir_sales":0,"sponsor":0,"marketing":0,"borrowed":0,"principal":0,"interest":0,"refunds":0,"treatment":0,"clinic_build":0}
+var extras:Dictionary={"food_sales":0,"drink_sales":0,"souvenir_sales":0,"sponsor":0,"marketing":0,"borrowed":0,"principal":0,"interest":0,"refunds":0,"treatment":0,"clinic_build":0,"climate_build":0,"climate_upkeep":0,"climate_repairs":0}
 var facility_stats:Dictionary={}
 var budgets:Dictionary={}
 var limits:Dictionary={}
@@ -42,6 +42,8 @@ var grants := 0
 var upkeep_paid := 0
 var upkeep_debt := 0
 var accrued := 0.0
+var climate_accrued:=0.0
+var climate_debt:=0
 var attempts := 0
 var refused := 0
 var day := 1
@@ -154,6 +156,7 @@ func upkeep_rate() -> int:
 		amount+=ceili(park.aviary.walls.size()/16.0)+ceili(park.aviary.roofs.size()/24.0)+ceili(park.aviary.props.size()/4.0)
 	if park.aquarium!=null:amount+=ceili(park.aquarium.tanks.size()/16.0)+ceili(park.aquarium.props.size()/2.0)+ceili(park.aquarium.tunnels.size()/6.0)
 	if park.rainforest!=null:amount+=park.rainforest.upkeep()
+	if park.climate!=null:amount+=park.climate.cost_rate()
 	for r in park.population.records: amount+=int(park.population.profile(r).get("upkeep",0))
 	return amount
 
@@ -162,6 +165,9 @@ func settle_debt():
 	upkeep_debt-=payment
 	park.cash-=payment
 	upkeep_paid+=payment
+	var share:=mini(climate_debt,payment)
+	climate_debt-=share
+	extras.climate_upkeep+=share
 
 func step(dt: float):
 	# No charges accrue while paused or outside simulation.
@@ -170,6 +176,7 @@ func step(dt: float):
 		var chunk:=minf(remaining,DAY_SECONDS-day_time)
 		day_time+=chunk
 		accrued+=upkeep_rate()*chunk/DAY_SECONDS
+		if park.climate!=null:climate_accrued+=park.climate.cost_rate()*chunk/DAY_SECONDS
 		advance_finance(chunk)
 		remaining-=chunk
 		settle_debt()
@@ -177,6 +184,9 @@ func step(dt: float):
 			var bill:=floori(accrued+0.000001)
 			accrued=maxf(0.0,accrued-bill)
 			upkeep_debt+=bill
+			var climate_bill:=mini(bill,floori(climate_accrued+.000001))
+			climate_accrued=maxf(0,climate_accrued-climate_bill)
+			climate_debt+=climate_bill
 			settle_debt()
 			settle_loan_day()
 			settle_contracts()
@@ -191,7 +201,7 @@ func step(dt: float):
 
 func snapshot() -> Dictionary:
 	return {"finance":{"extras":extras.duplicate(),"facility":facility_stats.duplicate(true),"budgets":budgets.duplicate(),"limits":limits.duplicate(),"loan":loan.duplicate(),"next_loan_day":next_loan_day,"campaign":campaign.duplicate(),"cooldowns":cooldowns.duplicate(),"contracts":contracts.duplicate(true),"education":education_visits},"prices":prices.duplicate(),"goods":goods_cost,"upkeep":upkeep_paid,"debt":upkeep_debt,
-		"accrued":accrued,"acquisitions":acquisitions,"research":research_spent,"crisis":crisis_spent,"animal_sales":animal_sales,"grants":grants,"attempts":attempts,"refused":refused,"day":day,"time":day_time,
+		"accrued":accrued,"climate_accrued":climate_accrued,"climate_debt":climate_debt,"acquisitions":acquisitions,"research":research_spent,"crisis":crisis_spent,"animal_sales":animal_sales,"grants":grants,"attempts":attempts,"refused":refused,"day":day,"time":day_time,
 		"baseline":baseline.duplicate(),"history":history.duplicate(true)}
 
 func integer(data: Dictionary,key: String,fallback: int=0) -> int:
@@ -216,6 +226,8 @@ func restore(data: Variant):
 	grants=integer(data,"grants")
 	upkeep_paid=integer(data,"upkeep")
 	upkeep_debt=integer(data,"debt")
+	climate_debt=mini(upkeep_debt,integer(data,"climate_debt"))
+	climate_accrued=clampf(float(data.get("climate_accrued",0.0)),0.0,10000.0)
 	attempts=integer(data,"attempts")
 	refused=mini(attempts,integer(data,"refused"))
 	day=maxi(1,integer(data,"day",1))

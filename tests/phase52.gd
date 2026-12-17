@@ -96,7 +96,7 @@ func run():
 	var animals:int=p.animals.size()
 	var topo:Dictionary=p.construction.snapshot()
 	g.open_academy()
-	check(a.lesson_index.get_child_count()==A.COURSES.size() and A.COURSES.size()==17,"all 17 optional courses visible")
+	check(a.lesson_index.get_child_count()==A.COURSES.size() and A.COURSES.size()==18 and A.COURSES.has("climate"),"all original 17 and climate optional courses visible")
 	a.search.text="展示箱";a.search.text_changed.emit(a.search.text);await frames()
 	check(a.lesson_index.get_child_count()>=1 and a.lesson_index.get_child_count()<A.COURSES.size(),"search filters real course list")
 	a.search.text="";a.group.select(4);a.rebuild()
