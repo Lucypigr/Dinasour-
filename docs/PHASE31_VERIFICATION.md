@@ -41,4 +41,10 @@
 - 兩個真實 V1.3 存檔（瀏覽器付費食槽/補料的2隻水豚、28日/25動物大型園區）各12 PASS（現金、帳本、存貨、族譜、員工、經濟、氣候 RNG、建造和續玩保存）；原始存檔未修改。前者 Chromium 同源 IndexedDB 實際 V1.3→V1.4 建園、存檔、重新載入、補料，原 slot ID 不變。現金696／飼料3／帳本[8,0,60,12]→續玩後696／4／[20,0,60,24]，遊戲鐘6.97→17.97秒。[小園存檔](phase31/release/save-web.txt)、[大型園](phase31/release/save-large.txt)、[檢查腳本](phase31/release/save-check.gd.txt)。
 - 最終 54 套 8126 PASS／0 FAIL／0 SCRIPT ERROR（原8124＋2觸控入口回歸；Phase55 224 PASS），Godot 4.7.2 import、smoke、Web export 皆通過。獨立 Web PCK Phase54 148＋Phase55 224 共372 PASS。候選 PCK SHA256 e233c42e4502624da9f9b03301e0b0fb90e5e338ffe301afdc2019a0e610d56d，18,298,948 bytes；正式資產需部署後另核對。[完整回歸](phase31/release/regression.txt)。
 - 實際 Chromium 159 WebGL2（Chrome for Testing，SwiftShader，手機尺寸觸控模擬，非 iPhone 真機）同源從V1.3建園/付費建食槽與補料→V1.4同一存檔續玩→最終候選動物→百科→專屬動作選單。在932×430 橫向點選嗅聞、390×844 直向點選理毛，兩者畫面標示原創骨架動作；返回園區正常，無瀏覽器腳本錯誤。保留原 UI/容量。證據：[舊版建造補料](phase31/release/web-base-stock.jpg)、[新版同存檔](phase31/release/web-candidate-slots.jpg)、[續玩](phase31/release/web-release-resumed.jpg)、[橫向嗅聞](phase31/release/web-release-sniff-landscape.jpg)、[直向理毛](phase31/release/web-release-groom-portrait.jpg)、[直向返回園區](phase31/release/web-release-portrait-park.jpg)。
-- 本機發布門檻全數通過，授權合併 main；正式 Pages／遠端 CI 尚待核對。
+- 本機發布門檻全數通過，依授權合併 main。
+
+## 正式部署結果（V1.4 已發布）
+- 程式 main [488e194](https://github.com/Lucypigr/Dinasour-/commit/488e194b949aa6a1e2f72b3aa13ab713c8da59f2)，[Pages run 50124680394](https://github.com/Lucypigr/Dinasour-/actions/runs/50124680394) SUCCESS；[CI run 50124680528](https://github.com/Lucypigr/Dinasour-/actions/runs/50124680528) SUCCESS，原始工作日誌核對8126 PASS／0 FAIL／0實際腳本錯誤（Godot import/startup smoke亦成功）。
+- 正式網址 https://lucypigr.github.io/Dinasour-/ 版本檔 V1.4/Phase31，正式 PCK SHA256 f9390cd66b5c432cb32726d4d0286d2970c22a1a6de2c41fa11f9ae84f8c7790、18,234,936 bytes；HTML/config、version.json 與下載 PCK 一致。正式PCK隔離重驗 Phase54 148 PASS＋Phase55 224 PASS，共372 PASS。
+- 正式網址原始下載資產（非候選本地編譯資產）由本地 HTTP 供給 Chromium 159 WebGL2/SwiftShader，實際同源續玩、932×430 觸控「嗅聞」及390×844 觸控「理毛」，零瀏覽器腳本錯誤。[正式首頁](phase31/release/web-official-title.jpg)、[正式橫向](phase31/release/web-official-sniff-landscape.jpg)、[正式直向](phase31/release/web-official-groom-portrait.jpg)。瀏覽器模擬不等同iPhone實機。
+- Phase31 結束，不啟動 Phase32；剩餘美術與真機量測列後續清單。

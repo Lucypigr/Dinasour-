@@ -5,9 +5,9 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
-## Phase 31｜V1.4 動物行為、骨架動畫與生態生命感（2026-12-18）— 正式發布驗收
+## Phase 31｜V1.4 動物行為、骨架動畫與生態生命感（2026-12-18）— 已正式發布
 - 基準 V1.3 main c955d40／程式 a5dcfdf；候選 447bff5，115 種、18 課、6 劇情、原氣候/經營/存檔保持。15 種骨架48原創曲線衍生手勢、共用走跑步速/相位/平滑切換、16種蒙皮貼地比例修正、實際狀態手勢/觀察跟隨/最近8筆行為。入口園區選取動物、動物→百科→「專屬動作」。唯一發布修復：原長工具列尾端新手勢改為起始處可見的選單，保留原3D視窗高度。
-- 原8124 PASS及六生涯金牌安全；最終54套8126 PASS／0 FAIL／0 SCRIPT ERROR（+2），獨立 PCK 372 PASS、Godot import/smoke/Web export、Chromium 直橫向實際觸控進入動作選單通過；正式部署狀態見 [驗收](docs/PHASE31_VERIFICATION.md)。28日同種子完整營運淨利3435→3733，現金6574→10307、四季獲利、期末福利84.78/78.40、零患病/債務/閉園，三隻為自然壽終；兩份V1.3真實舊檔各12 PASS，Web IndexedDB同源續玩。未改經濟參數或容量。
+- 原8124 PASS及六生涯金牌安全；最終54套8126 PASS／0 FAIL／0 SCRIPT ERROR（+2），獨立 PCK 372 PASS、Godot import/smoke/Web export、Chromium 直橫向實際觸控進入動作選單通過；程式 main 488e194、Pages 50124680394 SUCCESS、CI 50124680528 SUCCESS／8126 PASS，正式PCK 18,234,936 bytes SHA256/HTML/版本檔一致，獨立372 PASS、正式下載資產 Chromium 直橫向重驗成功。 [驗收](docs/PHASE31_VERIFICATION.md)。28日同種子完整營運淨利3435→3733，現金6574→10307、四季獲利、期末福利84.78/78.40、零患病/債務/閉園，三隻為自然壽終；兩份V1.3真實舊檔各12 PASS，Web IndexedDB同源續玩。未改經濟參數或容量。
 - 使用者明確結束額外美術精修。待後續美術最佳化（不阻擋V1.4）：剩餘全身專屬動畫、IK/腳部滑步穿模、個別模型細節及100種逐種渲染品質、深層行為；iPhone Safari 真機FPS/記憶體/觸控仍待驗。停止擴充Phase31；未經新指示不開發Phase32。
 
 ## Phase 30｜V1.3 季節、氣候與動態環境系統（2026-12-17）— 已發布
