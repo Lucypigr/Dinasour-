@@ -90,8 +90,16 @@ func run():
  check(history.size()>1 and history.size()<=8,"bounded actual behavior record")
  p.set_speed(0)
  check(p.players[0].speed_scale==0,"pause preserves motion freeze")
- p.guide.open_gallery();p.guide.select_dino("lion");p.guide.play_clip("p31_display")
- check(p.guide.gallery_model.get_meta("animation_player").current_animation=="p31_display","real observation room previews original action")
+ p.guide.open_gallery();p.guide.select_dino("lion")
+ var selector:OptionButton=p.guide.gesture_selector
+ var display_index:=-1
+ for idx in selector.item_count:
+  if selector.get_item_metadata(idx)=="p31_display":display_index=idx
+ check(selector.visible and selector.item_count==5 and display_index>0,"representative gestures are available at start of touch toolbar")
+ if display_index>0:selector.select(display_index);selector.item_selected.emit(display_index)
+ check(p.guide.gallery_model.get_meta("animation_player").current_animation=="p31_display","real observation room selector previews original action")
+ p.guide.select_dino("deer")
+ check(not selector.visible,"species without authored gestures has no empty selector")
  p.guide.close_gallery();p.persist()
  check(FileAccess.file_exists(p.save_path),"save remains available")
  print("RESULT failures=",fails)

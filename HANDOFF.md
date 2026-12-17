@@ -5,10 +5,10 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
-## Phase 31｜V1.4 動物行為、骨架動畫與生態生命感（2026-12-18）— 候選，未發布
-- 基準 main c955d40（程式 a5dcfdf），115 物種、18 課、6 劇情、原氣候/經營/存檔保留。新增 15 種骨架 48 個原創曲線衍生手勢、共用走跑步速/相位/平滑切換、16 種蒙皮貼地比例修正、實際狀態手勢/觀察跟隨/最近 8 筆行為。入口為園區選取動物、圖鑑→3D 觀察室。核心 ParkAnimalExpression.gd、ParkAnimalActionData.gd、ParkModelFit.gd、Park.gd。
-- 最終 54 套 8124 PASS／0 FAIL／0 SCRIPT ERROR，6 生涯金牌安全，Godot 4.7.2 import/smoke/Web export、獨立 PCK 222 PASS。 [驗收及前後對照圖影片](docs/PHASE31_VERIFICATION.md)。
-- 尚未完整：新專屬全身動作/足部 IK、獨立進階行為鏈、全115種逐種視覺驗證、正式 WebGL2觸控／iPhone實機；80 動物隔離 headless P95 20.776→17.809ms、p50 11.433→12.215ms；尚未驗證實際渲染效能。保持容量與正式 V1.3，不合併 main；下一步補齊 Phase31，禁止提前 Phase32。
+## Phase 31｜V1.4 動物行為、骨架動畫與生態生命感（2026-12-18）— 正式發布驗收
+- 基準 V1.3 main c955d40／程式 a5dcfdf；候選 447bff5，115 種、18 課、6 劇情、原氣候/經營/存檔保持。15 種骨架48原創曲線衍生手勢、共用走跑步速/相位/平滑切換、16種蒙皮貼地比例修正、實際狀態手勢/觀察跟隨/最近8筆行為。入口園區選取動物、動物→百科→「專屬動作」。唯一發布修復：原長工具列尾端新手勢改為起始處可見的選單，保留原3D視窗高度。
+- 原8124 PASS及六生涯金牌安全；最終54套8126 PASS／0 FAIL／0 SCRIPT ERROR（+2），獨立 PCK 372 PASS、Godot import/smoke/Web export、Chromium 直橫向實際觸控進入動作選單通過；正式部署狀態見 [驗收](docs/PHASE31_VERIFICATION.md)。28日同種子完整營運淨利3435→3733，現金6574→10307、四季獲利、期末福利84.78/78.40、零患病/債務/閉園，三隻為自然壽終；兩份V1.3真實舊檔各12 PASS，Web IndexedDB同源續玩。未改經濟參數或容量。
+- 使用者明確結束額外美術精修。待後續美術最佳化（不阻擋V1.4）：剩餘全身專屬動畫、IK/腳部滑步穿模、個別模型細節及100種逐種渲染品質、深層行為；iPhone Safari 真機FPS/記憶體/觸控仍待驗。停止擴充Phase31；未經新指示不開發Phase32。
 
 ## Phase 30｜V1.3 季節、氣候與動態環境系統（2026-12-17）— 已發布
 - 基準92140e1／交接2033904。新自由經營教學後自動啟用；舊檔管理→氣候自行啟用，原挑戰/劇情及教學保留原平衡。115種、五章17步、原全部經營功能保留；園長學院新增氣候管理（18課）。核心 ParkClimate.gd、ParkClimateProfiles.gd、ParkClimateFont.gd。

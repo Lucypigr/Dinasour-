@@ -1,4 +1,4 @@
-# Phase 31｜V1.4 動物行為、骨架動畫與生態生命感（候選／未發布）
+# Phase 31｜V1.4 動物行為、骨架動畫與生態生命感（候選驗收與正式發布）
 台灣日期 2026-12-18；基準 main c955d40（Phase 30 程式 a5dcfdf，正式 V1.3）。本分支不提前啟動 Phase 32。
 
 ## 玩家入口
@@ -19,18 +19,26 @@
 - [15 種前／後對照圖](phase31/gesture-comparison.jpg)：同場景、相機與光線，左為既有基底動作、右為新骨架曲線。
 - [30 秒前／後動作對照影片](phase31/gesture-comparison.mp4)：240 張真實 Godot Compatibility 畫面，8fps 取樣、統一比較相位，並非每個動作的實時完整播放或 iPhone 影片。
 - [修正前模型診斷](phase31/pre-fit-diagnostic.jpg)：未校正的縮小、浮空或偏大外觀。校正後對照圖可見改善。工具 tools/visual_phase31.gd、tools/audit_phase31_fit.gd；原生軟體 GPU 渲染，未用生成圖片。
-- 圖鑑預覽在真實 Park 場景呼叫原有觀察室入口，測試確認播放所選新骨架動作；未做實際手指事件驗收。
+- 圖鑑預覽在真實 Park 場景呼叫原有觀察室入口，候選測試確認播放所選新骨架動作；後續正式發布驗收見下方。
 
-## 回歸、匯出與經營
+## 初次候選回歸、匯出與經營
 - Godot 4.7.2 import、headless smoke、Web release export：通過；完整 54 套 8124 PASS／0 FAIL／0 SCRIPT ERROR（7902 + 222）。最終獨立匯出 PCK 執行 Phase55 222 PASS。
 - 6 劇情 gold 驗證皆 medal=3 / safe=true（沿用既有真實可達經營測試）。
 - [回歸](phase31/regression.txt)、[生涯金牌](phase31/career-gold.txt)、[效能](phase31/benchmark.txt)。
 - Web PCK 18,273,288 bytes，SHA256 0048fbac41fb4a5600e2440aedc02747eae55947b849e0b3fdc6fbe20dbe40a9。不是正式 Pages PCK。
 - 24／48／80 動物同種子混合配置、固定 30Hz 模擬、Godot headless 240 個步進樣本，記錄模擬步進 ms 以及 Godot static memory；非 FPS／實機記憶體，亦非渲染效能。測量原始數據保留於 benchmark.txt，既有容量未提高。
 
-## 正式發布阻擋與下一步
+## 後續美術／實機最佳化清單（不阻擋 V1.4）
 - 48 為原創手勢曲線疊加，未完成完整翻滾、抓癢、各物種全身睡眠/育幼等新專屬動畫與足部鎖定/IK；其餘 100 種僅共用架構，尚無逐個實際渲染品質證據。
 - 深化現有真實交互的可見表現，但尚未交付完整獨立的追蹤捕獵、專屬親代姿態或每物種專用互動鏈；經營機制不變。行為紀錄非跨存檔。
-- 未完成正式 WebGL2 互動與手機觸控／iPhone Safari 量測；本機瀏覽器無可用執行檔，下載受限。實際原生渲染及 PCK 不能代替 Web 或實機。
+- iPhone Safari 真機 FPS、記憶體、觸控、耗電仍待實機；下方 Chromium WebGL2 為模擬觸控，不是 iPhone 真機。
 - 初次並行負載量測 80 隻 P95 24.418→30.606 ms；最終逐次隔離重測結果 24/48/80 隻 P95 5.103→5.129、12.187→12.101、20.776→17.809 ms；中位數分別 2.675→2.768、6.254→6.762、11.433→12.215 ms，記憶體增加約 0.94 MB。尾延遲波動未能證明高容量退化，但未宣稱全面效能提升，仍須實際渲染及正式容量量測。
-- 候選分支保存程式及驗收證據；不合併 main、不觸發正式 Pages，保留 V1.3。下一步僅 Phase 31 補齊上述品質／互動／效能門檻，再發布。
+- 2026-12-18 使用者明確結束 Phase 31 額外美術精修；上述進階動畫、IK、個別模型及更深行為移至後續美術最佳化清單，不擴張本階段、不提前 Phase32。保留48個原創曲線衍生手勢及16種原模型校正。
+
+## 2026-12-18｜正式發布門檻補驗（使用者縮減額外美術範圍）
+- 基準候選 `447bff5`，程式原完整 54 套 8124 PASS；不新增物種、骨架、美術、行為或經濟系統。本次唯一發布阻礙修正：手機尺寸下新動作原排列於長工具列尾端，改成工具列起始處可點擊的「專屬動作」選單（只顯示有新動作之物種）。初試額外一列壓縮小螢幕，Phase16/18/27 驗收抓到既有版面回歸；已撤回該方式、改為同高度選單，三套受影響測試重驗通過。Phase55 真實選單觸發、無動作物種隱藏各一項新斷言，保留原預覽驗證。
+- 28 日同配置同種子，V1.3／V1.4 候選兩版各重新從零執行既有 tools/finance_phase30.gd，皆 exit 0、帳目相符、無欠款/閉園/期末患病。淨利 3435→3733（+298，+8.68%），現金 6574→10009／10307；四季獲利 1306/808/722/599→1306/1093/763/571，虧損日 3→0，期末福利平均/最低 83.83/76.80→84.78/78.40，每日平均福利最低 78.54→79.84。三隻自然壽終均核對生命歷程；中途疾病保留（單日最高 6→5），不保證所有配置必然獲利，未調整任何經濟平衡參數。前9日逐日一致，之後正常模擬行為分歧。最終僅改觀察室 UI，不影響已完成的營運比較。[V1.3 原始數據](phase31/release/finance-base.json)、[V1.4 原始數據](phase31/release/finance-candidate.json)。
+- 兩個真實 V1.3 存檔（瀏覽器付費食槽/補料的2隻水豚、28日/25動物大型園區）各12 PASS（現金、帳本、存貨、族譜、員工、經濟、氣候 RNG、建造和續玩保存）；原始存檔未修改。前者 Chromium 同源 IndexedDB 實際 V1.3→V1.4 建園、存檔、重新載入、補料，原 slot ID 不變。現金696／飼料3／帳本[8,0,60,12]→續玩後696／4／[20,0,60,24]，遊戲鐘6.97→17.97秒。[小園存檔](phase31/release/save-web.txt)、[大型園](phase31/release/save-large.txt)、[檢查腳本](phase31/release/save-check.gd.txt)。
+- 最終 54 套 8126 PASS／0 FAIL／0 SCRIPT ERROR（原8124＋2觸控入口回歸；Phase55 224 PASS），Godot 4.7.2 import、smoke、Web export 皆通過。獨立 Web PCK Phase54 148＋Phase55 224 共372 PASS。候選 PCK SHA256 e233c42e4502624da9f9b03301e0b0fb90e5e338ffe301afdc2019a0e610d56d，18,298,948 bytes；正式資產需部署後另核對。[完整回歸](phase31/release/regression.txt)。
+- 實際 Chromium 159 WebGL2（Chrome for Testing，SwiftShader，手機尺寸觸控模擬，非 iPhone 真機）同源從V1.3建園/付費建食槽與補料→V1.4同一存檔續玩→最終候選動物→百科→專屬動作選單。在932×430 橫向點選嗅聞、390×844 直向點選理毛，兩者畫面標示原創骨架動作；返回園區正常，無瀏覽器腳本錯誤。保留原 UI/容量。證據：[舊版建造補料](phase31/release/web-base-stock.jpg)、[新版同存檔](phase31/release/web-candidate-slots.jpg)、[續玩](phase31/release/web-release-resumed.jpg)、[橫向嗅聞](phase31/release/web-release-sniff-landscape.jpg)、[直向理毛](phase31/release/web-release-groom-portrait.jpg)、[直向返回園區](phase31/release/web-release-portrait-park.jpg)。
+- 本機發布門檻全數通過，授權合併 main；正式 Pages／遠端 CI 尚待核對。

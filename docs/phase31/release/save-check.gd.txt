@@ -1,0 +1,42 @@
+extends SceneTree
+var fails:=0
+func check(ok:bool,name:String):
+ print("PASS " if ok else "FAIL ",name)
+ if not ok:fails+=1
+func _initialize():call_deferred("run")
+func run():
+ var src:=OS.get_environment("P31_OLD_SAVE")
+ var cfg:=ConfigFile.new()
+ if cfg.load(src)!=OK:quit(2);return
+ var slots=preload("res://ParkSaveSlots.gd")
+ check(slots.valid(cfg),"strict V1.3 source save validation")
+ var path:="user://phase31-cross-version.cfg"
+ if cfg.save(path)!=OK:quit(2);return
+ var p:Node=load("res://Park.tscn").instantiate()
+ p.save_path=path;root.add_child(p);p.set_process(false);p.performance_mode.set_process(false);p.set_speed(0)
+ var old_pop:Dictionary=cfg.get_value("park","population")
+ var old_staff:Dictionary=cfg.get_value("park","staff")
+ var old_econ:Dictionary=cfg.get_value("park","economy")
+ var old_climate:Dictionary=cfg.get_value("park","climate")
+ var new_pop:Dictionary=p.population.snapshot()
+ var new_staff:Dictionary=p.staff.snapshot()
+ var new_econ:Dictionary=p.economy.snapshot()
+ var new_climate:Dictionary=p.climate.snapshot()
+ check(p.cash==cfg.get_value("park","cash") and p.ledger==cfg.get_value("park","ledger"),"cash and ledger intact")
+ check(p.stock==cfg.get_value("park","stock") and p.site==cfg.get_value("park","site"),"feeder/site and stock intact")
+ check(new_pop.records==old_pop.records and new_pop.births==old_pop.births and new_pop.deaths==old_pop.deaths,"animal records, genes, births/deaths intact")
+ check(new_pop.eggs==old_pop.eggs and new_pop.next==old_pop.next,"egg/pregnancy and next ID intact")
+ check(new_staff.workers.map(func(w):return [w.id,w.role,w.pay,w.debt])==old_staff.workers.map(func(w):return [w.id,w.role,w.pay,w.debt]),"staff identities/roles/pay intact")
+ check(new_econ.day==old_econ.day and new_econ.history==old_econ.history and new_econ.debt==old_econ.debt,"economy day, history and debt intact")
+ check(new_climate.enabled==old_climate.enabled and new_climate.rng==old_climate.rng and new_climate.schedule==old_climate.schedule and new_climate.condition==old_climate.condition,"climate forecasts, RNG and condition intact")
+ var old_c:Dictionary=cfg.get_value("park","construction")
+ var new_c:Dictionary=p.construction.snapshot()
+ check([old_c.paths.size(),old_c.fences.size(),old_c.gates.size(),old_c.size_index]==[new_c.paths.size(),new_c.fences.size(),new_c.gates.size(),new_c.size_index],"terrain, path/fence/gate counts and land size intact")
+ check(p.animals.size()==old_pop.records.size(),"all live animals reconstructed")
+ for k in 120:p.simulate(.1)
+ p.persist()
+ var again=slots.read(path)
+ check(slots.valid(again),"V1.4 re-save after 12 seconds passes strict validation")
+ check(again.get_value("park","elapsed")>cfg.get_value("park","elapsed"),"simulation continued from original clock")
+ print("RESULT failures=",fails," animals=",p.animals.size()," cash=",p.cash," day=",p.economy.day)
+ p.queue_free();await process_frame;quit(1 if fails else 0)

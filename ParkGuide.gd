@@ -71,6 +71,7 @@ var focus:=Vector3.ZERO
 var clip:="idle"
 var water_buttons:Array[Button]=[]
 var flight_buttons:Array[Button]=[]
+var gesture_selector:=OptionButton.new()
 
 func make_button(parent: Control,caption: String,action: Callable,min_width:=64) -> Button:
 	var btn:=Button.new()
@@ -264,6 +265,15 @@ func build_gallery():
 	var tools:=HBoxContainer.new()
 	tools.alignment=BoxContainer.ALIGNMENT_CENTER
 	park.ux.row_scroll(col,tools)
+	# Keep newly authored gestures reachable at the left of the original toolbar
+	# without reducing the 3D viewport height on small mobile landscapes.
+	gesture_selector.custom_minimum_size=Vector2(116,44)
+	tools.add_child(gesture_selector)
+	gesture_selector.item_selected.connect(func(i):
+		var action:String=str(gesture_selector.get_item_metadata(i))
+		if not action.is_empty():play_clip(action)
+	)
+	gesture_selector.hide()
 	make_button(tools,"左轉",turn.bind(-1))
 	make_button(tools,"右轉",turn.bind(1))
 	make_button(tools,"放大",zoom.bind(1.2))
@@ -284,10 +294,6 @@ func build_gallery():
 	for pair in [["起飛","takeoff"],["拍翅","flap"],["滑翔","glide"],["降落","land"],["停棲","perch"],["求偶","court"],["築巢","nest"],["攀爬","climb"],["跳躍","hop"],["蜿蜒","slither"],["隱藏","hide"]]:
 		var b:=make_button(tools,pair[0],play_clip.bind(pair[1]))
 		b.set_meta("clip",pair[1]);flight_buttons.append(b);b.hide()
-	for action in preload("res://ParkAnimalExpression.gd").LABELS:
-		var name:String="p31_"+action
-		var b:=make_button(tools,preload("res://ParkAnimalExpression.gd").LABELS[action],play_clip.bind(name))
-		b.set_meta("clip",name);flight_buttons.append(b);b.hide()
 	gallery.hide()
 
 func refresh_button():
@@ -971,6 +977,16 @@ func select_dino(key: String):
 	frame_model()
 	for b in water_buttons:b.visible=species in CATALOG.PHASE243 or species in ["capybara","hippo","tapir","great_white_pelican","white_stork"]
 	for b in flight_buttons:b.visible=gallery_model.get_meta("animation_player").has_animation(b.get_meta("clip"))
+	gesture_selector.clear()
+	gesture_selector.add_item("專屬動作")
+	gesture_selector.set_item_metadata(0,"")
+	for action in preload("res://ParkAnimalExpression.gd").LABELS:
+		var name:String="p31_"+action
+		if gallery_model.get_meta("animation_player").has_animation(name):
+			gesture_selector.add_item(preload("res://ParkAnimalExpression.gd").LABELS[action])
+			gesture_selector.set_item_metadata(gesture_selector.item_count-1,name)
+	gesture_selector.select(0)
+	gesture_selector.visible=gesture_selector.item_count>1
 	play_clip("idle")
 
 func frame_model():

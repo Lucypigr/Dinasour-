@@ -1,0 +1,13 @@
+PASS strict V1.3 source save validation
+PASS cash and ledger intact
+PASS feeder/site and stock intact
+PASS animal records, genes, births/deaths intact
+PASS egg/pregnancy and next ID intact
+PASS staff identities/roles/pay intact
+PASS economy day, history and debt intact
+PASS climate forecasts, RNG and condition intact
+PASS terrain, path/fence/gate counts and land size intact
+PASS all live animals reconstructed
+PASS V1.4 re-save after 12 seconds passes strict validation
+PASS simulation continued from original clock
+RESULT failures=0 animals=25 cash=10031 day=29
