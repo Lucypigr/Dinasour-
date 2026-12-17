@@ -1,7 +1,7 @@
 # Phase 30｜V1.3 季節、氣候與動態環境系統
 
 2026-12-17（台灣）。基準程式 main 92140e1，基準交接 20339042。
-本機功能及經營驗收完成；正式 Pages 與 CI 由遠端發布後核對。
+V1.3 已正式發布，程式 main a5dcfdf，Pages 與遠端 CI 成功。
 
 ## 功能與操作
 - 新自由經營：教學完成／略過後啟用。舊檔透過「管理→氣候」手動啟用；六劇情、原三挑戰及主線教學保留原氣候平衡。四季每季7財務日（首次啟用前可調3–21日），晝夜與六種天氣、平滑轉換、三日固定預報和可重載 RNG。
@@ -30,4 +30,10 @@
 - [逐日實際營運數據](phase30/finance.json)。既有實驗容量不得視為普遍驗證或提高上限。
 
 ## 未完成驗收
-iPhone Safari 真機觸控、FPS、耗電、記憶體與長時間遊玩尚未驗；軟體渲染與桌面觸控模擬不能代替真機。正式 Pages 及 CI 遠端結果與正式 PCK 核對另行記錄。
+iPhone Safari 真機觸控、FPS、耗電、記憶體與長時間遊玩尚未驗；軟體渲染與桌面觸控模擬不能代替真機。正式 Pages 及 CI 已核對，見下節。
+
+
+## 正式發布核對（2026-12-17）
+- 程式 commit [a5dcfdf](https://github.com/Lucypigr/Dinasour-/commit/a5dcfdf9b2ffb8965d5850b04021e83b17d5872d)，[Pages run 50083988624 SUCCESS](https://github.com/Lucypigr/Dinasour-/actions/runs/50083988624)，[CI run 50083988647 SUCCESS](https://github.com/Lucypigr/Dinasour-/actions/runs/50083988647)。遠端原始日誌計數 7902 PASS、0 實際 FAIL/SCRIPT ERROR/ERROR。
+- 由正式網址取得 version.json、HTML 與 PCK；版本30 / 1.3、SHA256 75ed92aa0bdbec049c4b7c051fe2efd254a5e889ac6f159226ec7a1faadcb39f、18,205,484 bytes 相符；獨立正式 PCK 148 PASS。相較前版正式 PCK 增56,604 bytes（約0.31%）。
+- 正式下載 HTML/JS/WASM/PCK 完整原資產本地 HTTP 重跑 WebGL2 觸控、新園→略過教學→管理→氣候及直橫向顯示成功；直接 Chromium 連外因環境 ERR_EMPTY_RESPONSE，改用原正式資產，不冒稱 iPhone 檢查。[官方核對](phase30/official.json)、[正式資產直向畫面](phase30/official-web-portrait.jpg)、[橫向畫面](phase30/official-web-landscape.jpg)。

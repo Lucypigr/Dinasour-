@@ -5,12 +5,12 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
-## Phase 30｜V1.3 季節、氣候與動態環境系統（2026-12-17）— 本機發布門檻通過
+## Phase 30｜V1.3 季節、氣候與動態環境系統（2026-12-17）— 已發布
 - 基準92140e1／交接2033904。新自由經營教學後自動啟用；舊檔管理→氣候自行啟用，原挑戰/劇情及教學保留原平衡。115種、五章17步、原全部經營功能保留；園長學院新增氣候管理（18課）。核心 ParkClimate.gd、ParkClimateProfiles.gd、ParkClimateFont.gd。
 - 管理→氣候：四季、晝夜、六天氣、三日預報及 RNG/存檔、熱圖、警告；氣候設備建造五類及真實費用、員工維修，室內和水族館沿用既有環控。外圍季相、地面雨雪、96上限粒子及低畫質特效關閉不改模擬。
 - 53套7902 PASS／0 FAIL／0 SCRIPT ERROR；Godot import/smoke/Web PCK 148 PASS。原六劇情全部金牌安全；原生雙尺寸觸控、實際 Chromium WebGL2 新園教學後進氣候介面，直橫版顯示。
 - 大型合理配置28日 +3435（四季+1306/+808/+722/+599），現金6574→10009，氣候設備1020／維護1344／維修144，末日福利83.83/76.80、零患病/債務/閉園；3隻自然死亡已以保存壽命核對；中途患病/三日虧損保留。既有實驗容量未提高，非普遍真機容量驗證。
-- [驗收/畫面](docs/PHASE30_VERIFICATION.md)、[28日數據](docs/phase30/finance.json)、[回歸](docs/phase30/regression.txt)。遠端 Pages/CI 與正式 PCK 狀態由後續核對紀錄補入；iPhone 真機尚未驗。不得提前開發Phase31。
+- [驗收/畫面](docs/PHASE30_VERIFICATION.md)、[28日數據](docs/phase30/finance.json)、[回歸](docs/phase30/regression.txt)。程式 main a5dcfdf、Pages 50083988624 SUCCESS、CI 50083988647 SUCCESS／7902 PASS；正式 PCK 18,205,484 bytes，SHA256 與 HTML/版本檔一致，獨立148 PASS，正式資產下載至本地 Chromium 直橫向重驗。iPhone 真機尚未驗。不得提前開發Phase31。
 
 ## Phase 29｜V1.2 園長生涯與經營劇情模式（2026-12-16）— 已發布
 - 基準 main `58fadb1`，首頁→園長生涯：六個獨立真實園區，各銅/銀/金三階段，獎牌收藏、重玩、續玩、即時建議、學院課程；原三挑戰、115種、五章17步、17學院課、存檔、容量保持，不發額外資源。核心 `ParkCareer.gd`、`ParkCareerSeed.gd`。

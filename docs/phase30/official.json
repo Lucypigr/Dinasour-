@@ -1,0 +1,19 @@
+{
+  "phase": "30",
+  "version": "1.3",
+  "pck_sha256": "75ed92aa0bdbec049c4b7c051fe2efd254a5e889ac6f159226ec7a1faadcb39f",
+  "asset_stem": "pond-75ed92aa0bdb",
+  "bytes": 18205484,
+  "code_commit": "a5dcfdf9b2ffb8965d5850b04021e83b17d5872d",
+  "pages_run": 50083988624,
+  "pages_conclusion": "success",
+  "ci_run": 50083988647,
+  "official_pck_pass": 148,
+  "official_pck_sha_verified": true,
+  "html_asset_reference_verified": true,
+  "webgl2": "official assets downloaded and served locally because outbound Chromium direct request ERR_EMPTY_RESPONSE; touch create/skip/manage climate, 932x430 and 390x844 display verified",
+  "iphone": false,
+  "ci_conclusion": "success",
+  "remote_regression_pass": 7902,
+  "remote_errors": 0
+}
