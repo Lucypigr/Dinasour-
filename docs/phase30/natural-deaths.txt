@@ -1,0 +1,4 @@
+NATURAL30 {"age":12.0004166666596,"id":1,"limit":12.0,"natural":true,"species":"capybara"}
+NATURAL30 {"age":12.0004166666597,"id":2,"limit":12.0,"natural":true,"species":"capybara"}
+NATURAL30 {"age":12.1104166666597,"id":21,"limit":12.1101968586445,"natural":true,"species":"capybara"}
+AUDIT30 {"deaths":3,"saved_day":28,"verified_natural":3}

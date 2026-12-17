@@ -36,6 +36,14 @@ func run():
  var result:Dictionary={"days":p.economy.day-1,"seasons":seasons.keys(),"weather":weather.keys(),"cash_start":cash,"cash":p.cash,"net":income-cost,"reconciled":p.cash==cash+income-cost,"gear_build":p.economy.extras.climate_build-climate_build_before,"totals":totals,"deaths":p.population.deaths,"rescues":p.crisis.rescues,"sick":p.crisis.sick.size(),"closed":p.crisis.closed(),"departed":p.guests.departed,"satisfied":p.guests.satisfied_departures,"p50_ms":timings[timings.size()/2],"p95_ms":timings[ceili(timings.size()*.95)-1],"daily":rows}
  print("FIN30 ",JSON.stringify(result))
  var last:Dictionary=rows.back()
- var pass_ok:bool=result.days==28 and seasons.size()==4 and result.reconciled and result.net>0 and last.welfare_avg>=70 and result.deaths==0 and not result.closed
+ # Long accelerated parks have natural lifespan deaths; they are not an
+ # environmental failure. Require each recorded death to match its lifespan.
+ var natural:=0
+ for r:Dictionary in p.population.history.values():
+  if r.get("status","")=="死亡" and r.age>=p.population.profile(r).lifespan*lerpf(.9,1.1,r.genes.vitality):natural+=1
+ print("NATURAL30 count=",natural," total=",result.deaths)
+ var minimum_day:float=rows.map(func(r):return float(r.welfare_avg)).min()
+ var pass_ok:bool=result.days==28 and seasons.size()==4 and result.reconciled and result.net>0 and last.welfare_avg>=70 and minimum_day>=70 and last.debt==0 and result.deaths==natural and not result.closed
+ p.persist()
  p.queue_free();await process_frame
  quit(0 if pass_ok else 1)

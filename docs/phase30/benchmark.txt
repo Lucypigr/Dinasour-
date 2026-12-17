@@ -1,2 +1,5 @@
 BENCH30 {"active":false,"animals":20,"guests":38,"p50":6.963,"p95":46.374}
 BENCH30 {"active":true,"animals":20,"guests":36,"p50":8.796,"p95":45.997}
+BASELINE_V1.2 {"active":false,"animals":20,"guests":38,"p50":3.635,"p95":23.802}
+ISOLATED_V1.3 {"active":false,"animals":20,"guests":38,"p50":3.247,"p95":20.502}
+ISOLATED_V1.3 {"active":true,"animals":20,"guests":36,"p50":3.68,"p95":19.621}
