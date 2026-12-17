@@ -1,0 +1,15 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS strict V1.4 source save validation
+PASS cash and ledger intact
+PASS feeder/site and stock intact
+PASS animal records, genes, births/deaths intact
+PASS egg/pregnancy and next ID intact
+PASS staff identities/roles/pay intact
+PASS economy day, history and debt intact
+PASS climate forecasts, RNG and condition intact
+PASS terrain, path/fence/gate counts and land size intact
+PASS all live animals reconstructed
+PASS V1.5 re-save after 12 seconds passes strict validation
+PASS simulation continued from original clock
+RESULT failures=0 animals=2 cash=722 day=1

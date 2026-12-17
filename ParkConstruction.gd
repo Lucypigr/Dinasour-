@@ -39,6 +39,129 @@ const SLOPE_LIMIT := 2
 const CORNERS := [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.ONE]
 var elevations: Dictionary = {}
 var wet_cells:Dictionary={}
+# Layer IDs are outside every legal map. Saved legacy ground coordinates stay unchanged.
+const UPPER_OFFSET:=512
+var decks:Dictionary={} # encoded node -> [height, width, material]
+var curves:Dictionary={} # ground corner IDs with rounded pedestrian trajectories
+var shaped_paths:Dictionary={} # ground node -> width for non-square roads
+var special_edges:Dictionary={} # undirected adjacency lists
+var modules:Dictionary={} # decorative cell -> ordered module records
+var painted:Dictionary={} # local, exterior surface overlays
+
+func upper_node(c:Vector2i)->Vector2i:return c+Vector2i(UPPER_OFFSET,0)
+func is_upper(c:Vector2i)->bool:return c.x>=UPPER_OFFSET+MIN
+func physical_cell(c:Vector2i)->Vector2i:return c-Vector2i(UPPER_OFFSET,0) if is_upper(c) else c
+func walk_world(c:Vector2i)->Vector3:
+	if decks.has(c):
+		var p:=cell_world(physical_cell(c));p.y=float(decks[c][0]);return p
+	return grounded(cell_world(c))
+func walk_cell(p:Vector3)->Vector2i:
+	var c:=cell(p)
+	if decks.is_empty() or p.y<.60:return c
+	var best:=c
+	var score:=walk_world(c).distance_squared_to(p)
+	if absf(p.y-height_at(p))<.55:return c
+	for x in range(-1,2):
+		for z in range(-1,2):
+			var n:=upper_node(c+Vector2i(x,z))
+			if decks.has(n):
+				var dist:=walk_world(n).distance_squared_to(p)
+				if dist<score:score=dist;best=n
+	return best
+func linked(a:Vector2i,b:Vector2i)->bool:return special_edges.get(a,[]).has(b)
+func link(a:Vector2i,b:Vector2i):
+	if not special_edges.has(a):special_edges[a]=[]
+	if not special_edges.has(b):special_edges[b]=[]
+	if not special_edges[a].has(b):special_edges[a].append(b)
+	if not special_edges[b].has(a):special_edges[b].append(a)
+	special_edges[a].sort();special_edges[b].sort()
+func unlink(c:Vector2i):
+	for n in special_edges.get(c,[]):
+		if special_edges.has(n):
+			special_edges[n].erase(c)
+			if special_edges[n].is_empty():special_edges.erase(n)
+	special_edges.erase(c)
+func reserved(c:Vector2i)->bool:
+	if modules.has(c) or decks.has(upper_node(c)) and float(decks[upper_node(c)][0])<4.5:return true
+	if special_edges.is_empty():return false
+	for a in [c,c+Vector2i.LEFT,c+Vector2i.UP,c-Vector2i.ONE,c+Vector2i.RIGHT,c+Vector2i.DOWN,c+Vector2i.ONE,c+Vector2i(1,-1),c+Vector2i(-1,1)]:
+		for b in special_edges.get(a,[]):
+			if not is_upper(a) and not is_upper(b) and absi(a.x-b.x)==1 and absi(a.y-b.y)==1 and Rect2i(a.min(b),Vector2i(2,2)).has_point(c):return true
+	return false
+func diagonal_clear(a:Vector2i,b:Vector2i)->bool:
+	var d:=b-a
+	if absi(d.x)!=1 or absi(d.y)!=1:return false
+	for c in [a,b,a+Vector2i(d.x,0),a+Vector2i(0,d.y)]:
+		if not within_cell(c) or not flat_cell(c) or wet_cells.has(c) or modules.has(c) or protected_path(c) and c!=a and c!=b:return false
+		for e in [Vector3i(c.x,c.y,0),Vector3i(c.x,c.y+1,0),Vector3i(c.x,c.y,1),Vector3i(c.x+1,c.y,1)]:
+			if fences.has(e):return false
+	return true
+func valid_special(a:Vector2i,b:Vector2i)->bool:
+	if not linked(a,b):return false
+	if not is_upper(a) and not is_upper(b):return diagonal_clear(a,b)
+	return (decks.has(a) if is_upper(a) else paths.has(a) or entrance_cells.has(a) or protected_path(a)) and (decks.has(b) if is_upper(b) else paths.has(b) or entrance_cells.has(b) or protected_path(b)) and absi(physical_cell(a).x-physical_cell(b).x)+absi(physical_cell(a).y-physical_cell(b).y)==1 and absf(walk_world(a).y-walk_world(b).y)<=1.51
+
+func bend_points(previous:Vector2i,current:Vector2i,following:Vector2i,lane:=0.0)->Array[Vector3]:
+	var result:Array[Vector3]=[]
+	if not curves.has(current) or is_upper(previous) or is_upper(following) or previous==current or current==following:return result
+	var center:=walk_world(current)+Vector3(lane,0,lane)
+	var direction:Vector3=(walk_world(current)-walk_world(previous)).normalized()
+	var departure:Vector3=(walk_world(following)-walk_world(current)).normalized()
+	if direction.dot(departure)>.995 or direction.dot(departure)<-.95:return result
+	var start:=center-direction*.42
+	var finish:=center+departure*.42
+	for i in range(4):
+		var t:=float(i)/3.0
+		result.append(start.lerp(center,t).lerp(center.lerp(finish,t),t))
+	return result
+
+func advanced_snapshot()->Dictionary:
+	return {"decks":decks.duplicate(true),"curves":curves.duplicate(),"shaped":shaped_paths.duplicate(),"links":special_edges.duplicate(true),"modules":modules.duplicate(true),"painted":painted.duplicate()}
+
+func restore_advanced(value:Variant):
+	decks.clear();curves.clear();shaped_paths.clear();special_edges.clear();modules.clear();painted.clear()
+	if not value is Dictionary:return
+	var dd:Variant=value.get("decks",{})
+	if dd is Dictionary:
+		for c in dd:
+			var row:Variant=dd[c]
+			if decks.size()>=256:break
+			if c is Vector2i and is_upper(c) and within_cell(physical_cell(c)) and row is Array and row.size() in [3,4] and row[0] is float and row[0] in [1.5,3.0,4.5] and row[1] is float and row[1] in [1.0,1.5,1.8] and CATALOG.ROADS.has(row[2]):decks[c]=row.duplicate()
+	var ss:Variant=value.get("shaped",{})
+	if ss is Dictionary:
+		for c in ss:
+			if paths.has(c) and ss[c] is float and ss[c] in [1.0,1.5,1.8]:shaped_paths[c]=ss[c]
+	var cc:Variant=value.get("curves",{})
+	if cc is Dictionary:
+		for c in cc:
+			if shaped_paths.has(c):curves[c]=true
+	var mm:Variant=value.get("modules",{})
+	if mm is Dictionary:
+		for c in mm:
+			if modules.size()>=256:break
+			if c is Vector2i and within_cell(c) and not protected_path(c) and not paths.has(c) and mm[c] is Array:
+				var rows:Array=[]
+				for row in mm[c].slice(0,6):
+					if preload("res://ParkBuildParts.gd").valid_row(row):rows.append(row.duplicate())
+				if not rows.is_empty():modules[c]=rows
+	var pp:Variant=value.get("painted",{})
+	if pp is Dictionary:
+		for c in pp:
+			if painted.size()>=1024:break
+			if c is Vector2i and within_cell(c) and pp[c] in ["grass","mud","jungle","desert","alpine","snow","leaf"]:painted[c]=pp[c]
+	var ll:Variant=value.get("links",{})
+	if ll is Dictionary:
+		for a in ll:
+			if not a is Vector2i or not ll[a] is Array:continue
+			for b in ll[a].slice(0,12):
+				if not b is Vector2i:continue
+				var a_ok:=decks.has(a) if is_upper(a) else paths.has(a) or protected_path(a)
+				var b_ok:=decks.has(b) if is_upper(b) else paths.has(b) or protected_path(b)
+				if a_ok and b_ok:
+					link(a,b)
+					if not valid_special(a,b):
+						special_edges[a].erase(b);special_edges[b].erase(a)
+
 
 func level(v: Vector2i) -> int:
 	return int(elevations.get(v,0))
@@ -52,7 +175,7 @@ func vertex_protected(v: Vector2i) -> bool:
 	if v.x<=MIN or v.x>=upper() or v.y<=MIN or v.y>=upper(): return true
 	for offset: Vector2i in CORNERS:
 		var c:=v-offset
-		if paths.has(c) or protected_path(c): return true
+		if paths.has(c) or protected_path(c) or modules.has(c) or decks.has(upper_node(c)): return true
 		for e: Vector3i in [Vector3i(c.x,c.y,0),Vector3i(c.x,c.y+1,0),Vector3i(c.x,c.y,1),Vector3i(c.x+1,c.y,1)]:
 			if fences.has(e): return true
 	return false
@@ -128,7 +251,10 @@ func valid_edge(e: Vector3i) -> bool:
 			return false
 	for c: Vector2i in adjacent_cells(e):
 		if entrance_cells.has(c):return false
-		if not flat_cell(c): return false
+		for a in [c,c+Vector2i.LEFT,c+Vector2i.UP,c-Vector2i.ONE,c+Vector2i.RIGHT,c+Vector2i.DOWN,c+Vector2i.ONE,c+Vector2i(1,-1),c+Vector2i(-1,1)]:
+			for b in special_edges.get(a,[]):
+				if not is_upper(a) and not is_upper(b) and absi(a.x-b.x)==1 and absi(a.y-b.y)==1 and Rect2i(a.min(b),Vector2i(2,2)).has_point(c):return false
+		if not flat_cell(c) or reserved(c): return false
 	var m := edge_center(e)
 	var footprint := Rect2(m.x-1.0,m.z-0.09,2.0,0.18) if e.z == 0 else Rect2(m.x-0.09,m.z-1.0,0.18,2.0)
 	for r: Rect2 in PROTECTED:
@@ -158,7 +284,7 @@ func path_preview(a: Vector2i,b: Vector2i,style: String="legacy",theme: String="
 	var items: Array = []
 	var valid := not cells.is_empty()
 	for c in cells:
-		if not within_cell(c) or protected_path(c) or not flat_cell(c):
+		if not within_cell(c) or protected_path(c) or not flat_cell(c) or reserved(c) and not replace:
 			valid = false
 		# Never create a new road connection through an existing fence.
 		for e: Vector3i in [Vector3i(c.x,c.y,0), Vector3i(c.x,c.y+1,0),Vector3i(c.x,c.y,1),Vector3i(c.x+1,c.y,1)]:
@@ -230,7 +356,7 @@ func demolition_preview(p: Vector3) -> Dictionary:
 			found = true
 	if found:
 		return result("remove_fence",[nearest],true,0)
-	if paths.has(c) and not entrance_cells.has(c):
+	if paths.has(c) and not entrance_cells.has(c) and not special_edges.has(c):
 		return result("remove_path",[c],true,0)
 	return result("remove_path",[],false,0)
 
@@ -258,7 +384,7 @@ func commit(plan: Dictionary, cash: int) -> bool:
 			if paths.size()+items.size() > object_limit():
 				return false
 			for c in items:
-				if not c is Vector2i or paths.has(c) or not within_cell(c) or protected_path(c) or not flat_cell(c):
+				if not c is Vector2i or paths.has(c) or not within_cell(c) or protected_path(c) or not flat_cell(c) or reserved(c):
 					return false
 			for e: Vector3i in fences:
 				var pair := adjacent_cells(e)
@@ -283,7 +409,7 @@ func commit(plan: Dictionary, cash: int) -> bool:
 			if items.size() != 1 or not fences.has(items[0]) or gates.has(items[0]):
 				return false
 		"remove_path":
-			if items.size() != 1 or not paths.has(items[0]) or entrance_cells.has(items[0]):
+			if items.size() != 1 or not paths.has(items[0]) or entrance_cells.has(items[0]) or special_edges.has(items[0]):
 				return false
 		"remove_fence":
 			if items.size() != 1 or not fences.has(items[0]):
@@ -301,6 +427,8 @@ func commit(plan: Dictionary, cash: int) -> bool:
 				fence_themes[item]=theme
 			"remove_path":
 				paths.erase(item)
+				shaped_paths.erase(item)
+				curves.erase(item)
 				path_styles.erase(item)
 				path_themes.erase(item)
 			"gate": gates[item] = true
@@ -312,10 +440,11 @@ func commit(plan: Dictionary, cash: int) -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"size_index":size_index,"paths":paths.keys(),"fences":fences.keys(),"gates":gates.keys(),"elevations":elevations.duplicate(),"path_styles":path_styles.duplicate(),"fence_styles":fence_styles.duplicate(),"path_themes":path_themes.duplicate(),"fence_themes":fence_themes.duplicate()}
+	return {"size_index":size_index,"paths":paths.keys(),"fences":fences.keys(),"gates":gates.keys(),"elevations":elevations.duplicate(),"path_styles":path_styles.duplicate(),"fence_styles":fence_styles.duplicate(),"path_themes":path_themes.duplicate(),"fence_themes":fence_themes.duplicate(),"advanced":advanced_snapshot()}
 
 func restore(data: Variant):
 	var protected_entry:=entrance_cells.duplicate()
+	restore_advanced(null)
 	paths.clear()
 	entrance_cells.clear()
 	fences.clear()
@@ -368,3 +497,4 @@ func restore(data: Variant):
 				if pair[2].has(k) and pair[3].has(saved[k]): pair[1][k]=saved[k]
 
 	entrance_cells=protected_entry
+	restore_advanced(data.get("advanced",{}))

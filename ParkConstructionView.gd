@@ -186,6 +186,7 @@ func draw_styles():
 	var out:Dictionary={}
 	var glass:Dictionary={}
 	for c in data.paths.keys()+data.entrance_cells.keys().filter(func(cell):return not data.paths.has(cell)):
+		if data.shaped_paths.has(c):continue
 		var style:String=data.path_styles.get(c,"legacy")
 		var p:Vector3=data.cell_world(c)
 		var texture_key:String=ROAD_TEXTURE[style]

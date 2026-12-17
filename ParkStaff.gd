@@ -117,7 +117,7 @@ func workload()->Dictionary:
 		var covered:=false
 		for w in workers:
 			if w.debt==0 and same_zone(job.target,w.zone) and supports(w,job):
-				var from:Vector2i=park.construction.cell(w.node.position)
+				var from:Vector2i=park.construction.walk_cell(w.node.position)
 				var dest:Variant=prep_site(w,job,from)
 				if dest!=null and not route(from,dest).is_empty() and not route(dest,job.target).is_empty():covered=true;break
 		if not covered:row.uncovered+=1
@@ -134,7 +134,7 @@ func _ready():
 	litter_group=park.construction_view.batch(Color("d9c8a2"))
 
 func cell_world(c: Vector2i) -> Vector3:
-	return park.construction.grounded(park.construction.cell_world(c))
+	return park.construction.walk_world(c)
 
 func starter_road(c: Vector2i) -> bool:
 	return c.y == 1 and c.x >= -6 and c.x <= 5
@@ -143,13 +143,16 @@ func starter_inside(c: Vector2i) -> bool:
 	return c.x >= -3 and c.x <= 2 and c.y >= -2 and c.y <= 0
 
 func road(c: Vector2i) -> bool:
-	return starter_road(c) or park.construction.paths.has(c) or park.construction.entrance_cells.has(c)
+	return park.construction.decks.has(c) or starter_road(c) or park.construction.paths.has(c) or park.construction.entrance_cells.has(c)
 
 func walkable(c: Vector2i) -> bool:
+	if park.construction.is_upper(c):return park.construction.decks.has(c)
 	if park.construction.wet_cells.has(c) or (park.aquarium!=null and park.aquarium.water(c)):return false
 	return (park.climate!=null and park.habitat_art.items.get(c)=="climate_lamp" and not park.guests.access(c).is_empty()) or logistics.sites.has(c) or road(c) or starter_inside(c) or (c==PREP and prep_built) or (c==REST and rest_built) or park.habitats.usable(park.habitats.region_at(c))
 
 func allowed(a: Vector2i,b: Vector2i) -> bool:
+	if park.construction.linked(a,b) and walkable(a) and walkable(b) and road(a) and road(b):return park.construction.valid_special(a,b)
+	if park.construction.is_upper(a) or park.construction.is_upper(b):return false
 	if not walkable(a) or not walkable(b) or absi(a.x-b.x)+absi(a.y-b.y)!=1:
 		return false
 	if logistics.sites.has(a) or logistics.sites.has(b):
@@ -200,6 +203,10 @@ func search_route(from: Vector2i,to: Vector2i) -> Array[Vector2i]:
 				result.append(previous[result[-1]])
 			result.reverse()
 			return result
+		for b:Vector2i in park.construction.special_edges.get(a,[]):
+			if not previous.has(b) and allowed(a,b):
+				previous[b]=a;queue.append(b)
+		if park.construction.is_upper(a):continue
 		for d: Vector2i in DIRS:
 			var b := a+d
 			if not previous.has(b) and allowed(a,b):
@@ -212,7 +219,7 @@ func can_rebuild() -> bool:
 	route_cache.clear()
 	if not logistics.can_rebuild():return false
 	for w in workers:
-		var c: Vector2i=park.construction.cell(w.node.position)
+		var c: Vector2i=park.construction.walk_cell(w.node.position)
 		if route(c,SPAWN).is_empty():
 			return false
 	return true
@@ -233,7 +240,7 @@ func reconcile():
 	draw_litter()
 	for w in workers:
 		release(w)
-		var c: Vector2i=park.construction.cell(w.node.position)
+		var c: Vector2i=park.construction.walk_cell(w.node.position)
 		if route(c,SPAWN).is_empty():
 			# Recovery for malformed/old save only; live edits preflight above.
 			w.node.position=cell_world(SPAWN)
@@ -369,7 +376,7 @@ func reserved(kind: String,target: Vector2i,except: int) -> bool:
 
 func has_specialist(role: String, target: Vector2i) -> bool:
 	for w in workers:
-		if w.role==role and same_zone(target,w.zone) and w.debt==0 and w.energy>=10 and not route(park.construction.cell(w.node.position),target).is_empty():
+		if w.role==role and same_zone(target,w.zone) and w.debt==0 and w.energy>=10 and not route(park.construction.walk_cell(w.node.position),target).is_empty():
 			return true
 	return false
 
@@ -505,7 +512,7 @@ func job_candidates(w:Dictionary)->Array[Dictionary]:
 		if not points.is_empty():
 			var c: Vector2i=points[posmod(int(patrol_clock/30)+int(w.get("id",0)),points.size())]
 			result.append({"kind":"patrol","target":c,"priority":5})
-	var from: Vector2i=park.construction.cell(w.node.position) if w.has("node") else SPAWN
+	var from: Vector2i=park.construction.walk_cell(w.node.position) if w.has("node") else SPAWN
 	result=result.filter(func(j): return supports(w,j))
 	result.sort_custom(func(a,b): return task_score(w,a,from)>task_score(w,b,from))
 	return result
@@ -569,6 +576,7 @@ func task_reserved(job: Dictionary,except: int) -> bool:
 	return false
 
 func release(w: Dictionary):
+	w.erase("phase32_origin");w.erase("bend_node");w.erase("bend_queue")
 	w.job={}
 	w.erase("resume_job");w.erase("service_site")
 	if w.has("node") and is_instance_valid(w.node): w.node.get_node("Tool").rotation.z=0
@@ -577,7 +585,8 @@ func release(w: Dictionary):
 	w.wait=0.0
 
 func start_path(w: Dictionary,dest: Vector2i,state: String) -> bool:
-	var from: Vector2i=park.construction.cell(w.node.position)
+	w.erase("phase32_origin");w.erase("bend_node");w.erase("bend_queue")
+	var from: Vector2i=park.construction.walk_cell(w.node.position)
 	var path:=route(from,dest)
 	if path.is_empty():
 		return false
@@ -589,7 +598,7 @@ func decide(w: Dictionary):
 	if w.debt>0:
 		w.state="unpaid"
 		return
-	var from:Vector2i=park.construction.cell(w.node.position)
+	var from:Vector2i=park.construction.walk_cell(w.node.position)
 	if w.energy<30:
 		var rest:Variant=rest_site(w,from)
 		if rest!=null and start_path(w,rest,"to_rest"):
@@ -717,7 +726,7 @@ func complete_job(w: Dictionary):
 		release(w)
 		return
 	var anchor:Vector2i=job.get("anchor",job.target)
-	if (w.has("node") and park.construction.cell(w.node.position)!=anchor) or (anchor!=job.target and (job.kind not in ["clean","litter"] or job.has("bin") or not allowed(anchor,job.target))):
+	if (w.has("node") and park.construction.walk_cell(w.node.position)!=anchor) or (anchor!=job.target and (job.kind not in ["clean","litter"] or job.has("bin") or not allowed(anchor,job.target))):
 		release(w)
 		return
 	var c: Vector2i=job.target
@@ -844,7 +853,7 @@ func step(dt: float):
 	if litter_clock>=18:
 		litter_clock=fmod(litter_clock,18)
 		for g in park.visitors:
-			if posmod(g.id+int(patrol_clock/18),4)==0: deposit_litter(park.construction.cell(g.node.position))
+			if posmod(g.id+int(patrol_clock/18),4)==0: deposit_litter(park.construction.walk_cell(g.node.position))
 		draw_litter()
 	waste_clock+=dt
 	if waste_clock>=24.0:
@@ -877,7 +886,7 @@ func step(dt: float):
 			w.state="unpaid"
 			continue
 		if w.state=="rest":
-			w.energy=minf(100,w.energy+dt*(12.0 if (rest_built and park.construction.cell(w.node.position)==REST) or logistics.sites.has(w.get("service_site")) else 3.0))
+			w.energy=minf(100,w.energy+dt*(12.0 if (rest_built and park.construction.walk_cell(w.node.position)==REST) or logistics.sites.has(w.get("service_site")) else 3.0))
 			if w.energy>=95:
 				release(w)
 			continue
@@ -888,8 +897,8 @@ func step(dt: float):
 			w.dispatch_due=patrol_clock+2.0+(float(w.id%8)*.03 if park.capacity.tier()>0 else 0.0)
 			for urgent in job_candidates(w):
 				if urgent.priority>=110 and urgent.priority>int(w.job.priority)+30 and not task_reserved(urgent,w.id) and job_valid(urgent) and patrol_clock>=float(w.get("preempt_due",0)):
-					var start:Variant=prep_site(w,urgent,park.construction.cell(w.node.position))
-					if start!=null and not route(park.construction.cell(w.node.position),start).is_empty() and not route(start,urgent.target).is_empty():
+					var start:Variant=prep_site(w,urgent,park.construction.walk_cell(w.node.position))
+					if start!=null and not route(park.construction.walk_cell(w.node.position),start).is_empty() and not route(start,urgent.target).is_empty():
 						preemptions+=1
 						w.preempt_due=patrol_clock+6.0
 						release(w)
@@ -956,23 +965,35 @@ func step(dt: float):
 func walk(w: Dictionary,dt: float) -> bool:
 	var remaining:=dt*float(ROLES[w.role].speed)
 	while not w.path.is_empty() and remaining>=0:
-		var here:Vector2i=park.construction.cell(w.node.position)
+		var here:Vector2i=park.construction.walk_cell(w.node.position)
 		var next:Vector2i=w.path[0]
-		if here!=next and not allowed(here,next):
+		var origin:Vector2i=w.get("phase32_origin",here)
+		if here!=next and not allowed(here,next) and not (park.construction.linked(origin,next) and allowed(origin,next)):
 			release(w);return false
+		if not w.has("phase32_origin"):w.phase32_origin=here
 		var point:=cell_world(next)
+		if park.construction.curves.has(next) and w.path.size()>1:
+			if w.get("bend_node")!=next:
+				w.bend_node=next;w.bend_queue=park.construction.bend_points(origin,next,w.path[1])
+			if not w.get("bend_queue",[]).is_empty():point=w.bend_queue[0]
 		var diff:Vector3=point-w.node.position
-		diff.y=0
+		var raised:bool=park.construction.is_upper(next) or park.construction.is_upper(origin)
+		if not raised:diff.y=0
 		var dist:=diff.length()
 		if dist>.001:
 			var moved:=minf(remaining,dist)
 			if moved<=0:return false
 			w.node.rotation.y=atan2(-diff.z,diff.x)
-			w.node.position=park.construction.grounded(w.node.position+diff.normalized()*moved)
+			w.node.position=w.node.position+diff.normalized()*moved if raised else park.construction.grounded(w.node.position+diff.normalized()*moved)
 			distance_walked+=moved;remaining-=moved
 			if moved<dist-.001:return false
 		w.node.position=point
+		if not w.get("bend_queue",[]).is_empty():
+			w.bend_queue.pop_front()
+			if not w.bend_queue.is_empty():continue
+		w.erase("bend_node");w.erase("bend_queue")
 		w.path.pop_front()
+		w.phase32_origin=next
 		if w.state=="to_job" and not w.path.is_empty() and not w.has("resume_job") and w.job.get("kind") in ["clean","litter"] and not w.job.has("bin") and same_zone(next,w.zone):
 			var kind:String=w.job.kind
 			var dirt:Dictionary=waste if kind=="clean" else litter
@@ -1071,7 +1092,7 @@ func restore(data: Variant):
 			var zone=saved.get("zone",null)
 			w.zone=zone if zone==null or (zone is String and zone in ["starter","public"]) or zone is Vector2i or (zone is Vector3i and zone.z==1 and zone.x in range(4) and zone.y in range(4)) else null
 			var pos=saved.get("pos",cell_world(SPAWN))
-			if pos is Vector3 and pos.is_finite() and not route(park.construction.cell(pos),SPAWN).is_empty():
+			if pos is Vector3 and pos.is_finite() and not route(park.construction.walk_cell(pos),SPAWN).is_empty():
 				w.node.position=pos
 			workers.append(w)
 	var saved_water_stock: Variant=data.get("water_stock",{})

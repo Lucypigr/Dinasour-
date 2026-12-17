@@ -68,10 +68,14 @@ func _ready():
 	rebuild_network()
 
 func road(c: Vector2i) -> bool:
+	if park.construction.is_upper(c):return park.construction.decks.has(c) and park.construction.decks[c][2]!="staff"
 	return (park.staff.starter_road(c) or park.construction.public_path(c)) and park.habitats.region_at(c)<0
 
 func neighbors(c: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i]=[]
+	for n in park.construction.special_edges.get(c,[]):
+		if road(n) and park.construction.valid_special(c,n):out.append(n)
+	if park.construction.is_upper(c):return out
 	for d: Vector2i in DIRS:
 		var n:=c+d
 		if road(n) and not park.construction.fences.has(park.habitats.edge(c,n)):
@@ -133,7 +137,7 @@ func access(c: Vector2i) -> Array[Vector2i]:
 	return out
 
 func valid_site(c: Vector2i) -> bool:
-	return not park.staff.logistics.sites.has(c) and park.construction.within_cell(c) and not park.construction.protected_path(c) and park.construction.flat_cell(c) and not park.staff.road(c) and (park.habitat_art==null or not park.habitat_art.items.has(c)) and park.habitats.region_at(c)<0 and not access(c).is_empty()
+	return not park.staff.logistics.sites.has(c) and park.construction.within_cell(c) and not park.construction.protected_path(c) and park.construction.flat_cell(c) and not park.staff.road(c) and not park.construction.reserved(c) and (park.habitat_art==null or not park.habitat_art.items.has(c)) and park.habitats.region_at(c)<0 and not access(c).is_empty()
 
 func valid_platform(c: Vector2i) -> bool:
 	if not reachable.has(c) or (park.aviary!=null and park.aviary.props.has(c)):
@@ -203,7 +207,7 @@ func can_rebuild() -> bool:
 		if not valid_platform(c):
 			return false
 	for g in park.visitors:
-		if not reachable.has(park.construction.cell(g.node.position)) and not g.get("entering_gate",false) and not g.get("exiting_gate",false):
+		if not reachable.has(park.construction.walk_cell(g.node.position)) and not g.get("entering_gate",false) and not g.get("exiting_gate",false):
 			return false
 	return true
 
@@ -246,18 +250,24 @@ func refresh_views():
 					var n: Vector2i=c+d
 					if reachable.has(n) and park.construction.fences.has(park.habitats.edge(c,n)) and not cells.has(n):
 						cells.append(n)
+			# Elevated lookout destinations have their own node and real sightline.
+			for upper in park.construction.decks:
+				if not reachable.has(upper) or park.construction.decks[upper][0]<4.5:continue
+				var physical:Vector2i=park.construction.physical_cell(upper)
+				if park.habitats.region_at(physical)==id or DIRS.any(func(d):return park.habitats.region_at(physical+d)==id):
+					cells.append(upper)
 			regions[key]={"animals":[],"cells":cells}
 		regions[key].animals.append(i)
 	for key in regions:
 		var group: Dictionary=regions[key]
 		for c in group.cells:
 			if reachable.has(c):
-				var opaque:bool=key!="starter"
+				var opaque:bool=key!="starter" and not park.construction.is_upper(c)
 				if opaque:
 					for d:Vector2i in DIRS:
 						var e:Vector3i=park.habitats.edge(c,c+d)
 						if park.construction.fences.has(e) and (park.construction.transparency(e)>.1 or park.aviary!=null and park.aviary.walls.has(e) or park.rainforest.glass(e)) and park.habitats.region_at(c+d)==park.habitats.region_at(park.construction.cell(park.animals[group.animals[0]].position)):opaque=false
-				views.append({"key":key,"cell":c,"animals":group.animals,"platform":platforms.has(c) or (park.aviary!=null and park.aviary.props.get(c)=="high_walk"),"opaque":opaque})
+				views.append({"key":key,"cell":c,"animals":group.animals,"platform":park.construction.is_upper(c) or platforms.has(c) or (park.aviary!=null and park.aviary.props.get(c)=="high_walk"),"opaque":opaque})
 				view_index[[key,c]]=views[-1]
 	var total:=0.0
 	for key in regions:
@@ -358,10 +368,11 @@ func spawn(charge: bool=true) -> Dictionary:
 	return g
 
 func goal(g: Dictionary,c: Vector2i,state: String) -> bool:
-	var p: Array=route(START if g.get("entering_gate",false) else park.construction.cell(g.node.position),c)
+	var p: Array=route(START if g.get("entering_gate",false) else park.construction.walk_cell(g.node.position),c)
 	if p.is_empty():
 		return false
 	g.path=p
+	g.erase("bend_node");g.erase("bend_queue");g.erase("bend_previous")
 	g.destination=c
 	g.state=state
 	g.wait=0.0
@@ -381,7 +392,7 @@ func travel_options(from:Vector2i)->Dictionary:
 		var c:=queue[head];head+=1
 		for n in neighbors(c):
 			if costs.has(n):continue
-			costs[n]=float(costs[c])+park.construction.CELL/maxf(.4,speed(n))
+			costs[n]=float(costs[c])+(park.construction.walk_world(c).distance_to(park.construction.walk_world(n)) if park.construction.linked(c,n) else park.construction.CELL)/maxf(.4,speed(n))
 			queue.append(n)
 	return costs
 
@@ -394,7 +405,7 @@ func choose_exit(g:Dictionary):
 	# A departing guest may use a needed service directly along the return
 	# route. A bounded detour and one visit per need prevent endless loops.
 	# Emergencies must always go straight to the entrance.
-	var from:Vector2i=park.construction.cell(g.node.position)
+	var from:Vector2i=park.construction.walk_cell(g.node.position)
 	if not park.crisis.closed() and not g.get("exiting_gate",false):
 		var travel:=travel_options(from)
 		var back:=travel_options(START)
@@ -435,7 +446,7 @@ func choose_exit(g:Dictionary):
 	goal(g,START,"exit")
 
 func choose(g: Dictionary):
-	var from: Vector2i=park.construction.cell(g.node.position)
+	var from: Vector2i=park.construction.walk_cell(g.node.position)
 	if g.leave or (g.budget<=0 and g.age>20 and guide_bonus(from,"exit",START,"")>0) or g.age>=EXP.profile(g).stay+minf(12.0,maxf(0.0,g.satisfaction-75)*.45) or (g.needs.min()<12 and g.age>20):
 		choose_exit(g)
 		return
@@ -505,6 +516,12 @@ func choose(g: Dictionary):
 		g.view_key=pick.key
 		view_attempts+=1
 		return
+	# Accessible elevated promenades are real optional destinations.
+	if not g.get("roamed",false) and g.age<minf(38.0,EXP.profile(g).stay*.45) and not park.construction.decks.is_empty():
+		var promenades:Array=park.construction.decks.keys().filter(func(c):return travel.has(c) and travel[c]<18.0 and park.construction.decks[c][0]>=4.5)
+		if not promenades.is_empty() and goal(g,promenades[g.id%promenades.size()],"roam"):
+			g.roamed=true
+			return
 	# Roam the promenade briefly after sightseeing so needs have time to develop.
 	if g.age<minf(38.0,EXP.profile(g).stay*.45) and g.budget>0 and from!=VIEW and not g.get("roamed",false) and goal(g,VIEW,"roam"):
 		g.roamed=true
@@ -584,10 +601,11 @@ func view_sample(view:Dictionary)->Dictionary:
 	var key:Array=[view.key,view.cell]
 	if quality_cache.has(key): return quality_cache[key]
 	var result:Dictionary={"quality":-1.0,"species":"","active":false,"index":-1,"blocked":view.get("opaque",false),"landscape":0.0}
-	var origin:Vector3=park.construction.cell_world(view.cell)
+	var origin:Vector3=park.construction.walk_world(view.cell)
 	var window:Variant=park.wetland.glass_target(view.cell) if park.wetland.props.get(view.cell)=="glass_view" else null
-	var elevated:bool=park.aviary!=null and park.aviary.props.get(view.cell)=="high_walk"
-	if elevated:origin.y=1.45
+	var high_road:bool=park.construction.is_upper(view.cell)
+	var elevated:bool=high_road or park.aviary!=null and park.aviary.props.get(view.cell)=="high_walk"
+	if elevated and not high_road:origin.y=1.45
 	var reach:=11.0 if elevated else 6.0 if view.platform else 4.5
 	for i in view.animals:
 		if i<0 or i>=park.animals.size() or park.crisis.escaped(i): continue
@@ -602,7 +620,7 @@ func view_sample(view:Dictionary)->Dictionary:
 			if distance>3.2:continue
 			var model:Node3D=park.animals[i].get_meta("motion_model")
 			animal.y+=model.position.y-float(model.get_meta("base_y",0.0))
-		var visibility:=sightline(origin,animal,2.8 if elevated else 1.35 if view.platform else .95,clampf(float(SPECIES[species].length)*.45,.48,2.6))
+		var visibility:=sightline(origin,animal,origin.y+1.35 if high_road else 2.8 if elevated else 1.35 if view.platform else .95,clampf(float(SPECIES[species].length)*.45,.48,2.6))
 		visibility*=park.rainforest.visibility(i)
 		if underwater:
 			if through_glass:visibility=.90*park.wetland.pool_quality(park.habitats.region_at(park.construction.cell(animal)))/100.0
@@ -706,7 +724,7 @@ func service_kind(kind:String)->String:
 	return {"restaurant":"food","pavilion":"bench","souvenir":"souvenir","education":"education"}.get(kind,kind)
 
 func consume(g: Dictionary) -> bool:
-	if not facilities.has(g.target) or not access(g.target).has(g.destination) or not g.path.is_empty() or park.construction.cell(g.node.position)!=g.destination:
+	if not facilities.has(g.target) or not access(g.target).has(g.destination) or not g.path.is_empty() or park.construction.walk_cell(g.node.position)!=g.destination:
 		return false
 	var kind: String=service_kind(facilities[g.target])
 	var idx: int=NEEDS.find(kind)
@@ -742,7 +760,7 @@ func rebuild_queues():
 	committed_services.clear()
 	for g in park.visitors:
 		if g.state=="service" and facilities.has(g.target):committed_services[g.target]=int(committed_services.get(g.target,0))+1
-		if g.state!="service" or not g.path.is_empty() or not facilities.has(g.target) or park.construction.cell(g.node.position)!=g.destination:
+		if g.state!="service" or not g.path.is_empty() or not facilities.has(g.target) or park.construction.walk_cell(g.node.position)!=g.destination:
 			continue
 		if g.queue_ticket==0:
 			g.queue_ticket=next_ticket
@@ -794,10 +812,18 @@ func walk_route(g:Dictionary,dt:float):
 	var lane:=float(g.id%3-1)*.22
 	while not g.path.is_empty():
 		var c:Vector2i=g.path[0]
-		var point:Vector3=park.construction.cell_world(c)+Vector3(lane,0,lane)
+		var point:Vector3=park.construction.walk_world(c)+Vector3(lane,0,lane)
+		if park.construction.curves.has(c) and g.path.size()>1 and g.has("bend_previous"):
+			if g.get("bend_node")!=c:
+				g.bend_node=c;g.bend_queue=park.construction.bend_points(g.bend_previous,c,g.path[1],lane)
+			if not g.get("bend_queue",[]).is_empty():point=g.bend_queue[0]
 		if park.aviary!=null and park.aviary.props.get(c)=="high_walk":point.y=1.45
 		var distance:float=g.node.position.distance_to(point)
 		if distance<=.001:
+			if not g.get("bend_queue",[]).is_empty():
+				g.bend_queue.pop_front()
+				if not g.bend_queue.is_empty():continue
+			g.bend_previous=c;g.erase("bend_node");g.erase("bend_queue")
 			g.path.pop_front()
 			continue
 		if remaining<=0:return
@@ -808,6 +834,10 @@ func walk_route(g:Dictionary,dt:float):
 		remaining-=used
 		if g.node.position.distance_to(point)>.001:return
 		g.node.position=point
+		if not g.get("bend_queue",[]).is_empty():
+			g.bend_queue.pop_front()
+			if not g.bend_queue.is_empty():continue
+		g.bend_previous=c;g.erase("bend_node");g.erase("bend_queue")
 		g.path.pop_front()
 
 func speed(c: Vector2i) -> float:
@@ -851,14 +881,14 @@ func step(dt: float):
 		spawn()
 	occupancy.clear()
 	for g in park.visitors:
-		var c: Vector2i=park.construction.cell(g.node.position)
+		var c: Vector2i=park.construction.walk_cell(g.node.position)
 		occupancy[c]=occupancy.get(c,0)+1
 	rebuild_queues()
 	for j in range(park.visitors.size()-1,-1,-1):
 		var g: Dictionary=park.visitors[j]
 		if g.get("entering_gate",false):
 			var target:Vector3=park.construction.cell_world(START)
-			if park.construction.cell(g.node.position).x<park.construction.MIN:
+			if park.construction.walk_cell(g.node.position).x<park.construction.MIN:
 				pose(g,dt,true,target-g.node.position)
 				g.node.position=g.node.position.move_toward(target,2.6*dt)
 				continue
@@ -869,9 +899,9 @@ func step(dt: float):
 			g.node.position=g.node.position.move_toward(target,2.6*dt)
 			if g.node.position.distance_to(target)>.03:continue
 		if park.aquarium!=null and park.aquarium.step_guest(g,dt):continue
-		var travelling_entry:bool=park.construction.entrance_cells.has(park.construction.cell(g.node.position)) and g.state not in ["service","view","idle"]
+		var travelling_entry:bool=park.construction.entrance_cells.has(park.construction.walk_cell(g.node.position)) and g.state not in ["service","view","idle"]
 		if not travelling_entry:g.age+=dt
-		var current: Vector2i=park.construction.cell(g.node.position)
+		var current: Vector2i=park.construction.walk_cell(g.node.position)
 		var exposure:float=park.climate.guest_discomfort(current) if park.climate!=null else 0.0
 		for i in 4:
 			var weather_rate:=1.0+exposure*(.5 if i==1 else .3 if i==3 else .0)
@@ -899,7 +929,7 @@ func step(dt: float):
 		if g.state!="service": g.wait+=dt
 		match g.state:
 			"exit":
-				if START.x==park.construction.MIN and park.construction.cell(g.node.position)==START and not g.get("exiting_gate",false):
+				if START.x==park.construction.MIN and park.construction.walk_cell(g.node.position)==START and not g.get("exiting_gate",false):
 					g["exiting_gate"]=true
 					continue
 				rating=lerpf(rating,g.satisfaction,0.15)
@@ -908,8 +938,8 @@ func step(dt: float):
 				g.node.queue_free()
 				park.visitors.remove_at(j)
 			"view":
-				if platforms.has(g.destination) or park.aviary!=null and park.aviary.props.get(g.destination)=="high_walk":
-					var center: Vector3=park.construction.cell_world(g.destination)
+				if park.construction.is_upper(g.destination) or platforms.has(g.destination) or park.aviary!=null and park.aviary.props.get(g.destination)=="high_walk":
+					var center: Vector3=park.construction.walk_world(g.destination)
 					if park.aviary!=null and park.aviary.props.get(g.destination)=="high_walk":center.y=1.45
 					var offset:=Vector3(float(g.id%3-1)*.48,0,float(floori(float(g.id)/3.0)%3-1)*.42)
 					g.node.position=g.node.position.move_toward(center+offset,dt*1.4)
@@ -949,7 +979,7 @@ func step(dt: float):
 				var rank:=line.find(g)
 				if rank<0: continue
 				var capacity: int=SERVICE_CAPACITY[facilities[g.target]]
-				var center: Vector3=park.construction.cell_world(g.destination)
+				var center: Vector3=park.construction.walk_world(g.destination)
 				var forward: Vector3=park.construction.cell_world(g.target)-center
 				forward=forward.normalized()
 				var side:=Vector3(-forward.z,0,forward.x)
@@ -1064,7 +1094,7 @@ func restore(data: Variant,legacy: Array):
 			apply_style(g)
 			g.extras=entry.get("extras",[]).filter(func(v):return v in ["souvenir","education"]) if entry.get("extras",[]) is Array else []
 			var pos: Variant=entry.get("position")
-			if pos is Vector3 and reachable.has(park.construction.cell(pos)):
+			if pos is Vector3 and reachable.has(park.construction.walk_cell(pos)):
 				g.node.position=pos
 			elif pos is Vector3 and START.x==park.construction.MIN and pos.distance_to(park.construction.cell_world(START))<=2.6:
 				g.node.position=pos
@@ -1080,7 +1110,7 @@ func restore(data: Variant,legacy: Array):
 			if not entry is Array or entry.size()<5 or park.visitors.size()>=12:
 				continue
 			var g:=spawn(false)
-			if entry[0] is Vector3 and reachable.has(park.construction.cell(entry[0])):
+			if entry[0] is Vector3 and reachable.has(park.construction.walk_cell(entry[0])):
 				g.node.position=entry[0]
 			g.paid=entry[3]==true
 			g.leave=entry[4]==true
@@ -1095,11 +1125,13 @@ var scenery_cache:Dictionary={}
 func scenery_at(c:Vector2i)->float:
 	if scenery_cache.has(c): return scenery_cache[c]
 	var variety:Dictionary={}
+	var physical:Vector2i=park.construction.physical_cell(c)
 	if park.habitat_art==null: return 40.0
 	for x in range(-2,3):
 		for y in range(-2,3):
-			var kind:String=park.habitat_art.items.get(c+Vector2i(x,y),"")
+			var kind:String=park.habitat_art.items.get(physical+Vector2i(x,y),"")
 			if not kind.is_empty(): variety[kind]=true
+			for r in park.construction.modules.get(physical+Vector2i(x,y),[]):variety[r.kind]=true
 	var score:=minf(100,40.0+variety.size()*8.0)
 	if scenery_cache.size()<512: scenery_cache[c]=score
 	return score

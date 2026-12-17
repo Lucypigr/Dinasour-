@@ -174,7 +174,8 @@ func refresh_topology():
  park.habitat_art.draw_terrain()
  for a in park.animals:a.position=park.construction.grounded(a.position)
  if park.aquarium!=null:park.aquarium.reconcile()
- for w in park.staff.workers:w.node.position=park.construction.grounded(w.node.position)
+ for w in park.staff.workers:
+  if not park.construction.is_upper(park.construction.walk_cell(w.node.position)):w.node.position=park.construction.grounded(w.node.position)
  for b in park.brains:b.reset()
  park.staff.reconcile()
  park.guests.refresh_views()

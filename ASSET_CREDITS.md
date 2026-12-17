@@ -183,3 +183,7 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 - Existing credited GLBs and their original licenses retained, including Animundo CC BY 4.0 and Quaternius CC0. No downloaded new assets, copied proprietary animations or meshes.
 - Project-authored 48 multi-joint gesture curves on 15 existing rigs, generated with Blender 4.3.2 via tools/generate_phase31_actions.py; ParkAnimalActionData.gd + ParkAnimalExpression.gd combine those curves with the original base animation. Original underlying attribution/license remains applicable; these are derived motions, not independently authored replacement rigs or full-body clips.
 - ParkModelFit.gd derives skin-aware fit corrections for 16 existing models; no modification of original GLB bytes. Same-stage real native rendered comparisons in docs/phase31. See PHASE31_VERIFICATION.md for counts and limitations.
+
+## Phase 32 — advanced construction (2026-12-18)
+- 32 modular building parts: 12 reuse existing credited Kenney models (CC0); 20 original low-poly compositions constructed with Godot primitives in ParkBuildParts.gd, not newly downloaded or Blender-authored meshes. Roads, ramps, stairs, railings, waterfall, decorative pond and stream are original mesh compositions. Existing terrain materials and Poly Haven textures remain under their existing CC0 attribution.
+- ParkBuildFont.gd: 22 additional glyphs subsetted from Noto Sans CJK TC Regular; SIL OFL 1.1, FontLicense.txt. No new third-party model, texture, or audio package.

@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+BENCH31 {"animals":24,"capacity":0,"guests":24,"memory_bytes":132827232,"memory_end":133100192,"p50":4.238,"p95":6.844,"staff":12}
+BENCH31 {"animals":48,"capacity":1,"guests":80,"memory_bytes":139466822,"memory_end":139989486,"p50":10.659,"p95":14.811,"staff":24}
+BENCH31 {"animals":80,"capacity":2,"guests":120,"memory_bytes":144536734,"memory_end":145372242,"p50":18.729,"p95":32.918,"staff":32}

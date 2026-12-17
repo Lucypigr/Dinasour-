@@ -17,7 +17,7 @@ func access(c:Vector2i)->Array[Vector2i]:
   if staff.road(n) and not park.construction.fences.has(park.habitats.edge(c,n)):out.append(n)
  return out
 func valid_site(c:Vector2i)->bool:
- return park.construction.within_cell(c) and park.construction.flat_cell(c) and not park.construction.protected_path(c) and not staff.road(c) and park.habitats.region_at(c)<0 and not park.construction.wet_cells.has(c) and not park.guests.facilities.has(c) and not park.guests.platforms.has(c) and not park.habitat_art.items.has(c) and not park.habitat_art.terrain.has(c) and not park.welfare.facilities.has(c) and not park.aquarium.occupied(c) and not park.wetland.props.has(c) and not park.aviary.props.has(c) and not access(c).is_empty()
+ return park.construction.within_cell(c) and park.construction.flat_cell(c) and not park.construction.protected_path(c) and not staff.road(c) and not park.construction.reserved(c) and park.habitats.region_at(c)<0 and not park.construction.wet_cells.has(c) and not park.guests.facilities.has(c) and not park.guests.platforms.has(c) and not park.habitat_art.items.has(c) and not park.habitat_art.terrain.has(c) and not park.welfare.facilities.has(c) and not park.aquarium.occupied(c) and not park.wetland.props.has(c) and not park.aviary.props.has(c) and not access(c).is_empty()
 func can_rebuild()->bool:
  for c in sites:
   if not valid_site(c):return false
@@ -66,7 +66,7 @@ func remove(c:Vector2i)->bool:
  if not sites.has(c) or not sites[c].stock.is_empty():return false
  if sites[c].kind=="prep" and sites.values().filter(func(s):return s.kind=="prep").size()==1 and staff.workers.any(func(w):return not w.get("cargo",{}).is_empty()):return false
  for w in staff.workers:
-  if park.construction.cell(w.node.position)==c or w.path.has(c) or w.get("service_site")==c:return false
+  if park.construction.walk_cell(w.node.position)==c or w.path.has(c) or w.get("service_site")==c:return false
  sites.erase(c)
  staff.route_cache.clear();staff.invalidate_board();staff.draw_buildings();park.persist()
  return true
@@ -97,7 +97,7 @@ func restock(c:Vector2i,diet:String,packs:int)->int:
  purchased+=count
  return count
 func collect(c:Vector2i,w:Dictionary,diet:String,wanted:=3)->int:
- if not sites.has(c) or sites[c].kind!="prep" or park.construction.cell(w.node.position)!=c:return 0
+ if not sites.has(c) or sites[c].kind!="prep" or park.construction.walk_cell(w.node.position)!=c:return 0
  var stock:Dictionary=sites[c].stock
  var cargo:Dictionary=w.get("cargo",{})
  # Swap previously paid packs back into the warehouse (no refund or loss).
@@ -130,7 +130,7 @@ func return_site(from:Vector2i)->Variant:
   if not path.is_empty() and path.size()<best:pick=c;best=path.size()
  return pick
 func unload(c:Vector2i,w:Dictionary)->int:
- if not sites.has(c) or sites[c].kind!="prep" or park.construction.cell(w.node.position)!=c:return 0
+ if not sites.has(c) or sites[c].kind!="prep" or park.construction.walk_cell(w.node.position)!=c:return 0
  var stock:Dictionary=sites[c].stock
  var cargo:Dictionary=w.get("cargo",{})
  var room:=12-int(stock.values().reduce(func(a,b):return a+int(b),0))

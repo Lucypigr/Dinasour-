@@ -84,6 +84,15 @@ static func valid(cfg:ConfigFile,strict:=true)->bool:
   for item in values:
    if key=="paths" and not item is Vector2i:return false
    if key!="paths" and not item is Vector3i:return false
+ var advanced:Variant=construction.get("advanced",{})
+ if not advanced is Dictionary:return false
+ for key in ["decks","shaped","curves","links","modules","painted"]:
+  var values:Variant=advanced.get(key,{})
+  if not values is Dictionary or values.size()>(1024 if key=="painted" else 4352 if key=="links" else 4096 if key in ["shaped","curves"] else 256):return false
+  for cell in values:
+   if not cell is Vector2i:return false
+   if key=="links" and (not values[cell] is Array or values[cell].size()>12 or not values[cell].all(func(v):return v is Vector2i)):return false
+   if key=="modules" and (not values[cell] is Array or values[cell].size()>6 or not values[cell].all(func(v):return preload("res://ParkBuildParts.gd").valid_row(v))):return false
  for key in ["welfare","staff","guest_sim","economy","research","crisis","ecology","habitat_art","wetland","aviary","aquarium","rainforest","progress","tutorial_v2"]:
   if cfg.has_section_key("park",key) and not cfg.get_value("park",key) is Dictionary:return false
  if mode not in ["career","sandbox"]:

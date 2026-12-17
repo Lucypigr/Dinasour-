@@ -90,7 +90,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.3"
+const GAME_VERSION="1.5"
 var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
@@ -102,6 +102,7 @@ var photo_exit:Button
 var distant_anim:Dictionary={}
 var animation_budgeter:=preload("res://ParkVisualBudget.gd").new()
 var builder:Node
+var advanced_build:Node3D
 var capacity:RefCounted
 var tick_groups:Dictionary={}
 var tick_waste:Dictionary={}
@@ -215,6 +216,8 @@ func _ready():
 	add_child(progress)
 	var first_game:=(save_path==SAVE or slot_mode=="career") and not preview_session and not FileAccess.file_exists(save_path)
 	entrance=preload("res://ParkEntrance.gd").new(self)
+	advanced_build=preload("res://ParkAdvancedBuild.gd").new(self)
+	add_child(advanced_build)
 	restore()
 	apply_park_bounds()
 	entrance.migrate(entrance_saved)
@@ -229,6 +232,7 @@ func _ready():
 		climate.set_enabled(true)
 	terrain_editor.rebuild()
 	construction_view.rebuild()
+	if is_instance_valid(advanced_build):advanced_build.rebuild()
 	construction_view.show_food(habitat_food,habitat_meat)
 	construction_view.show_facilities(welfare.facilities)
 	# The original pond already supplies water; add a visible resting bed.
@@ -262,6 +266,7 @@ func _ready():
 	builder=preload("res://ParkBuildTools.gd").new(self)
 	add_child(builder)
 	builder.setup()
+	advanced_build.setup()
 	install_photo()
 	if challenge.is_story() and not FileAccess.file_exists(save_path):
 		challenge.career.seed()
@@ -690,6 +695,7 @@ func draw_buttons():
 		button("水族館",open_aquarium)
 		button("雨林館",open_rainforest)
 		if is_instance_valid(builder):button("建造工具箱",builder.open)
+		if is_instance_valid(advanced_build):button("自由建造",advanced_build.open)
 		button("步道", select_build_mode.bind("path")).disabled = build_mode == "path"
 		button("圍欄", select_build_mode.bind("fence")).disabled = build_mode == "fence"
 		button("大門", select_build_mode.bind("gate")).disabled = build_mode == "gate"
@@ -1027,7 +1033,11 @@ func apply_construction():
 	var before := construction.snapshot()
 	if not construction.commit(build_plan,cash):
 		return
+	if construction.special_edges.keys().any(func(a):return construction.special_edges[a].any(func(b):return not construction.valid_special(a,b))):
+		construction.restore(before);info="先移除進階道路連接";refresh();return
 	habitats.rebuild()
+	if construction.modules.keys().any(func(c):return habitats.region_at(c)>=0):
+		construction.restore(before);habitats.rebuild();info="請先移除裝飾建築";refresh();return
 	var extra_room_cost:int=rainforest.topology_cost()
 	if extra_room_cost<0 or cash<build_plan.price+extra_room_cost:
 		construction.restore(before);habitats.rebuild();info="先移除展示箱／雨林屋頂或準備擴建資金。";refresh();return
@@ -1084,6 +1094,7 @@ func apply_construction():
 	cash -= cost
 	ledger[2] += cost
 	construction_view.rebuild()
+	if is_instance_valid(advanced_build):advanced_build.rebuild()
 	construction_view.show_food(habitat_food,habitat_meat)
 	construction_view.show_facilities(welfare.facilities)
 	persist()
@@ -2270,6 +2281,10 @@ func fit_park():
 	var area:=AABB(Vector3(-12,0,-4),Vector3(24,0,10))
 	for c in construction.paths.keys()+construction.entrance_cells.keys():
 		area=area.expand(construction.cell_world(c))
+	for c in construction.decks:
+		area=area.expand(construction.walk_world(c))
+	for c in construction.modules.keys()+construction.painted.keys():
+		area=area.expand(construction.cell_world(c))
 	for e in construction.fences:
 		area=area.expand(construction.edge_center(e))
 	camera_control.center=area.get_center()
@@ -2426,6 +2441,7 @@ func restore():
 			for c in local_staff.logistics:entrance.additional_blocked[c]=true
 		entrance.migrate(entrance_saved)
 		entrance.additional_blocked.clear()
+	if saved_construction is Dictionary:construction.restore_advanced(saved_construction.get("advanced",{}));staff.route_cache.clear();guests.rebuild_network()
 	staff.restore(file.get_value("park","staff",{}))
 	var saved_rng = file.get_value("park","animal_rng",[])
 	if saved_rng is Array and saved_rng.size()==brains.size():
@@ -2465,6 +2481,8 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if is_instance_valid(advanced_build) and advanced_build.active:
+		advanced_build.tap(camera_control.project_ground(p));return
 	if habitat_art.active:
 		habitat_art.tap(camera_control.project_ground(p))
 		return
@@ -2549,7 +2567,7 @@ func ui_has_point(p: Vector2) -> bool:
 	return false
 
 func _unhandled_input(e: InputEvent):
-	if is_instance_valid(guide) and not guide.modal.is_empty(): return
+	if is_instance_valid(guide) and not guide.modal.is_empty() and guide.modal!="advanced_build": return
 	if (e is InputEventScreenTouch or e is InputEventScreenDrag) and (not ui_touches.is_empty()):return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion:
 		if ui_has_point(e.position):

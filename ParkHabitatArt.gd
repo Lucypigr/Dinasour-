@@ -37,7 +37,7 @@ func update_biome_mix():
 		if not park.habitats.usable(id): continue
 		var counts: Dictionary={}
 		for c in park.habitats.regions[id].cells:
-			var k: String=terrain.get(c,"grass")
+			var k: String=park.construction.painted.get(c,terrain.get(c,"grass"))
 			counts[k]=int(counts.get(k,0))+1
 		biome_mix[id]=counts
 
@@ -99,13 +99,13 @@ func valid_cell(c: Variant) -> bool:
 	return park.habitats.usable(id) and not park.habitats.regions[id].entries.has(c)
 
 func decor_cell(c: Variant) -> bool:
-	return c is Vector2i and not park.staff.logistics.sites.has(c) and park.construction.within_cell(c) and not park.construction.protected_path(c) and not park.staff.road(c) and not park.guests.facilities.has(c) and not park.guests.platforms.has(c) and (valid_cell(c) or park.habitats.region_at(c)<0)
+	return c is Vector2i and not park.staff.logistics.sites.has(c) and park.construction.within_cell(c) and not park.construction.protected_path(c) and not park.staff.road(c) and not park.construction.reserved(c) and not park.guests.facilities.has(c) and not park.guests.platforms.has(c) and (valid_cell(c) or park.habitats.region_at(c)<0)
 
 func free_cell(c: Variant,decor:=false) -> bool:
 	if park.aviary!=null and park.aviary.props.has(c):return false
 	if park.aquarium!=null and park.aquarium.occupied(c):return false
 	if park.wetland!=null and (park.wetland.props.has(c) or park.construction.wet_cells.has(c)):return false
-	if not (decor_cell(c) if decor else valid_cell(c)) or not park.construction.flat_cell(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return false
+	if not (decor_cell(c) if decor else valid_cell(c)) or not park.construction.flat_cell(c) or park.construction.reserved(c) or items.has(c) or park.welfare.facilities.has(c) or park.habitat_food.get(c,0)>0 or park.habitat_meat.get(c,0)>0 or park.habitat_eucalyptus.get(c,0)>0: return false
 	for supply in park.specialist_food.values():
 		if supply.get(c,0)>0:return false
 	for egg in park.population.eggs:
@@ -174,17 +174,19 @@ func paint(kind: String,c: Variant) -> bool:
 	var id: int=park.habitats.region_at(c)
 	var changed:=false
 	for cell in park.habitats.regions[id].cells:
-		if terrain.get(cell,"grass")!=kind: changed=true
+		if park.construction.painted.get(cell,terrain.get(cell,"grass"))!=kind: changed=true
 	if not changed: return fail("已是此地表")
 	var cost:=0 if kind=="grass" else 28
 	if park.cash<cost: return fail("資金不足")
 	for cell in park.habitats.regions[id].cells:
+		park.construction.painted.erase(cell)
 		if kind=="grass": terrain.erase(cell)
 		else: terrain[cell]=kind
 	park.cash-=cost
 	park.ledger[2]+=cost
 	draw_terrain()
 	park.terrain_editor.rebuild()
+	if is_instance_valid(park.advanced_build):park.advanced_build.rebuild()
 	return finish("棲地已變更為 "+BIOMES[kind])
 
 func drop_node(c: Variant):
@@ -313,7 +315,7 @@ func draw_terrain():
 	for kind in groups:
 		var placements: Array=[]
 		for c in terrain:
-			if terrain[c]==kind and park.construction.flat_cell(c):
+			if terrain[c]==kind and park.construction.flat_cell(c) and not park.construction.painted.has(c):
 				placements.append(park.construction_view.transform_at(park.construction.cell_world(c)+Vector3.UP*.019,Vector3(1.99,.01,1.99)))
 		park.construction_view.update_group(groups[kind],placements)
 

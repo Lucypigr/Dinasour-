@@ -33,7 +33,7 @@ func valid_room(id:int,kind:String)->bool:
  var r:Dictionary=park.habitats.regions[id]
  if r.cells.size()<4 or r.cells.size()>MAX_CELLS:return false
  for c in r.cells:
-  if not park.construction.flat_cell(c) or park.aquarium.occupied(c) or park.aviary.roofs.has(c) or park.aviary.props.has(c):return false
+  if park.construction.decks.has(park.construction.upper_node(c)) or not park.construction.flat_cell(c) or park.aquarium.occupied(c) or park.aviary.roofs.has(c) or park.aviary.props.has(c):return false
   if kind!="hall" and park.construction.wet_cells.has(c):return false
  return not r.entries.is_empty()
 func register_box(c:Variant,kind:String,prepaid:=false)->bool:

@@ -4,6 +4,7 @@ const PRICE:=4
 var park: Node
 var mesh_view:=MeshInstance3D.new()
 var marker:=MeshInstance3D.new()
+var height_ghost:=MeshInstance3D.new()
 var materials: Dictionary={}
 var chunks:Dictionary={}
 var dirty_signatures:Dictionary={}
@@ -15,6 +16,7 @@ func _init(p: Node):
 func _ready():
 	add_child(mesh_view)
 	add_child(marker)
+	add_child(height_ghost);height_ghost.hide()
 	for key in ["grass","jungle","desert","alpine","mud","snow","leaf"]:
 		materials[key]=preload("res://ParkFormalArt.gd").terrain_material(key)
 
@@ -36,17 +38,19 @@ func blocked(v: Vector2i) -> bool:
 			if data.cell(egg.position)==c: return true
 	return false
 
-func plan(c: Variant,kind: String,wide: bool=false) -> Dictionary:
+func plan(c: Variant,kind: String,wide: Variant=false) -> Dictionary:
 	var data: RefCounted=park.construction
 	var changes: Dictionary={}
-	if not c is Vector2i or not data.within_cell(c) or kind not in ["raise","lower","flat"]: return changes
-	var radius:=1 if wide else 0
+	if not c is Vector2i or not data.within_cell(c) or kind not in ["raise","lower","flat","smooth"]: return changes
+	var radius:=clampi(int(wide),0,2)
 	for x in range(-radius,radius+2):
 		for z in range(-radius,radius+2):
 			var v: Vector2i=c+Vector2i(x,z)
 			if blocked(v): continue
 			var old: int=data.level(v)
-			var next:=clampi(old+1 if kind=="raise" else old-1 if kind=="lower" else old-signi(old),-data.HEIGHT_LIMIT,data.HEIGHT_LIMIT)
+			var avg:=0.0
+			for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:avg+=float(data.level(v+d))
+			var next:=clampi(old+1 if kind=="raise" else old-1 if kind=="lower" else old+signi(roundi(avg/4.0)-old) if kind=="smooth" else old-signi(old),-data.HEIGHT_LIMIT,data.HEIGHT_LIMIT)
 			if next!=old: changes[v]=next
 	# Reject abrupt cliffs, but allow the brush to adjust reachable vertices.
 	var changed:=true
@@ -63,7 +67,7 @@ func plan(c: Variant,kind: String,wide: bool=false) -> Dictionary:
 				if not changes.has(v): break
 	return changes
 
-func sculpt(c: Variant,kind: String,wide: bool=false) -> bool:
+func sculpt(c: Variant,kind: String,wide: Variant=false) -> bool:
 	if park.crisis.closed(): return park.habitat_art.fail("閉園期間不能施工")
 	var changes:=plan(c,kind,wide)
 	# Drain water before sculpting its vertices; avoid orphaned swim routes.
@@ -71,7 +75,7 @@ func sculpt(c: Variant,kind: String,wide: bool=false) -> bool:
 		for off in park.construction.CORNERS:
 			if park.construction.wet_cells.has(v-off):return park.habitat_art.fail("先排水再修改池底")
 	if changes.is_empty(): return park.habitat_art.fail("地形受保護、已達高度或坡度限制")
-	var cost:=PRICE*(3 if wide else 1)
+	var cost:=PRICE*(int(wide)*2+1)
 	if park.cash<cost: return park.habitat_art.fail("資金不足")
 	if not park.construction.apply_heights(changes): return park.habitat_art.fail("地形限制")
 	park.cash-=cost
@@ -83,8 +87,10 @@ func sculpt(c: Variant,kind: String,wide: bool=false) -> bool:
 	for a: Node3D in park.animals:
 		a.position=park.construction.grounded(a.position)
 		preload("res://ParkAnimalMotion.gd").align_shadow(a,park.construction)
-	for w in park.staff.workers: w.node.position=park.construction.grounded(w.node.position)
+	for w in park.staff.workers:
+		if not park.construction.is_upper(park.construction.walk_cell(w.node.position)):w.node.position=park.construction.grounded(w.node.position)
 	park.staff.draw_waste()
+	if is_instance_valid(park.advanced_build):park.advanced_build.rebuild()
 	select(c,wide)
 	return park.habitat_art.finish("地形已更新")
 
@@ -111,7 +117,7 @@ func rebuild():
 	for x in range(data.MIN-7,data.upper()+7):
 		for z in range(data.MIN-7,data.upper()+7):
 			var c:=Vector2i(x,z)
-			var key: String=park.habitat_art.terrain.get(c,"grass") if not data.flat_cell(c) else "grass"
+			var key: String=data.painted.get(c,park.habitat_art.terrain.get(c,"grass")) if not data.flat_cell(c) else "grass"
 			used[key]=true
 			var st: SurfaceTool=surfaces[key]
 			var a: Vector3=data.grounded(data.vertex_world(c))
@@ -127,13 +133,13 @@ func rebuild():
 		st.commit(result)
 	mesh_view.mesh=result
 
-func select(c: Variant,wide: bool=false):
-	marker.hide()
+func select(c: Variant,wide: Variant=false):
+	marker.hide();height_ghost.hide()
 	if not c is Vector2i or not park.construction.within_cell(c): return
 	var data: RefCounted=park.construction
 	var im:=ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	var r:=1 if wide else 0
+	var r:=clampi(int(wide),0,2)
 	for x in range(-r,r+1):
 		for z in range(-r,r+1):
 			var v: Vector2i=c+Vector2i(x,z)
@@ -184,7 +190,7 @@ func chunk_mesh(data:RefCounted,rect:Rect2i)->ArrayMesh:
 	for x in range(rect.position.x,rect.end.x):
 		for z in range(rect.position.y,rect.end.y):
 			var c:=Vector2i(x,z)
-			var key:String=park.habitat_art.terrain.get(c,"grass") if not data.flat_cell(c) else "grass"
+			var key:String=data.painted.get(c,park.habitat_art.terrain.get(c,"grass")) if not data.flat_cell(c) else "grass"
 			if not surfaces.has(key):
 				var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);st.set_material(materials[key]);surfaces[key]=st
 			var st:SurfaceTool=surfaces[key]
@@ -197,3 +203,16 @@ func chunk_mesh(data:RefCounted,rect:Rect2i)->ArrayMesh:
 	for st:SurfaceTool in surfaces.values():
 		st.generate_normals();st.index();st.commit(result)
 	return result
+
+func preview_heights(changes:Dictionary):
+	height_ghost.hide()
+	if changes.is_empty():return
+	var mesh:=ImmediateMesh.new()
+	var mat:=StandardMaterial3D.new();mat.albedo_color=Color("f5c77a");mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES,mat)
+	for v in changes:
+		var start:Vector3=park.construction.vertex_world(v)
+		start.y=park.construction.level(v)*park.construction.HEIGHT_STEP+.07
+		var finish:=start;finish.y=int(changes[v])*park.construction.HEIGHT_STEP+.07
+		for q in [start,finish,finish-Vector3(.18,0,0),finish+Vector3(.18,0,0),finish-Vector3(0,0,.18),finish+Vector3(0,0,.18)]:mesh.surface_add_vertex(q)
+	mesh.surface_end();height_ghost.mesh=mesh;height_ghost.show()

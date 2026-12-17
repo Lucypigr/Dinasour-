@@ -83,6 +83,7 @@ func build_roof(c:Variant,kind:String)->bool:
  var id:=region(c)
  if not park.habitats.usable(id) or not ROOFS.has(kind) or park.rainforest.room_for(id)!=null:return fail("先選擇封閉棲地")
  var cells:Array=park.habitats.regions[id].cells
+ if cells.any(func(v):return park.construction.decks.has(park.construction.upper_node(v))):return fail("棲地上方已有高架道路")
  if cells.size()>park.capacity.scaled_limit(LIMIT) or roofs.size()+cells.size()-cells.filter(func(v):return roofs.has(v)).size()>park.capacity.scaled_limit(LIMIT):return fail("已達園區屋頂格數上限")
  var cost:=0
  for v in cells:
