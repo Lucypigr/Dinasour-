@@ -5,9 +5,9 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
-## Phase 32｜V1.5 自由建築、立體園區、地形與藍圖（2026-12-18）— 發布候選
+## Phase 32｜V1.5 自由建築、立體園區、地形與藍圖（2026-12-18）— 已正式發布
 - 基準 V1.4 程式 488e194／main 4e910d8，保留115種、五章教學、六劇情、三挑戰、四季及原容量。建造→自由建造：曲/斜/折線、三寬度材質、高架/樓梯/坡道、實際遊客/員工路網與觀景；地形筆刷/平滑/局部鋪面；32模組、六原創預設藍圖、玩家裝飾群組與撤銷，19門選修。
-- 重要程式 ParkAdvancedBuild.gd、ParkConstruction.gd、ParkBuildParts.gd、ParkTerrain.gd、ParkGuests.gd、ParkStaff.gd、ParkTheme.gd；新測試 tests/phase56.gd，三實際園區工具 tools/verify_phase32.gd。首輪55套8170 PASS，新增情境單獨48 PASS；六劇情金牌安全；真實V1.4舊檔12 PASS。最終回歸/Web/Pages結果須核對下方驗收。 [驗收](docs/PHASE32_VERIFICATION.md)。
+- 重要程式 ParkAdvancedBuild.gd、ParkConstruction.gd、ParkBuildParts.gd、ParkTerrain.gd、ParkGuests.gd、ParkStaff.gd、ParkTheme.gd；新測試 tests/phase56.gd，三實際園區工具 tools/verify_phase32.gd。最終55套8174 PASS／0 FAIL／0 SCRIPT ERROR（+48）；六劇情金牌安全；真實V1.4舊檔12 PASS。Godot import/smoke/Web匯出、候選及正式PCK各272 PASS，正式PCK三實際園區60秒營運零患病/閉園。程式 main 7fcc50e、Pages 50135178942 SUCCESS、CI 50135178917 SUCCESS／8174 PASS；正式PCK 18,307,736 bytes(+0.40%) SHA256 4435cd050bae9373995904af047d0b11b8420891f8e9e8cc3d951b8596fe39f5，HTML/版本檔一致。正式下載資產Chromium WebGL2 932×430/390×844實際付費道路建造及撤銷。 [驗收](docs/PHASE32_VERIFICATION.md)。
 - 限制：2m相容座標與離散曲線路段（行走採平滑曲線）、三種路寬；模組15°旋轉/三尺度/有界高度，玩家自訂藍圖儲存裝飾群組而非任意營運資產；局部平地材質與有界地形，裝飾水非真實水域。原創Godot低面數組件，非新增Blender資源。iPhone真機效能與觸控待驗。不得提前Phase33或重啟Phase31美術。
 
 ## Phase 31｜V1.4 動物行為、骨架動畫與生態生命感（2026-12-18）— 已正式發布

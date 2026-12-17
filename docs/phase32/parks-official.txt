@@ -1,0 +1,30 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+P32 PASS entrance approach
+P32 PASS actual entrance
+P32 PASS actual service street
+P32 PASS curved road
+P32 PASS custom modular kiosk facade
+P32 PARK {"admission":56,"cash":4592,"decks":0,"donations_sales":27,"elapsed":59.9999999999992,"escaped":false,"guests":14,"jobs":{"clean":3,"litter":3,"patrol":1},"park":0,"parts":7,"regions":0,"sick":0,"staff":2}
+P32 PASS operating and network stable
+P32 PASS saved fixture export
+P32 PASS savanna approach
+P32 PASS savanna actual enclosure
+P32 PASS actual observation platform
+P32 PASS real water
+P32 PASS bridge approach
+P32 PASS actual bridge over wetland
+P32 PASS actual animal transfer
+P32 PARK {"admission":56,"cash":4033,"decks":18,"donations_sales":26,"elapsed":59.9999999999992,"escaped":false,"guests":14,"jobs":{"clean":1,"feed":1,"litter":1,"patrol":1},"park":1,"parts":0,"regions":1,"sick":0,"staff":2}
+P32 PASS operating and network stable
+P32 PASS saved fixture export
+P32 PASS tropical approach
+P32 PASS actual tropical hall
+P32 PASS forest approach
+P32 PASS actual forest habitat
+P32 PASS landscape 5×5 sculpt
+P32 PASS decorative water distinct
+P32 PARK {"admission":56,"cash":3245,"decks":0,"donations_sales":27,"elapsed":59.9999999999992,"escaped":false,"guests":14,"jobs":{"clean":2,"litter":3,"patrol":1},"park":2,"parts":5,"regions":2,"sick":0,"staff":2}
+P32 PASS operating and network stable
+P32 PASS saved fixture export
+P32 RESULT failures=0

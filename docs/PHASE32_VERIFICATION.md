@@ -30,3 +30,22 @@
 
 ## 限制
 曲線仍受網格路段限制，模組旋轉/縮放/高度非無限制；使用者自訂藍圖僅裝飾群組，六預設包含真實營運設施。局部材質限平地，地形及水域安全限制保留；水景為靜態裝飾，非水流模擬。使用既有授權資源和原創 Godot primitive 組件（非新增 Blender 製作資產）。iPhone Safari 真機未測；不提高現有容量。Phase31其餘美術不在本期。
+
+## 最終候選驗收
+- 55套 **8174 PASS**、零失敗／零腳本錯誤；[各套結果](phase32/regression.txt)。Godot import/smoke/Web export 成功，獨立最終 PCK phase55/56 共272 PASS。
+- 三園區加上餵食及後勤再測60秒：均收入56、員工2、訪客14、零患病及閉園；現金4592/4033/3245，實際清潔、巡邏及草原餵食。 [完整營運](phase32/parks-final.txt)。上方3D畫面為首輪其相同建造配置，非此後勤增補重拍。
+- 最終本地 PCK 18,371,780 bytes（V1.4 18,234,936，+0.75%），SHA-256 c6c900526fb4770ce68a116f5eb10ea96130fd5fab517c5d27e69e0b06090b8b；官方 CI 產物因匯出環境可能有不同雜湊，需核對實際正式版本。最終 PCK 同配置 headless [效能](phase32/benchmark-final.txt)：
+| 動物 | V1.4→V1.5 p95 ms | V1.4→V1.5 記憶體 bytes |
+|---:|---:|---:|
+|24|7.013→7.083|131234121→133265782|
+|48|17.932→19.271|137873823→139904564|
+|80|43.982→36.311|142943711→144974476|
+
+24與48的p95略增、80下降；記憶體各增加約2MB，未提高容量；測試非真機渲染效能。
+- 最終本地 WebGL2 Chromium 手機尺寸實際觸控：932×430 第一次不連通施工遭拒，合法曲線施工扣30元並撤銷；390×844 合法曲線施工扣24元並撤銷。選單22缺字修復已視覺核對。 [橫向選單](phase32/p32-final-modes.jpg)／[橫向付費](phase32/p32-final-paid2.jpg)／[直向付費](phase32/p32-final-portrait-paid.jpg)／[直向撤銷](phase32/p32-final-portrait-undo.jpg)。
+
+## 正式發布
+程式 [7fcc50e](https://github.com/Lucypigr/Dinasour-/commit/7fcc50e92edf5247cb2b1d9954d2814196c658aa) 已由 phase32-v1-5-candidate 快進 main；[Pages 50135178942](https://github.com/Lucypigr/Dinasour-/actions/runs/50135178942) SUCCESS。直接下載正式網址的 version.json、HTML及實際 PCK，SHA-256 4435cd050bae9373995904af047d0b11b8420891f8e9e8cc3d951b8596fe39f5，18,307,736 bytes（相較正式V1.4 +72,800 bytes／+0.40%），三者一致。獨立正式PCK在乾淨測試資料目錄重驗phase55/56共272 PASS（首次重用舊測試資料目錄，phase56遭既有測試施工存檔污染，隔離後48/48通過；不屬遊戲程式失敗）。
+正式下載的 WebGL2 資產在本地 Chromium 操作：同源續玩，橫向付費30元與撤銷、直向付費24元與撤銷。 [橫](phase32/p32-official-paid-landscape.jpg)／[直](phase32/p32-official-paid-portrait.jpg)／[撤銷](phase32/p32-official-undo-portrait.jpg)。iPhone 真機未驗。素材明細：12件沿用既有Kenney裝飾件、1件沿用圓柱模型做尺度改造，19件原創primitive組合，均不需新增下載包。
+- 遠端 [CI 50135178917](https://github.com/Lucypigr/Dinasour-/actions/runs/50135178917) SUCCESS，原始 job log 精確統計8174 PASS／0 FAIL／0 SCRIPT ERROR；結合本地55套驗收。
+- 正式PCK另外實際重跑三個示範營運園區，和最終候選完整結果一致（[記錄](phase32/parks-official.txt)）。正式PCK headless重測24/48/80動物 p95 5.502/17.525/32.835 ms，static memory 133250290/139889072/144958984 bytes（[數據](phase32/benchmark-official.txt)）；輪間波動，不宣稱保證FPS。
