@@ -1639,6 +1639,13 @@ func refresh():
 		detail = economy_details()
 	elif selected >= 0:
 		detail = "%s｜%s｜%s｜%s｜%s" % [animal_name(selected),population.description(selected),brains[selected].personality,"新棲地" if relocated[selected] else "原棲地",actions[selected]]+"\n"+population.genetic_text(selected)
+		var log:Array=animals[selected].get_meta("behavior_log",[])
+		if not log.is_empty():
+			var recent:PackedStringArray=[]
+			for event in log.slice(maxi(0,log.size()-3)):
+				var motion_label:String=preload("res://ParkAnimalExpression.gd").LABELS.get(str(event.clip).trim_prefix("p31_"),"")
+				recent.append(str(event.label) if motion_label.is_empty() else motion_label)
+			detail+="\n"+ " → ".join(recent)
 	elif not habitat_mode and build_mode.is_empty():
 		if not population.last_event.is_empty():
 			detail += "｜"+population.last_event
@@ -1708,7 +1715,7 @@ func _process(delta: float):
 	animation_budgeter.update(self,delta)
 	climate.visuals(delta)
 	if watching:
-		track_subject()
+		track_subject(delta)
 	if clock.speed > 0:
 		autosave += delta
 		if autosave >= 3:
@@ -1842,7 +1849,7 @@ func decide_animal(i: int):
 	if not next.is_empty():
 		plan_goal(i,next,sources[next])
 		return
-	if ecology.essential(i) and (b.intent in ["herd","avoid"] or b.activity in ["group_rest","group_forage"]): b.reset()
+	if ecology.essential(i) and (b.intent in ["herd","avoid","social","enrich"] or b.activity in ["group_rest","group_forage","threat"]): b.reset()
 	if not b.intent.is_empty() and valid_goal(i):
 		return
 	if population.parental_goal(i): return
@@ -1930,6 +1937,7 @@ func local_animal_indices(i:int)->Array:
 	return range(animals.size())
 
 func move_animal(i: int,target: Vector3,dt: float) -> bool:
+	var visual_dt:=dt
 	if climate.active() and brains[i].intent in ["explore","idle","herd","social"]:dt*=float(climate.animal(i).activity)
 	var animal := animals[i]
 	var diff := target-animal.position
@@ -1977,7 +1985,7 @@ func move_animal(i: int,target: Vector3,dt: float) -> bool:
 		animal.rotation.y = rotate_toward(animal.rotation.y,atan2(-actual.z,actual.x),dt*5)
 		animal.position = construction.grounded(best)
 		preload("res://ParkAnimalMotion.gd").align_shadow(animal,construction)
-		animate(i,"run" if running else "walk")
+		animate(i,"run" if running else "walk",actual.length()/maxf(.001,visual_dt))
 	else:
 		animate(i,"idle")
 	return false
@@ -2128,8 +2136,11 @@ func behavior_tick(i: int,dt: float) -> String:
 				b.remaining = b.rng.randf_range(1.0,2.8)
 				b.activity="forage" if diet(i)=="plant" else "alert"
 			b.remaining -= dt
-			actions[i] = "尋找食物：食槽已空" if hunger[i]<58 and food_source(i)==null else {"forage":"嗅聞地面","alert":"觀察周圍","relax":"短暫休息","group_rest":"集體休息","group_forage":"群體覓食"}.get(b.activity,"休息")
-			animate(i,{"forage":"forage","alert":"alert","relax":"rest","group_rest":"rest","group_forage":"forage"}.get(b.activity,"idle"))
+			if b.activity=="threat" and b.companion>=0 and same_habitat(i,b.companion):
+				var d:Vector3=animals[b.companion].position-animals[i].position
+				animals[i].rotation.y=rotate_toward(animals[i].rotation.y,atan2(-d.z,d.x),dt*3.0)
+			actions[i] = "尋找食物：食槽已空" if hunger[i]<58 and food_source(i)==null else {"forage":"嗅聞地面","alert":"觀察周圍","relax":"短暫休息","group_rest":"集體休息","group_forage":"群體覓食","threat":"領域對峙"}.get(b.activity,"休息")
+			animate(i,{"forage":"forage","alert":"alert","relax":"rest","group_rest":"rest","group_forage":"forage","threat":"alert"}.get(b.activity,"idle"))
 			if b.remaining<=0:
 				if b.activity in ["group_rest","group_forage"]: b.social_cooldown=7.0
 				b.reset()
@@ -2169,13 +2180,35 @@ func step_animal(i: int,dt: float):
 		if active=="water": staff.use_water(brains[i].resource,dt)
 		guide.tutorial.animal_event(i,active)
 
-func animate(i: int, clip: String):
+func animate(i: int, clip: String, actual_speed:float=-1.0):
 	if rainforest!=null:clip=rainforest.motion_clip(i,clip)
-	if players[i].current_animation != clip:
-		players[i].play(clip,0.18)
-		var rate: float=preload("res://ParkAnimalMotion.gd").playback_rate(clip)
-		animals[i].set_meta("motion_rate",rate)
-		players[i].speed_scale=0.0 if clock.suspended else float(clock.speed)*rate
+	var semantic:=clip
+	clip=preload("res://ParkAnimalExpression.gd").choose(self,i,clip)
+	var player:AnimationPlayer=players[i]
+	if not player.has_animation(clip):return
+	var previous:=player.current_animation
+	var previous_semantic:String=animals[i].get_meta("motion_semantic",previous)
+	if previous!=clip:
+		var phase:=0.0
+		var sync_gait:bool=previous in ["walk","run"] and clip in ["walk","run"]
+		if sync_gait:phase=fposmod(player.current_animation_position,maxf(.01,player.current_animation_length))/maxf(.01,player.current_animation_length)
+		var blend:float=.12 if clip in ["eat","drink"] else .24 if sync_gait else .30
+		player.play(clip,blend)
+		if sync_gait:player.seek(phase*player.get_animation(clip).length,false)
+	var rate:float=preload("res://ParkAnimalMotion.gd").playback_rate(semantic)
+	if actual_speed>=0 and semantic in ["walk","run"]:
+		var nominal:float=float(population.profile(population.records[i]).speed)*(1.55 if semantic=="run" else 1.0)
+		if population.records[i].species=="capybara":nominal=1.2
+		rate*=clampf(actual_speed/maxf(.1,nominal)/maxf(.45,animals[i].scale.x),.25,2.2)
+		if previous_semantic==semantic:rate=lerpf(float(animals[i].get_meta("motion_rate",rate)),rate,.22)
+	animals[i].set_meta("motion_semantic",semantic)
+	animals[i].set_meta("motion_rate",rate)
+	player.speed_scale=0.0 if clock.suspended else float(clock.speed)*rate
+	var partner:int=-1
+	if semantic=="social" and near_companion(i,brains[i].companion):partner=population.records[brains[i].companion].id
+	if previous!=clip or animals[i].get_meta("last_action","")!=actions[i]:
+		preload("res://ParkAnimalExpression.gd").record(animals[i],elapsed,actions[i],clip,partner)
+		animals[i].set_meta("last_action",actions[i])
 
 func toggle_view():
 	set_view(not watching)
@@ -2197,9 +2230,9 @@ func frame_subject():
 	camera_control.eye_distance=clampf(maxf(length*1.95,height*3.2),.12 if rainforest.S.EXHIBIT.has(population.records[subject].species) else 2.6,11.5)
 	camera_control.track(animals[subject])
 
-func track_subject():
+func track_subject(delta:float=-1.0):
 	if subject>=0 and subject<animals.size():
-		camera_control.track(animals[subject])
+		camera_control.track(animals[subject],delta)
 
 func zoom(factor: float):
 	camera_control.zoom(factor)

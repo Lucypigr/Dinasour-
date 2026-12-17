@@ -151,6 +151,15 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 		model.scale=Vector3.ONE*factor
 		model.position.y=-bounds.position.y*factor
 		body.set_meta("focus_height",bounds.size.y*factor*0.45)
+		# Some legacy GLBs carry both skin inverse-bind unit scaling and node
+		# scaling. Raw Mesh.get_aabb() does not describe their rendered skin.
+		var fit:Dictionary=preload("res://ParkModelFit.gd").DATA
+		if fit.has(species):
+			var corrected:Array=fit[species]
+			model.scale=Vector3.ONE*float(corrected[0])
+			model.position=Vector3(corrected[2],corrected[1],corrected[3])
+			body.set_meta("focus_height",float(corrected[4]))
+
 	# These eight authored models used sRGB palette values in a linear GLTF slot.
 	# Correct once on the shared imported materials (not per animal instance).
 	if (species in preload("res://ParkSpecies.gd").REPTILES_11 and species not in ["green_iguana","amazon_milk_frog","white_lipped_tree_frog"]) or (species in preload("res://ParkSpecies.gd").PHASE243 and species not in ["rockhopper","beaver"]) or species in preload("res://ParkSpecies.gd").PHASE244 or species in ["whale_shark","ocellaris_clownfish","ichthyosaurus","mosasaurus","plesiosaurus","california_sea_lion","sea_otter","hawksbill","reef_manta","giant_pacific_octopus","moon_jelly"]:
@@ -169,6 +178,8 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 					mat.vertex_color_is_srgb=true
 	body.set_meta("exhibit_animal",preload("res://ParkSpecies.gd").EXHIBIT.has(species))
 	model.set_meta("base_y",model.position.y)
+	model.set_meta("original_visual_scale",model.scale)
+	model.set_meta("original_visual_y",model.position.y)
 	var player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
 	body.set_meta("animation_player",player)
 	preload("res://ParkAnimalMotion.gd").install(model,player,species)

@@ -613,7 +613,7 @@ func view_sample(view:Dictionary)->Dictionary:
 		var welfare:float=park.welfare.overall(park.welfare_scores(i))
 		var eco:Dictionary=park.ecology.report(i)
 		var landscape:=float(eco.score)*.6+scenery_at(view.cell)*.4
-		var active:bool=park.players[i].current_animation in ["social","eat","drink","run","forage","swim","dive","wade","bottom_walk","water_forage","takeoff","flap","glide","land","court","nest","climb","hop","slither","bask"]
+		var active:bool=park.animals[i].get_meta("motion_semantic",park.players[i].current_animation) in ["social","eat","drink","run","forage","swim","dive","wade","bottom_walk","water_forage","takeoff","flap","glide","land","court","nest","climb","hop","slither","bask"]
 		var crowd:=maxi(0,int(occupancy.get(view.cell,0))-2)
 		var quality:=clampf((welfare*.52+park.staff.cleanliness(i)*.18+landscape*.3+(8 if active else 0))*(.88+.12*maxf(0,1-distance/reach))*visibility-crowd*6+(5 if view.platform else 0),0,100)
 		if view.get("opaque",false) and not through_glass:quality=minf(quality,25.0)

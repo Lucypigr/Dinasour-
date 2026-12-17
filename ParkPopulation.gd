@@ -54,6 +54,16 @@ func scale_of(record: Dictionary) -> float:
 func apply_traits(i: int):
 	var r:=records[i]
 	park.animals[i].scale=Vector3.ONE*scale_of(r)
+	# Modest adult sexual size dimorphism, visual only. Does not change prices,
+	# collision, habitat needs, genetics, or the original juvenile growth curve.
+	var model:Node3D=park.animals[i].get_meta("motion_model")
+	if r.species in ["lion","tiger","elephant"]:
+		var adulthood:float=clampf(r.age/float(profile(r).adult),0,1)
+		var factor:float=lerpf(1.0,1.045 if r.sex=="M" else .97,adulthood)
+		model.scale=Vector3(model.get_meta("original_visual_scale"))*factor
+		var y:float=float(model.get_meta("original_visual_y"))*factor
+		model.set_meta("base_y",y)
+
 	park.brains[i].speed=(1.28 if r.id%2==1 else 1.13)*lerpf(0.75,1.0,clampf(r.age/profile(r).adult,0,1))
 	if r.species!="capybara":
 		park.brains[i].speed=profile(r).speed*lerpf(0.75,1.0,clampf(r.age/profile(r).adult,0,1))

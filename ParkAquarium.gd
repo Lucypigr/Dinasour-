@@ -389,8 +389,8 @@ func step_animal(i:int,dt:float)->Variant:
  var direction:Vector3=goal-a.position
  if Vector2(direction.x,direction.z).length()>.03:a.rotation.y=lerp_angle(a.rotation.y,atan2(direction.x,direction.z),minf(1,dt*4))
  a.position=a.position.move_toward(goal,dt*species_speed*(.45 if state=="rest" and cruising_rest else 1.4 if clip=="swim_fast" else 1.0))
- park.animate(i,clip)
  park.actions[i]="低速巡游休息" if cruising_rest and state=="rest" else {"surface":"水面換氣","water_forage":"水中覓食","bask":"休息岸邊","bottom_walk":"海底活動","drift":"浮游","swim_fast":"加速巡遊"}.get(clip,"水下巡遊")
+ park.animate(i,clip)
  # Marine hydration is homeostatic, not terrestrial drinking.
  park.welfare.individuals[i].water=100.0
  return state

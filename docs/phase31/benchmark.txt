@@ -1,0 +1,19 @@
+First comparison, headless simulation step ms, concurrent workloads; Godot static memory in bytes.
+V1.3 base
+BENCH31 {"animals":24,"capacity":0,"guests":24,"memory_bytes":140211246,"memory_end":140427434,"p50":3.937,"p95":7.23,"staff":12}
+BENCH31 {"animals":48,"capacity":1,"guests":80,"memory_bytes":146847060,"memory_end":147255044,"p50":9.918,"p95":13.956,"staff":24}
+BENCH31 {"animals":80,"capacity":2,"guests":120,"memory_bytes":151911956,"memory_end":152563628,"p50":17.257,"p95":24.418,"staff":32}
+Phase31 candidate
+BENCH31 {"animals":24,"capacity":0,"guests":24,"memory_bytes":141113465,"memory_end":141384681,"p50":3.001,"p95":4.812,"staff":12}
+BENCH31 {"animals":48,"capacity":1,"guests":80,"memory_bytes":147753343,"memory_end":148270487,"p50":8.162,"p95":14.53,"staff":24}
+BENCH31 {"animals":80,"capacity":2,"guests":120,"memory_bytes":152823359,"memory_end":153650659,"p50":15.897,"p95":30.606,"staff":32}
+
+Sequential isolated re-run on final code, same fixture; baseline then candidate:
+V1.3 baseline
+BENCH31 {"animals":24,"capacity":0,"guests":24,"memory_bytes":140211182,"memory_end":140427370,"p50":2.675,"p95":5.103,"staff":12}
+BENCH31 {"animals":48,"capacity":1,"guests":80,"memory_bytes":146846996,"memory_end":147254980,"p50":6.254,"p95":12.187,"staff":24}
+BENCH31 {"animals":80,"capacity":2,"guests":120,"memory_bytes":151911892,"memory_end":152563564,"p50":11.433,"p95":20.776,"staff":32}
+Phase31 candidate
+BENCH31 {"animals":24,"capacity":0,"guests":24,"memory_bytes":141150868,"memory_end":141422084,"p50":2.768,"p95":5.129,"staff":12}
+BENCH31 {"animals":48,"capacity":1,"guests":80,"memory_bytes":147790746,"memory_end":148307890,"p50":6.762,"p95":12.101,"staff":24}
+BENCH31 {"animals":80,"capacity":2,"guests":120,"memory_bytes":152860762,"memory_end":153688062,"p50":12.215,"p95":17.809,"staff":32}

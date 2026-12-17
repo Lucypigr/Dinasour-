@@ -284,6 +284,10 @@ func build_gallery():
 	for pair in [["起飛","takeoff"],["拍翅","flap"],["滑翔","glide"],["降落","land"],["停棲","perch"],["求偶","court"],["築巢","nest"],["攀爬","climb"],["跳躍","hop"],["蜿蜒","slither"],["隱藏","hide"]]:
 		var b:=make_button(tools,pair[0],play_clip.bind(pair[1]))
 		b.set_meta("clip",pair[1]);flight_buttons.append(b);b.hide()
+	for action in preload("res://ParkAnimalExpression.gd").LABELS:
+		var name:String="p31_"+action
+		var b:=make_button(tools,preload("res://ParkAnimalExpression.gd").LABELS[action],play_clip.bind(name))
+		b.set_meta("clip",name);flight_buttons.append(b);b.hide()
 	gallery.hide()
 
 func refresh_button():
@@ -992,15 +996,15 @@ func zoom(factor: float):
 	frame_model()
 
 func play_clip(name: String):
-	if not is_instance_valid(gallery_model) or name not in preload("res://ParkAnimalMotion.gd").CLIPS+preload("res://ParkAnimalMotion.gd").WATER_CLIPS+preload("res://ParkAnimalMotion.gd").FLIGHT_CLIPS: return
+	if not is_instance_valid(gallery_model): return
 	var player: AnimationPlayer=gallery_model.get_meta("animation_player")
 	if not player.has_animation(name): return
 	clip=name
 	player.play(name,.15)
 	player.speed_scale=preload("res://ParkAnimalMotion.gd").playback_rate(name)
 	var source: String=gallery_model.get_meta("motion_sources").get(name,"derived")
-	var source_label: String={"native":"原生動作","procedural":"自製動作","derived":"補製動作","walk_variant":"延伸動作","authored":"原創骨架動作"}.get(source,"")
-	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食","swim":"游泳","dive":"潛水","wade":"涉水","bask":"曬背","water_forage":"水中覓食","bottom_walk":"水底推進","takeoff":"起飛","flap":"拍翅","glide":"滑翔","land":"降落","perch":"停棲","court":"求偶","nest":"築巢","climb":"攀爬","hop":"跳躍","slither":"蜿蜒","hide":"隱藏"}[name],source_label]
+	var source_label: String={"native":"原生動作","procedural":"自製動作","derived":"補製動作","walk_variant":"延伸動作","authored":"原創骨架動作","authored_gesture":"原創骨架動作"}.get(source,"")
+	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食","swim":"游泳","dive":"潛水","wade":"涉水","bask":"曬背","water_forage":"水中覓食","bottom_walk":"水底推進","takeoff":"起飛","flap":"拍翅","glide":"滑翔","land":"降落","perch":"停棲","court":"求偶","nest":"築巢","climb":"攀爬","hop":"跳躍","slither":"蜿蜒","hide":"隱藏"}.get(name,preload("res://ParkAnimalExpression.gd").LABELS.get(name.trim_prefix("p31_"),name)),source_label]
 
 func close_gallery():
 	if modal!="gallery": return

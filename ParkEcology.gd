@@ -324,7 +324,7 @@ func conflict(i: int,j: int,force:=false) -> bool:
 		a.health=maxf(10.0,a.health-(4+chance*8))
 	var bi=park.brains[i]
 	bi.reset()
-	bi.intent="idle"; bi.activity="alert"; bi.remaining=3.0; bi.state="active"
+	bi.intent="idle"; bi.activity="threat"; bi.companion=j; bi.remaining=3.0; bi.state="active"
 	var direction: Vector3=park.animals[j].position-park.animals[i].position
 	if direction.length_squared()<.01: direction=Vector3.RIGHT
 	park.plan_goal(j,"avoid",target(j,park.animals[j].position+direction.normalized()*3.0))

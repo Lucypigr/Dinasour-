@@ -173,3 +173,6 @@
 - [Merck Veterinary Manual – Housing of Reptiles](https://www.merckvetmanual.com/all-other-pets/reptiles/housing-of-reptiles)：多數爬蟲類依環境溫度調節體溫，使用冷暖區與遮蔭。
 - [Reptile welfare assessment literature review](https://pmc.ncbi.nlm.nih.gov/articles/PMC12571689/)：環境溫度梯度、濕度、照明週期與躲藏位置均影響福利評估。
 - 溫度帶、濕度帶、遮蔭權重、季節天氣機率、財務日長、用電及維護價格為遊戲參數，不是獸醫照護閾值；史前物種氣候偏好一律標示推測。
+
+## Phase 31｜行為視覺表現（2026-12-18）
+- 沿用上列物種生態、社交與環境資料，依既有模擬狀態與真實位置/伴侶/設施觸發手勢。骨架曲線及小幅性別比例差異是遊戲視覺表現，非新研究或精確生物力學，史前姿態為推測。未新增傷害、食性或混養規則；不宣稱所有動物都有明顯性別差異。

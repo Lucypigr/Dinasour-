@@ -178,3 +178,8 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 ## Phase 30｜季節與氣候
 - 新增既有 Noto Sans CJK TC Regular 缺字子集（ParkClimateFont.gd；SIL OFL 1.1，FontLicense.txt），未引進其他字型家族或外部美術素材。本次設備（加熱器、降溫器、防雨棚、保暖休息區、園區照明）使用專案原創 primitive 模型和共享色彩；圖示沿用既有圖示生成器。
 - 季節地面、植栽染色、雨雪及落葉為原創 shader／有界 MultiMesh 表現，沿用既有合法材質與模型。既有授權不變。
+
+## Phase 31 — authored gesture curves and skin fit (2026-12-18)
+- Existing credited GLBs and their original licenses retained, including Animundo CC BY 4.0 and Quaternius CC0. No downloaded new assets, copied proprietary animations or meshes.
+- Project-authored 48 multi-joint gesture curves on 15 existing rigs, generated with Blender 4.3.2 via tools/generate_phase31_actions.py; ParkAnimalActionData.gd + ParkAnimalExpression.gd combine those curves with the original base animation. Original underlying attribution/license remains applicable; these are derived motions, not independently authored replacement rigs or full-body clips.
+- ParkModelFit.gd derives skin-aware fit corrections for 16 existing models; no modification of original GLB bytes. Same-stage real native rendered comparisons in docs/phase31. See PHASE31_VERIFICATION.md for counts and limitations.

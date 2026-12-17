@@ -12,6 +12,8 @@ var eye_height := 0.25
 var center := Vector3(0, 0, 0.3)
 var heading := atan2(17.0, 4.0)
 var overview_size := 16.0
+var filtered_focus:=Vector3.ZERO
+var tracked_id:=0
 
 func _init(cam: Camera3D, park_bounds: Rect2):
 	camera = cam
@@ -27,12 +29,19 @@ func set_view(close: bool, animal: Node3D):
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		apply_overview()
 
-func track(animal: Node3D):
+func track(animal: Node3D,delta:float=-1.0):
 	var exhibit:bool=animal.get_meta("exhibit_animal",false)
 	close_min=.07 if exhibit else 2.2
 	var motion:Node3D=animal.get_meta("motion_model")
 	var lift:float=motion.position.y-float(motion.get_meta("base_y",0)) if exhibit and motion!=null else 0.0
 	var focus := animal.global_position + Vector3.UP * (lift+maxf(.012 if exhibit else .25,float(animal.get_meta("focus_height",0.48))*animal.scale.y))
+	var id:int=animal.get_instance_id()
+	if delta<=0 or tracked_id!=id or filtered_focus.distance_squared_to(focus)>25.0:
+		filtered_focus=focus
+	else:
+		filtered_focus=filtered_focus.lerp(focus,1.0-exp(-12.0*delta))
+	tracked_id=id
+	focus=filtered_focus
 	var direction := Vector3(cos(orbit)*cos(eye_height), sin(eye_height), sin(orbit)*cos(eye_height))
 	camera.global_position = focus + direction * eye_distance
 	if terrain!=null:

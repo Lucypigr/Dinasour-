@@ -37,7 +37,7 @@ static func install(model: Node3D, player: AnimationPlayer, species: String):
 			lib.remove_animation("drink")
 			source=""
 		if player.has_animation(key):
-			sources[key]="procedural" if model.get_meta("procedural",false) else "native"
+			sources[key]=cache[token].source if cache.has(token) else "procedural" if model.get_meta("procedural",false) else "native"
 			player.get_animation(key).loop_mode=Animation.LOOP_LINEAR
 			continue
 		if cache.has(token):
@@ -142,6 +142,7 @@ static func install(model: Node3D, player: AnimationPlayer, species: String):
 				lib.add_animation(key,anim)
 				cache[token]={"animation":anim,"source":"native gait variant"}
 			sources[key]="native gait variant"
+	preload("res://ParkAnimalExpression.gd").install(model,player,species,sources)
 	model.set_meta("motion_sources",sources)
 
 static func derive(model: Node3D, base: Animation, key: String) -> Animation:
