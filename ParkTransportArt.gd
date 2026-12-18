@@ -86,6 +86,15 @@ static func route(n:Node3D,t:Node3D,r:Dictionary):
    else:
     if i%2==0:
      cyl(n,p+side*.70,.11,.28,"e6a34f")
+   if i%3==1:
+    var a:=p.lerp(q,.50)+side*.73+Vector3.UP*.035
+    beam(n,a-d*.18,a+d*.18,.055,t.TYPES[kind].color)
+    beam(n,a+d*.18,a-d*.01+side*.14,.055,t.TYPES[kind].color)
+    beam(n,a+d*.18,a-d*.01-side*.14,.055,t.TYPES[kind].color)
+    if not r.loop:
+     a+=side*.21;beam(n,a-d*.18,a+d*.18,.055,t.TYPES[kind].color)
+     beam(n,a-d*.18,a+d*.01+side*.14,.055,t.TYPES[kind].color)
+     beam(n,a-d*.18,a+d*.01-side*.14,.055,t.TYPES[kind].color)
   if kind=="cable" and (i%4==0 or r.stations.has(i)):
    var base:Vector3=t.m().grounded(t.m().cell_world(r.nodes[i]))
    beam(n,base,p+Vector3.UP*1.42,.16,"788b8a")

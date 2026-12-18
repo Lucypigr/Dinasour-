@@ -87,7 +87,7 @@ func road_plan(a:Vector2i,b:Vector2i,kind:String,material:String,w:float)->Dicti
   var h:=minf(4.5,minf(i,cells.size()-1-i)*1.5) if high else 0.0
   if h>0:
    var n:Vector2i=m.upper_node(c)
-   if m.transport_cells.has(c) or m.decks.has(n) or park.aviary.roofs.has(c) or occupied(c) or m.modules.has(c) or m.protected_path(c) or h<4.5 and not m.flat_cell(c):return bad("上方有建築、地形或高架")
+   if (m.transport_cells.has(c) and (not is_instance_valid(park.transport) or not park.transport.bridge_clear(c,h))) or m.decks.has(n) or park.aviary.roofs.has(c) or occupied(c) or m.modules.has(c) or m.protected_path(c) or h<4.5 and not m.flat_cell(c):return bad("上方有建築、地形或高架")
    if h<4.5 and (not empty_ground(c) or park.habitats.region_at(c)>=0):return bad("上下坡需在無障礙的園外乾地")
    p.decks[n]=[h,w,material,"stairs" if kind=="stairs" else "ramp"]
    p.price+=int(C.ROADS[material][1])+12+roundi(w*2.0)

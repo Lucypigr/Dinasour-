@@ -9,7 +9,7 @@
 - 基準 main 7fcc50e / docs 2c41e0a。建造→交通運輸／管理→交通，四類運具、網格路線、多站環線往返、真實排隊搭乘下車、票價/成本/車隊、氣候維修、存檔；第20門學院選修。115種及原容量未改。
 - 58套8238 PASS／0 FAIL，6劇情 gold；正式V1.5 PCK產生舊檔現金1178、存料3、2隻動物均保留。六日示範營運78完成搭車、44有效觀景、現金3068→3797；各類個別搭乘均過，示範園區船未自然選乘。
 - [驗收與數據](docs/PHASE33_VERIFICATION.md)，[示範存檔](docs/phase33/demo.pond)。候選已Web匯出，待實際手機尺寸觸控、長期營運與發布核對。iPhone實機未驗。不得提前 Phase34。
- 
+
 ## Phase 32｜V1.5 自由建築、立體園區、地形與藍圖（2026-12-18）— 已正式發布
 - 基準 V1.4 程式 488e194／main 4e910d8，保留115種、五章教學、六劇情、三挑戰、四季及原容量。建造→自由建造：曲/斜/折線、三寬度材質、高架/樓梯/坡道、實際遊客/員工路網與觀景；地形筆刷/平滑/局部鋪面；32模組、六原創預設藍圖、玩家裝飾群組與撤銷，19門選修。
 - 重要程式 ParkAdvancedBuild.gd、ParkConstruction.gd、ParkBuildParts.gd、ParkTerrain.gd、ParkGuests.gd、ParkStaff.gd、ParkTheme.gd；新測試 tests/phase56.gd，三實際園區工具 tools/verify_phase32.gd。最終55套8174 PASS／0 FAIL／0 SCRIPT ERROR（+48）；六劇情金牌安全；真實V1.4舊檔12 PASS。Godot import/smoke/Web匯出、候選及正式PCK各272 PASS，正式PCK三實際園區60秒營運零患病/閉園。程式 main 7fcc50e、Pages 50135178942 SUCCESS、CI 50135178917 SUCCESS／8174 PASS；正式PCK 18,307,736 bytes(+0.40%) SHA256 4435cd050bae9373995904af047d0b11b8420891f8e9e8cc3d951b8596fe39f5，HTML/版本檔一致。正式下載資產Chromium WebGL2 932×430/390×844實際付費道路建造及撤銷。 [驗收](docs/PHASE32_VERIFICATION.md)。

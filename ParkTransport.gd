@@ -48,10 +48,15 @@ func ground(c:Vector2i)->bool:
 func cell_ok(c:Vector2i,kind:String,ignore:int=0)->bool:
  if not m().within_cell(c) or m().protected_path(c) or occupied(c) or park.habitats.region_at(c)>=0 or fence(c):return false
  if m().transport_cells.has(c) and m().transport_cells[c]!=ignore and not (kind in ["boat","cable"] and m().transport_cells[c]==-1):return false
- if kind=="boat":return public_water.has(c) and m().wet_cells.has(c) and park.wetland.depth(c)>=.45 and not m().decks.has(m().upper_node(c))
+ if kind=="boat":return public_water.has(c) and m().wet_cells.has(c) and park.wetland.depth(c)>=.45 and (not m().decks.has(m().upper_node(c)) or m().decks[m().upper_node(c)][0]>=4.5)
  if kind=="cable":
   return not m().decks.has(m().upper_node(c)) and m().height_at(m().cell_world(c))<=1.0 and not park.staff.road(c)
  return ground(c) and m().flat_cell(c)
+func bridge_clear(c:Vector2i,height:float)->bool:
+ if not m().transport_cells.has(c):return true
+ if height<4.5:return false
+ var id:int=m().transport_cells[c]
+ return id==-1 or routes.has(id) and routes[id].kind=="boat" and routes[id].nodes.has(c)
 func station_access(c:Vector2i,kind:String,ignore:int=0)->Variant:
  for d:Vector2i in DIRS:
   var a:=c+d
@@ -459,7 +464,7 @@ func rebuild():
  for r in routes.values():
   ART.route(geometry,self,r)
   for i in r.vehicles.size():
-   var n:=Node3D.new();geometry.add_child(n);ART.vehicle(n,r.kind);n.position=world(r,r.vehicles[i].pos);visual[[r.id,i]]=n
+   var n:=Node3D.new();geometry.add_child(n);ART.vehicle(n,r.kind);n.position=world(r,r.vehicles[i].pos);if_direction(n,direction(r,r.vehicles[i]));visual[[r.id,i]]=n
 func ui_button(parent:Control,label:String,action:Callable)->Button:
  var b:=Button.new();b.text=label;b.custom_minimum_size=Vector2(45,40);parent.add_child(b);b.pressed.connect(action);return b
 func setup():
@@ -546,7 +551,7 @@ func refresh_ui():
    ART.box(ghost,pos,Vector3(1.6,.11,1.6),"74cf9a" if cell_ok(draft[i],kind,editing) or mode=="water" else "db665c")
    if draft_stations().has(i):ART.box(ghost,pos+Vector3.UP*.45,Vector3(.5,.8,.5),"f7d486")
  var t:Dictionary=TYPES[kind]
- status.text="%s｜%s｜%d 格／%d站｜容量%d 速度%.1f 維護%d/日｜%s"%[t.label,"挖水域" if mode=="water" else "車站" if mode=="station" else "環線" if ring else "往返",draft.size(),draft_stations().size(),t.cap,t.speed,t.upkeep,"預估 %d 元"%(draft.size()*12) if mode=="water" else ("預估 %d 元"%p.price if p.valid else p.reason)]
+ status.text="%s｜%s｜%d 格／%d站｜容量%d 速度%.1f 維護%d/日｜%s"%[t.label,"挖水域" if mode=="water" else "車站" if mode=="station" else "環線" if ring else "往返",draft.size(),draft_stations().size(),t.cap,t.speed,t.upkeep,"預估 %d 元"%(draft.size()*12) if mode=="water" else ("選擇起點" if draft.is_empty() else "預估 %d 元"%p.price if p.valid else p.reason)]
  if routes.has(selected):
   var r:Dictionary=routes[selected];var why:=reason(r)
   status.text+="\n%s %d｜%s｜乘客%d 排隊%d｜使用率%d%% 等候%.1fs｜收入%d 成本%.1f 淨額%.1f｜健康%d%% 票%d 車%d"%[TYPES[r.kind].label,r.id,"營運" if why.is_empty() else why,r.delivered,queue_count(r.id),roundi(100*r.load_sum/maxf(1,r.load_time)),r.wait_sum/maxi(1,r.boarded),r.income,r.cost+r.repairs,r.income-r.cost-r.repairs,roundi(r.health),r.fare,r.count]

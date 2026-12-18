@@ -29,7 +29,7 @@ func run():
    print("DEMO route fail ",k," ",t.plan(k,ns,[0,ns.size()-1]))
    for c in ns:print("CELL ",c," road ",p.staff.road(c)," protected ",p.construction.protected_path(c)," occupied ",t.occupied(c)," habitat ",p.habitats.region_at(c)," usable ",t.cell_ok(c,k)," access ",t.station_access(c,k))
    quit(1);return
- t.change_fare(1,-3);t.change_fare(2,-2)
+ t.change_fare(1,-3);t.change_fare(2,-2);t.change_fare(4,-3);t.routes[4].speed=1.25;t.routes[4].interval=2.0
  p.choose(0);p.build();p.feed();p.feed();p.staff.build("prep");p.staff.hire("keeper");p.staff.hire("cleaner");p.staff.hire("mechanic")
  for k in ["restaurant","drink","toilet","education","pavilion"]:
   var done:=false
@@ -43,7 +43,7 @@ func run():
  DirAccess.make_dir_recursive_absolute(out)
  var f:=FileAccess.open(out.path_join("phase33-demo.pond"),FileAccess.WRITE);f.store_string(SLOTS.export_slot(id));f.close()
  p.set_speed(1)
- for i in 7200:
+ for i in 16800:
   p.simulate(.1)
   if (i+1)%1200==0:
    print("DEMO DAY ",p.economy.day," cash=",p.cash," riders=",t.rides," views=",t.viewed)

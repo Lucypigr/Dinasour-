@@ -57,6 +57,8 @@ func run():
   for i in 240:t.step(.1)
   check(t.empty_fleet(r),kind+" safe closure")
  check(ids.size()==4,"all 4 transport types")
+ if ids.has("boat"):
+  check(t.bridge_clear(Vector2i(-18,4),4.5) and not t.bridge_clear(Vector2i(-18,4),1.5),"boat bridge clearance enforced")
  if ids.size()!=4:quit(1);return
  var train:Dictionary=t.routes[ids.train]
  var cash:int=p.cash
