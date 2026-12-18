@@ -90,7 +90,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.5"
+const GAME_VERSION="1.6"
 var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
@@ -103,6 +103,7 @@ var distant_anim:Dictionary={}
 var animation_budgeter:=preload("res://ParkVisualBudget.gd").new()
 var builder:Node
 var advanced_build:Node3D
+var transport:Node3D
 var capacity:RefCounted
 var tick_groups:Dictionary={}
 var tick_waste:Dictionary={}
@@ -218,6 +219,8 @@ func _ready():
 	entrance=preload("res://ParkEntrance.gd").new(self)
 	advanced_build=preload("res://ParkAdvancedBuild.gd").new(self)
 	add_child(advanced_build)
+	transport=preload("res://ParkTransport.gd").new(self)
+	add_child(transport)
 	restore()
 	apply_park_bounds()
 	entrance.migrate(entrance_saved)
@@ -267,6 +270,7 @@ func _ready():
 	add_child(builder)
 	builder.setup()
 	advanced_build.setup()
+	transport.setup()
 	install_photo()
 	if challenge.is_story() and not FileAccess.file_exists(save_path):
 		challenge.career.seed()
@@ -696,6 +700,7 @@ func draw_buttons():
 		button("雨林館",open_rainforest)
 		if is_instance_valid(builder):button("建造工具箱",builder.open)
 		if is_instance_valid(advanced_build):button("自由建造",advanced_build.open)
+		if is_instance_valid(transport):button("交通運輸",transport.open)
 		button("步道", select_build_mode.bind("path")).disabled = build_mode == "path"
 		button("圍欄", select_build_mode.bind("fence")).disabled = build_mode == "fence"
 		button("大門", select_build_mode.bind("gate")).disabled = build_mode == "gate"
@@ -1710,6 +1715,7 @@ func simulate(dt: float):
 	tick_grouping=animals.size()>12
 	if tick_grouping:build_tick_index()
 	step_visitors(dt)
+	transport.step(dt)
 	tick_grouping=false
 	staff.step(dt)
 	crisis.step(dt)
@@ -2338,6 +2344,7 @@ func persist():
 	file.set_value("park","positions", animals.map(func(a):return a.position))
 	file.set_value("park","population",population.snapshot())
 	file.set_value("park","guest_sim",guests.snapshot())
+	file.set_value("park","transport",transport.snapshot())
 	file.set_value("park","economy",economy.snapshot())
 	file.set_value("park","research",research.snapshot())
 	file.set_value("park","crisis",crisis.snapshot())
@@ -2463,6 +2470,7 @@ func restore():
 	guests.refresh_views()
 	economy.restore(file.get_value("park","economy",{}))
 	climate.restore(file.get_value("park","climate",{}))
+	transport.restore(file.get_value("park","transport",{}))
 	research.restore(file.get_value("park","research") if file.has_section_key("park","research") else null)
 	progress.restore(file.get_value("park","progress",{}))
 	ecology.restore(file.get_value("park","ecology",{}))
@@ -2481,6 +2489,8 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if is_instance_valid(transport) and transport.active:
+		transport.tap(camera_control.project_ground(p));return
 	if is_instance_valid(advanced_build) and advanced_build.active:
 		advanced_build.tap(camera_control.project_ground(p));return
 	if habitat_art.active:
@@ -2567,7 +2577,7 @@ func ui_has_point(p: Vector2) -> bool:
 	return false
 
 func _unhandled_input(e: InputEvent):
-	if is_instance_valid(guide) and not guide.modal.is_empty() and guide.modal!="advanced_build": return
+	if is_instance_valid(guide) and not guide.modal.is_empty() and guide.modal not in ["advanced_build","transport"]: return
 	if (e is InputEventScreenTouch or e is InputEventScreenDrag) and (not ui_touches.is_empty()):return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion:
 		if ui_has_point(e.position):

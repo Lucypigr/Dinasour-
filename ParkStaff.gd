@@ -14,7 +14,7 @@ const ROLES := {
 	"cleaner":{"label":"清潔員","hire":22,"wage":8,"speed":2.0,"work":1.5,"energy":.25,"color":"548a72"},
 	"mechanic":{"label":"維修員","hire":35,"wage":14,"speed":1.9,"work":2.0,"energy":.35,"color":"527fbc"}
 }
-const JOB_LABEL := {"feed":"補料","clean":"清潔","repair":"維護","gate":"大門維修","vet":"診療","litter":"垃圾清理","water":"補水","patrol":"巡查","nursery":"育幼","filter":"水質維護","capture":"捕捉救援"}
+const JOB_LABEL := {"feed":"補料","clean":"清潔","repair":"維護","gate":"大門維修","vet":"診療","litter":"垃圾清理","water":"補水","patrol":"巡查","nursery":"育幼","filter":"水質維護","capture":"捕捉救援","transport_repair":"交通維修"}
 var water_stock: Dictionary = {}
 var litter: Dictionary = {}
 var bin_load: Dictionary = {}
@@ -381,7 +381,7 @@ func has_specialist(role: String, target: Vector2i) -> bool:
 	return false
 
 func job_role(job:Dictionary)->String:
-	return {"feed":"keeper","water":"keeper","clean":"cleaner","litter":"cleaner","repair":"mechanic","gate":"mechanic","capture":"mechanic","vet":"vet","nursery":"keeper","filter":"mechanic"}.get(job.kind,"keeper")
+	return {"feed":"keeper","water":"keeper","clean":"cleaner","litter":"cleaner","repair":"mechanic","gate":"mechanic","capture":"mechanic","vet":"vet","nursery":"keeper","filter":"mechanic","transport_repair":"mechanic"}.get(job.kind,"keeper")
 
 func supports(w: Dictionary, job: Dictionary) -> bool:
 	var role: String=w.get("role","keeper") if job.kind=="patrol" else job_role(job)
@@ -407,6 +407,7 @@ func gate_target(e: Vector3i) -> Variant:
 
 func collect_jobs() -> Array[Dictionary]:
 	var result: Array[Dictionary]=[]
+	if is_instance_valid(park.transport):result.append_array(park.transport.repair_jobs())
 	var zone:Variant=null
 	if prep_built or logistics.has_kind("prep") or workers.any(func(w):return not w.get("cargo",{}).is_empty()):
 		if park.site>=0 and park.stock<=1:
@@ -673,6 +674,7 @@ func job_valid(job: Dictionary) -> bool:
 			var supply:=habitat_supply(id,str(job.get("diet","plant")))
 			return supply.count>0 and supply.total<=supply.threshold
 		"capture":return park.crisis.closed() and park.crisis.escape.repaired and park.crisis.escape.capture<=0 and park.crisis.escape.gate==job.edge and gate_target(job.edge)==c
+		"transport_repair":return is_instance_valid(park.transport) and park.transport.repair_valid(job.uid,c)
 		"filter":return (park.wetland.filter_target(c) or park.aquarium.service_target(c) or park.rainforest.service_target(c) or park.climate!=null and park.climate.service_target(c)) and park.cash>=REPAIR_COST
 		"clean": return waste.get(c,0)>0
 		"repair": return park.welfare.facilities.has(c) and condition.get(c,100)<60
@@ -754,6 +756,8 @@ func complete_job(w: Dictionary):
 			completed=delivered>0
 			if completed:
 				for b in park.brains:b.reconsider=0.0
+		"transport_repair":
+			completed=park.transport.repair(job.uid,c)
 		"filter":
 			park.cash-=REPAIR_COST;repairs_spent+=REPAIR_COST
 			if park.climate!=null and park.climate.service_target(c):park.climate.maintain(c);park.economy.extras.climate_repairs+=REPAIR_COST

@@ -93,7 +93,7 @@ static func valid(cfg:ConfigFile,strict:=true)->bool:
    if not cell is Vector2i:return false
    if key=="links" and (not values[cell] is Array or values[cell].size()>12 or not values[cell].all(func(v):return v is Vector2i)):return false
    if key=="modules" and (not values[cell] is Array or values[cell].size()>6 or not values[cell].all(func(v):return preload("res://ParkBuildParts.gd").valid_row(v))):return false
- for key in ["welfare","staff","guest_sim","economy","research","crisis","ecology","habitat_art","wetland","aviary","aquarium","rainforest","progress","tutorial_v2"]:
+ for key in ["welfare","staff","guest_sim","economy","research","crisis","ecology","habitat_art","wetland","aviary","aquarium","rainforest","progress","tutorial_v2","transport"]:
   if cfg.has_section_key("park",key) and not cfg.get_value("park",key) is Dictionary:return false
  if mode not in ["career","sandbox"]:
   var challenge:Variant=cfg.get_value("park","challenge",{})

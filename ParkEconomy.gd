@@ -7,7 +7,7 @@ const MAX_PRICE := {"ticket":24,"food":18,"drink":14,"souvenir":20}
 const LABEL := {"ticket":"門票","food":"餐飲","drink":"飲料","souvenir":"紀念品"}
 const GOODS := {"food":2,"drink":1,"souvenir":3}
 const UPKEEP := {"food":4,"drink":3,"toilet":2,"bench":1,"bin":1,"restaurant":8,"souvenir":4,"pavilion":2,"education":3}
-const CATEGORIES := ["tickets","donations","shops","construction","feed","wages","repairs","goods","upkeep","acquisitions","research","crisis","animal_sales","grants","attempts","refused","food_sales","drink_sales","souvenir_sales","sponsor","marketing","borrowed","principal","interest","refunds","treatment","clinic_build","climate_build","climate_upkeep","climate_repairs"]
+const CATEGORIES := ["tickets","donations","shops","construction","feed","wages","repairs","goods","upkeep","acquisitions","research","crisis","animal_sales","grants","attempts","refused","food_sales","drink_sales","souvenir_sales","sponsor","marketing","borrowed","principal","interest","refunds","treatment","clinic_build","climate_build","climate_upkeep","climate_repairs","transport_sales"]
 # All amounts are fictional game currency, not real lending terms.
 const LOANS=[{"name":"小型營運貸款","amount":150,"fee":12,"days":3,"income":0},
 	{"name":"中型擴建貸款","amount":350,"fee":35,"days":5,"income":60},
@@ -21,7 +21,7 @@ const CONTRACTS=[{"name":"高動物福利園區","reward":90,"days":3},
 	{"name":"家庭友善園區","reward":75,"days":3},{"name":"瀕危動物保育","reward":120,"days":5},
 	{"name":"多樣化物種園區","reward":110,"days":5},{"name":"史前動物教育","reward":100,"days":4},
 	{"name":"優質遊客服務","reward":85,"days":4}]
-var extras:Dictionary={"food_sales":0,"drink_sales":0,"souvenir_sales":0,"sponsor":0,"marketing":0,"borrowed":0,"principal":0,"interest":0,"refunds":0,"treatment":0,"clinic_build":0,"climate_build":0,"climate_upkeep":0,"climate_repairs":0}
+var extras:Dictionary={"food_sales":0,"drink_sales":0,"souvenir_sales":0,"sponsor":0,"marketing":0,"borrowed":0,"principal":0,"interest":0,"refunds":0,"treatment":0,"clinic_build":0,"climate_build":0,"climate_upkeep":0,"climate_repairs":0,"transport_sales":0}
 var facility_stats:Dictionary={}
 var budgets:Dictionary={}
 var limits:Dictionary={}
@@ -157,6 +157,7 @@ func upkeep_rate() -> int:
 	if park.aquarium!=null:amount+=ceili(park.aquarium.tanks.size()/16.0)+ceili(park.aquarium.props.size()/2.0)+ceili(park.aquarium.tunnels.size()/6.0)
 	if park.rainforest!=null:amount+=park.rainforest.upkeep()
 	if park.climate!=null:amount+=park.climate.cost_rate()
+	if is_instance_valid(park.transport):amount+=park.transport.upkeep()
 	for r in park.population.records: amount+=int(park.population.profile(r).get("upkeep",0))
 	return amount
 
@@ -259,7 +260,7 @@ func classify(r:Dictionary):
 	r["financing"]=int(r.get("borrowed",0))-int(r.get("principal",0))-int(r.get("interest",0))
 	r["investment"]=int(r.get("construction",0))+int(r.get("acquisitions",0))+int(r.get("research",0))+int(r.get("clinic_build",0))
 	r["crisis_other"]=maxi(0,int(r.get("crisis",0))-int(r.get("treatment",0))-int(r.get("clinic_build",0)))
-	r["shop_unclassified"]=maxi(0,int(r.get("shops",0))-int(r.get("food_sales",0))-int(r.get("drink_sales",0))-int(r.get("souvenir_sales",0)))
+	r["shop_unclassified"]=maxi(0,int(r.get("shops",0))-int(r.get("food_sales",0))-int(r.get("drink_sales",0))-int(r.get("souvenir_sales",0))-int(r.get("transport_sales",0)))
 
 func facility_row(c:Vector2i)->Dictionary:
 	if not facility_stats.has(c):facility_stats[c]={"revenue":0,"goods":0,"upkeep":0.0,"satisfaction":0.0,"served":0,"occupied":0.0,"capacity":0.0}

@@ -185,6 +185,7 @@ func refresh_topology():
 func reconcile():
  # Save/load and terrain repairs only keep actual submerged cells in valid enclosures.
  for c in wet_cells.keys():
+  if is_instance_valid(park.transport) and park.transport.public_water.has(c) and basin(c):continue
   if not park.habitats.usable(region(c)) or not basin(c):
    wet_cells.erase(c);quality.erase(c)
  # Reject malformed disconnected water layers rather than stranding workers.

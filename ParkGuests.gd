@@ -200,6 +200,7 @@ func remove(c: Vector2i) -> bool:
 
 func can_rebuild() -> bool:
 	rebuild_network()
+	if is_instance_valid(park.transport) and not park.transport.can_rebuild():return false
 	for c in facilities:
 		if not valid_site(c):
 			return false
@@ -207,6 +208,7 @@ func can_rebuild() -> bool:
 		if not valid_platform(c):
 			return false
 	for g in park.visitors:
+		if g.get("state")=="transport_ride":continue
 		if not reachable.has(park.construction.walk_cell(g.node.position)) and not g.get("entering_gate",false) and not g.get("exiting_gate",false):
 			return false
 	return true
@@ -215,7 +217,7 @@ func reconcile():
 	rebuild_network()
 	draw_facilities()
 	for g in park.visitors:
-		if g.get("exiting_gate",false):continue
+		if g.get("exiting_gate",false) or g.has("transit"):continue
 		g.state="choose"
 		g.path=[]
 		g.wait=0.0
@@ -491,6 +493,7 @@ func choose(g: Dictionary):
 		return
 	var best:=INF
 	var pick:Dictionary={}
+	if is_instance_valid(park.transport) and park.transport.choose(g,travel):return
 	var shortlist:Array=[]
 	var interests:Dictionary={}
 	for view in views:
@@ -597,16 +600,16 @@ func sightline(origin:Vector3,animal:Vector3,eye:float,target_height:float)->flo
 		if visibility<.08: return 0.0
 	return visibility
 
-func view_sample(view:Dictionary)->Dictionary:
+func view_sample(view:Dictionary,ride_origin:Variant=null,ride_reach:float=6.5)->Dictionary:
 	var key:Array=[view.key,view.cell]
-	if quality_cache.has(key): return quality_cache[key]
+	if ride_origin==null and quality_cache.has(key): return quality_cache[key]
 	var result:Dictionary={"quality":-1.0,"species":"","active":false,"index":-1,"blocked":view.get("opaque",false),"landscape":0.0}
-	var origin:Vector3=park.construction.walk_world(view.cell)
-	var window:Variant=park.wetland.glass_target(view.cell) if park.wetland.props.get(view.cell)=="glass_view" else null
+	var origin:Vector3=park.construction.walk_world(view.cell) if ride_origin==null else ride_origin
+	var window:Variant=park.wetland.glass_target(view.cell) if ride_origin==null and park.wetland.props.get(view.cell)=="glass_view" else null
 	var high_road:bool=park.construction.is_upper(view.cell)
 	var elevated:bool=high_road or park.aviary!=null and park.aviary.props.get(view.cell)=="high_walk"
-	if elevated and not high_road:origin.y=1.45
-	var reach:=11.0 if elevated else 6.0 if view.platform else 4.5
+	if ride_origin==null and elevated and not high_road:origin.y=1.45
+	var reach:=ride_reach if ride_origin!=null else 11.0 if elevated else 6.0 if view.platform else 4.5
 	for i in view.animals:
 		if i<0 or i>=park.animals.size() or park.crisis.escaped(i): continue
 		var animal:Vector3=park.animals[i].position
@@ -620,7 +623,7 @@ func view_sample(view:Dictionary)->Dictionary:
 			if distance>3.2:continue
 			var model:Node3D=park.animals[i].get_meta("motion_model")
 			animal.y+=model.position.y-float(model.get_meta("base_y",0.0))
-		var visibility:=sightline(origin,animal,origin.y+1.35 if high_road else 2.8 if elevated else 1.35 if view.platform else .95,clampf(float(SPECIES[species].length)*.45,.48,2.6))
+		var visibility:=sightline(origin,animal,origin.y+1.15 if ride_origin!=null else origin.y+1.35 if high_road else 2.8 if elevated else 1.35 if view.platform else .95,clampf(float(SPECIES[species].length)*.45,.48,2.6))
 		visibility*=park.rainforest.visibility(i)
 		if underwater:
 			if through_glass:visibility=.90*park.wetland.pool_quality(park.habitats.region_at(park.construction.cell(animal)))/100.0
@@ -637,7 +640,7 @@ func view_sample(view:Dictionary)->Dictionary:
 		if view.get("opaque",false) and not through_glass:quality=minf(quality,25.0)
 		if quality>result.quality:
 			result={"quality":quality,"species":species,"active":active,"index":i,"blocked":result.blocked,"landscape":landscape}
-	if quality_cache.size()<256: quality_cache[key]=result
+	if ride_origin==null and quality_cache.size()<256: quality_cache[key]=result
 	quality_by_cell[view.cell]=maxf(quality_by_cell.get(view.cell,0),result.quality)
 	return result
 
@@ -653,7 +656,11 @@ func record_observation(g: Dictionary):
 	if g.seen<1.2 or g.view_key.is_empty() or g.observed.has(g.view_key): return
 	var sample:=observation(g)
 	if sample.quality<0: return
-	g.observed.append(g.view_key)
+	record_sample(g,g.view_key,g.destination,sample)
+
+func record_sample(g:Dictionary,key:String,point:Vector2i,sample:Dictionary):
+	if g.observed.has(key) or sample.quality<0:return
+	g.observed.append(key)
 	park.guide.tutorial.guest_event(sample.index,sample.quality)
 	sightings+=1
 	var e:=experience(g)
@@ -663,7 +670,6 @@ func record_observation(g: Dictionary):
 		if not e.species.has(sample.species): e.species.append(sample.species)
 		if sample.active and not e.active.has(sample.species): e.active.append(sample.species)
 		species_visits[sample.species]=mini(1000000,int(species_visits.get(sample.species,0))+1)
-	var point:Vector2i=g.destination
 	if not e.places.has(point): e.places.append(point)
 	if point_visits.size()<256 or point_visits.has(point): point_visits[point]=mini(1000000,int(point_visits.get(point,0))+1)
 
@@ -916,6 +922,7 @@ func step(dt: float):
 		if exposure>0:g.satisfaction=maxf(0.0,g.satisfaction-experience_dt*exposure*.08)
 		# Scenic enjoyment is earned only while visiting the local area.
 		g.satisfaction=clampf(g.satisfaction+experience_dt*maxf(0,scenery-40)*.002*EXP.profile(g).scenery-experience_dt*EXP.profile(g).comfort*(maxf(0,45-need_min)*0.025+maxi(0,occupancy.get(current,0)-3)*0.15+(100.0-park.staff.public_cleanliness(current))*.012),0,100)
+		if is_instance_valid(park.transport) and park.transport.step_guest(g,dt):continue
 		if not g.has("aquarium_tour") and not g.leave and g.state!="exit" and g.age>EXP.profile(g).stay+30.0:
 			choose_exit(g)
 		if g.state=="choose":
@@ -1029,6 +1036,9 @@ func snapshot() -> Dictionary:
 			data[k]=g[k]
 		data["position"]=park.construction.cell_world(g.aquarium_tour.path[0]) if g.has("aquarium_tour") else g.node.position
 		data["aquarium_done"]=g.get("aquarium_done",false)
+		if g.has("transit"):
+			data["transit"]=g.transit.duplicate(true);data["transit_state"]=g.state
+		data["transport_done"]=g.get("transport_done",false)
 		data["entering_gate"]=g.get("entering_gate",false)
 		data["exiting_gate"]=g.get("exiting_gate",false)
 		data["extras"]=g.get("extras",[]).duplicate()
@@ -1091,6 +1101,9 @@ func restore(data: Variant,legacy: Array):
 			var prior_return:Variant=entry.get("return_services",[])
 			if prior_return is Array:g.return_services=prior_return.filter(func(k):return k in ["drink","bench"]).slice(0,2)
 			g.aquarium_done=entry.get("aquarium_done",false)==true
+			g.transport_done=entry.get("transport_done",false)==true
+			if entry.get("transit") is Dictionary and entry.get("transit_state") in ["transport_walk","transport_queue","transport_ride"] and ["route","from","to"].all(func(k):return entry.transit.get(k) is int):
+				g.transit=entry.transit.duplicate(true);g.state=entry.transit_state
 			apply_style(g)
 			g.extras=entry.get("extras",[]).filter(func(v):return v in ["souvenir","education"]) if entry.get("extras",[]) is Array else []
 			var pos: Variant=entry.get("position")

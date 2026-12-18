@@ -97,7 +97,9 @@ static func create_theme()->Theme:
 	climate_font.data=Marshalls.base64_to_raw(preload("res://ParkClimateFont.gd").DATA).decompress(preload("res://ParkClimateFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
 	var build_font:=FontFile.new()
 	build_font.data=Marshalls.base64_to_raw(preload("res://ParkBuildFont.gd").DATA).decompress(preload("res://ParkBuildFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	font.fallbacks=[extra_font,wetland_font,bird_font,marine_font,title_font,lesson_font,climate_font,build_font]
+	var transit_font:=FontFile.new()
+	transit_font.data=Marshalls.base64_to_raw(preload("res://ParkTransportFont.gd").DATA).decompress(preload("res://ParkTransportFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
+	font.fallbacks=[transit_font,extra_font,wetland_font,bird_font,marine_font,title_font,lesson_font,climate_font,build_font]
 	theme.default_font = font
 	theme.default_font_size = 16
 	var panel := StyleBoxFlat.new()

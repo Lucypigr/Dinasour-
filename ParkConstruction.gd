@@ -81,7 +81,9 @@ func unlink(c:Vector2i):
 			special_edges[n].erase(c)
 			if special_edges[n].is_empty():special_edges.erase(n)
 	special_edges.erase(c)
+var transport_cells:Dictionary={}
 func reserved(c:Vector2i)->bool:
+	if transport_cells.has(c):return true
 	if modules.has(c) or decks.has(upper_node(c)) and float(decks[upper_node(c)][0])<4.5:return true
 	if special_edges.is_empty():return false
 	for a in [c,c+Vector2i.LEFT,c+Vector2i.UP,c-Vector2i.ONE,c+Vector2i.RIGHT,c+Vector2i.DOWN,c+Vector2i.ONE,c+Vector2i(1,-1),c+Vector2i(-1,1)]:
@@ -92,7 +94,7 @@ func diagonal_clear(a:Vector2i,b:Vector2i)->bool:
 	var d:=b-a
 	if absi(d.x)!=1 or absi(d.y)!=1:return false
 	for c in [a,b,a+Vector2i(d.x,0),a+Vector2i(0,d.y)]:
-		if not within_cell(c) or not flat_cell(c) or wet_cells.has(c) or modules.has(c) or protected_path(c) and c!=a and c!=b:return false
+		if not within_cell(c) or not flat_cell(c) or wet_cells.has(c) or modules.has(c) or transport_cells.has(c) or protected_path(c) and c!=a and c!=b:return false
 		for e in [Vector3i(c.x,c.y,0),Vector3i(c.x,c.y+1,0),Vector3i(c.x,c.y,1),Vector3i(c.x+1,c.y,1)]:
 			if fences.has(e):return false
 	return true
@@ -175,7 +177,7 @@ func vertex_protected(v: Vector2i) -> bool:
 	if v.x<=MIN or v.x>=upper() or v.y<=MIN or v.y>=upper(): return true
 	for offset: Vector2i in CORNERS:
 		var c:=v-offset
-		if paths.has(c) or protected_path(c) or modules.has(c) or decks.has(upper_node(c)): return true
+		if paths.has(c) or protected_path(c) or modules.has(c) or decks.has(upper_node(c)) or transport_cells.has(c): return true
 		for e: Vector3i in [Vector3i(c.x,c.y,0),Vector3i(c.x,c.y+1,0),Vector3i(c.x,c.y,1),Vector3i(c.x+1,c.y,1)]:
 			if fences.has(e): return true
 	return false

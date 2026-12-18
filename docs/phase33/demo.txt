@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+DEMO DAY 2 cash=3169 riders=11 views=4
+DEMO DAY 3 cash=3344 riders=25 views=15
+DEMO DAY 4 cash=3444 riders=35 views=23
+DEMO DAY 5 cash=3562 riders=50 views=28
+DEMO DAY 6 cash=3667 riders=60 views=36
+DEMO DAY 7 cash=3797 riders=78 views=44
+DEMO RESULT {"cash":3797,"closed":false,"guests":15,"routes":{"boat":{"boarded":0,"cost":41.9999999999983,"delivered":0,"health":79.5550000000186,"income":0,"repairs":12,"views":0},"cable":{"boarded":1,"cost":59.9999999999972,"delivered":1,"health":79.0000000000191,"income":5,"repairs":12,"views":0},"safari":{"boarded":73,"cost":36.0,"delivered":72,"health":76.4650000000214,"income":73,"repairs":12,"views":44},"train":{"boarded":5,"cost":41.9999999999983,"delivered":5,"health":78.2875000000197,"income":5,"repairs":12,"views":0}},"sick":0,"staff":3,"start_cash":3068,"total":{"acquisitions":110,"animal_sales":0,"attempts":91,"borrowed":0,"climate_build":0,"climate_repairs":0,"climate_upkeep":0,"clinic_build":0,"construction":1699,"crisis":48,"donations":594,"drink_sales":520,"feed":228,"food_sales":468,"goods":286,"grants":0,"interest":0,"marketing":0,"principal":0,"refunds":0,"refused":0,"repairs":48,"research":0,"shops":1071,"souvenir_sales":0,"sponsor":0,"tickets":364,"transport_sales":83,"treatment":0,"upkeep":318,"wages":495}}

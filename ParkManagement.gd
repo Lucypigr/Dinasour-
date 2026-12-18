@@ -47,6 +47,7 @@ func build_ui(parent: Control):
 		button(bar,["動物","棲地","遊客","警告","員工","繁殖","族群","保育","氣候"][i],choose_tab.bind(i))
 	filter_button=button(bar,"全部",cycle_filter)
 	button(bar,"熱區",toggle_heat)
+	button(bar,"交通運輸",func():close();park.transport.open())
 	button(bar,"區域",func():close();park.expansion.open())
 	button(bar,"百科",open_catalog)
 	button(bar,"園長學院",func():close();park.guide.open_academy())

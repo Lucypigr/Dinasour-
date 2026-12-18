@@ -187,3 +187,7 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 ## Phase 32 — advanced construction (2026-12-18)
 - 32 modular building parts: 12 reuse existing credited Kenney prop models (CC0), one column adapts the credited Kenney Building Kit mesh, and 19 are original low-poly compositions constructed with Godot primitives in ParkBuildParts.gd, not newly downloaded or Blender-authored meshes. Roads, ramps, stairs, railings, waterfall, decorative pond and stream are original mesh compositions. Existing terrain materials and Poly Haven textures remain under their existing CC0 attribution.
 - ParkBuildFont.gd: 22 additional glyphs subsetted from Noto Sans CJK TC Regular; SIL OFL 1.1, FontLicense.txt. No new third-party model, texture, or audio package.
+
+## Phase 33 V1.6 public transport
+- Original low-poly Godot procedural models and UI icons in `ParkTransportArt.gd`: locomotive, passenger carriage, safari vehicle, gondola, boat, track/road/cable, stations and dock. Shared primitive meshes/materials; no commercial game assets or new downloaded model packs.
+- `ParkTransportFont.gd`: 13 missing Traditional Chinese glyphs from Noto Sans CJK TC, SIL OFL 1.1 (existing FontLicense.txt).
