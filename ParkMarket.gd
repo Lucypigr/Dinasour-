@@ -280,6 +280,18 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 		return "空間不足，需要 %d 平方公尺"%ceili(required)
 	return ""
 
+# Long crocodilians face +X when delivered. Prefer a dry turning space before
+# applying the original maximum-spacing rule, without rejecting small exhibits.
+func delivery_cells(cells:Array)->Array:
+	if species not in ["nile_crocodile","american_alligator"]:return cells
+	var open:Array=[]
+	for c:Vector2i in cells:
+		if park.construction.wet_cells.has(c) or park.wetland.props.has(c) or park.welfare.facilities.has(c) or park.habitat_art.items.has(c):continue
+		var adjacent:Array=park.habitats.neighbors(c)
+		if adjacent.size()==4 and not adjacent.any(func(n):return park.construction.wet_cells.has(n) or park.wetland.props.has(n)):
+			open.append(c)
+	return open if not open.is_empty() else cells
+
 func buy() -> bool:
 	if not park.research.unlocked(species):
 		status="請先完成物種研究"
@@ -297,7 +309,7 @@ func buy() -> bool:
 		return false
 	var pos: Vector3=park.starter_birth_slot(park.animals.size())
 	if id>=0:
-		var cells: Array=park.habitats.regions[id].cells
+		var cells: Array=delivery_cells(park.habitats.regions[id].cells)
 		var cell: Vector2i=cells[0]
 		var best:=-1.0
 		for c: Vector2i in cells:

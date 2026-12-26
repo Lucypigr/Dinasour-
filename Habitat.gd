@@ -146,6 +146,8 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	var contact_m:float={"lion":.56,"giraffe":1.09,"zebra":.74}.get(species,0.)
 	if contact_m>0:
 		body.set_meta("gait_cycle_m",Vector2(contact_m/.62,contact_m*1.22/.44))
+	if species in ["nile_crocodile","american_alligator"]:
+		body.set_meta("gait_cycle_m",Vector2(.074,.096)*float(preload("res://ParkSpecies.gd").DATA[species].length))
 	if species in preload("res://ParkSpecies.gd").PTEROSAURS:
 		# Grounded wrist and hind foot each travel twice the half-step in half a cycle.
 		body.set_meta("gait_cycle_m",Vector2(.26,.328))

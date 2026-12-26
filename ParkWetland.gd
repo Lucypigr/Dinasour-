@@ -1,11 +1,10 @@
 extends Node3D
 ## Water is an explicit, saved layer over the shared terrain, never a decorative pond.
 const SPEC=preload("res://ParkSpecies.gd")
-const ART=preload("res://ParkFormalArt.gd")
 const MAX_CELLS=144
 const MAX_PROPS=64
 const SURFACE=-0.04
-const WATERLINES={"rockhopper":.20,"flamingo":.315,"great_white_pelican":.255,"white_stork":.34,"eurasian_otter":.186,"beaver":.246,"platypus":.061}
+const WATERLINES={"rockhopper":.20,"flamingo":.315,"great_white_pelican":.255,"white_stork":.34,"eurasian_otter":.186,"beaver":.246,"platypus":.061,"nile_crocodile":.353,"american_alligator":.315}
 const PROPS={
  "float_log":["浮木",16,"world/log",Vector3(1.4,.30,.50),true],
  "water_reeds":["水生蘆葦",9,"world/grass_leafs",Vector3(.9,.9,.9),true],
@@ -220,7 +219,6 @@ func rebuild():
  preload("res://ParkShore.gd").rim(prop_root,wet_cells,park.construction)
  for c:Vector2i in props:
   var kind:String=props[c]
-  var row:Array=PROPS[kind]
   var pos:Vector3=park.construction.grounded(park.construction.cell_world(c))
   if kind=="water_toy":
    pos.y=SURFACE
@@ -231,9 +229,7 @@ func rebuild():
    preload("res://ParkShore.gd").reeds(prop_root,pos,c)
    continue
   if kind=="float_log":pos.y=SURFACE-.08
-  ART.add(prop_root,row[2],pos,row[3])
-  if kind=="beaver_lodge":
-   ART.add(prop_root,"world/log",pos+Vector3(0,.23,.1),Vector3(1.3,.45,1.15),PI/2)
+  preload("res://ParkWetlandProps.gd").place(prop_root,kind,pos)
   if kind=="glass_view":
    var window:Variant=glass_target(c)
    if window==null:continue
@@ -528,6 +524,8 @@ func set_pose(i:int,pos:Vector3,clip:String,dt:float,cfg:Array):
  var species:String=park.population.records[i].species
  if WATERLINES.has(species) and clip!="dive":
   target_y=shore_height(cell,pos,floor_y,a.scale.y,WATERLINES[species])
+ if clip=="bask":
+  target_y+=float({"croc_bask":.106,"turtle_bask":.065,"penguin_deck":.094}.get(props.get(cell,""),0.))
  var delta:=pos-current;delta.y=0
  # Long bills need clearance when lowering into the water at an outside corner.
  if clip=="water_forage" and WATERLINES.has(species):

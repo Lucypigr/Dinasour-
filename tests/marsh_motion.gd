@@ -12,13 +12,14 @@ func run():
  stage.add_child(camera)
  camera.position=Vector3(0,1,3)
  var failures:=0
- for key in ["rockhopper","flamingo","eurasian_otter","beaver","platypus"]:
+ for key in ["rockhopper","flamingo","eurasian_otter","beaver","platypus","nile_crocodile","american_alligator"]:
   var body:=builder.create_animal_visual(stage,1.,key)
   var player:AnimationPlayer=body.get_meta("animation_player")
   player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
   var pieces:Array=body.get_meta("motion_model").find_children("*","MeshInstance3D",true,false)
   var clips:=["idle","walk","run","eat","drink","rest","forage","wade","water_forage","swim","dive"]
   if key=="rockhopper":clips.append_array(["p31_preen","p31_shake","p31_display"])
+  if key=="nile_crocodile":clips.append_array(["p31_watch","p31_sniff","p31_display"])
   for clip in clips:
    if not player.has_animation(clip):
     print("FAIL ",key," missing ",clip)

@@ -54,6 +54,10 @@ func run():
  check(p.wetland.place(Vector2i(8,4),"float_log"),"floating log")
  check(p.wetland.place(Vector2i(10,6),"water_toy"),"water enrichment")
  check(p.wetland.prop_root.has_node("EnrichmentRing"),"floating ring replaces the crate")
+ for kind in preload("res://ParkWetlandProps.gd").KINDS:
+  var installed:=p.wetland.prop_root.get_node_or_null(kind) as MeshInstance3D
+  check(installed!=null and installed.mesh!=null and installed.mesh.get_surface_count()==1 and installed.get_aabb().has_volume(),"wetland prop installed with geometry "+kind)
+ check(p.wetland.prop_root.get_node("filter").mesh!=p.wetland.prop_root.get_node("fish_feeder").mesh,"filter and feeder have distinct meshes")
  for c in p.wetland.wet_cells:p.wetland.quality[c]=30.0
  check(p.wetland.filter_target(Vector2i(9,3)),"maintenance job eligible")
  check(p.staff.hire("mechanic"),"hire wetland mechanic")
@@ -86,6 +90,10 @@ func run():
    print("market reason ",p.market.status)
    continue
   var i:int=p.animals.size()-1
+  if k in ["american_alligator","nile_crocodile"]:
+   var delivery:Vector2i=data.cell(p.animals[i].position)
+   check(p.habitats.neighbors(delivery).size()==4 and not p.wetland.props.has(delivery),"long body clear of perimeter and wetland props "+k)
+   check(p.market.delivery_cells([Vector2i(6,2)])==[Vector2i(6,2)],"preserve fallback without a clear interior "+k)
   var uid:int=p.population.records[i].id
   for clip in M.CLIPS+M.WATER_CLIPS:
    check(p.players[i].has_animation(clip),"animation "+k+" "+clip)

@@ -295,3 +295,9 @@ Pond Journal original meshes, paint and motions in art/species/rockhopper.glb an
 ### River mammals and reed beds · 2026-12-26
 
 Original to Pond Journal, NT$0. Rebuild art/species/{eurasian_otter,beaver,platypus}.glb with Python 3, NumPy and tools/remaster_river.py. Geometry, UV coat pigments, armatures and 15 motions per animal are authored here with the project's savanna_rig.py, quaternion and palette helpers. No external model, texture or animation inputs. tools/wetland_model_stats.json records the GLB checksums. The Gobkit beaver and Blender otter and platypus credits above concern prior editions. Rebuild their four atlas entries per species in Godot with tools/remaster_icons.gd -- --river. Original wetland reed clusters are generated from ParkShore.make_reeds with seed 3492. No additional third-party attribution or service is required for these changes.
+
+### Crocodilians and freshwater facilities · 2026-12-26
+
+Original to Pond Journal. The earlier Blender entries for nile_crocodile and american_alligator cover the prior versions. Rebuild the GLBs with tools/remaster_crocodilians.py (Python 3 and NumPy). It writes procedural scale pigments, original skinning and 15 animation clips per model using the project's savanna_rig and existing motion and colour helpers. The Nile crocodile retains the game's three additional gestures. Rebuild atlas entries 65 and 66 using tools/remaster_icons.gd -- --crocs. Checksums and topology are in tools/wetland_model_stats.json.
+
+ParkWetlandProps.gd builds ten original equipment and landscape meshes at runtime from the project's own ParkShore geometry helpers. The existing glass pane, vegetation and enrichment ring are separate. No new third-party materials, fees or additional licensing requirements.

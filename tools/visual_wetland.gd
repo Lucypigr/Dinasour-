@@ -72,14 +72,36 @@ func run():
   await capture(k+"-land",Vector2i(640,360))
   if not p.wetland.start(i):
    push_error("Water route "+k);failures+=1;continue
+  var sample_route:bool=OS.get_environment("POND_ROUTE")==k
+  if sample_route:
+   p.players[i].callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+   p.camera_control.center=p.construction.cell_world(p.wetland.states[uid].goal).lerp(p.animals[i].position,.42)
+   p.camera_control.overview_size=maxf(12.,float(S.DATA[k].length)*3.15)
+   p.set_view(false)
+   root.size=Vector2i(640,360)
+   await process_frame
+   await RenderingServer.frame_post_draw
+  var frame:=0
+  var phases:Dictionary={}
   for j in 500:
    p.wetland.step_animal(i,.1)
    p.players[i].advance(.1)
-   if p.wetland.states.has(uid) and p.wetland.states[uid].phase=="water" and p.wetland.states[uid].time>3.4:break
+   if sample_route:
+    if not p.wetland.states.has(uid):break
+    phases[p.wetland.states[uid].phase]=true
+    if j%2==0:
+     await RenderingServer.frame_post_draw
+     var image:=root.get_texture().get_image()
+     if image.is_empty() or image.save_png(out.path_join("%s-%04d.png"%[k,frame]))!=OK:failures+=1
+     frame+=1
+   elif p.wetland.states.has(uid) and p.wetland.states[uid].phase=="water" and p.wetland.states[uid].time>3.4:break
+  if sample_route:
+   print("ROUTE ",k," ",frame," ",phases)
+   if p.wetland.states.has(uid) or not phases.has("water") or p.wetland.wet_cells.has(p.construction.cell(p.animals[i].position)):failures+=1
   p.camera_control.center=p.animals[i].position
   p.camera_control.overview_size=maxf(2.6,float(S.DATA[k].length)*1.8)
   p.set_view(false)
-  await capture(k+"-water",Vector2i(640,360))
+  await capture(k+("-return" if sample_route else "-water"),Vector2i(640,360))
   if k=="rockhopper":
    p.wetland.observe(Vector2i(9,1))
    await capture("04-underwater-glass",Vector2i(640,360))
