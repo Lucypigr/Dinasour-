@@ -92,7 +92,7 @@ class Skin:
             rings.append((x,y+tilt*sin(a),z+d*sin(a),w*cos(a),h*cos(a),bone))
         self.loft(rings,n,color)
 
-    def save(self,pose):
+    def save(self,pose,clips=None,category="Savanna"):
         pts=np.array(self.xyz)
         tris=np.array(self.faces)
         a,b,c=pts[tris].transpose(1,0,2)
@@ -150,7 +150,7 @@ class Skin:
         if len(meshes)>1:
             roots.append(len(nodes))
             nodes.append(dict(name="Mane",mesh=1,skin=0))
-        for clip,ticks in [('idle',49),('eat',25),('sleep',49),('walk',25),('run',17)]:
+        for clip,ticks in clips or [('idle',49),('eat',25),('sleep',49),('walk',25),('run',17)]:
             times=np.linspace(0,ticks/24,33)
             frames=[pose(clip,i/32) for i in range(33)]
             clock=attr(times,'SCALAR',bounds=True)
@@ -166,7 +166,7 @@ class Skin:
             animations.append(dict(name=clip,channels=channels,samplers=samplers))
         image=dict(bufferView=store(png(self.tex)),mimeType="image/png")
         material=dict(name=self.name+'_coat',pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0,roughnessFactor=.9))
-        gltf=dict(asset=dict(version="2.0",generator="Pond Journal / Savanna"),animations=animations,nodes=nodes,
+        gltf=dict(asset=dict(version="2.0",generator="Pond Journal / "+category),animations=animations,nodes=nodes,
                   skins=[sk],scene=0,scenes=[dict(nodes=roots)],materials=[material],
                   textures=[dict(source=0)],images=[image],accessors=accessors,bufferViews=views,
                   buffers=[dict(byteLength=len(buf))],meshes=meshes)

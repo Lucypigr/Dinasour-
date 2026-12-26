@@ -418,11 +418,11 @@
   },
   {
     "species": "ocellaris_clownfish",
-    "triangles": 994,
-    "materials": 6,
+    "triangles": 3504,
+    "materials": 1,
     "bones": 6,
-    "bytes": 216424,
-    "sha256": "2cc871a2d298ddad2acb691ba1c5830aeea806a3159acbacf4999e4e4379c195",
+    "bytes": 460536,
+    "sha256": "fe623a4e58d77964397a918d0e71b557f94d17c2da695316cf9823701d469940",
     "animations": [
       "idle",
       "walk",
@@ -442,121 +442,154 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original reef",
     "url": null,
     "mesh_local_bounds_min": [
-      -0.19499999284744263,
-      -0.14300000667572021,
-      -1.215000033378601
+      -0.15489999949932098,
+      -0.19426259398460388,
+      -0.5199999809265137
     ],
     "mesh_local_bounds_max": [
-      0.19499999284744263,
-      1.2999999523162842,
-      0.9638809561729431
+      0.15489999949932098,
+      0.2260688841342926,
+      0.47697821259498596
     ],
     "mesh_local_dimensions": [
-      0.39,
-      1.443,
-      2.178881
+      0.3098,
+      0.420331,
+      0.996978
     ]
   },
   {
     "species": "blue_tang",
-    "triangles": 700,
+    "triangles": 3736,
     "materials": 1,
-    "bones": 5,
-    "bytes": 48720,
-    "sha256": "7ab9791f541eadfd122b7ea5307bd1e9819a83b2885e0f105189e70f94f225ea",
+    "bones": 6,
+    "bytes": 473240,
+    "sha256": "49980ef3e197ff4cf89797b6d17ce8abc291875608c1e966095935671de76d65",
     "animations": [
-      "eat",
       "idle",
+      "walk",
       "run",
-      "sleep",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
       "swim",
-      "walk"
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
     ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/blue_tang/",
+    "source": "Pond Journal original reef",
+    "url": null,
     "mesh_local_bounds_min": [
-      -0.03194819390773773,
-      -4.1940696974052116e-05,
-      -0.21504643559455872
+      -0.1467999964952469,
+      -0.2485595941543579,
+      -0.5024259686470032
     ],
     "mesh_local_bounds_max": [
-      0.03194136172533035,
-      0.25048696994781494,
-      0.2041696161031723
+      0.1467999964952469,
+      0.2715688943862915,
+      0.47697821259498596
     ],
     "mesh_local_dimensions": [
-      0.06389,
-      0.250529,
-      0.419216
+      0.2936,
+      0.520128,
+      0.979404
     ]
   },
   {
     "species": "lionfish",
-    "triangles": 1500,
+    "triangles": 5828,
     "materials": 1,
-    "bones": 5,
-    "bytes": 87552,
-    "sha256": "fc56b1e03464ade6151184b9582e801bd462848abd75e867b4ef9121a7125c21",
+    "bones": 6,
+    "bytes": 642988,
+    "sha256": "abcf7b28b2b4d3e5ae8f5b7b22f701ec09c4cba633447d25d3c7859ff3cb639a",
     "animations": [
-      "eat",
       "idle",
+      "walk",
       "run",
-      "sleep",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
       "swim",
-      "walk"
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
     ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/lionfish/",
+    "source": "Pond Journal original reef",
+    "url": null,
     "mesh_local_bounds_min": [
-      -0.21031387150287628,
-      0.0015016719698905945,
-      -0.1894894689321518
+      -0.3706689476966858,
+      -0.25200000405311584,
+      -0.5199999809265137
     ],
     "mesh_local_bounds_max": [
-      0.21031387150287628,
-      0.17868885397911072,
-      0.18362297117710114
+      0.3706689476966858,
+      0.3967404365539551,
+      0.47697821259498596
     ],
     "mesh_local_dimensions": [
-      0.420628,
-      0.177187,
-      0.373112
+      0.741338,
+      0.64874,
+      0.996978
     ]
   },
   {
     "species": "threadfin_butterflyfish",
-    "triangles": 956,
+    "triangles": 3580,
     "materials": 1,
-    "bones": 5,
-    "bytes": 72032,
-    "sha256": "44b7fdfe5807392a8da7bac51fd1835ff78414a384c3ed15e0c764442b9b3578",
+    "bones": 6,
+    "bytes": 488256,
+    "sha256": "a9938eae04de5eb3d97eb45bb33046eef263bfbb407267253919724ef922ac5d",
     "animations": [
-      "eat",
       "idle",
+      "walk",
       "run",
-      "sleep",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
       "swim",
-      "walk"
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
     ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/butterflyfish/",
+    "source": "Pond Journal original reef",
+    "url": null,
     "mesh_local_bounds_min": [
-      -0.016899658367037773,
-      0.006431860383599997,
-      -0.11525913327932358
+      -0.13420000672340393,
+      -0.3064764142036438,
+      -0.5099844336509705
     ],
     "mesh_local_bounds_max": [
-      0.01688959077000618,
-      0.13095614314079285,
-      0.1094043105840683
+      0.13420000672340393,
+      0.34599998593330383,
+      0.47697821259498596
     ],
     "mesh_local_dimensions": [
-      0.033789,
-      0.124524,
-      0.224663
+      0.2684,
+      0.652476,
+      0.986963
     ]
   },
   {

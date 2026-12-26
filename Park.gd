@@ -2258,6 +2258,25 @@ func frame_subject():
 	var height: float=float(animals[subject].get_meta("focus_height",.48))*animals[subject].scale.x
 	camera_control.eye_distance=clampf(maxf(length*1.95,height*3.2),.12 if rainforest.S.EXHIBIT.has(population.records[subject].species) else 2.6,11.5)
 	camera_control.close_max=12.0
+	if animals[subject].has_meta("small_swimmer"):
+		# Start the camera inside the connected tank, away from its corner posts.
+		var size_px:=get_viewport().get_visible_rect().size
+		var distance:=length*1.9/minf(1.,size_px.x/size_px.y)
+		camera_control.eye_distance=distance
+		camera_control.eye_height=.08
+		var best:=-INF
+		var origin:Vector3=animals[subject].position
+		for j in 16:
+			var angle:=j*TAU/16.
+			var direction:=Vector3(cos(angle),0,sin(angle))
+			var score:=absf(cos(angle+animals[subject].rotation.y))
+			for step in range(1,9):
+				var cell:Vector2i=construction.cell(origin+direction*distance*step/8.)
+				if not aquarium.tanks.has(cell) or aquarium.bottom(cell)>origin.y or aquarium.ceiling(cell)<origin.y+height:break
+				score+=1.
+			if score>best:
+				best=score
+				camera_control.orbit=angle
 	if animals[subject].has_meta("gait_cycle_m"):
 		# Leave vertical room for both mobile HUD strips and the near limbs.
 		var screen:=get_viewport().get_visible_rect().size

@@ -32,10 +32,11 @@ func set_view(close: bool, animal: Node3D):
 
 func track(animal: Node3D,delta:float=-1.0):
 	var exhibit:bool=animal.get_meta("exhibit_animal",false)
-	close_min=.07 if exhibit else 2.2
+	var small:=exhibit or animal.has_meta("small_swimmer")
+	close_min=.07 if small else 2.2
 	var motion:Node3D=animal.get_meta("motion_model")
 	var lift:float=motion.position.y-float(motion.get_meta("base_y",0)) if exhibit and motion!=null else 0.0
-	var focus := animal.global_position + Vector3.UP * (lift+maxf(.012 if exhibit else .25,float(animal.get_meta("focus_height",0.48))*animal.scale.y))
+	var focus := animal.global_position + Vector3.UP * (lift+maxf(.012 if small else .25,float(animal.get_meta("focus_height",0.48))*animal.scale.y))
 	var id:int=animal.get_instance_id()
 	if delta<=0 or tracked_id!=id or filtered_focus.distance_squared_to(focus)>25.0:
 		filtered_focus=focus
@@ -46,7 +47,7 @@ func track(animal: Node3D,delta:float=-1.0):
 	var direction := Vector3(cos(orbit)*cos(eye_height), sin(eye_height), sin(orbit)*cos(eye_height))
 	camera.global_position = focus + direction * eye_distance
 	if terrain!=null:
-		camera.global_position.y=maxf(camera.global_position.y,terrain.height_at(camera.global_position)+(.035 if exhibit else .7))
+		camera.global_position.y=maxf(camera.global_position.y,terrain.height_at(camera.global_position)+(.035 if small else .7))
 	camera.look_at(focus)
 
 func apply_overview():

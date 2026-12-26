@@ -28,11 +28,11 @@
   },
   {
     "species": "ocellaris_clownfish",
-    "triangles": 994,
-    "materials": 6,
+    "triangles": 3504,
+    "materials": 1,
     "bones": 6,
-    "bytes": 216424,
-    "gltf_materials": 6,
+    "bytes": 460536,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -295,5 +295,86 @@
       "bask",
       "drift"
     ]
+  },
+  {
+    "species": "blue_tang",
+    "triangles": 3736,
+    "materials": 1,
+    "bones": 6,
+    "bytes": 473240,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "gltf_materials": 1
+  },
+  {
+    "species": "threadfin_butterflyfish",
+    "triangles": 3580,
+    "materials": 1,
+    "bones": 6,
+    "bytes": 488256,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "gltf_materials": 1
+  },
+  {
+    "species": "lionfish",
+    "triangles": 5828,
+    "materials": 1,
+    "bones": 6,
+    "bytes": 642988,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "gltf_materials": 1
   }
 ]

@@ -23,16 +23,18 @@ func run():
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	var factory:=preload("res://Habitat.gd").new()
 	var tiles:={}
-	for key in FRAMES:
+	var reef:bool="--reef" in OS.get_cmdline_user_args()
+	var keys:Array=["blue_tang","ocellaris_clownfish","threadfin_butterflyfish","lionfish"] if reef else FRAMES.keys()
+	for key in keys:
 		var body:=factory.create_animal_visual(stage,1,key)
 		var player:AnimationPlayer=body.get_meta("animation_player")
 		player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		player.play("idle",0)
 		player.advance(0)
-		var focus:Vector3=Vector3.UP*FRAMES[key].x
-		cam.position=focus+Vector3(4,2,7)
+		var focus:Vector3=Vector3.UP*float(body.get_meta("focus_height")) if reef else Vector3.UP*FRAMES[key].x
+		cam.position=focus+(Vector3(7,1,2) if reef else Vector3(4,2,7))
 		cam.look_at(focus)
-		cam.size=FRAMES[key].y
+		cam.size=Species.DATA[key].length*1.14 if reef else FRAMES[key].y
 		await RenderingServer.frame_post_draw
 		var tile:=root.get_texture().get_image()
 		var bounds:=tile.get_used_rect()
@@ -44,7 +46,8 @@ func run():
 		tile.fix_alpha_edges()
 		tiles[Species.THUMB_KEYS.find(key)]=tile
 		body.free()
-	for name in ["species","wetland","bird","marine","reptile"]:
+	var sheets:Array=["marine","reptile"] if reef else ["species","wetland","bird","marine","reptile"]
+	for name in sheets:
 		var path:=ProjectSettings.globalize_path("res://art/"+name+"_atlas.png")
 		var atlas:=Image.load_from_file(path)
 		atlas.convert(Image.FORMAT_RGBA8)

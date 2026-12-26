@@ -2,7 +2,7 @@
 
 2026-12-26（台灣）。來源為 Phase 33 候選 1d89872，其父系包括 main 2c41e0a。這是開發證據，保留 V1.6 版本標籤，未發布 V2.0。
 
-[池岸與水族館](water/README.md) · [遊客和員工](people/README.md) · [圍欄、步道、橋梁與建造介面](edges/README.md) · [草原動物與交易所](savanna/README.md) · [樹木、季節與遠景](grove/README.md) · [直向工具列與子選單](hud/README.md) · [逐項驗收表](acceptance.md) · [物種索引](species.csv) · [動作來源與實際長度](clips.csv) · [動作新舊對照](residents.mp4)
+[四種珊瑚礁魚與觀察畫面](reef/README.md) · [池岸與水族館](water/README.md) · [遊客和員工](people/README.md) · [圍欄、步道、橋梁與建造介面](edges/README.md) · [草原動物與交易所](savanna/README.md) · [樹木、季節與遠景](grove/README.md) · [直向工具列與子選單](hud/README.md) · [逐項驗收表](acceptance.md) · [物種索引](species.csv) · [動作來源與實際長度](clips.csv) · [動作新舊對照](residents.mp4)
 
 | 實際遊戲 | Phase 33 | 開發版 |
 | --- | --- | --- |

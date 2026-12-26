@@ -5,7 +5,7 @@ const REST = ["tufted_capuchin","cheetah","cape_buffalo","tree_kangaroo","eurasi
 	"cassowary","thomson_gazelle","hippo","capybara","jaguar",
 	"tapir","moose","wildebeest","impala","warthog","leopard","hyena","ostrich",
 	"green_iguana","amazon_milk_frog","white_lipped_tree_frog"]
-const FISH = ["blacktip_reef_shark","scalloped_hammerhead","blue_tang","lionfish","threadfin_butterflyfish"]
+const FISH = ["blacktip_reef_shark","scalloped_hammerhead"]
 const Fit=preload("res://ParkRestFit.gd")
 static var loops := {}
 # Measured at 24 phases in the Compatibility renderer, divided by model scale.

@@ -157,8 +157,10 @@ func update_preview():
 	reveal_selection()
 	var p: Dictionary=SPECIES[species]
 	var h: float=maxf(.012 if CATALOG.EXHIBIT.has(species) else .48,float(preview_model.get_meta("focus_height",.48)))
+	var swimmer:=preview_model.has_meta("small_swimmer")
+	if swimmer:h=preview_model.get_meta("focus_height")
 	var focus:=Vector3(0,h,0)
-	preview_camera.position=focus+Vector3(5,2.1,5)
+	preview_camera.position=focus+(Vector3(7,1,2) if swimmer else Vector3(5,2.1,5))
 	preview_camera.look_at(focus)
 	preview_camera.size=maxf(p.length*.85,h*2.65)
 	preview_caption.text="%s  ·  %s  ·  %s"%[p.name,preload("res://ParkSpecies.gd").diet_label(species),"卵生" if p.mode=="egg" else "胎生"]

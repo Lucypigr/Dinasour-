@@ -35,6 +35,7 @@ func run():
 	cam.current = true
 	var report := FileAccess.open(out.path_join("clips.csv"),FileAccess.WRITE)
 	report.store_csv_line(["species","clip","source","duration_s","frames","visual_review"])
+	var side:bool="--side" in OS.get_cmdline_user_args()
 	var ground_view:bool="--floor" in OS.get_cmdline_user_args()
 	var grounded:bool="--grounded" in OS.get_cmdline_user_args()
 	if grounded:
@@ -52,7 +53,7 @@ func run():
 		sun.shadow_enabled=true
 	var keys := Species.DATA.keys()
 	if OS.get_cmdline_user_args().size()>1:
-		keys.assign(OS.get_cmdline_user_args().slice(2 if ground_view or grounded else 1))
+		keys.assign(OS.get_cmdline_user_args().slice(2 if ground_view or grounded or side else 1))
 	for key in keys:
 		var body := habitat.create_animal_visual(stage,1,key)
 		var player: AnimationPlayer = body.get_meta("animation_player")
@@ -65,6 +66,9 @@ func run():
 			cam.size={"lion":3.2,"giraffe":5.25,"zebra":2.75}.get(key,cam.size)
 		var focus := Vector3.UP*height
 		cam.position = focus+Vector3(.43,.26,1)*maxf(4,length*2)
+		if side:
+			cam.position=focus+Vector3(1,.1,.17)*maxf(4,length*2)
+			cam.size=length*.87
 		cam.look_at(focus)
 		var clips := ["idle","walk","eat","rest"]
 		if Species.MARINE.has(key):

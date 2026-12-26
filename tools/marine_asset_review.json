@@ -124,8 +124,9 @@
       "swim",
       "walk"
     ],
-    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
-    "shipped_species": "blue_tang"
+    "decision": "Phase 24.5 selection superseded by original V2 reef rig, see tools/remaster_reef.py",
+    "shipped_species": null,
+    "previous_species": "blue_tang"
   },
   {
     "candidate": "animundo_bottlenose_dolphin",
@@ -164,8 +165,9 @@
       "swim",
       "walk"
     ],
-    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
-    "shipped_species": "threadfin_butterflyfish"
+    "decision": "Phase 24.5 selection superseded by original V2 reef rig, see tools/remaster_reef.py",
+    "shipped_species": null,
+    "previous_species": "threadfin_butterflyfish"
   },
   {
     "candidate": "animundo_clownfish",
@@ -263,8 +265,9 @@
       "swim",
       "walk"
     ],
-    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
-    "shipped_species": "lionfish"
+    "decision": "Phase 24.5 selection superseded by original V2 reef rig, see tools/remaster_reef.py",
+    "shipped_species": null,
+    "previous_species": "lionfish"
   },
   {
     "candidate": "animundo_reef_shark",

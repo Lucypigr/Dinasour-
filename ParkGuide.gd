@@ -970,6 +970,10 @@ func select_dino(key: String):
 	magnification=1.0
 	gallery_model=park.create_animal_visual(gallery_root,1.0,key)
 	var h: float=maxf(.012 if CATALOG.EXHIBIT.has(key) else .45,float(gallery_model.get_meta("focus_height",.45)))
+	if gallery_model.has_meta("small_swimmer"):
+		h=gallery_model.get_meta("focus_height")
+		angle=.24
+		elevation=.12
 	focus=Vector3(0,h,0)
 	base_size=maxf(h*2.9,float(SPECIES[key].length)*.86)
 	for k in gallery_cards:

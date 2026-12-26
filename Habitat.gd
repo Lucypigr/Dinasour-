@@ -166,6 +166,8 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 			if mat != null and not mat.vertex_color_use_as_albedo:
 				mat.vertex_color_use_as_albedo = true
 				mat.vertex_color_is_srgb = true
+	if preload("res://ParkSpecies.gd").MARINE.has(species) and preload("res://ParkSpecies.gd").DATA[species].length<.8:
+		body.set_meta("small_swimmer",true)
 	body.set_meta("exhibit_animal",preload("res://ParkSpecies.gd").EXHIBIT.has(species))
 	model.set_meta("base_y",model.position.y)
 	model.set_meta("original_visual_scale",model.scale)

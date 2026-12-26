@@ -1,0 +1,17 @@
+species,clip,source,duration_s,frames,visual_review
+blue_tang,idle,native,2.16666674613953,12,sampled side and front - final pending
+blue_tang,swim,authored/native,1.20833337306976,12,sampled side and front - final pending
+blue_tang,water_forage,authored/native,1.75,12,sampled side and front - final pending
+blue_tang,drift,authored/native,2.83333325386047,12,sampled side and front - final pending
+ocellaris_clownfish,idle,native,2.16666674613953,12,sampled side and front - final pending
+ocellaris_clownfish,swim,authored/native,1.20833337306976,12,sampled side and front - final pending
+ocellaris_clownfish,water_forage,authored/native,1.75,12,sampled side and front - final pending
+ocellaris_clownfish,drift,authored/native,2.83333325386047,12,sampled side and front - final pending
+threadfin_butterflyfish,idle,native,2.16666674613953,12,sampled side and front - final pending
+threadfin_butterflyfish,swim,authored/native,1.20833337306976,12,sampled side and front - final pending
+threadfin_butterflyfish,water_forage,authored/native,1.75,12,sampled side and front - final pending
+threadfin_butterflyfish,drift,authored/native,2.83333325386047,12,sampled side and front - final pending
+lionfish,idle,native,2.66666674613953,12,sampled side and front - final pending
+lionfish,swim,authored/native,1.70833337306976,12,sampled side and front - final pending
+lionfish,water_forage,authored/native,2.25,12,sampled side and front - final pending
+lionfish,drift,authored/native,3.33333325386047,12,sampled side and front - final pending

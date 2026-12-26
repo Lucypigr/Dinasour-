@@ -418,7 +418,9 @@ func settle():
 		bottom.offset_bottom=-4-safe.w
 		var top:Control=park.ui.get_child(0)
 		park.welfare_panel.offset_top=top.get_global_rect().end.y+4
-		park.welfare_panel.offset_bottom=maxf(park.welfare_panel.offset_top+54,bottom.get_global_rect().position.y-4)
+		# Keep the portrait subject visible below the scrollable welfare rows.
+		var available:float=bottom.get_global_rect().position.y-4-park.welfare_panel.offset_top
+		park.welfare_panel.offset_bottom=park.welfare_panel.offset_top+clampf(available,54.,206.)
 		park.market.fit_between(top.get_global_rect().end.y+4,bottom.get_global_rect().position.y-4)
 		park.research.fit_between(top.get_global_rect().end.y+4,bottom.get_global_rect().position.y-4)
 
