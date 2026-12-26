@@ -266,14 +266,15 @@ static func dress(node:Node3D,t:int):
 	if t==4:section(node,t,"GuestCamera",Vector3(0,1.164,-.184)).set_meta("costume",true)
 	step(node,0.,false)
 
-static func step(node:Node3D,phase:float,moving:bool):
+static func step(node:Node3D,phase:float,moving:bool,floor_height:=DECK):
 	if node.get_meta("crowd_far",false):
 		var proxy_node:MeshInstance3D=node.get_node("CrowdLOD")
+		proxy_node.position.y=floor_height/node.scale.y
 		var stride:=Vector2(cos(phase)*.291,sin(phase)*.111) if moving else Vector2.ZERO
 		proxy_node.material_override.set_shader_parameter("stride",stride)
 		return
 	var carrying:bool=node.get_meta("profile",0)>=6
-	var deck:=DECK/node.scale.y
+	var deck:=floor_height/node.scale.y
 	# The root remains the simulation point, including at child scale.
 	node.get_node("Body").position.y=deck
 	for side in ["L","R"]:

@@ -20,6 +20,7 @@ var crossings:=0
 var visiting:Variant=null
 var old_projection:int
 var old_fov:float
+var prior_environment:Environment
 var old_camera:Transform3D
 func _init(p:Node):park=p
 func _ready():add_child(root)
@@ -193,6 +194,7 @@ func place_animal(i:int,id:int)->bool:
  return true
 func release(uid:int):states.erase(uid)
 func reconcile():
+ if visiting!=null and not tunnels.has(visiting):observe(visiting)
  cache.clear()
  for i in park.animals.size():
   if S.MARINE.has(park.population.records[i].species) and park.relocated[i]:
@@ -462,8 +464,11 @@ func step_guest(g:Dictionary,dt:float)->bool:
  for other in park.visitors:
   if other.has("aquarium_tour") and other.node.position.distance_to(g.node.position)<1.5:crowd+=1
  var velocity:=1.15/maxf(1,crowd*.55)
- park.guests.pose(g,dt,true,target-g.node.position,velocity)
+ var delta:Vector3=target-g.node.position
  g.node.position=g.node.position.move_toward(target,velocity*dt)
+ # Render on the deck while preserving the separate navigation layer at .22 m.
+ var contact:=lerpf(.0825,.0565,clampf(g.node.position.y/.22,0.,1.))
+ park.guests.pose(g,dt,true,delta,velocity,contact-g.node.position.y)
  for n in 4:g.needs[n]=maxf(0,g.needs[n]-.15*dt)
  g.experience.time+=dt
  if g.node.position.distance_to(target)<.05:tour.index+=1
@@ -476,9 +481,22 @@ func step_guest(g:Dictionary,dt:float)->bool:
  return true
 func observe(c:Variant)->bool:
  if visiting!=null:
+  park.camera.environment=prior_environment
+  prior_environment=null
   park.camera.global_transform=old_camera;park.camera.projection=old_projection;park.camera.fov=old_fov;visiting=null;return true
  if not c is Vector2i or not tunnels.has(c):return false
  old_camera=park.camera.global_transform;old_projection=park.camera.projection;old_fov=park.camera.fov;visiting=c
+ prior_environment=park.camera.environment
+ var water_env:Environment=prior_environment if prior_environment!=null else park.get_world_3d().environment
+ var underwater:Environment=water_env.duplicate() if water_env!=null else Environment.new()
+ underwater.fog_enabled=true
+ underwater.fog_density=.114
+ underwater.fog_light_color=Color("166878")
+ underwater.fog_light_energy=.93
+ underwater.background_mode=Environment.BG_COLOR
+ underwater.background_color=Color("186678")
+ underwater.ambient_light_color=Color("a5d8db")
+ park.camera.environment=underwater
  park.camera.projection=Camera3D.PROJECTION_PERSPECTIVE;park.camera.fov=72
  var pos:Vector3=park.construction.cell_world(c)+Vector3.UP*1.1
  park.camera.position=pos;park.camera.look_at(pos+Vector3(.5,.45,1))
@@ -489,14 +507,23 @@ func details(c:Variant)->String:
  var volume:=0.0
  for cell:Vector2i in cells:volume+=4*depth(cell)
  return "水族館｜%d 格｜%.0f m³｜深 %.1f m｜水質/溶氧 %.0f%%｜隧道通過 %d"%[cells.size(),volume,depth(c),quality(id),crossings]
-func batch(items:Array,color:Color,glass:=false,wave:=false):
+func batch(items:Array,color:Color,glass:=false,wave:=false,bed:=false):
  if items.is_empty():return
  var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D
  var mesh:=BoxMesh.new();var material:=StandardMaterial3D.new()
  material.albedo_color=color;material.roughness=.75
  if glass:material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;material.cull_mode=BaseMaterial3D.CULL_DISABLED
  if wave:
-  var watery:=ShaderMaterial.new();watery.shader=preload("res://art/marine_surface.gdshader");mesh.material=watery
+  mesh.material=preload("res://ParkShore.gd").water("marine")
+ elif bed:
+  var sand:=ShaderMaterial.new()
+  sand.shader=preload("res://art/seabed.gdshader")
+  sand.set_shader_parameter("sand",preload("res://art/formal/terrain/desert.jpg"))
+  mesh.material=sand
+ elif glass:
+  var panel:=ShaderMaterial.new()
+  panel.shader=preload("res://art/gallery.gdshader")
+  mesh.material=panel
  else:mesh.material=material
  mm.mesh=mesh;mm.instance_count=items.size()
  for i in items.size():mm.set_instance_transform(i,items[i])
@@ -504,38 +531,52 @@ func batch(items:Array,color:Color,glass:=false,wave:=false):
 func bar(a:Array,p:Vector3,size:Vector3):a.append(Transform3D(Basis.from_scale(size),p))
 func draw():
  for n in root.get_children():root.remove_child(n);n.queue_free()
- var floors:Array=[];var walls:Array=[];var surface:Array=[];var frames:Array=[];var tunnel_glass:Array=[];var coral:Array=[]
+ var floors:Array=[];var walls:Array=[];var surface:Array=[];var frames:Array=[];var tunnel_glass:Array=[];var beds:Array=[]
+ var kit:=preload("res://ParkGallery.gd").new()
+ var columns:Dictionary={}
  for c:Vector2i in tanks:
   var p:Vector3=park.construction.cell_world(c);var h:float=depth(c)
-  bar(floors,p+Vector3.UP*.055,Vector3(2,.11,2))
+  if not tunnels.has(c):bar(beds,p+Vector3.UP*.055,Vector3(2,.11,2))
   bar(surface,p+Vector3.UP*(h+.1),Vector3(2,.025,2))
   for d:Vector2i in DIR:
-   if tanks.has(c+d) and absf(depth(c+d)-h)<.01:continue
+   var adjacent:=depth(c+d)
+   if adjacent>=h-.01:continue
    var q:=p+Vector3(d.x,0,d.y)
-   var size:=Vector3(.06,h,2) if d.x!=0 else Vector3(2,h,.06)
-   if tunnels.get(c)=="entrance" and park.guests.road(c+d):
-    size.y=h-1.82;bar(walls,q+Vector3.UP*(1.9+size.y*.5),size)
-   else:bar(walls,q+Vector3.UP*(h*.5+.1),size)
+   var door:bool=tunnels.get(c)=="entrance" and park.guests.road(c+d)
+   var low:=2.14 if door else adjacent+.1
+   var height:=h+.1-low
+   var size:=Vector3(.04,height,2) if d.x!=0 else Vector3(2,height,.04)
+   bar(walls,q+Vector3.UP*(low+height*.5),size)
    bar(frames,q+Vector3.UP*(h+.1),Vector3(size.x+.10,.12,size.z+.10))
+   var yaw:=atan2(float(d.x),float(d.y))
+   if door:kit.put("portal",q,yaw)
+   elif adjacent==0.:kit.put("rim",q,yaw)
+   for side in [-1,1]:
+    var post:=q+Vector3(-d.y*side,0,d.x*side)
+    columns[post]=maxf(h+.095,columns.get(post,0.))
   if tunnels.has(c):
-   bar(floors,p+Vector3.UP*.14,Vector3(1.95,.18,1.95))
-   bar(tunnel_glass,p+Vector3.UP*1.8,Vector3(2,.05,2))
+   var directions:Array=DIR.filter(func(d):return tunnels.has(c+d) or (tunnels[c]=="entrance" and park.guests.road(c+d)))
+   var straight:bool=directions.size()==2 and directions[0]==-directions[1]
+   var angle:=0. if straight and directions[0].x==0 else PI/2
+   kit.put("walkway",p,angle)
+   if straight:
+    kit.put("vault",p,angle)
+    kit.put("rib",p+Vector3(directions[0].x,0,directions[0].y),angle)
+   else:
+    bar(tunnel_glass,p+Vector3.UP*1.88,Vector3(2,.028,2))
    for d:Vector2i in DIR:
-    if tunnels.has(c+d):continue
-    if tunnels[c]=="entrance" and park.guests.road(c+d):continue
-    var size:=Vector3(.04,1.6,2) if d.x!=0 else Vector3(2,1.6,.04)
-    bar(tunnel_glass,p+Vector3(d.x,1.0,d.y),size)
+    if directions.has(d):continue
+    var q:=p+Vector3(d.x,0,d.y)
+    kit.put("runner",p+Vector3(d.x,0,d.y)*.916,atan2(float(d.x),float(d.y)))
+    if not straight:
+     bar(tunnel_glass,q+Vector3.UP*.96,Vector3(.04,1.84,2) if d.x!=0 else Vector3(2,1.84,.04))
+ for pos:Vector3 in columns:kit.put("mullion",pos,0.,Vector3(1,columns[pos],1))
  for c:Vector2i in props:
   var p:Vector3=park.construction.cell_world(c)
   match props[c]:
    "coral":
-    for k in range(7):
-     var angle:float=k*TAU/7.0
-     var base:=p+Vector3(cos(angle)*.36,.22,sin(angle)*.36)
-     var basis:=Basis(Vector3(sin(angle),0,-cos(angle)),.42).scaled(Vector3(.12,.7+float(k%3)*.21,.12))
-     coral.append(Transform3D(basis,base+Vector3.UP*.42))
-     bar(coral,base+Vector3(cos(angle)*.15,.76,sin(angle)*.15),Vector3(.25,.15,.25))
-    ART.add(root,"world/rock_largeA",p+Vector3.UP*.10,Vector3(1.25,.45,1.3))
+    kit.put("coral",p,float((c.x*3+c.y)%7))
+    ART.add(root,"world/rock_largeA",p+Vector3.UP*.10,Vector3(.89,.31,.84))
    "seagrass":ART.add(root,"world/grass_leafs",p+Vector3.UP*.12,Vector3(1.25,.65,1.25))
    "cave","rock":ART.add(root,"world/rock_largeA",p+Vector3.UP*.1,Vector3(1.65,.85,1.65))
    "shore","surface_view":
@@ -545,8 +586,10 @@ func draw():
     bar(floors,p+Vector3.UP*(h-.08),Vector3(1.85,.22,1.85))
    "sand":bar(floors,p+Vector3.UP*.15,Vector3(1.9,.12,1.9))
    "glass","reinforced":bar(frames,p+Vector3.UP*.55,Vector3(1.8,1.1,.08))
-   _:ART.add(root,"survival/box-open",p,Vector3(1.1,.8,1.0))
- batch(coral,Color("d87872"));batch(floors,Color("b4c2ac"));batch(frames,Color("235262"));batch(walls,Color(.17,.65,.78,.18),true);batch(surface,Color(.14,.65,.78,.24),true,true);batch(tunnel_glass,Color(.7,.93,.96,.18),true)
+   _:kit.put(props[c],p)
+ kit.mount_all(root)
+ batch(beds,Color.WHITE,false,false,true)
+ batch(floors,Color("b4c2ac"));batch(frames,Color("235262"));batch(walls,Color(.17,.65,.78,.18),true);batch(surface,Color(.14,.65,.78,.24),true,true);batch(tunnel_glass,Color(.7,.93,.96,.18),true)
 func snapshot()->Dictionary:return {"tanks":tanks.duplicate(true),"props":props.duplicate(),"tunnels":tunnels.duplicate(),"crossings":crossings,"meals":meals,"breaths":breaths}
 func restore(data:Variant):
  tanks.clear();props.clear();tunnels.clear();states.clear();cache.clear()

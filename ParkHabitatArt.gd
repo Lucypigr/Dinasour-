@@ -296,17 +296,9 @@ func model(n:Node3D,kind:String,style:String):
 		"wallow":
 			piece(n,Vector3(0,-.025,0),Vector3(1.98,.05,1.98),"6d8178")
 			var water:=piece(n,Vector3(0,.015,0),Vector3(1.98,.025,1.98),"438e98")
-			var mat:=ShaderMaterial.new()
-			mat.shader=preload("res://art/pond.gdshader")
-			water.material_override=mat
+			water.material_override=preload("res://ParkShore.gd").water("wallow")
 		"pond":
-			piece(n,Vector3(0,.035,0),Vector3(1.65,.07,1.53),"8f8067",true)
-			var water:=piece(n,Vector3(0,.075,0),Vector3(1.38,.07,1.25),"4e9b96",true)
-			var mat:=ShaderMaterial.new()
-			mat.shader=preload("res://art/pond.gdshader")
-			water.material_override=mat
-			for j in 4:
-				piece(n,Vector3(cos(j*PI/2)*.73,.14,sin(j*PI/2)*.67),Vector3(.24,.23,.21),"81975b",true)
+			preload("res://ParkShore.gd").install(n,Vector3.ZERO,true)
 		"shelter": make_shelter(n)
 		_: MODELS.draw(park,n,kind,style)
 

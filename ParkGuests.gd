@@ -801,12 +801,12 @@ func update_signs():
 			if g.state=="view" and g.destination==c and g.path.is_empty(): count+=1
 		platform_labels[c].text="VIEW  %d" % count
 
-func pose(g: Dictionary,dt: float,moving: bool,direction:=Vector3.ZERO,velocity:=1.7):
+func pose(g: Dictionary,dt: float,moving: bool,direction:=Vector3.ZERO,velocity:=1.7,floor_height:=.0825):
 	if moving:
 		g.walk_phase=fposmod(g.walk_phase+dt*velocity*TAU/(1.22*g.node.scale.x),TAU)
 		if direction.length_squared()>0.0001:
 			g.node.rotation.y=atan2(-direction.x,-direction.z)
-	preload("res://ParkPeople.gd").step(g.node,g.walk_phase,moving)
+	preload("res://ParkPeople.gd").step(g.node,g.walk_phase,moving,floor_height)
 
 func walk_route(g:Dictionary,dt:float):
 	var remaining:=dt

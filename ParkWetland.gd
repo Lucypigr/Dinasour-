@@ -57,8 +57,7 @@ func _ready():
  add_child(water_view)
  add_child(prop_root)
  water_view.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- water_material=ShaderMaterial.new()
- water_material.shader=preload("res://art/wetland_water.gdshader")
+ water_material=preload("res://ParkShore.gd").water("wetland")
  water_view.material_override=water_material
 
 func depth(c:Vector2i)->float:
@@ -207,12 +206,15 @@ func rebuild():
  for c:Vector2i in wet_cells:
   for off in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.RIGHT,Vector2i.ONE,Vector2i.DOWN]:
    var p:Vector3=park.construction.vertex_world(c+off);p.y=SURFACE
-   st.set_color(Color(clampf(depth(c)/2.0,0,1),0,0,1))
+   var floor_y:float=park.construction.height_at(p)
+   st.set_normal(Vector3.UP)
+   st.set_color(Color(clampf((SURFACE-floor_y)/2.0,0,1),0,0,1))
    st.add_vertex(p)
  water_view.mesh=st.commit() if not wet_cells.is_empty() else null
  water_view.visible=not wet_cells.is_empty()
  for child in prop_root.get_children():
   prop_root.remove_child(child);child.queue_free()
+ preload("res://ParkShore.gd").rim(prop_root,wet_cells,park.construction)
  for c:Vector2i in props:
   var kind:String=props[c]
   var row:Array=PROPS[kind]

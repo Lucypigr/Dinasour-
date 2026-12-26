@@ -9,16 +9,16 @@ func _ready():
 	for tuft in 2250:
 		var p := Vector3(rng.randf_range(-10,10),0,rng.randf_range(-8,3.15))
 		var shore := Vector2((p.x-2.8)/2.05,(p.z+1.7)/1.15).length()
-		if shore < 1.0:
+		if shore < 1.15:
 			continue
-		var reeds := shore<1.2
-		var h := rng.randf_range(.07,.22) if not reeds else rng.randf_range(.33,.68)
+		var reeds := shore<1.28
+		var h := rng.randf_range(.07,.22) if not reeds else rng.randf_range(.17,.32)
 		var hue := rng.randf_range(.19,.25)
 		var col := Color.from_hsv(hue,rng.randf_range(.33,.58),rng.randf_range(.35,.62))
 		for blade in 4:
 			var angle := rng.randf_range(0,TAU)
 			var dir := Vector3(cos(angle),0,sin(angle))
-			var side := Vector3(-dir.z,0,dir.x)*h*.10
+			var side := Vector3(-dir.z,0,dir.x)*h*(.043 if reeds else .10)
 			var foot := p+dir*.045
 			grass.set_uv(Vector2.ZERO)
 			grass.set_color(col.darkened(.12))

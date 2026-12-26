@@ -34,7 +34,7 @@ var visual_clock:=0.0
 var light_factor:=1.0
 var effects:=true
 var flecks:MultiMeshInstance3D
-var particle_mat:StandardMaterial3D
+var particle_mat:ShaderMaterial
 var lamp_mat:StandardMaterial3D
 func lamp_material()->StandardMaterial3D:
  if lamp_mat==null:
@@ -250,6 +250,7 @@ func restore(d:Variant):
  light_factor=clampf(float(d.get("light",1)),.1,1);effects=bool(d.get("effects",true))
  rebuild_influence()
 func reset_visual():
+ preload("res://ParkShore.gd").weather(0.)
  visual_enabled=false
  if lamp_mat!=null:lamp_mat.emission_enabled=false
  park.sun.rotation_degrees=original_sun
@@ -296,11 +297,13 @@ func prepare_leaves():
 func visuals(dt:float):
  if not active():return
  if DisplayServer.get_name()=="headless":return
+ if is_instance_valid(flecks) and flecks.visible:particle_mat.set_shader_parameter("seconds",float(park.elapsed))
  visual_clock+=dt
  if visual_clock<.12:return
  visual_clock=0
  if not visual_enabled:visual_enabled=true
  var s:=season()
+ preload("res://ParkShore.gd").weather((1. if kind=="storm" else .56 if kind=="rain" else 0.) if effects else 0.)
  if lamp_mat!=null:
   lamp_mat.emission_enabled=daylight()<.45
   lamp_mat.emission_energy_multiplier=1.5*(1.0-daylight())
@@ -322,27 +325,25 @@ func visuals(dt:float):
    else:row.mat.albedo_color=row.color.lerp(target,weight)
   last_visual_season=s
  var low:bool=is_instance_valid(park.performance_mode) and park.performance_mode.level==1
- if not effects or low or (kind not in ["rain","storm","snow"] and s!=2):
+ if not effects or low or (park.aquarium!=null and park.aquarium.visiting!=null) or (kind not in ["rain","storm","snow"] and s!=2):
   if is_instance_valid(flecks):flecks.hide()
   return
  if not is_instance_valid(flecks):
   flecks=MultiMeshInstance3D.new()
   flecks.multimesh=MultiMesh.new();flecks.multimesh.transform_format=MultiMesh.TRANSFORM_3D
-  var mesh:=BoxMesh.new();mesh.size=Vector3.ONE
-  particle_mat=StandardMaterial3D.new();particle_mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+  var mesh:=QuadMesh.new();mesh.size=Vector2.ONE
+  particle_mat=ShaderMaterial.new();particle_mat.shader=preload("res://art/precipitation.gdshader")
+  flecks.extra_cull_margin=12.
   mesh.material=particle_mat;flecks.multimesh.mesh=mesh
   flecks.multimesh.instance_count=96
   flecks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
   add_child(flecks)
  flecks.show()
- var rain:=kind in ["rain","storm"]
- particle_mat.albedo_color=Color("b6dae9") if rain else Color("e9f0ef") if kind=="snow" else Color("ca964d")
+ particle_mat.set_shader_parameter("mode",{"rain":0,"storm":1,"snow":2}.get(kind,3))
+ particle_mat.set_shader_parameter("seconds",float(park.elapsed))
  var center:Vector3=park.camera_control.center
  var extent:=minf(24.0,maxf(8.0,park.camera.size*.5))
  for i in 96:
   var x:=fposmod(i*7.131,extent*2)-extent
   var z:=fposmod(i*3.889,extent*2)-extent
-  var y:=fposmod(i*1.91-park.elapsed*(6.0 if rain else 1.1),10.0)
-  var p:=center+Vector3(x,y,z)
-  var size:=Vector3(.035,.55,.035) if rain else Vector3(.11,.09,.11)
-  flecks.multimesh.set_instance_transform(i,Transform3D(Basis.from_scale(size),p))
+  flecks.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,center+Vector3(x,0,z)))

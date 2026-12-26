@@ -218,3 +218,10 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 ## 2026-12-26｜V2.0 開發中，訪客與園區工作服
 - 池畔手記專案原創，沒有外部模型、生成服務或付費素材。ParkPeople.gd 定義頭臉、髮型、眼鏡、背包、制服、相機、工作器具和關節，擠出截面並寫入頂點色。art/walker.gdshader 以 UV2 的四肢標記和實際步態驅動遠景。
 - Godot 4.7.2 匯入後執行 `godot --headless -s tools/remaster_bake_people.gd`，重建壓縮網格庫 art/wardrobe.res。tests/people.gd 比對 125 件網格和原始程式的頂點、顏色、索引與遠景動畫通道。人物規格、測量及影片見 docs/remaster/people。
+
+## V2 development · ponds and aquarium gallery · 2026-12-26
+Original Pond Journal runtime meshes and shaders in ParkShore.gd, ParkGallery.gd, ParkClimate.gd and art/{bank,gallery,seabed,precipitation,pond,marine_surface,wetland_water}.gdshader plus wave.gdshaderinc. Generate from the park grid on construction or load. Reproduce with tools/remaster_water.gd. Reuses existing Poly Haven CC0 textures via tools/import_phase242_assets.py, with UV scaling, vertex tint and shader lighting.
+- Shore rock, alpine · https://polyhaven.com/a/rock_ground
+- Sand, desert · https://polyhaven.com/a/park_sand
+- Walkway, boardwalk · https://polyhaven.com/a/oak_wood_planks
+- Frame and equipment, concrete · https://polyhaven.com/a/concrete_floor_02

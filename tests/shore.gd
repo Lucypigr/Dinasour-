@@ -1,0 +1,58 @@
+extends "res://tests/marine_suite.gd"
+const Banks=preload("res://ParkShore.gd")
+
+func run():
+	if OS.get_environment("XDG_DATA_HOME").is_empty():quit(2);return
+	await fresh("user://shore-%s.cfg"%Time.get_ticks_usec(),false)
+	p.cash=1000000
+	var water:MeshInstance3D=p.get_node("PondWater")
+	check(water.mesh.surface_get_material(0)==Banks.water("pond"),"starter pool shader")
+	var item:=Node3D.new()
+	p.add_child(item)
+	p.habitat_art.model(item,"pond","forest")
+	check(item.has_node("PondWater") and item.get_node("PondWater").mesh.get_aabb().size.x<1.65,"placeable pond fits one cell")
+	Banks.weather(1.)
+	check(Banks.water("pond").get_shader_parameter("rainfall")==1. and Banks.water("wetland").get_shader_parameter("rainfall")==1.,"rain reaches both water types")
+	p.climate.reset_visual()
+	check(Banks.water("pond").get_shader_parameter("rainfall")==0.,"rain clears")
+	var c:=build_enclosure()
+	var center:=Vector2i(9,5)
+	check(p.wetland.edit(center,"shallow",true),"nine-cell pond")
+	var count:=0
+	for part in p.wetland.prop_root.get_children():
+		if part is MultiMeshInstance3D and part.name!="MarshCorner":count+=part.multimesh.instance_count
+	check(p.wetland.prop_root.get_node("MarshCorner").multimesh.instance_count==4,"four convex bank corners")
+	check(count==12,"only dry boundaries get shore profiles")
+	check(p.wetland.edit(center,"drain",true),"remove water")
+	check(p.wetland.prop_root.get_child_count()==0,"no leftover reeds after draining")
+	await fresh("user://gallery-%s.cfg"%Time.get_ticks_usec(),false)
+	p.cash=1000000
+	c=build_enclosure()
+	var a:Node=p.aquarium
+	check(a.preset(c,"reef"),"reef preset")
+	check(a.edit(Vector2i(8,2),"deepen"),"connect tank to edge")
+	for z in range(2,14):
+		check(a.tunnel_edit(Vector2i(8,z),"entrance" if z in [2,13] else "straight"),"construct tunnel "+str(z))
+	check(a.root.get_node("Gallery_vault").multimesh.instance_count==12,"vault covers twelve connected tiles")
+	check(a.root.get_node("Gallery_portal").multimesh.instance_count==2,"two open ends")
+	var metadata:Dictionary=a.snapshot()
+	var camera:Camera3D=p.camera
+	var environment:Environment=camera.environment
+	var transform:Transform3D=camera.global_transform
+	var projection:int=camera.projection
+	check(a.observe(Vector2i(8,8)) and camera.environment!=environment and camera.environment.fog_enabled,"local tunnel fog")
+	check(a.observe(Vector2i(8,8)) and camera.environment==environment and camera.projection==projection and camera.global_transform.is_equal_approx(transform),"camera restored after observation")
+	check(a.snapshot()==metadata,"no aquarium data mutation from observing")
+	var visitor:Dictionary=p.guests.spawn(false)
+	visitor.type=4
+	p.guests.apply_style(visitor)
+	visitor.node.position=p.construction.cell_world(Vector2i(8,8))+Vector3.UP*.22
+	visitor.aquarium_tour={"path":[Vector2i(8,8),Vector2i(8,9)],"index":0,"seen":0.0}
+	visitor.path=[]
+	a.step_guest(visitor,.05)
+	var body:MeshInstance3D=visitor.node.get_node("Body")
+	var head:float=(body.global_transform*body.get_aabb()).end.y
+	check(head<1.89 and is_equal_approx(visitor.node.position.y,.22),"head clears vault and navigation height is unchanged")
+	p.queue_free()
+	await process_frame
+	quit(1 if fails else 0)

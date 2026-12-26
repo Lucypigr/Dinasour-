@@ -71,25 +71,14 @@ func _ready():
 	turf.set_shader_parameter("grass_tex",preload("res://art/formal/terrain/grass.jpg"))
 	turf.set_shader_parameter("mud_tex",preload("res://art/formal/terrain/mud.jpg"))
 	ground.material_override = turf
-	var water := shape(self,pool,Vector3(4.0,0.09,2.13),"549889",true)
-	var surface := ShaderMaterial.new()
-	surface.shader = preload("res://art/pond.gdshader")
-	water.material_override = surface
+	preload("res://ParkShore.gd").weather(0.)
+	preload("res://ParkShore.gd").install(self,pool)
 	add_child(preload("res://Marsh.gd").new())
 	var formal=preload("res://ParkFormalArt.gd")
 	var trail:=shape(self,Vector3(0,.041,4.2),Vector3(24,.065,1.9),"d6c09c")
 	trail.material_override=formal.terrain_material("pavers")
 	preload("res://ParkEnclosure.gd").starter(self,starter_gate)
 	formal.add(self,"survival/structure-roof",Vector3(-6.8,0,4.2),Vector3(1.65,1.95,.85))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 317
-	for i in 24:
-		var angle := rng.randf_range(0,TAU)
-		var pos := pool+Vector3(2.12*cos(angle),.035,1.15*sin(angle))
-		if pos.x<2.0 and pos.z>pool.z:
-			continue
-		var k := rng.randf_range(.15,.37)
-		shape(self,pos,Vector3(k*1.6,k*.8,k),"908675",true).rotation.y = angle
 	marker = shape(self,VIEW+Vector3(0,0.06,-1.45),Vector3(2.6,0.03,3.5),"d7c580")
 	marker.hide()
 	add_child(bowl)
