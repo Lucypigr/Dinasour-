@@ -33,6 +33,17 @@ func run():
 	await RenderingServer.frame_post_draw
 	var load_ms:float=(Time.get_ticks_usec()-start)*.001
 	p.set_speed(1)
+	if "profile" in OS.get_cmdline_user_args():
+		for i in 70:
+			p.simulate(1./30.)
+			p.animation_budgeter.update(p,1./30.)
+			p.track_subject(1./30.)
+		p.set_speed(0)
+		await profile()
+		p.queue_free()
+		await process_frame
+		quit(int(fails>0))
+		return
 	if "film" in OS.get_cmdline_user_args():
 		p.set_process(true)
 		for frame in 90:
@@ -86,3 +97,42 @@ func run():
 	p.queue_free()
 	await process_frame
 	quit(int(fails>0))
+
+# Cost isolation only. These are not acceptance runs.
+func profile():
+	var layers:Dictionary={}
+	for node in p.find_children("*","GeometryInstance3D",true,false):
+		if not node.is_visible_in_tree():continue
+		var branch:Node=node
+		while branch.get_parent()!=p:branch=branch.get_parent()
+		var layer:String=branch.name
+		if p.aquarium.is_ancestor_of(node):layer="tank"
+		elif branch is Node3D and p.animals.has(branch):layer="animals"
+		elif branch==p.ui:layer="UI"
+		if not layers.has(layer):layers[layer]=[]
+		layers[layer].append(node)
+	for layer in layers:
+		print("LAYER ",layer," ",layers[layer].size()," ",layers[layer][0].get_path())
+	var shadows:bool=p.sun.shadow_enabled
+	var runs:Array=["full","shadows","tank","animals","UI"]
+	for key in layers:
+		if not runs.has(key) and layers[key].size()>5:runs.append(key)
+	runs.append("repeat")
+	for mode in runs:
+		if mode=="shadows":p.sun.shadow_enabled=false
+		elif mode=="UI":p.ui.hide()
+		else:
+			for piece in layers.get(mode,[]):piece.hide()
+		var times:Array[float]=[]
+		var previous:=Time.get_ticks_usec()
+		for i in 13:
+			await RenderingServer.frame_post_draw
+			var now:=Time.get_ticks_usec()
+			if i>=3:times.append((now-previous)*.001)
+			previous=now
+		times.sort()
+		print("PROFILE ",mode," median ms ",times[5]," draws ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," primitives ",Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		if mode=="shadows":p.sun.shadow_enabled=shadows
+		elif mode=="UI":p.ui.show()
+		else:
+			for piece in layers.get(mode,[]):piece.show()

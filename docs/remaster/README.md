@@ -54,3 +54,5 @@ Chromium 軟體渲染與觸控模擬。[首頁](capybara/web/webfinaltitle.png) 
 ## 蒙皮輪廓初查
 
 [各動作最低頂點與總高度範圍](pose-bounds.csv)。使用 Godot 4.7.2 圖形環境執行 `godot --audio-driver Dummy --fixed-fps 24 -s tools/remaster_bounds.gd -- /tmp/posebounds.csv`。各取 12 個等分相位，115 種共 460 段。高度以物種顯示原點為基準，未加入地形、跳躍、樹棲、個體基因比例或水域位移。海洋 20 種及鳥園 15 種另列。其餘 80 種若一段的全程最低值低於 −0.05 m 或高於 0.05 m 則優先複查，共 53 種、74 段。此門檻只用於排序。最低點可能是下顎、腹部或尾巴，尚須在玩家視角檢查接觸、肢體與動作混合。
+
+- 2026-12-26 [混養追蹤及隧道](tank-performance/README.md) 已檢查遠樹切換與透明面方向，首幀、幀率與真機待驗。

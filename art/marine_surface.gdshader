@@ -6,5 +6,6 @@ void fragment(){
 	vec3 eye=(INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz;
 	ALBEDO=waves(VIEW,INV_VIEW_MATRIX,vec3(.022,.345,.425),TIME);
 	ROUGHNESS=.29;
-	ALPHA=.28+.14*(1.-abs(eye.y));
+	float a=.28+.14*(1.-abs(eye.y));
+	ALPHA=a*(2.-a);
 }

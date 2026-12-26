@@ -526,7 +526,10 @@ func details(c:Variant)->String:
 func batch(items:Array,color:Color,glass:=false,wave:=false,bed:=false):
  if items.is_empty():return
  var mm:=MultiMesh.new();mm.transform_format=MultiMesh.TRANSFORM_3D
- var mesh:=BoxMesh.new();var material:=StandardMaterial3D.new()
+ # Transparent boundaries use one two-sided face. Adjacent cells then
+ # share a seamless edge without shading paired box faces and inner seams.
+ var mesh:PrimitiveMesh=QuadMesh.new() if glass or wave else BoxMesh.new()
+ var material:=StandardMaterial3D.new()
  material.albedo_color=color;material.roughness=.75
  if glass:material.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;material.cull_mode=BaseMaterial3D.CULL_DISABLED
  if wave:
@@ -539,10 +542,15 @@ func batch(items:Array,color:Color,glass:=false,wave:=false,bed:=false):
  elif glass:
   var panel:=ShaderMaterial.new()
   panel.shader=preload("res://art/gallery.gdshader")
+  panel.set_shader_parameter("laminated",true)
   mesh.material=panel
  else:mesh.material=material
  mm.mesh=mesh;mm.instance_count=items.size()
- for i in items.size():mm.set_instance_transform(i,items[i])
+ for i in items.size():
+  var tr:Transform3D=items[i]
+  if wave or (glass and tr.basis.y.y<minf(tr.basis.x.x,tr.basis.z.z)):tr.basis=tr.basis*Basis(Vector3.RIGHT,-PI*.5)
+  elif glass and tr.basis.x.x<tr.basis.z.z:tr.basis=tr.basis*Basis(Vector3.UP,PI*.5)
+  mm.set_instance_transform(i,tr)
  var n:=MultiMeshInstance3D.new();n.multimesh=mm;n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;root.add_child(n)
 func bar(a:Array,p:Vector3,size:Vector3):a.append(Transform3D(Basis.from_scale(size),p))
 func draw():

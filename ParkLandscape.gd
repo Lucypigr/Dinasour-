@@ -274,41 +274,65 @@ func batch_entry():
 		batch.material_override=set.mat
 		entry_root.add_child(batch)
 
-# Only overview cameras can use the baked crowns. Retain transforms and all
-# instance counts. Keep both representations bound to the park's season material.
+# Use the same park-local seasonal material on both representations.
 static var mip_atlas:Texture2D
 var coarse:=false
 var distant_trees:Dictionary={}
+var distance_eye:=Vector3.INF
 
 func _process(_dt:float):
 	if not is_instance_valid(park.camera):return
-	var overview:bool=park.camera.projection==Camera3D.PROJECTION_ORTHOGONAL
-	set_tree_distance(overview and park.camera.size>(22.0 if coarse else 25.0))
+	if park.camera.projection==Camera3D.PROJECTION_ORTHOGONAL:
+		set_tree_distance(park.camera.size>(22.0 if coarse else 25.0))
+	else:
+		update_background(park.camera.global_position)
 
-func set_tree_distance(far_view:bool):
-	if far_view==coarse:return
-	coarse=far_view
+func update_background(eye:Vector3):
+	if distance_eye.is_finite() and distance_eye.distance_squared_to(eye)<1.:return
+	distance_eye=eye
+	coarse=false
 	for key in TREES:
 		if not groups.has(key):continue
 		for entry in groups[key].entries:
 			var multi:MultiMesh=entry.group.multimesh
-			if far_view:
-				var source:Mesh=multi.mesh
-				if not distant_trees.has(key):
-					distant_trees[key]=bake_proxy(source,TREES.find(key))
-				var proxy:Mesh=distant_trees[key]
-				var mat:=source.surface_get_material(0) as ShaderMaterial
-				if mip_atlas==null:
-					var atlas:=preload("res://art/forest_lod.png").get_image()
-					atlas.generate_mipmaps()
-					mip_atlas=ImageTexture.create_from_image(atlas)
-				mat.set_shader_parameter("skyline",mip_atlas)
-				proxy.surface_set_material(0,mat)
-				multi.set_meta("full_tree",source)
-				multi.mesh=proxy
-			elif multi.has_meta("full_tree"):
-				multi.mesh=multi.get_meta("full_tree")
-				multi.remove_meta("full_tree")
+			# Require every trunk in the batch to be distant. The two thresholds
+			# keep a slowly orbiting camera from alternating meshes at the edge.
+			var limit:=36. if multi.has_meta("full_tree") else 44.
+			var far:=true
+			for t:Transform3D in entry.list:
+				if t.origin.distance_squared_to(eye)<limit*limit:
+					far=false
+					break
+			tree_mesh(key,multi,far)
+
+func set_tree_distance(far_view:bool):
+	if not distance_eye.is_finite() and far_view==coarse:return
+	distance_eye=Vector3.INF
+	coarse=far_view
+	for key in TREES:
+		if not groups.has(key):continue
+		for entry in groups[key].entries:
+			tree_mesh(key,entry.group.multimesh,far_view)
+
+func tree_mesh(key:String,multi:MultiMesh,far_view:bool):
+	if multi.has_meta("full_tree")==far_view:return
+	if not far_view:
+		multi.mesh=multi.get_meta("full_tree")
+		multi.remove_meta("full_tree")
+		return
+	var source:Mesh=multi.mesh
+	if not distant_trees.has(key):
+		distant_trees[key]=bake_proxy(source,TREES.find(key))
+	var proxy:Mesh=distant_trees[key]
+	var mat:=source.surface_get_material(0) as ShaderMaterial
+	if mip_atlas==null:
+		var atlas:=preload("res://art/forest_lod.png").get_image()
+		atlas.generate_mipmaps()
+		mip_atlas=ImageTexture.create_from_image(atlas)
+	mat.set_shader_parameter("skyline",mip_atlas)
+	proxy.surface_set_material(0,mat)
+	multi.set_meta("full_tree",source)
+	multi.mesh=proxy
 
 func bake_proxy(source:Mesh,slot:int)->ArrayMesh:
 	var a:=source.get_aabb()
