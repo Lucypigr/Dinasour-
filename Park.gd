@@ -2224,7 +2224,14 @@ func animate(i: int, clip: String, actual_speed:float=-1.0):
 	if actual_speed>=0 and semantic in ["walk","run"]:
 		var nominal:float=float(population.profile(population.records[i]).speed)*(1.55 if semantic=="run" else 1.0)
 		if population.records[i].species=="capybara":nominal=1.2
-		rate*=clampf(actual_speed/maxf(.1,nominal)/maxf(.45,animals[i].scale.x),.25,2.2)
+		if animals[i].has_meta("gait_cycle_m") and clip==semantic:
+			# Advance one cycle per stride. This changes pose timing only.
+			var stride:Vector2=animals[i].get_meta("gait_cycle_m")
+			var rig_model:Node3D=animals[i].get_meta("motion_model")
+			var metres:float=(stride.y if clip=="run" else stride.x)*animals[i].scale.x*rig_model.scale.z
+			rate=actual_speed*player.current_animation_length/maxf(.01,metres)
+		else:
+			rate*=clampf(actual_speed/maxf(.1,nominal)/maxf(.45,animals[i].scale.x),.25,2.2)
 		if previous_semantic==semantic:rate=lerpf(float(animals[i].get_meta("motion_rate",rate)),rate,.22)
 	animals[i].set_meta("motion_semantic",semantic)
 	animals[i].set_meta("motion_rate",rate)
@@ -2253,6 +2260,32 @@ func frame_subject():
 	var length: float=population.profile(population.records[subject]).length*animals[subject].scale.x
 	var height: float=float(animals[subject].get_meta("focus_height",.48))*animals[subject].scale.x
 	camera_control.eye_distance=clampf(maxf(length*1.95,height*3.2),.12 if rainforest.S.EXHIBIT.has(population.records[subject].species) else 2.6,11.5)
+	camera_control.close_max=12.0
+	if animals[subject].has_meta("gait_cycle_m"):
+		# Leave vertical room for both mobile HUD strips and the near limbs.
+		var screen:=get_viewport().get_visible_rect().size
+		var aspect:=screen.x/screen.y
+		var distance:=maxf(height*(7.65 if aspect>1 else 5.55),length*1.64/minf(1.,aspect))
+		camera_control.eye_distance=distance
+		camera_control.close_max=maxf(12.,distance*1.35)
+		# Prefer an unobstructed view from inside the enclosure on initial
+		# selection. Manual orbit remains free after framing.
+		var origin:Vector3=animals[subject].position
+		var home:int=habitats.region_at(construction.cell(origin))
+		if home>=0:
+			var best_score:=-INF
+			var best_angle:float=camera_control.orbit
+			for j in 16:
+				var angle:float=camera_control.orbit+j*TAU/16.
+				var direction:=Vector3(cos(angle),0,sin(angle))
+				var score:float=.4*absf(sin(angle+animals[subject].rotation.y))+.2*cos(angle-camera_control.orbit)
+				for step in range(1,9):
+					if habitats.region_at(construction.cell(origin+direction*float(step)*.5))!=home:break
+					score+=1.
+				if score>best_score:
+					best_score=score
+					best_angle=angle
+			camera_control.orbit=best_angle
 	camera_control.track(animals[subject])
 
 func track_subject(delta:float=-1.0):

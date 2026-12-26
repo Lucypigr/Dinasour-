@@ -2,7 +2,7 @@ extends RefCounted
 ## Rigs with a single visible pose across all 12 samples in the V1.6 audit.
 ## Keep the source animation intact and work on shared copies of each pose.
 const REST = ["tufted_capuchin","cheetah","cape_buffalo","tree_kangaroo","eurasian_lynx",
-	"cassowary","thomson_gazelle","hippo","capybara","lion","giraffe","zebra","jaguar",
+	"cassowary","thomson_gazelle","hippo","capybara","jaguar",
 	"tapir","moose","wildebeest","impala","warthog","leopard","hyena","ostrich",
 	"green_iguana","amazon_milk_frog","white_lipped_tree_frog"]
 const FISH = ["blacktip_reef_shark","scalloped_hammerhead","blue_tang","lionfish","threadfin_butterflyfish"]

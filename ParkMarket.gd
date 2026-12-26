@@ -22,6 +22,7 @@ var candidate_label:=Label.new()
 var candidate_epoch:=-1
 var category:=OptionButton.new()
 var search:=LineEdit.new()
+var catalog_scroll:=ScrollContainer.new()
 var responsive_grid:GridContainer
 var responsive_row:BoxContainer
 var responsive_holder:SubViewportContainer
@@ -37,7 +38,13 @@ func build_ui():
 	var content_scroll:=ScrollContainer.new()
 	content_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(content_scroll)
-	content_scroll.add_child(layout)
+	var row:=BoxContainer.new()
+	responsive_row=row
+	row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	row.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	content_scroll.add_child(row)
+	row.add_child(layout)
+	layout.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	layout.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var title:=Label.new()
 	title.text="物種交易所"
@@ -50,32 +57,44 @@ func build_ui():
 	candidate_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	heading.add_child(candidate_label)
 	var filters:=HBoxContainer.new()
-	park.ux.row_scroll(layout,filters)
+	var filter_scroll:ScrollContainer=park.ux.row_scroll(layout,filters,42)
+	filters.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	filter_scroll.scroll_deadzone=8
 	for label in CATALOG.CATEGORIES:category.add_item(label)
 	filters.add_child(category)
 	search.placeholder_text="名稱／棲地／價格"
-	search.custom_minimum_size.x=140
+	search.custom_minimum_size.x=112
+	search.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	filters.add_child(search)
 	category.item_selected.connect(func(_i):filter_cards())
 	search.text_changed.connect(func(_q):filter_cards())
-	var row:=BoxContainer.new()
-	responsive_row=row
-	layout.add_child(row)
 	var grid:=GridContainer.new()
 	responsive_grid=grid
 	grid.columns=4
 	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var list:=ScrollContainer.new()
+	var list:=catalog_scroll
+	list.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	list.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	list.scroll_deadzone=9
 	list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	list.custom_minimum_size.y=132
-	row.add_child(list)
+	list.custom_minimum_size.y=58
+	layout.add_child(list)
 	list.add_child(grid)
 	for key in SPECIES:
 		var p: Dictionary=SPECIES[key]
 		var b:=Button.new()
 		b.text="%s  %d"%[p.name,p.price]
 		b.add_theme_color_override("font_color",Color("ffd6a2") if key in park.research.DINOS else Color("ccebc9"))
-		b.custom_minimum_size=Vector2(108,60)
+		b.custom_minimum_size=Vector2(108,56)
+		b.add_theme_font_size_override("font_size",14)
+		var selected:=StyleBoxFlat.new()
+		selected.bg_color=Color("22584d")
+		selected.border_color=Color("e8d0a2")
+		selected.set_border_width_all(2)
+		selected.set_corner_radius_all(10)
+		b.add_theme_stylebox_override("disabled",selected)
+		b.add_theme_color_override("font_disabled_color",Color("ffe8b5"))
+		b.add_theme_color_override("icon_disabled_color",Color.WHITE)
 		b.icon=CATALOG.thumbnail(key)
 		b.add_theme_constant_override("icon_max_width",36)
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -88,6 +107,7 @@ func build_ui():
 	var holder:=SubViewportContainer.new()
 	responsive_holder=holder
 	holder.custom_minimum_size=Vector2(205,126)
+	holder.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	holder.stretch=true
 	holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	col.add_child(holder)
@@ -114,7 +134,19 @@ func build_ui():
 	preview_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	preview_caption.add_theme_font_size_override("font_size",14)
 	col.add_child(preview_caption)
+	catalog_scroll.resized.connect(reveal_selection)
 	panel.hide()
+
+func reveal_selection():
+	if not panel.visible or not cards.has(species):return
+	# Wait until both grid and scrollbar have their new ranges after rotation.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if panel.visible and cards[species].visible:
+		var card:Button=cards[species]
+		var offset:=float(catalog_scroll.scroll_vertical)
+		if card.position.y<offset or card.position.y+card.size.y>offset+catalog_scroll.size.y:
+			catalog_scroll.scroll_vertical=roundi(card.position.y-(catalog_scroll.size.y-card.size.y)*.5)
 
 func update_preview():
 	if not panel.visible or preview_key==species: return
@@ -122,6 +154,7 @@ func update_preview():
 		preview_model.free()
 	preview_model=park.create_animal_visual(preview_root,1.0,species)
 	preview_key=species
+	reveal_selection()
 	var p: Dictionary=SPECIES[species]
 	var h: float=maxf(.012 if CATALOG.EXHIBIT.has(species) else .48,float(preview_model.get_meta("focus_height",.48)))
 	var focus:=Vector3(0,h,0)
@@ -140,6 +173,7 @@ func open():
 	park.set_view(false)
 	panel.show()
 	update()
+	reveal_selection()
 
 func close():
 	active=false
@@ -478,10 +512,19 @@ func update_candidate():
 	candidate_epoch=int(park.population.market_age/park.population.MARKET_PERIOD)
 	var r: Dictionary=park.population.candidate(species,sex)
 	var g: Dictionary=r.genes
+	if species=="lion" and preview_key==species and is_instance_valid(preview_model):
+		var mane:=preview_model.find_child("Mane",true,false) as MeshInstance3D
+		if mane:mane.visible=sex=="M" and r.age>=SPECIES.lion.adult
 	candidate_label.text="%s %.1f 歲｜候選｜體型 %d 活力 %d 生育 %d 抗病 %d 適應 %d"%["雌性" if sex=="F" else "雄性",r.age,roundi(g.size*100),roundi(g.vitality*100),roundi(g.fertility*100),roundi(g.resistance*100),roundi(g.adaptation*100)]
 
 func filter_cards():
-	for k in cards:cards[k].visible=CATALOG.matches(k,category.selected,search.text,park.research.unlocked(k))
+	var changed:=false
+	for k in cards:
+		var shown:bool=CATALOG.matches(k,category.selected,search.text,park.research.unlocked(k))
+		if cards[k].visible!=shown:
+			changed=true
+			cards[k].visible=shown
+	if changed:catalog_scroll.scroll_vertical=0
 
 func update():
 	update_preview()
@@ -536,12 +579,13 @@ func adapt(extent:Vector2):
 	if responsive_grid==null:return
 	var narrow:=extent.x<650
 	responsive_row.vertical=narrow
-	responsive_grid.columns=3 if narrow else 4
+	# Reserve enough width for the longest two-line diet and price label.
+	responsive_grid.columns=1 if extent.x<488 or (not narrow and extent.x<708) else 2
 	panel.offset_left=-minf(336,extent.x/2-5)
 	panel.offset_right=minf(336,extent.x/2-5)
 	panel.offset_top=-minf(230 if narrow else 92,extent.y/2-5)
 	panel.offset_bottom=minf(175 if narrow else 72,extent.y/2-5)
-	responsive_holder.custom_minimum_size=Vector2(180,110 if narrow else 100)
+	responsive_holder.custom_minimum_size=Vector2(205,110 if narrow else 92)
 
 func fit_between(top:float,bottom:float):
 	if responsive_grid==null:return

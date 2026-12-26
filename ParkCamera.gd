@@ -8,6 +8,7 @@ var subject := 0
 var orbit := -0.55
 var eye_distance := 3.8
 var close_min:=2.2
+var close_max:=12.0
 var eye_height := 0.25
 var center := Vector3(0, 0, 0.3)
 var heading := atan2(17.0, 4.0)
@@ -96,7 +97,7 @@ func pan(delta: Vector2):
 
 func zoom(factor: float):
 	if watching:
-		eye_distance = clampf(eye_distance * factor, close_min, 12.0)
+		eye_distance = clampf(eye_distance * factor, close_min, close_max)
 	else:
 		overview_size = clampf(overview_size * factor, 4.0, 60.0 if bounds.size.x<=110.0 else bounds.size.x*1.2)
 		apply_overview()

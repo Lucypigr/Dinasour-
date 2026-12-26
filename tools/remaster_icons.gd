@@ -1,0 +1,59 @@
+extends SceneTree
+## Run from the project root after import. Derive catalog tiles from native
+## skinned idle poses and write only the corresponding THUMB_KEYS regions.
+const Species=preload("res://ParkSpecies.gd")
+const FRAMES={"lion":Vector2(.89,3.45),"giraffe":Vector2(2.3,5.05),"zebra":Vector2(1.04,2.96)}
+
+func _initialize():
+	call_deferred("run")
+
+func run():
+	if DisplayServer.get_name()=="headless":
+		quit(2)
+		return
+	root.size=Vector2i(384,384)
+	root.transparent_bg=true
+	var stage:=Node3D.new()
+	root.add_child(stage)
+	var sun:=DirectionalLight3D.new()
+	sun.rotation_degrees=Vector3(-43,22,0)
+	stage.add_child(sun)
+	var cam:=Camera3D.new()
+	stage.add_child(cam)
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	var factory:=preload("res://Habitat.gd").new()
+	var tiles:={}
+	for key in FRAMES:
+		var body:=factory.create_animal_visual(stage,1,key)
+		var player:AnimationPlayer=body.get_meta("animation_player")
+		player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		player.play("idle",0)
+		player.advance(0)
+		var focus:Vector3=Vector3.UP*FRAMES[key].x
+		cam.position=focus+Vector3(4,2,7)
+		cam.look_at(focus)
+		cam.size=FRAMES[key].y
+		await RenderingServer.frame_post_draw
+		var tile:=root.get_texture().get_image()
+		var bounds:=tile.get_used_rect()
+		if bounds.get_area()==0 or not Rect2i(1,1,382,382).encloses(bounds):
+			push_error(str(key," framing ",bounds))
+			quit(3)
+			return
+		tile.resize(64,64,Image.INTERPOLATE_LANCZOS)
+		tile.fix_alpha_edges()
+		tiles[Species.THUMB_KEYS.find(key)]=tile
+		body.free()
+	for name in ["species","wetland","bird","marine","reptile"]:
+		var path:=ProjectSettings.globalize_path("res://art/"+name+"_atlas.png")
+		var atlas:=Image.load_from_file(path)
+		atlas.convert(Image.FORMAT_RGBA8)
+		for i in tiles:
+			atlas.blit_rect(tiles[i],Rect2i(0,0,64,64),Vector2i(i%8,i/8)*64)
+		if atlas.save_png(path)!=OK:
+			quit(4)
+			return
+	for child in [factory.camera,factory.sun,factory.bowl,factory.starter_gate]:
+		child.free()
+	factory.free()
+	quit()

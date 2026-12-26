@@ -13,6 +13,7 @@
 - 24e837c 後調整直向 HUD。七類以三至四欄顯示，動物及經營另開子選單，用返回鍵回到補料。保留「服務」對應遊客服務。後續修改請重跑 docs/remaster/hud 的座標與邊界測試，注意速度列捲動與特大字。
 - 0951edc 後完成 16 種樹木和 4 種灌木的枝葉、遠景替身與季節整合。詳見 docs/remaster/grove，7 組 922 項通過。tools/remaster_bounds.gd 量測資料存於 docs/remaster/pose-bounds.csv，優先複查獅子、斑馬、鴕鳥、長頸鹿休息姿勢及兩種鱷魚。不得直接套用統一位移。
 - 8afde70 後複查 49 種休息動作的穩定偏移並校正。原始量測保留在 docs/remaster/pose-bounds.csv，重測、限制及接續位置見 docs/remaster/rest。獅子與長頸鹿姿勢仍不自然，需獨立重製。
+- da4dbda 後重建獅子、長頸鹿及斑馬，含原生五種動作、圖集、性別顯示、步幅、近看取景及交易所清單。見 docs/remaster/savanna/README.md。以隔離 XDG_DATA_HOME 跑 tests/savanna.gd 和 tools/remaster_field.gd，另見雙向觸控記錄。三種已通過快建、扣款、入住和重載。仍須查四肢全週期、轉向、地形及靠欄遮擋，其他物種依 species.csv 接續。
 - 下一步按清單處理模型重製、動態複驗、場景與完整 UI，補實機與長期存活園區測試。保留全部玩法、容量、舊檔及交通。不合併、不提前下一功能階段。
 
 ## Phase 33｜V1.6 園區交通（2026-12-18）— 候選，未發布

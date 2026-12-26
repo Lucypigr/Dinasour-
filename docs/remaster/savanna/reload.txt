@@ -1,0 +1,8 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+lion close (21.98505, 2.28409, 8.128597) cash 1680 home 0
+PASS lion purchase and reload
+giraffe close (26.02649, 5.699942, 1.617119) cash 1663 home 0
+PASS giraffe purchase and reload
+zebra close (22.1286, 2.524281, 7.530098) cash 1726 home 0
+PASS zebra purchase and reload

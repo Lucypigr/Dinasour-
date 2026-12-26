@@ -30,7 +30,7 @@ func run():
 	var samples:=24 if verify else N
 	var failed:=false
 	var keys:=Species.DATA.keys()
-	if verify:keys.assign(RestFit.Y.keys())
+	if verify:keys.assign(RestFit.Y.keys()+["lion","giraffe","zebra"])
 	elif args.size()>1:keys.assign(args.slice(1))
 	for key in keys:
 		var body:Node3D=factory.create_animal_visual(stage,1,key)

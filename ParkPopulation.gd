@@ -59,6 +59,9 @@ func apply_traits(i: int):
 	var model:Node3D=park.animals[i].get_meta("motion_model")
 	if r.species in ["lion","tiger","elephant"]:
 		var adulthood:float=clampf(r.age/float(profile(r).adult),0,1)
+		if r.species=="lion":
+			var mane:=model.find_child("Mane",true,false) as MeshInstance3D
+			if mane:mane.visible=r.sex=="M" and adulthood>=1.
 		var factor:float=lerpf(1.0,1.045 if r.sex=="M" else .97,adulthood)
 		model.scale=Vector3(model.get_meta("original_visual_scale"))*factor
 		var y:float=float(model.get_meta("original_visual_y"))*factor

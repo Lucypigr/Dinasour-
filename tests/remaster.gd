@@ -74,6 +74,28 @@ func run():
 	for i in 6:
 		await process_frame
 	check(park.ux.category=="" and not park.ux.category_back.visible,"return to supplies")
+	var market:Node=park.market
+	market.open()
+	market.select_species("lion")
+	for screen in [Vector2i(320,640),Vector2i(390,844),Vector2i(844,390),Vector2i(720,360)]:
+		root.size=screen
+		for i in 10:
+			await process_frame
+		var list:Rect2=market.catalog_scroll.get_global_rect()
+		var grid:Rect2=market.responsive_grid.get_global_rect()
+		check(list.encloses(market.cards.lion.get_global_rect()),"selected card visible "+str(screen))
+		check(grid.end.x<=list.end.x and grid.position.x>=list.position.x,"all market columns fit "+str(screen)+" "+str(grid.size.x)+" / "+str(list.size.x))
+		if screen.x==844 or screen.x==390:
+			check(market.panel.get_global_rect().encloses(market.responsive_holder.get_global_rect()),"whole preview visible "+str(screen))
+	market.catalog_scroll.scroll_vertical=300
+	market.search.text="長頸鹿"
+	market.search.text_changed.emit(market.search.text)
+	for i in 6:
+		await process_frame
+	check(market.catalog_scroll.scroll_vertical==0 and market.cards.giraffe.visible and not market.cards.zebra.visible,"search returns to first matching animal")
+	market.cards.giraffe.pressed.emit()
+	check(market.preview_key=="giraffe" and market.cards.giraffe.disabled,"market opens matching preview")
+	market.close()
 	var art:=preload("res://ParkFormalArt.gd")
 	for name in preload("res://ParkLandscape.gd").TREES + ["plant_bush","plant_bushDetailed","plant_bushSmall","plant_bushLarge"]:
 		var canopy:Mesh=art.mesh("world/"+name)
