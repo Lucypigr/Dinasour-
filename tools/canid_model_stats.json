@@ -1,0 +1,68 @@
+[
+  {
+    "species": "wolf",
+    "sha256": "c3afb920d5d27c5c9ee951e22e746f498d8881c56e9b6d5ff61968c00c0e60cb",
+    "bytes": 1198240,
+    "bones": 35,
+    "triangles": 8612,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage",
+      "sleep",
+      "attack",
+      "dead"
+    ],
+    "source": "Pond Journal original, tools/remaster_canids.py"
+  },
+  {
+    "species": "fox",
+    "sha256": "8b02819207d744e48d1484b6b8763151ecdd6f3057cd090295471f23758c9c18",
+    "bytes": 1229580,
+    "bones": 35,
+    "triangles": 8612,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage",
+      "sleep",
+      "attack",
+      "dead"
+    ],
+    "source": "Pond Journal original, tools/remaster_canids.py"
+  },
+  {
+    "species": "dingo",
+    "sha256": "7dc3d2d04b1fb94c8bd1b040b0c1ab28c27396919f6b71ebdabbbabeb5245181",
+    "bytes": 1185436,
+    "bones": 35,
+    "triangles": 8276,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage",
+      "sleep",
+      "attack",
+      "dead"
+    ],
+    "source": "Pond Journal original, tools/remaster_canids.py"
+  }
+]

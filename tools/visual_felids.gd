@@ -7,7 +7,7 @@ func run():
 		return
 	DirAccess.make_dir_recursive_absolute(out)
 	root.size=Vector2i(844,390)
-	for k in ["tiger","jaguar","leopard","snow_leopard","cheetah","eurasian_lynx"]:
+	for k in ["wolf","fox","dingo"] if "--canids" in OS.get_cmdline_user_args() else ["tiger","jaguar","leopard","snow_leopard","cheetah","eurasian_lynx"]:
 		await fresh("user://felids-visual.cfg")
 		p.sandbox=true
 		p.guide.dismiss()

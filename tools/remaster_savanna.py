@@ -11,6 +11,7 @@ def mix(a,b,t):
 
 def author(key,cat=None):
     lion=key=='lion' or cat is not None
+    canine=getattr(cat,'canine',False)
     long=key=='giraffe'
     striped=key=='zebra'
     def choose(cat,tall,horse):
@@ -92,6 +93,7 @@ def author(key,cat=None):
     base_y=height+raise_front+depth*.22
     base_z=span*.91
     rise=choose(.184,1.81,.45)
+    if canine:rise=.272
     reach=choose(.42,.787,.433)
     head_y=base_y+rise
     head_z=base_z+reach
@@ -122,18 +124,27 @@ def author(key,cat=None):
     if cat:
         # Taper behind the whisker pads and leave space for the forward-facing eyes.
         face=face[:6]+[(.48,.751,.735),(.6,.587,.65),(.72,.481,.574),(.85,.459,.46),(.95,.347,.37),(1,.255,.27)]
+    if canine:
+        face=face[:5]+[(.36,.81,.83),(.465,.631,.629),(.575,.45,.454),(.74,.398,.381),(.91,.311,.316),(1,.22,.24)]
     loft([(*hp(0,0,t),w*h,r*h,'head') for t,w,r in face],24,pigment('head'),res=(184,132))
     for side in [-1,1]:
         ear="ear_l" if side==1 else "ear_r"
         pivot(ear,'head',*hp(side*.63,.61,-.15))
         stretch=(.86 if cat.lynx else .69) if cat else choose(.65,.74,1.17)
+        if canine:stretch=cat.ears
         for inner in [False,True]:
             rings=[]
             for t,r in [(0,.12),(.22,.32),(.54,.38),(.82,.29),(1,.045)]:
+                if canine:r=.45*(1-t)**.72+.011
                 u=.16+.72*t if inner else t
                 x,y,z=hp(side*(.62+u*(.27 if cat else choose(.46,.96,.28))),.57+u*stretch,-.16)
-                rings.append((x,y,z+h*(.17 if inner else .0),r*h*(.72 if inner else 1),h*(.05 if inner else .18),ear))
-            loft(rings,12,ink if inner else fur,True)
+                if canine:
+                    # Thick tip-tapered outer rim and a recessed triangular pinna.
+                    z+=h*(.215*u-.14)
+                    rings.append((x,y,z+h*(.31*(1-u)+.035 if inner else 0),r*h*(.66 if inner else 1),h*(.03 if inner else .34*(1-u)+.018),ear))
+                else:
+                    rings.append((x,y,z+h*(.17 if inner else .0),r*h*(.72 if inner else 1),h*(.05 if inner else .18),ear))
+            loft(rings,12,("7d5044" if inner else ink if key=="fox" else fur) if canine else ink if inner else fur,True)
         if long:
             for t in [0,1]:
                 if not t:
@@ -147,7 +158,9 @@ def author(key,cat=None):
             oval(hp(side*ex,.264,eye),(.036,.041,.045),'head',ink,12)
             oval(hp(side*(ex+.076),.277,eye+.029),(.027,.028,.034),'head','171618',12)
             oval(hp(side*(ex+.18),.337,eye+.054),(.006,.007,.007),'head','f1e6ce',8)
-        if lion:
+        if canine:
+            oval(hp(side*.205,-.211,.782),(.051,.034,.092),"head",cream,12)
+        elif lion:
             oval(hp(side*.276,-.208,.824),(.064,.052,.078),'head',cream if cat else 'e7c998',12)
             for i in range(3):
                 oval(hp(side*(.55+.04*i),-.16+.072*i,.93-.057*i),(.004,.004,.004),'head',ink,6)
@@ -155,10 +168,10 @@ def author(key,cat=None):
             oval(hp(side*.45,.107,.934),(.039,.021,.04),'head','251d1c',10,-.006)
         oval(hp(side*.484,-.31,.881),(.014,.009,.057),'head',ink,8,-.007)
     if cat:
-        oval(hp(0,.064,.992),(.063,.037,.037),'head','512e2a',16)
+        oval(hp(0,.064,.992),(.063,.037,.037),'head',ink if canine else '512e2a',16)
         for side in [-1,1]:
             oval(hp(side*.166,.048,1.071),(.014,.008,.009),'head','180f10',10)
-        oval(hp(0,-.48,.747),(.075,.042,.079),'head',cream,14)
+        oval(hp(0,-.375 if canine else -.48,.747),(.075,.042,.092 if canine else .079),'head',cream,14)
         cat.cheek(animal,hp)
     elif lion:
         oval(hp(0,.054,.925),(.069,.044,.047),'head','251a1a',14)
@@ -219,9 +232,10 @@ def author(key,cat=None):
                 rings.append((x*(1-.4*blend),yp,zp,r,r*(1.16+.49*t if front else 1.22+.8*t),weight))
             loft(rings,14,pigment('limb'),True,(104,206))
             if lion:
-                oval((x,.063,z+.024 if front else ankle_z+.024),(.079,.063,.108),paw,fur,12)
+                paw_color=ink if key=="fox" else cream if canine else fur
+                oval((x,.063,z+.024 if front else ankle_z+.024),(.079,.063,.108),paw,paw_color,12)
                 for j in range(4):
-                    oval((x+(j-1.5)*.033,.038,ankle_z+.106-.015*abs(j-1.5)),(.024,.038,.044),paw,fur if cat else 'bf8b56',8)
+                    oval((x+(j-1.5)*.033,.038,ankle_z+.106-.015*abs(j-1.5)),(.024,.038,.044),paw,paw_color if cat else 'bf8b56',8)
             else:
                 loft([(x,t*sole,ankle_z+scale*dz,scale*r,scale*r*1.3,paw)
                       for t,dz,r in [(0,.34,.77),(.15,.33,.8),(.66,.1,.69),(1.18,-.03,.56)]],14,'382e27',True)
@@ -265,6 +279,9 @@ def author(key,cat=None):
         tilt=choose(.33,.29,.33) if rest else choose(1.20,2.18,1.57) if eat else .035*sin(phase)
         if eat:tilt+=.042*sin(phase)
         nod=choose(.14,.12,.38) if rest else choose(1.03,.74,.69) if eat else .02
+        if canine and eat:
+            tilt-=.14
+            nod-=.06
         if clip=='alert':tilt-=.15
         if clip=='attack':tilt+=.37*(1-cos(phase))
         if clip=='social':head_nod+=.18*sin(phase*2)
@@ -336,7 +353,8 @@ def author(key,cat=None):
         clips=dict(idle=49,walk=25.6,run=25.6,eat=25,rest=49,alert=44,social=43,drink=35,forage=36)
         if key=='tiger':clips.update(attack=26,dead=49)
         elif key!='snow_leopard':clips.update(sleep=49)
-        animal.save(pose,clips.items(),'Felidae')
+        if canine:clips.update(attack=26,dead=49)
+        animal.save(pose,clips.items(),'Canidae' if canine else 'Felidae')
     else:animal.save(pose)
 
 

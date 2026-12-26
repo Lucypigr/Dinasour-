@@ -316,3 +316,7 @@ Pond Journal / 池畔手記專案原創。綠森蚺、紅耳龜與北極熊的�
 
 ### 2026-12-26 園區服務建築
 - ParkEcoStation.gd 的屋面、百葉、棚架、門窗、盆栽及固定設備為本專案原創。ParkArchitecture.gd 按設施類型生成及共用，以 tools/visual_stations.gd 重現。既有 Kenney Building Kit、Furniture Kit、Survival Kit、City Kit Roads（CC0，來源及 art/formal/licenses 如上）用於地板、門檻及家具，調整擺位及縮放。沿用專案 Noto Sans CJK TC 字型（SIL OFL 1.1）。未加入外部下載。
+
+### 2026-12-26 灰狼、赤狐、澳洲野犬
+- art/species/{wolf,fox,dingo}.glb 及各圖集第 5、7、32 格為《池畔手記》原創。tools/remaster_canids.py 使用 NumPy、自有 savanna_rig.py、remaster_savanna.py 的四足骨架與 remaster_cats.py 的尾部姿勢演算法，建立耳廓、鼻樑、牙床周圍、尾毛及分區毛色。tools/canid_model_stats.json 記錄 SHA256、面數、骨架與動作。重現指令見 docs/remaster/canids/README.md。
+- 前述 Quaternius 灰狼、赤狐及 Gobkit 澳洲野犬來源保留供歷史版本及對照影片查核。此次新網格與動作未複製舊 GLB。無新增外部素材或付費服務。
