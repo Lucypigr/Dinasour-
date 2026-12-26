@@ -6,6 +6,7 @@
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
 ## V2.0 Remastered 開發中｜2026-12-26
+- eec4668 後修復[最大字級與長名稱](docs/remaster/journeys/README.md)，獨立資料夾跑 tools/check_journey_slots.gd，匯出前切回正常資料目錄。62／115 種初版。接續鹿、駝鹿、黑斑羚、湯氏瞪羚，記得更新救援劇情照片。長名稱手機手勢、整體回歸及真機仍待驗。未發布。
 - c5a3b2e 後更新[六劇情及三挑戰](docs/remaster/journeys/README.md)。新增 tools/check_journeys.gd，重拍預覽用 tools/story_postcards.gd。Chromium 已從生涯返回百科選中斑鬣狗奔跑。62／115 種初版，接續鹿等 53 種並更新失落園區縮圖。多存檔、長名稱、全回歸及 iPhone 待驗。未發布。
 - 0959b47 後接入[斑鬣狗](docs/remaster/hyena/README.md)，62／115 種初版。保留前腳跑步相位 0.50，勿重新套用舊趴臥校正。接續園長生涯與挑戰選單、六個劇情的實景縮圖及其餘 53 物種。未發布。
 - 9644351 後接入[灰狼、赤狐及澳洲野犬](docs/remaster/canids/README.md)。61／115 初版。保留小型犬步行的兩段滑步驗證。下批斑鬣狗須移除舊趴臥校正，核對跑步前腳。其餘物種、設施及 UI 全面驗收仍待完成。未發布。

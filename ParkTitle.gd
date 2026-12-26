@@ -126,6 +126,7 @@ func clear(title:String):
  journey_grid=null
  journey_details=null
  back.visible=page in ["stories","challenge"]
+ status.visible=not back.visible or root.theme.default_font_size<=16
  header.tooltip_text=""
  header.text=title
  for node in content.get_children():content.remove_child(node);node.queue_free()
@@ -176,7 +177,8 @@ func challenges():
   var spec:Dictionary=preload("res://ParkChallenge.gd").SCENARIOS[key]
   var card:=board(challenge_grid)
   caption(card,spec.name,21,"f9e2ad")
-  caption(card,"%d 模擬秒    ·    起始 %d 元"%[int(spec.limit),spec.cash],15,"a3d8c7")
+  if root.theme.default_font_size>16:card.add_theme_constant_override("separation",3)
+  caption(card,"%d 模擬秒 · 起始 %d 元"%[int(spec.limit),spec.cash],15,"a3d8c7")
   for goal in spec.goals:objective(card,goal)
   button("新建 "+spec.name,create_page.bind(key),card,true)
  button("園長生涯（劇情）",career_page)
@@ -275,7 +277,7 @@ func select_story(key:String):
  photo.texture=load("res://art/career/"+key+".jpg")
  photo.expand_mode=TextureRect.EXPAND_FIT_HEIGHT_PROPORTIONAL
  photo.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- photo.size_flags_stretch_ratio=1.28
+ photo.size_flags_stretch_ratio=1.0 if root.theme.default_font_size>16 else 1.28
  photo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
  summary_row.add_child(photo)
  var details:=VBoxContainer.new()
@@ -290,7 +292,9 @@ func select_story(key:String):
  button("建立新劇情園區",create_page.bind(key),card,true)
  for row in SLOTS.list_slots():
   if row.get("valid",false) and row.mode==key:
-   button("繼續 "+row.name+"｜第 %d 日"%row.day,slot_detail.bind(row.id),card)
+   var slot_button:=button("繼續 "+row.name+"｜第 %d 日"%row.day,slot_detail.bind(row.id),card)
+   slot_button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+   slot_button.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
  if best.has("day"):caption(card,"最佳紀錄  第 %d 日／%d 模擬秒"%[best.day,int(best.seconds)],15,"f4c780")
  label(spec.story,card)
  for stage in spec.stages.size():
@@ -320,7 +324,9 @@ func show_slots():
   var id:String=row.id
   if row.valid:
    var when:=Time.get_datetime_string_from_unix_time(row.updated).replace("T"," ") if row.updated>0 else "－"
-   button("%s  ›\n第 %d 日｜現金 %d｜動物 %d｜評價 %.0f%%"%[row.name,row.day,row.cash,row.animals,row.rating],slot_detail.bind(id),content,id==selected)
+   var slot_button:=button("%s  ›\n第 %d 日｜現金 %d｜動物 %d｜評價 %.0f%%"%[row.name,row.day,row.cash,row.animals,row.rating],slot_detail.bind(id),content,id==selected)
+   slot_button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+   slot_button.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
    var l:=label(when+" UTC｜"+row.mode);l.add_theme_font_size_override("font_size",12);l.modulate=Color("b3c9bb")
   else:button("備份／需恢復的園區  ›",slot_detail.bind(id))
  button("匯入存檔",import_page)

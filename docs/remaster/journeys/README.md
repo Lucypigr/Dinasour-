@@ -29,3 +29,21 @@ godot --headless -s tests/phase12.gd
 - 最終選單的[六個橫向預覽](wide.jpg)、挑戰[直向](390-challenges.jpg)與[橫向](844-challenges.jpg)。使用 Xvfb、Mesa 軟體渲染，390 × 844 及 844 × 390 引擎觸控測試共 56 項通過。橫向獎牌及「非洲草原保育計畫」名稱可完整顯示。挑戰下方其他選項須捲動。
 - 最終 Web 匯入、120 幀啟動檢查及單執行緒匯出成功，PCK 45,471,832 位元組。Chromium 使用 tools/remaster_web.py 的 --stories 與 --title-tour 兩次獨立重播。後者在最終版橫向點選非洲草原保育計畫，轉成直向仍選中同一劇情並能返回首頁。尚未驗證長存檔名及 iPhone Safari 實機。
 - 最終排版再跑 phase47 共 154 項通過。另於新的獨立資料目錄寫入 park-ui.cfg，將 ui 分區的 scale 設為 2，[最大字級](large.jpg)重跑觸控 56 項通過。橫向草原劇情的「畫」、挑戰資金的「元」單字換行，第三列劇情與挑戰按鈕須捲動。工具會先捲至可見範圍，未驗證實機手勢，排版仍待改善。
+
+## eec4668 之後的最大字級與長名稱複驗
+
+- [最大字級調整前](large.jpg)與[調整後](large-fixed.jpg)。放大字級時把橫向照片與劇情資訊改為等寬，移除這兩頁空白的狀態列空間。縮短挑戰資金前的空格，減少卡片內距。844 × 390 可見六個選項，草原保育計畫及挑戰資金完整顯示，三個新建按鈕皆可見。讀取舊挑戰等次要入口仍須捲動。直橫向最大字級重跑 56 項通過。
+- [直向 32 字存檔改版前後](long-names.jpg)。在獨立資料目錄開兩個白手起家園區，前 31 字相同，末字不同。舊版即使選到正確 ID，畫面仍無法辨識。改為按鈕依名稱換行並增加高度，不變更存檔資料。
+- 重現時在 Linux 設定新的獨立目錄，觸控測試不覆寫現有存檔。先跑無存檔的生涯測試，再於空的園區清單執行長名稱測試。後者會建立新存檔並驗證兩個方向的園區資訊 ID。
+
+```sh
+export XDG_DATA_HOME=$(mktemp -d)
+pref="$XDG_DATA_HOME/godot/app_userdata/池畔手記"
+mkdir -p "$pref"
+printf '[ui]\nscale=2\n' > "$pref/park-ui.cfg"
+export P29_VISUAL=/tmp/pond-large
+godot --audio-driver Dummy --disable-vsync -s tools/check_journeys.gd
+godot --audio-driver Dummy --disable-vsync -s tools/check_journey_slots.gd
+```
+
+長名稱版 18 項通過，涵蓋劇情選單與[首頁繼續經營](390-normal-slots.jpg)，另見[橫向存檔、劇情、園區資訊](long-wide.jpg)。phase47 再跑 154 項通過。Godot 匯入及 120 幀啟動通過。首次匯出沿用隔離資料夾，缺少 web_nothreads_release.zip，回到已安裝範本的資料目錄重跑成功。單執行緒 PCK 45,475,708 位元組。此版尚未在 Web 或實機複驗長名稱。上方 Chromium 證據為前一版。
