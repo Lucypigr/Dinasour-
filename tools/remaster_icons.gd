@@ -30,11 +30,12 @@ func run():
 	var waders:bool="--waders" in OS.get_cmdline_user_args()
 	var plumage:bool="--plumage" in OS.get_cmdline_user_args()
 	var pterosaur:bool="--pterosaurs" in OS.get_cmdline_user_args()
+	var forest:bool="--forest" in OS.get_cmdline_user_args()
 	var flood:bool="--flood" in OS.get_cmdline_user_args()
 	var crocs:bool="--crocs" in OS.get_cmdline_user_args()
 	var river:bool="--river" in OS.get_cmdline_user_args()
 	var marsh:bool="--marsh" in OS.get_cmdline_user_args()
-	var canopy:bool=flood or crocs or river or marsh or pterosaur or waders or plumage or "--canopy" in OS.get_cmdline_user_args()
+	var canopy:bool=forest or flood or crocs or river or marsh or pterosaur or waders or plumage or "--canopy" in OS.get_cmdline_user_args()
 	var reef:bool=canopy or deep or turtles or mammals or "--reef" in OS.get_cmdline_user_args() or large
 	var keys:Array=["blue_tang","ocellaris_clownfish","threadfin_butterflyfish","lionfish"] if reef else FRAMES.keys()
 	if large:keys=["whale_shark","blacktip_reef_shark","scalloped_hammerhead","reef_manta"]
@@ -43,6 +44,7 @@ func run():
 	if deep:keys=["giant_pacific_octopus","moon_jelly","mosasaurus","plesiosaurus","ichthyosaurus"]
 	if canopy:keys=Species.PHASE244.slice(5,9) if plumage else Species.PHASE244.slice(0,5)
 	if marsh:keys=["rockhopper","flamingo"]
+	if forest:keys=["giant_panda","sun_bear","red_panda"]
 	if flood:keys=["green_anaconda","red_ear_slider","polar_bear"]
 	if crocs:keys=["nile_crocodile","american_alligator"]
 	if river:keys=["eurasian_otter","beaver","platypus"]
@@ -76,8 +78,8 @@ func run():
 		tile.fix_alpha_edges()
 		tiles[Species.THUMB_KEYS.find(key)]=tile
 		body.free()
-	var sheets:Array=["marine","reptile"] if reef else ["species","wetland","bird","marine","reptile"]
-	if canopy:sheets=["bird","marine","reptile"]
+	var sheets:Array=["marine","reptile"] if reef and not forest else ["species","wetland","bird","marine","reptile"]
+	if canopy and not forest:sheets=["bird","marine","reptile"]
 	if marsh or river or crocs or flood:sheets.append("wetland")
 	for name in sheets:
 		var path:=ProjectSettings.globalize_path("res://art/"+name+"_atlas.png")

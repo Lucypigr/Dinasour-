@@ -304,3 +304,6 @@ ParkWetlandProps.gd builds ten original equipment and landscape meshes at runtim
 
 ### 2026-12-26 · Floodplain
 Pond Journal / 池畔手記專案原創。綠森蚺、紅耳龜與北極熊的網格、蒙皮、表面圖案、骨架及 15 段動作由 [remaster_freshwater.py](tools/remaster_freshwater.py) 生成，沿用專案自製 Skin 與龜甲工具。無外部模型、貼圖或另行署名要求，沿用專案權利。供棲地、市場、百科與四份舊圖集使用。[重建及擷取](docs/remaster/flood/README.md)，逐檔摘要見 tools/wetland_model_stats.json。
+
+### 2026-12-26 · Bamboo forest
+大熊貓、小熊貓、馬來熊的表皮、造型、骨架與動作由池畔手記專案原創 [remaster_forest.py](tools/remaster_forest.py) 生成。吊掛式餵食器由 [ParkCanopyRack.gd](ParkCanopyRack.gd) 以專案木材、接頭與框架網格工具構建。沿用專案權利，無新增外部素材、付費或第三方署名要求。[重建與驗收](docs/remaster/forest/README.md)，摘要見 tools/world_model_stats.json。

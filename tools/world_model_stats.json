@@ -1,11 +1,11 @@
 [
   {
     "species": "giant_panda",
-    "triangles": 1658,
-    "materials": 5,
-    "bones": 18,
-    "bytes": 316920,
-    "sha256": "556f76235e0c0227af00308d5b33d84169188ba5e3842118d34e5871390d0cd6",
+    "triangles": 9300,
+    "materials": 1,
+    "bones": 17,
+    "bytes": 839528,
+    "sha256": "cda968646d34a8769aed4a0454fb502398da232f448995700fd74266241bb3ab",
     "animations": [
       "idle",
       "walk",
@@ -17,16 +17,16 @@
       "social",
       "forage"
     ],
-    "source": "original Blender",
+    "source": "Pond Journal original, tools/remaster_forest.py",
     "url": null
   },
   {
     "species": "red_panda",
-    "triangles": 1694,
-    "materials": 6,
-    "bones": 18,
-    "bytes": 318800,
-    "sha256": "b343a1602b85d6ead8ff35d46ee44c4438dd57adffb3a5f293fa31a620f78a88",
+    "triangles": 9672,
+    "materials": 1,
+    "bones": 31,
+    "bytes": 1110072,
+    "sha256": "0edc1b1bb3e5134ea8a652afc5e21d99854596623b44df5ce9eb10e0be0ce4fe",
     "animations": [
       "idle",
       "walk",
@@ -38,7 +38,7 @@
       "social",
       "forage"
     ],
-    "source": "original Blender",
+    "source": "Pond Journal original, tools/remaster_forest.py",
     "url": null
   },
   {
@@ -64,11 +64,11 @@
   },
   {
     "species": "sun_bear",
-    "triangles": 1278,
-    "materials": 5,
-    "bones": 18,
-    "bytes": 282944,
-    "sha256": "9ca5903aa67965824b47391731167e8cabf20898de897253966e20c836189097",
+    "triangles": 9300,
+    "materials": 1,
+    "bones": 17,
+    "bytes": 821836,
+    "sha256": "fc1333a27b06954481b29e73f21d9f025f046861fd67749366e6e7eaa3ede924",
     "animations": [
       "idle",
       "walk",
@@ -80,7 +80,7 @@
       "social",
       "forage"
     ],
-    "source": "original Blender",
+    "source": "Pond Journal original, tools/remaster_forest.py",
     "url": null
   },
   {

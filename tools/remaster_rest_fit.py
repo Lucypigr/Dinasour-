@@ -9,7 +9,7 @@ from pathlib import Path
 entries = []
 with Path("docs/remaster/pose-bounds.csv").open(encoding="utf-8") as f:
     for row in csv.DictReader(f):
-        if row["species"] in ("lion", "giraffe", "zebra", "flamingo", "eurasian_otter", "green_anaconda","red_ear_slider","polar_bear"):
+        if row["species"] in ("lion", "giraffe", "zebra", "flamingo", "eurasian_otter", "green_anaconda","red_ear_slider","polar_bear","giant_panda","sun_bear","red_panda"):
             continue  # New articulated rigs have their own floor calibration.
         if row["domain"] != "other" or row["clip"] != "rest":
             continue

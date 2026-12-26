@@ -1,6 +1,7 @@
 extends RefCounted
 ## Reusable one-cell tree nodes with stable animal IDs, reservations and routes.
-const HEIGHTS={"eucalyptus":1.75,"climb_trunk":1.45,"arboreal_frame":1.35,"high_platform":1.65,"leaf_rack":1.20,"rope_high":1.40,"tree_bridge":1.40,"climb_tower":1.80,"hanging_feeder":1.30,"primate_nest":1.50}
+const Rack=preload("res://ParkCanopyRack.gd")
+const HEIGHTS={"eucalyptus":1.75,"climb_trunk":1.45,"arboreal_frame":1.35,"high_platform":1.65,"leaf_rack":1.20,"rope_high":1.40,"tree_bridge":1.40,"climb_tower":1.80,"hanging_feeder":Rack.HEIGHT,"primate_nest":1.50}
 var park:Node
 var states:Dictionary={}
 var reservations:Dictionary={}
@@ -64,6 +65,29 @@ func start(i:int,c:Vector2i,food:bool)->bool:
 	states[uid]={"cell":c,"phase":"walk","route":route,"food":food,"remaining":0.0,"height":float(HEIGHTS[park.habitat_art.items[c]])}
 	park.brains[i].reset()
 	return true
+func feeding_seat(i:int)->float:
+	return -.287 if park.population.records[i].species=="red_panda" else Rack.SEAT
+
+# Move around the outside of the deck. Original climb timing controls
+# arrival and consumption, even if a player rotates the feeder mid-climb.
+func climb_rack(i:int,base:Vector3,yaw:float,height:float,velocity:float,dt:float)->bool:
+	var animal:Node3D=park.animals[i]
+	var state:Dictionary=states[park.population.records[i].id]
+	var progress:=clampf(float(state.get("rack_progress",0. if velocity>0 else height))+dt*velocity,0.,height)
+	state.rack_progress=progress
+	var t:=progress/height
+	# Keep the root outside the planks until the feet clear the rim.
+	var rise:=minf(1.,t/.79)
+	var crest:=smoothstep(.79,1.,t)
+	var x:=lerpf(Rack.FOOT,Rack.LIP,rise)+(feeding_seat(i)-Rack.LIP)*crest
+	var pitch:=atan2(height,Rack.FOOT-Rack.LIP)*smoothstep(0.,.24,t)*(1.-smoothstep(.75,.87,t))
+	var previous:=animal.position
+	animal.position=base+Vector3(x-Rack.FOOT,height*rise,0).rotated(Vector3.UP,yaw)
+	animal.rotation=Vector3(0,yaw+PI,pitch)
+	park.animate(i,"walk",previous.distance_to(animal.position)/maxf(dt,.001))
+	if velocity<0:park.players[i].speed_scale=-absf(park.players[i].speed_scale)
+	return progress>=height-.025 if velocity>0 else progress<.025
+
 func step(i:int,dt:float)->Variant:
 	var uid:int=park.population.records[i].id
 	if not eligible(i):
@@ -86,7 +110,9 @@ func step(i:int,dt:float)->Variant:
 		return null
 	var animal:Node3D=park.animals[i]
 	var center:Vector3=park.construction.cell_world(cell)
-	var base:Vector3=center+Vector3(.28,0,0)
+	var feeder:bool=park.habitat_art.items.get(cell)=="hanging_feeder"
+	var yaw:float=float(park.habitat_art.rotations.get(cell,0))*PI*.5
+	var base:Vector3=center+(Vector3(Rack.FOOT,0,0).rotated(Vector3.UP,yaw) if feeder else Vector3(.28,0,0))
 	base=park.construction.grounded(base)
 	var top:=base+Vector3.UP*float(state.height)
 	if state.phase=="walk":
@@ -101,12 +127,18 @@ func step(i:int,dt:float)->Variant:
 		return ""
 	if state.phase=="up":
 		park.actions[i]="攀爬上樹"
-		animal.position=animal.position.move_toward(top,dt*.72)
-		animal.rotation.y=0
-		animal.rotation.z=PI*.38
 		animal.get_meta("contact_shadow").visible=false
-		park.animate(i,"walk")
-		if animal.position.distance_to(top)<.025:
+		var arrived:=false
+		if feeder:
+			arrived=climb_rack(i,base,yaw,state.height,.72,dt)
+		else:
+			animal.position=animal.position.move_toward(top,dt*.72)
+			animal.rotation.y=0
+			animal.rotation.z=PI*.38
+			park.animate(i,"walk")
+			arrived=animal.position.distance_to(top)<.025
+		if arrived:
+			if feeder:state.rack_progress=state.height
 			state.phase="perch";state.remaining=4.0 if state.food else 8.0
 			animal.rotation.z=0
 			if state.food:
@@ -120,6 +152,9 @@ func step(i:int,dt:float)->Variant:
 					park.persist()
 		return ""
 	if state.phase=="perch":
+		if feeder:
+			animal.position=top+Vector3(feeding_seat(i)-Rack.FOOT,0,0).rotated(Vector3.UP,yaw)
+			animal.rotation.y=yaw+PI
 		park.actions[i]="樹上進食" if state.food else "樹上休息"
 		park.animate(i,"eat" if state.food else "rest")
 		state.remaining-=dt
@@ -148,6 +183,9 @@ func step(i:int,dt:float)->Variant:
 		return ""
 	if state.phase=="down":
 		park.actions[i]="安全爬下樹"
+		if feeder:
+			if climb_rack(i,base,yaw,state.height,-.8,dt):release(uid)
+			return ""
 		animal.rotation.z=PI*.38
 		park.animate(i,"walk")
 		animal.position=animal.position.move_toward(base,dt*.8)

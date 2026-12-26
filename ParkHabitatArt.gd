@@ -225,7 +225,8 @@ func model(n:Node3D,kind:String,style:String):
 		"rock":
 			piece(n,Vector3(-.22,.23,0),Vector3(.8,.46,.74),"969184",true)
 			piece(n,Vector3(.30,.15,.15),Vector3(.56,.31,.47),"b4ab91",true)
-		"rope_high","tree_bridge","climb_tower","hanging_feeder","primate_nest":
+		"hanging_feeder":preload("res://ParkCanopyRack.gd").install_rack(n)
+		"rope_high","tree_bridge","climb_tower","primate_nest":
 			var h:float=preload("res://ParkArboreal.gd").HEIGHTS[kind]
 			for x in [-.58,.58]:
 				piece(n,Vector3(x,h*.5,0),Vector3(.15,h,.15),"927455")
@@ -235,10 +236,6 @@ func model(n:Node3D,kind:String,style:String):
 				ART.add(n,"nature/bridge_woodNarrow",Vector3(0,h-.06,0),Vector3(1.45,.32,.72))
 			elif kind=="climb_tower":
 				for q in 4:piece(n,Vector3(0,.4+q*.44,0),Vector3(1.10,.1,.8),"a9865d")
-			elif kind=="hanging_feeder":
-				piece(n,Vector3(0,h+.35,0),Vector3(1.4,.1,.10),"8c7452")
-				piece(n,Vector3(0,h+.13,0),Vector3(.06,.42,.06),"bba27e")
-				piece(n,Vector3(0,h,0),Vector3(.72,.24,.6),"809451")
 			else:
 				piece(n,Vector3(0,h,0),Vector3(1.3,.13,1.0),"9b8258")
 				for q in 8:piece(n,Vector3(cos(q*PI/4)*.48,h+.14,sin(q*PI/4)*.39),Vector3(.38,.23,.28),"c2b594",true)
