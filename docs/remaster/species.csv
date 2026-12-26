@@ -28,9 +28,9 @@ indian_peafowl,100,46,12,12,12,12,rebuilt - plumage/README.md,ground and flight 
 bald_eagle,104,48,12,12,12,12,rebuilt - plumage/README.md,ground and flight samples - transitions pending
 snowy_owl,108,48,12,12,12,12,rebuilt - plumage/README.md,ground and flight samples - transitions pending
 barn_owl,112,48,12,12,12,12,rebuilt - plumage/README.md,ground and flight samples - transitions pending
-great_white_pelican,116,48,12,12,12,12,needs redesign,pending
-white_stork,120,48,12,12,12,12,needs redesign,pending
-north_island_kiwi,124,48,12,12,12,12,needs redesign,pending
+great_white_pelican,116,48,12,12,12,12,rebuilt - waders/README.md,ground flight and pond sampled - transitions pending
+white_stork,120,48,12,12,12,12,rebuilt - waders/README.md,ground flight and pond sampled - transitions pending
+north_island_kiwi,124,48,12,12,12,12,rebuilt - waders/README.md,ground sampled - transitions pending
 pteranodon,128,41,12,12,12,12,needs redesign,pending
 quetzalcoatlus,132,48,12,12,12,12,needs redesign,pending
 rhamphorhynchus,136,48,12,12,12,12,needs redesign,pending
@@ -65,7 +65,7 @@ eurasian_lynx,248,48,12,12,12,11,needs redesign,pending
 cassowary,252,48,12,12,12,11,needs redesign,pending
 thomson_gazelle,256,48,12,12,12,11,needs redesign,pending
 hippo,260,48,12,12,12,11,needs redesign,pending
-capybara,264,10,12,12,12,11,needs redesign,pending
+capybara,264,10,12,12,12,11,rebuilt mesh - README.md#水豚第二輪,rest overlap and slopes pending
 wolf,268,1,12,12,12,12,needs redesign,pending
 deer,272,0,12,12,12,12,needs redesign,pending
 fox,276,1,12,12,12,12,needs redesign,pending

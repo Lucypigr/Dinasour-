@@ -212,8 +212,8 @@ func bank_strip(variant:int)->ArrayMesh:
 			strip(detail,cap+Vector3.DOWN*.94,cap+Vector3(0,-.94,.68),cap,cap+Vector3.FORWARD*.28,Vector3.RIGHT,Color("453b2c"),Color("6b5136"))
 		strip(detail,a,b,edge,last,Vector3.UP,Color("53643a"),Color("75633f"))
 		strip(detail,last,edge,edge+Vector3.DOWN*.36,last+Vector3.DOWN*.36,Vector3.FORWARD,Color("675635"),Color("3b392a"))
-		if rng.randf()<.27:boulder(edge,Vector3(.14,.111,.12)*rng.randf_range(.48,1.5),rng.randf_range(0,PI))
-		if rng.randf()<.22:sedge(edge,rng.randf_range(.17,.65))
+		if rng.randf()<.27 and absf(edge.x)>.4:boulder(edge,Vector3(.14,.111,.12)*rng.randf_range(.48,1.5),rng.randf_range(0,PI))
+		if rng.randf()<.22 and absf(edge.x)>.4:sedge(edge,rng.randf_range(.17,.65))
 		last=edge
 	detail.index()
 	var finish:=ShaderMaterial.new()

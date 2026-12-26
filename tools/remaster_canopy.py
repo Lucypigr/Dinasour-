@@ -222,7 +222,7 @@ def generate(keys,builder,source):
         pos=doc['accessors'][doc['meshes'][0]['primitives'][0]['attributes']['POSITION']]
         row.update(triangles=sum(doc['accessors'][p['indices']]['count']//3 for mesh in doc['meshes'] for p in mesh['primitives']),
                    materials=1,gltf_materials=1,bones=len(doc['skins'][0]['joints']),bytes=len(data),
-                   animations=list(CLIPS),animation_count=len(CLIPS),sha256=hashlib.sha256(data).hexdigest(),
+                   animations=[a['name'] for a in doc['animations']],animation_count=len(doc['animations']),sha256=hashlib.sha256(data).hexdigest(),
                    bounds_m=np.round(np.subtract(pos['max'],pos['min']),4).tolist(),
                    animation_source='Pond Journal original, '+source)
     ledger.write_text(json.dumps(rows,indent=2))

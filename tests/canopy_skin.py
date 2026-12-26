@@ -26,10 +26,12 @@ def validate(row):
     inv=read(doc['skins'][0]['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
     nodes=doc['nodes']
     parent={child:i for i,n in enumerate(nodes) for child in n.get('children',[])}
-    assert len(doc['animations'])==row['animation_count']==16
+    count={'great_white_pelican':22,'white_stork':22,'north_island_kiwi':11}.get(row['species'],16)
+    assert len(doc['animations'])==row['animation_count']==count
+    assert [a['name'] for a in doc['animations']]==row['animations']
     for anim in doc['animations']:
         clip=anim['name']
-        if clip not in ['idle','walk','eat','rest','perch','glide','drink','forage','nest']:continue
+        if clip not in ['idle','walk','eat','rest','perch','glide','drink','forage','nest','water_forage']:continue
         paths={(c['target']['node'],c['target']['path']):read(anim['samplers'][c['sampler']]['output'])
                for c in anim['channels']}
         y=np.zeros((33,len(pos)))
@@ -48,18 +50,23 @@ def validate(row):
             ids=[i for i,n in enumerate(nodes) if n['name'] in names]
             return y[:,np.isin(joints[:,0],ids)].min(axis=1)
         foot=low(['footL','footR'])
-        if clip=='glide':
+        if clip=='water_forage':
+            surface=.255 if row['species']=='great_white_pelican' else .34
+            tip=low(['head','pouch'])-surface
+            skull=(np.abs(pos[:,0])>.047)&(joints[:,0]==next(i for i,n in enumerate(nodes) if n['name']=='head'))
+            assert tip.min()<0<tip.max() and y[:,skull].min()>surface,(row['species'],tip.min(),tip.max())
+        elif clip=='glide':
             assert foot.min()>.01, (row['species'],clip,foot.min())
         else:
             assert y.min()>-.002 and abs(foot).max()<.002,(row['species'],clip,y.min(),foot.max())
         if clip=='drink':
-            assert 0<=low(['head','jaw']).min()<.015
+            assert 0<=low(['head','jaw','pouch']).min()<.015
         if clip=='eat':
-            assert 0<=low(['head','jaw']).min()<.01
+            assert 0<=low(['head','jaw','pouch']).min()<.01
         print('PASS',row['species'],clip)
 
 
 rows={r['species']:r for r in json.loads(Path('tools/bird_model_stats.json').read_text())}
 for key in ('blue_yellow_macaw','scarlet_macaw','sulphur_cockatoo','african_grey','toco_toucan',
-            'indian_peafowl','bald_eagle','snowy_owl','barn_owl'):
+            'indian_peafowl','bald_eagle','snowy_owl','barn_owl','great_white_pelican','white_stork','north_island_kiwi'):
     validate(rows[key])

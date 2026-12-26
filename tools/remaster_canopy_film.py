@@ -7,18 +7,24 @@ from remaster_canopy import KEYS
 
 old, baseline, new, flight=map(Path,sys.argv[1:5])
 plumage='--plumage' in sys.argv[5:]
-if plumage:
+waders='--waders' in sys.argv[5:]
+if waders:
+    from remaster_waders import KEYS
+elif plumage:
     from remaster_plumage import KEYS
-dest=Path('docs/remaster/plumage' if plumage else 'docs/remaster/canopy')
+dest=Path('docs/remaster/waders' if waders else 'docs/remaster/plumage' if plumage else 'docs/remaster/canopy')
 dest.mkdir(exist_ok=True)
 font=ImageFont.truetype('DejaVuSans.ttf',15)
-for name,left,right,clips in [
+groups=[
     ('ground',old,new,['idle','walk','eat','rest']),
-    ('wings',baseline,flight,['perch','takeoff','flap','glide','land','court','nest'])]:
+    ('wings',baseline,flight,['perch','takeoff','flap','glide','land','court','nest'])]
+if waders:
+    groups.append(('pond',Path(sys.argv[6]),Path(sys.argv[7]),['swim','wade','water_forage','bask']))
+for name,left,right,clips in groups:
     cmd=['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','768x270','-r','12',
          '-i','-','-pix_fmt','yuv420p','-crf','15','-movflags','+faststart',str(dest/(name+'.mp4'))]
     with subprocess.Popen(cmd,stdin=subprocess.PIPE) as proc:
-        for species in KEYS:
+        for species in (KEYS[:2] if waders and name!='ground' else KEYS):
             for clip in clips:
                 frame=Image.new('RGB',(768,270),'#153338')
                 pen=ImageDraw.Draw(frame)

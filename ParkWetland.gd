@@ -435,6 +435,9 @@ func step_animal(i:int,dt:float)->Variant:
     var f:Variant=feeder(region(state.goal))
     if f!=null and park.food_supply(park.diet(i)).get(f,0)>0:
      park.food_supply(park.diet(i))[f]-=1;park.hunger[i]=minf(100.0,park.hunger[i]+25.0);state.fed=true;clip="water_forage"
+     if park.population.records[i].species=="great_white_pelican" and park.players[i].has_animation(clip):
+      state.scoop_end=state.time+park.players[i].get_animation(clip).length
+   if state.time<state.get("scoop_end",0.0):clip="water_forage"
    var target:Vector3=park.construction.cell_world(state.goal)
    target.x+=sin(state.time*1.6)*.43;target.z+=cos(state.time*1.6)*.43
    set_pose(i,target,clip,dt,cfg)
@@ -471,6 +474,22 @@ func step_animal(i:int,dt:float)->Variant:
   set_pose(i,next,clip,dt,cfg)
  return "wet_activity"
 
+# The raised lip is drawn above the excavated ground. Only adjust visual
+# height here. Ground routes, depths, goals, feeding and costs stay unchanged.
+func bird_height(cell:Vector2i,pos:Vector3,floor_y:float,scale:float,pelican:bool)->float:
+ var wet:=wet_cells.has(cell)
+ var center:Vector3=park.construction.cell_world(cell)
+ var gap:=INF
+ for d:Vector2i in park.habitats.DIRECTIONS:
+  if wet_cells.has(cell+d)==wet:continue
+  gap=minf(gap,park.construction.CELL*.5-(pos-center).dot(Vector3(d.x,0,d.y)))
+ var lip:=SURFACE+.015
+ if wet:
+  # Adult waterline at breast height for swimmers and below the belly for waders.
+  var waterline:=maxf(floor_y,SURFACE-scale*(.255 if pelican else .34))
+  return lerpf(lip,waterline,smoothstep(.115,.68,gap))
+ return maxf(floor_y,lerpf(lip,floor_y,smoothstep(.14,.87,gap)))
+
 func set_pose(i:int,pos:Vector3,clip:String,dt:float,cfg:Array):
  var a:Node3D=park.animals[i]
  var current:Vector3=a.position
@@ -481,7 +500,16 @@ func set_pose(i:int,pos:Vector3,clip:String,dt:float,cfg:Array):
   if clip=="dive":target_y=maxf(floor_y+.15,SURFACE-(.45 if park.population.records[i].species in ["rockhopper","red_ear_slider","platypus","eurasian_otter"] else .68))
   elif clip in ["swim","water_forage"] and cfg[2]!="wade":target_y=maxf(floor_y+.04,SURFACE-.26)
   elif clip=="bottom_walk":target_y=floor_y+.03
+ var species:String=park.population.records[i].species
+ if species in ["great_white_pelican","white_stork"] and clip!="dive":
+  target_y=bird_height(cell,pos,floor_y,a.scale.y,species=="great_white_pelican")
  var delta:=pos-current;delta.y=0
+ # Long bills need clearance when lowering into the water at an outside corner.
+ if clip=="water_forage" and species in ["great_white_pelican","white_stork"]:
+  var inward:=Vector3.ZERO
+  for d:Vector2i in park.habitats.DIRECTIONS:
+   if not wet_cells.has(cell+d):inward-=Vector3(d.x,0,d.y)
+  if not inward.is_zero_approx():delta=inward
  if delta.length()>.015:a.rotation.y=rotate_toward(a.rotation.y,atan2(-delta.z,delta.x),dt*5.0)
  a.position=Vector3(pos.x,move_toward(current.y,target_y,dt*1.5),pos.z)
  a.get_meta("contact_shadow").visible=not wet_cells.has(cell)

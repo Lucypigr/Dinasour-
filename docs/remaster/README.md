@@ -65,3 +65,4 @@ Chromium 軟體渲染與觸控模擬。[首頁](capybara/web/webfinaltitle.png) 
 - 2026-12-26 [管理、財務、研究](office/README.md) 分頁與搜尋，Web 管理點選和旋轉。
 - 2026-12-26 [四種鸚鵡與巨嘴鳥](canopy/README.md) 鳥園模型、動作對照及平台頂面修正。
 - 2026-12-26 [孔雀、白頭海鵰、雪鴞與倉鴞](plumage/README.md) 及九種鳥飲水、直橫向百科。
+- 2026-12-26 [大白鵜鶘、白鸛及北島褐鷸鴕](waders/README.md)，池岸、撈魚與涉水實測。

@@ -18,6 +18,17 @@ func run():
 	var c:=build_enclosure()
 	var center:=Vector2i(9,5)
 	check(p.wetland.edit(center,"shallow",true),"nine-cell pond")
+	var edge:=center+Vector2i.RIGHT
+	var bank:Vector3=p.construction.cell_world(edge)+Vector3.RIGHT*p.construction.CELL*.5
+	for swimmer in [true,false]:
+		var wet:float=p.wetland.bird_height(edge,bank,-.5,1.,swimmer)
+		var dry:float=p.wetland.bird_height(edge+Vector2i.RIGHT,bank,-.5,1.,swimmer)
+		check(is_equal_approx(wet,dry) and wet>p.wetland.SURFACE,"crossing clears lip "+str(swimmer))
+		var pool:Vector3=p.construction.cell_world(center)
+		var adult:float=p.wetland.bird_height(center,pool,-.5,1.,swimmer)
+		var young:float=p.wetland.bird_height(center,pool,-.5,.6,swimmer)
+		check(-.5<adult and adult<young and young<p.wetland.SURFACE,"scaled waterline "+str(swimmer))
+		check(is_equal_approx(p.wetland.bird_height(center,pool,-.1,1.,swimmer),-.1),"bottom clamp "+str(swimmer))
 	var count:=0
 	for part in p.wetland.prop_root.get_children():
 		if part is MultiMeshInstance3D and part.name!="MarshCorner":count+=part.multimesh.instance_count

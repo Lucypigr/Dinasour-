@@ -1,6 +1,7 @@
 # 開發日誌
 
 ## 2026-12-26｜V2.0 Remastered 開發紀錄
+- 173b624 後重建[大白鵜鶘、白鸛及北島褐鷸鴕](remaster/waders/README.md)。調整水線、岸邊動作及鵜鶘撈魚時間，補貨三份後只用一份。保留 115 種及交通，未發布。
 - dfebb3e 後重建[孔雀、海鵰與兩種鴞](remaster/plumage/README.md)，分離九種鳥的飲水、覓食與築巢。百科與交易所依動畫尺寸取景，投影 115 種、GLB 81 項通過，Chromium Web 直橫向模擬可搜尋和播放孔雀求偶，未發布。
 - 6e3a894 後重建[四種鸚鵡及巨嘴鳥](remaster/canopy/README.md)，修正設施高度，Godot 五套 1267 項、GLB 30 項通過，重新匯出 Web。未發布。
 - c484d7a 後重排[管理、財務與研究](remaster/office/README.md)，11 套 1229 項通過，Chromium 模擬直橫向已核對管理定位，未發布。
