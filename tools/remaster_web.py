@@ -24,6 +24,7 @@ parser.add_argument("--tiger", action="store_true", help="inspect the tiger in t
 parser.add_argument("--forest", action="store_true", help="inspect the red panda drinking")
 parser.add_argument("--polar", action="store_true", help="inspect the polar bear and select swimming")
 parser.add_argument("--office", action="store_true", help="management pages, tools and animal location")
+parser.add_argument("--stations", action="store_true", help="buy a kiosk on the imported road and cancel further placement in landscape")
 parser.add_argument("--people", action="store_true", help="watch the gate at accelerated speed before checking construction")
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
@@ -62,6 +63,19 @@ with sync_playwright() as playwright:
     capture("select2", 2100)
     tap(162, 783, "transferred2")
     tap(172, 550, "inside2", 6000)
+    if args.stations:
+        tap(36,696,"paused")
+        tap(228,754,"services",2100)
+        tap(83,663,"food",1800)
+        tap(178,395,"spot",1800)
+        tap(142,809,"paid",1800)
+        page.set_viewport_size(dict(width=844,height=390))
+        capture("wide",2200)
+        tap(225,357,"cancel",1800)
+        browser.close()
+        if errors:
+            raise SystemExit("\n".join(errors))
+        raise SystemExit(0)
     if args.people:
         tap(329, 695, "arrival", 1900)
         tap(195, 697, "rush", 4500)

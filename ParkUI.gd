@@ -71,6 +71,15 @@ func icon(key:String)->Texture2D:
 	if key.begins_with("service:") or key.begins_with("facility:"):
 		var service:String=key.trim_prefix("service:").trim_prefix("facility:")
 		service={"staff_rest":"rest","repair":"maintenance","clean":"cleaning"}.get(service,service)
+		# An animal resting area and a staff room have different art.
+		var index:=preload("res://ParkArchitecture.gd").LABELS.keys().find(service)
+		if index>=0 and key!="facility:rest":
+			var tile:=AtlasTexture.new()
+			tile.atlas=load("res://art/station_atlas.png")
+			tile.region=Rect2((index%4)*128,(index>>2)*128,128,128)
+			tile.filter_clip=true
+			cache[key]=tile
+			return tile
 		var external:=preload("res://ParkFormalArt.gd").thumbnail(service)
 		if external!=null:
 			cache[key]=external
@@ -468,7 +477,7 @@ func decorate(b:Button,title:String):
 		for service in park.guests.LABEL:
 			if title.begins_with(park.guests.LABEL[service]+" −"):
 				key="service:"+service
-				if park.guests.SERVICE_CAPACITY.has(service):desc+="｜%d 人"%park.guests.SERVICE_CAPACITY[service]
+				if park.guests.SERVICE_CAPACITY.has(service):desc+="｜%d人"%park.guests.SERVICE_CAPACITY[service]
 				break
 	if not key.is_empty():
 		if not (key.begins_with("prop:") and cache.has("render:"+key.trim_prefix("prop:"))):b.icon=icon(key)

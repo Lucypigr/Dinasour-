@@ -9,7 +9,7 @@ const PLATFORM_LIMIT := 24
 const SERVICE_CAPACITY := {"food":1,"drink":1,"toilet":1,"bench":2,"restaurant":4,"souvenir":2,"pavilion":4,"education":3}
 const PRICE := {"food":6,"drink":4,"toilet":0,"bench":0}
 const LABEL := {"food":"餐飲","drink":"飲料","toilet":"廁所","bench":"座椅","bin":"垃圾桶","restaurant":"大型餐廳","souvenir":"紀念品店","pavilion":"休憩亭","education":"動物解說站"}
-const SIGNS={"food":"FOOD","drink":"CAFE","toilet":"WC","bench":"REST","restaurant":"DINING","souvenir":"GIFTS","pavilion":"PAVILION","education":"INFO"}
+const SIGNS={"food":"小食","drink":"飲料","toilet":"廁所","bench":"座椅","restaurant":"餐廳","souvenir":"紀念品","pavilion":"休憩亭","education":"解說"}
 const NEEDS := ["food","drink","toilet","bench"]
 const DECAY := [0.65,0.85,0.62,0.48]
 var park: Node
@@ -294,8 +294,9 @@ func refresh_views():
 func sign_at(p: Vector3,caption: String) -> Label3D:
 	var label:=Label3D.new()
 	label.text=caption
+	if is_instance_valid(park.landscape):label.font=park.landscape.sign_font
 	label.font_size=42
-	label.pixel_size=.006
+	label.pixel_size=.005
 	label.outline_size=8
 	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	label.position=p
@@ -313,7 +314,7 @@ func draw_facilities():
 		var kind: String=facilities[c]
 		if kind=="bin":
 			preload("res://ParkFormalArt.gd").add(geometry,"furniture/trashcan",p,Vector3(.55,.80,.55))
-			service_labels[c]=sign_at(p+Vector3.UP*1.0,"BIN")
+			service_labels[c]=sign_at(p+Vector3.UP*1.0,"垃圾桶")
 			continue
 		if kind=="bench":
 			preload("res://ParkFormalArt.gd").add(geometry,"furniture/bench",p,Vector3(1.4,.85,.65))
@@ -340,7 +341,7 @@ func draw_facilities():
 		for x in [-.78,.78]:
 			park.shape(geometry,p+toward*.73+side*x+Vector3.UP*.95,Vector3(.12,1.8,.12),"806b47")
 		park.shape(geometry,p+toward*.45+Vector3.UP*1.85,Vector3(1.78,.12,.72) if toward.z!=0 else Vector3(.72,.12,1.78),"527767")
-		platform_labels[c]=sign_at(p+Vector3.UP*2.15,"VIEW")
+		platform_labels[c]=sign_at(p+Vector3.UP*2.15,"觀景台")
 
 func spawn(charge: bool=true) -> Dictionary:
 	var visitor_type:int=park.economy.visitor_type(next_id)
@@ -789,17 +790,17 @@ func update_signs():
 		var label: Label3D=service_labels[c]
 		var kind: String=facilities[c]
 		if kind=="bin":
-			label.text="BIN %d/6"%int(park.staff.bin_load.get(c,0))
+			label.text="垃圾桶 %d/6"%int(park.staff.bin_load.get(c,0))
 			continue
 		var count:=queue_count(c)
 		label.text=SIGNS[kind]+"  %d/%d" % [count,SERVICE_CAPACITY[kind]]
-		if kind=="education":label.text+=" OPEN" if lesson_available(c) else " NEXT"
+		if kind=="education":label.text+=" 開放" if lesson_available(c) else " 下場"
 		label.modulate=Color("ffd19a") if count>SERVICE_CAPACITY[kind] else Color("ffffff")
 	for c in platform_labels:
 		var count:=0
 		for g in park.visitors:
 			if g.state=="view" and g.destination==c and g.path.is_empty(): count+=1
-		platform_labels[c].text="VIEW  %d" % count
+		platform_labels[c].text="觀景台  %d" % count
 
 func pose(g: Dictionary,dt: float,moving: bool,direction:=Vector3.ZERO,velocity:=1.7,floor_height:=.0825):
 	if moving:

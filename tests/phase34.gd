@@ -34,8 +34,16 @@ func run():
 		check(n.get_child_count()>0 and n.get_child(0).has_meta("formal_source"),"build catalog uses source "+key)
 		n.free()
 	for key in preload("res://ParkArchitecture.gd").LABELS:
-		var n:Node3D=preload("res://ParkArchitecture.gd").draw(p,p,key,Vector3.ZERO,Vector3(2,1,2))
+		var n:Node3D=preload("res://ParkArchitecture.gd").draw(p,p,key,Vector3.ZERO,Vector3(2,1,2),0.,p.landscape.sign_font)
 		check(n.get_children().filter(func(c):return c.has_meta("formal_source")).size()>=3,"actual service modules "+key)
+		var frame:MeshInstance3D=n.get_node("CedarFrame")
+		var label:Label3D=n.get_child(-1)
+		var other:Node3D=preload("res://ParkArchitecture.gd").draw(p,p,key,Vector3.ZERO,Vector3(2,1,2))
+		check(frame.mesh.get_surface_count()==1 and frame.mesh==other.get_node("CedarFrame").mesh,"shared cladding "+key)
+		check(label.text==preload("res://ParkArchitecture.gd").LABELS[key] and label.position.z>.98 and label.get_aabb().size.x<1.2,"front lettering "+key)
+		var tile:Texture2D=p.ux.icon("facility:staff_rest" if key=="rest" else "service:"+key)
+		check(tile is AtlasTexture and tile.atlas!=null and tile.get_size()==Vector2(128,128),"station preview "+key)
+		other.free()
 		n.free()
 	for k in ["PanelContainer","Panel","PopupPanel","Button","LineEdit","ProgressBar","VScrollBar","HSlider","TabContainer"]:
 		var style:String={"Button":"normal","LineEdit":"normal","ProgressBar":"fill","VScrollBar":"grabber","HSlider":"slider","TabContainer":"tab_selected"}.get(k,"panel")
