@@ -12,6 +12,7 @@ def mix(a,b,t):
 def author(key,cat=None):
     lion=key=='lion' or cat is not None
     canine=getattr(cat,'canine',False)
+    hyena=key=='hyena'
     long=key=='giraffe'
     striped=key=='zebra'
     def choose(cat,tall,horse):
@@ -80,6 +81,7 @@ def author(key,cat=None):
     raise_front=choose(.015,.38,.065)
     depth=choose(.277,.574,.397)
     sole=choose(.079,.16,.124)
+    if hyena:height,raise_front=.763,.172
     if cat:width,depth=cat.width,cat.depth
     pivot("root",None,0,0,0)
     pivot("body","root",0,height,0)
@@ -93,6 +95,7 @@ def author(key,cat=None):
     base_y=height+raise_front+depth*.22
     base_z=span*.91
     rise=choose(.184,1.81,.45)
+    if hyena:rise=.112
     if canine:rise=.272
     reach=choose(.42,.787,.433)
     head_y=base_y+rise
@@ -131,10 +134,12 @@ def author(key,cat=None):
         ear="ear_l" if side==1 else "ear_r"
         pivot(ear,'head',*hp(side*.63,.61,-.15))
         stretch=(.86 if cat.lynx else .69) if cat else choose(.65,.74,1.17)
+        if hyena:stretch=.91
         if canine:stretch=cat.ears
         for inner in [False,True]:
             rings=[]
             for t,r in [(0,.12),(.22,.32),(.54,.38),(.82,.29),(1,.045)]:
+                if hyena:r=.45*sin(pi*(.14+.84*t))**.55
                 if canine:r=.45*(1-t)**.72+.011
                 u=.16+.72*t if inner else t
                 x,y,z=hp(side*(.62+u*(.27 if cat else choose(.46,.96,.28))),.57+u*stretch,-.16)
@@ -143,7 +148,10 @@ def author(key,cat=None):
                     z+=h*(.215*u-.14)
                     rings.append((x,y,z+h*(.31*(1-u)+.035 if inner else 0),r*h*(.66 if inner else 1),h*(.03 if inner else .34*(1-u)+.018),ear))
                 else:
-                    rings.append((x,y,z+h*(.17 if inner else .0),r*h*(.72 if inner else 1),h*(.05 if inner else .18),ear))
+                    if hyena:
+                        rings.append((x,y,z+h*(.235 if inner else 0),r*h*(.75 if inner else 1),r*h*(.16 if inner else .65),ear))
+                    else:
+                        rings.append((x,y,z+h*(.17 if inner else .0),r*h*(.72 if inner else 1),h*(.05 if inner else .18),ear))
             loft(rings,12,("7d5044" if inner else ink if key=="fox" else fur) if canine else ink if inner else fur,True)
         if long:
             for t in [0,1]:
@@ -279,6 +287,7 @@ def author(key,cat=None):
         tilt=choose(.33,.29,.33) if rest else choose(1.20,2.18,1.57) if eat else .035*sin(phase)
         if eat:tilt+=.042*sin(phase)
         nod=choose(.14,.12,.38) if rest else choose(1.03,.74,.69) if eat else .02
+        if hyena and eat:tilt-=.19
         if canine and eat:
             tilt-=.14
             nod-=.06
@@ -308,7 +317,7 @@ def author(key,cat=None):
             if moving:
                 offset=(.15 if front else 0)+(.50 if side>0 else 0)
                 if long:offset=(.064 if front else 0)+(.5 if side>0 else 0)
-                if run:offset=(.48 if front else 0)+(.13 if side>0 else 0)
+                if run:offset=((.50 if hyena else .48) if front else 0)+(.13 if side>0 else 0)
                 u=(time+offset)%1
                 contact=.44 if run else .62
                 stride=choose(.56,1.09,.74)*(1.22 if run else 1.)
@@ -354,7 +363,7 @@ def author(key,cat=None):
         if key=='tiger':clips.update(attack=26,dead=49)
         elif key!='snow_leopard':clips.update(sleep=49)
         if canine:clips.update(attack=26,dead=49)
-        animal.save(pose,clips.items(),'Canidae' if canine else 'Felidae')
+        animal.save(pose,clips.items(),'Hyaenidae' if hyena else 'Canidae' if canine else 'Felidae')
     else:animal.save(pose)
 
 

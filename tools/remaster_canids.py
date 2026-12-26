@@ -68,7 +68,7 @@ class Canid:
         for i in range(17):
             t=i/16
             b='tail'+str(i)
-            y=height+depth*.15-.58*sin(t*1.72)
+            y=height+depth*.15-getattr(self,"tail_drop",.58)*sin(t*1.72)
             z=-span*1.19-self.tail*.89*t
             self.centers.append((y,z))
             m.pivot(b,'body',0,y,z)

@@ -31,7 +31,8 @@ func run():
 	var plumage:bool="--plumage" in OS.get_cmdline_user_args()
 	var pterosaur:bool="--pterosaurs" in OS.get_cmdline_user_args()
 	var dogs:bool="--canids" in OS.get_cmdline_user_args()
-	var cats:bool=dogs or "--cats" in OS.get_cmdline_user_args()
+	var hyena:bool="--hyena" in OS.get_cmdline_user_args()
+	var cats:bool=dogs or hyena or "--cats" in OS.get_cmdline_user_args()
 	var forest:bool=cats or "--forest" in OS.get_cmdline_user_args()
 	var flood:bool="--flood" in OS.get_cmdline_user_args()
 	var crocs:bool="--crocs" in OS.get_cmdline_user_args()
@@ -49,6 +50,7 @@ func run():
 	if forest:keys=["giant_panda","sun_bear","red_panda"]
 	if cats:keys=["tiger","jaguar","leopard","snow_leopard","cheetah","eurasian_lynx"]
 	if dogs:keys=["wolf","fox","dingo"]
+	if hyena:keys=["hyena"]
 	if flood:keys=["green_anaconda","red_ear_slider","polar_bear"]
 	if crocs:keys=["nile_crocodile","american_alligator"]
 	if river:keys=["eurasian_otter","beaver","platypus"]

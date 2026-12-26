@@ -320,3 +320,7 @@ Pond Journal / 池畔手記專案原創。綠森蚺、紅耳龜與北極熊的�
 ### 2026-12-26 灰狼、赤狐、澳洲野犬
 - art/species/{wolf,fox,dingo}.glb 及各圖集第 5、7、32 格為《池畔手記》原創。tools/remaster_canids.py 使用 NumPy、自有 savanna_rig.py、remaster_savanna.py 的四足骨架與 remaster_cats.py 的尾部姿勢演算法，建立耳廓、鼻樑、牙床周圍、尾毛及分區毛色。tools/canid_model_stats.json 記錄 SHA256、面數、骨架與動作。重現指令見 docs/remaster/canids/README.md。
 - 前述 Quaternius 灰狼、赤狐及 Gobkit 澳洲野犬來源保留供歷史版本及對照影片查核。此次新網格與動作未複製舊 GLB。無新增外部素材或付費服務。
+
+### 2026-12-26 斑鬣狗
+- 新版 art/species/hyena.glb 由本專案 tools/remaster_hyena.py 生成，使用自有四足骨架、分區斑點、耳廓與背鬃幾何，原生動作及縮圖重現方式見 docs/remaster/hyena/README.md。SHA256 為 28d326432fcdeea711cf9fad82da691335cc2436cd804c871c62f98b9a506231。無新增第三方下載。
+- 舊版 [Animundo Hyena](https://animundo.app/animals/hyena/) 的 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名保留。舊遊戲調整比例、播放動作及趴臥校正後的渲染僅供舊新比較。新模型未沿用該網格。

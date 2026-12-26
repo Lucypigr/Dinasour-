@@ -21,7 +21,6 @@ const Y = {
 	"wildebeest":0.12990,
 	"impala":0.13250,
 	"warthog":0.09070,
-	"hyena":0.06950,
 	"ostrich":0.23110,
 	"koala":-0.01160,
 	"allosaurus":-0.09500,

@@ -13,9 +13,10 @@ func run():
  camera.position=Vector3(0,1,3)
  var failures:=0
  var dogs:bool="--canids" in OS.get_cmdline_user_args()
- var cats:bool=dogs or "--cats" in OS.get_cmdline_user_args()
+ var hyena:bool="--hyena" in OS.get_cmdline_user_args()
+ var cats:bool=dogs or hyena or "--cats" in OS.get_cmdline_user_args()
  var forest:bool="--forest" in OS.get_cmdline_user_args()
- for key in ["wolf","fox","dingo"] if dogs else ["tiger","jaguar","leopard","snow_leopard","cheetah","eurasian_lynx"] if cats else ["giant_panda","sun_bear","red_panda"] if forest else ["rockhopper","flamingo","eurasian_otter","beaver","platypus","nile_crocodile","american_alligator","green_anaconda","red_ear_slider","polar_bear"]:
+ for key in ["hyena"] if hyena else ["wolf","fox","dingo"] if dogs else ["tiger","jaguar","leopard","snow_leopard","cheetah","eurasian_lynx"] if cats else ["giant_panda","sun_bear","red_panda"] if forest else ["rockhopper","flamingo","eurasian_otter","beaver","platypus","nile_crocodile","american_alligator","green_anaconda","red_ear_slider","polar_bear"]:
   var body:=builder.create_animal_visual(stage,1.,key)
   var player:AnimationPlayer=body.get_meta("animation_player")
   player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL

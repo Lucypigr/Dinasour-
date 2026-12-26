@@ -1,6 +1,6 @@
 # 池畔手記 V2.0 開發中畫面與驗收
 
-[灰狼、赤狐與澳洲野犬](canids/README.md)
+[斑鬣狗](hyena/README.md) · [灰狼、赤狐與澳洲野犬](canids/README.md)
 
 [園區服務建築、縮圖與街道營運實錄](stations/README.md)
 

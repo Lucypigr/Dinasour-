@@ -144,7 +144,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	var river_stride:float={"eurasian_otter":.24,"beaver":.26,"platypus":.16}.get(species,0.)
 	if river_stride>0:body.set_meta("gait_cycle_m",Vector2(river_stride,river_stride*1.28)*float(preload("res://ParkSpecies.gd").DATA[species].length))
 	var contact_m:float={"lion":.56,"giraffe":1.09,"zebra":.74}.get(species,0.)
-	if species in ["tiger","jaguar","leopard","snow_leopard","cheetah","eurasian_lynx","wolf","fox","dingo"]:contact_m=.56
+	if species in ["tiger","jaguar","leopard","snow_leopard","cheetah","eurasian_lynx","wolf","fox","dingo","hyena"]:contact_m=.56
 	if contact_m>0:
 		body.set_meta("gait_cycle_m",Vector2((.60 if species=="eurasian_lynx" else contact_m)/.62,contact_m*1.22/.44))
 	if species in ["giant_panda","sun_bear","red_panda"]:

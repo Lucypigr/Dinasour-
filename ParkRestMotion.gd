@@ -3,7 +3,7 @@ extends RefCounted
 ## Keep the source animation intact and work on shared copies of each pose.
 const REST = ["tufted_capuchin","cheetah","cape_buffalo","tree_kangaroo","eurasian_lynx",
 	"cassowary","thomson_gazelle","hippo","capybara","jaguar",
-	"tapir","moose","wildebeest","impala","warthog","leopard","hyena","ostrich",
+	"tapir","moose","wildebeest","impala","warthog","leopard","ostrich",
 	"green_iguana","amazon_milk_frog","white_lipped_tree_frog"]
 const FISH = ["blacktip_reef_shark","scalloped_hammerhead"]
 const Fit=preload("res://ParkRestFit.gd")
