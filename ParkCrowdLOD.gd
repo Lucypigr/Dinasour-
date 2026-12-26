@@ -11,6 +11,7 @@ func _init():
  material.roughness=.95
 
 func merge_person(person:Node3D)->ArrayMesh:
+ if person.has_meta("profile"):return preload("res://ParkPeople.gd").proxy(person.get_meta("profile"))
  var surface:=SurfaceTool.new()
  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
  var inverse:=person.global_transform.affine_inverse()
@@ -42,12 +43,18 @@ func set_far(person:Node3D,key:String,far:bool):
    if meshes[key]==null:return
    proxy=MeshInstance3D.new()
    proxy.name="CrowdLOD";proxy.mesh=meshes[key]
+   if person.has_meta("profile"):
+    var walker:=ShaderMaterial.new()
+    walker.shader=preload("res://art/walker.gdshader")
+    proxy.material_override=walker
+    proxy.extra_cull_margin=.4
    person.add_child(proxy)
   var original:Array[Node3D]=[]
   for child in person.get_children():
    if child is Node3D and child!=proxy and child.visible:
     original.append(child);child.hide()
   person.set_meta("crowd_original",original)
+  if person.has_meta("profile"):proxy.position.y=preload("res://ParkPeople.gd").DECK/person.scale.y
   proxy.show()
  else:
   for child in person.get_meta("crowd_original",[]):
@@ -58,7 +65,13 @@ func set_far(person:Node3D,key:String,far:bool):
 
 func distant(park:Node,person:Node3D)->bool:
  # Conservative orthographic projected size; keep near zoom / selected details.
- if park.watching or park.camera.size<36:return false
+ if park.watching:return false
+ if park.camera.projection==Camera3D.PROJECTION_ORTHOGONAL and person.has_meta("profile"):
+  var viewport:Vector2=park.get_viewport().get_visible_rect().size
+  var span:float=viewport.y if park.camera.keep_aspect==Camera3D.KEEP_HEIGHT else viewport.x
+  var pixels:float=1.8*person.scale.x*span/park.camera.size
+  if pixels<(28. if person.get_meta("crowd_far",false) else 24.):return true
+ if park.camera.size<36:return false
  var distance:=Vector2(person.position.x-park.camera_control.center.x,person.position.z-park.camera_control.center.z).length()
  return distance>28 or (park.camera.size>58 and distance>10)
 

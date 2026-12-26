@@ -196,20 +196,10 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 func set_starter_gate(open: bool):
 	starter_gate.rotation.y = -PI/2 if open else 0.0
 
-func visitor() -> Node3D:
-	var person := Node3D.new()
+func visitor(profile:=0) -> Node3D:
+	var person:=Node3D.new()
 	add_child(person)
-	var color: String=["477d88","c47857","76905b","927ea1","d5af67"][get_child_count()%5]
-	for x in [-.105,.105]:
-		var leg:=shape(person,Vector3(x,.22,0),Vector3(.17,.44,.19),"4c5156",true)
-		leg.name="LegL" if x<0 else "LegR"
-		shape(person,Vector3(x,.05,-.045),Vector3(.17,.10,.27),"323b3b",true)
-	shape(person,Vector3(0,.61,0),Vector3(.35,.42,.25),color,true)
-	for x in [-.23,.23]:
-		var arm:=shape(person,Vector3(x,.55,0),Vector3(.12,.35,.13),color,true)
-		arm.name="ArmL" if x<0 else "ArmR"
-	shape(person,Vector3(0,.93,0),Vector3(.29,.32,.27),"d2aa84",true)
-	shape(person,Vector3(0,1.03,.015),Vector3(.30,.14,.29),"4f493d",true)
+	preload("res://ParkPeople.gd").dress(person,profile)
 	return person
 
 func focus_point(p: Vector2) -> Vector3:

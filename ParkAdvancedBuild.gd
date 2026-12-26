@@ -405,7 +405,7 @@ func slab(n:Node3D,a:Vector3,b:Vector3,w:float,color:String,rail:bool,steps:=fal
 func draw_network(n:Node3D,paths:Dictionary,decks:Dictionary,links:Array,preview:=false):
  for c in paths:
   var r:Array=paths[c];var pos:Vector3=data().cell_world(c)
-  colored(n,pos+Vector3.UP*.06,Vector3(r[1],.13,r[1]),"94d8a4" if preview else C.ROADS[r[0]][2])
+  colored(n,pos+Vector3.UP*.015,Vector3(r[1],.13,r[1]),"94d8a4" if preview else C.ROADS[r[0]][2])
   if not preview:road_texture(n,r[0])
  var alignments:Dictionary={}
  for pair in links:

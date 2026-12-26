@@ -15,6 +15,7 @@
 - 8afde70 後複查 49 種休息動作的穩定偏移並校正。原始量測保留在 docs/remaster/pose-bounds.csv，重測、限制及接續位置見 docs/remaster/rest。獅子與長頸鹿姿勢仍不自然，需獨立重製。
 - da4dbda 後重建獅子、長頸鹿及斑馬，含原生五種動作、圖集、性別顯示、步幅、近看取景及交易所清單。見 docs/remaster/savanna/README.md。以隔離 XDG_DATA_HOME 跑 tests/savanna.gd 和 tools/remaster_field.gd，另見雙向觸控記錄。三種已通過快建、扣款、入住和重載。仍須查四肢全週期、轉向、地形及靠欄遮擋，其他物種依 species.csv 接續。
 - dff5860 後重建六種圍欄、門扇、路緣、員工道標線及高架步道，建造固定分類列，場館、交通與升級在「更多」。[12 組前後對照、影片及操作](docs/remaster/edges/README.md)。Godot 4.7.2 的 11 套 1166 項通過，Web 單執行緒匯出及 Chromium 直橫向選材、票價和返回通過。後續複查玻璃、遠距離網紋、混合坡道、人物步態及 iPhone。未發布。
+- bb3ce88 後重建[遊客、員工與遠景](docs/remaster/people/README.md)，修正平地踏步、木板路接縫，新增壓縮人物庫。更改網格後先以 tools/remaster_bake_people.gd 重建。13 套 1074 項通過。28 人測景 draw calls 722 → 296，複測首幀 8922 → 10136 毫秒，需續查耗時。iPhone、斜坡與近景服務動作待驗收，未發布。
 - 下一步按清單處理模型重製、動態複驗、場景與完整 UI，補實機與長期存活園區測試。保留全部玩法、容量、舊檔及交通。不合併、不提前下一功能階段。
 
 ## Phase 33｜V1.6 園區交通（2026-12-18）— 候選，未發布

@@ -214,3 +214,7 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 ## 2026-12-26｜V2.0 開發中，園區邊界與步道
 - 本專案原創 ParkEnclosure.gd、art/enclosure*.gdshader、art/trail.gdshader。由 Godot 4.7.2 在執行時沿木梁與金屬型材擠出截面，組合欄片、門扇、橋柱與斜撐。ParkConstructionView.gd 由格線鄰接產生路緣與標線。材料圖示在 ParkUI.gd 繪製並使用場景模型預覽。沿用舊資源鍵以保留查詢，替換模組的幾何由本專案建立。
 - 沿用 Phase 24.2 已匯入的 Poly Haven [Oak Wood Planks](https://polyhaven.com/a/oak_wood_planks)、[Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02)、[Gravel](https://polyhaven.com/a/gravel) 與 [Cobblestone Floor 02](https://polyhaven.com/a/cobblestone_floor_02)，[CC0 1.0](https://polyhaven.com/license)，無強制署名。既有 256 px 漫反射圖處理見 tools/import_phase242_assets.py，存於 art/formal/terrain/。重製版調整紋理取樣方向、混色與邊緣，未重新下載或購買素材。重現見 docs/remaster/edges。
+
+## 2026-12-26｜V2.0 開發中，訪客與園區工作服
+- 池畔手記專案原創，沒有外部模型、生成服務或付費素材。ParkPeople.gd 定義頭臉、髮型、眼鏡、背包、制服、相機、工作器具和關節，擠出截面並寫入頂點色。art/walker.gdshader 以 UV2 的四肢標記和實際步態驅動遠景。
+- Godot 4.7.2 匯入後執行 `godot --headless -s tools/remaster_bake_people.gd`，重建壓縮網格庫 art/wardrobe.res。tests/people.gd 比對 125 件網格和原始程式的頂點、顏色、索引與遠景動畫通道。人物規格、測量及影片見 docs/remaster/people。

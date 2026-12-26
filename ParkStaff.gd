@@ -273,13 +273,7 @@ func build(kind: String) -> bool:
 func worker_node(role: String) -> Node3D:
 	var n := Node3D.new()
 	add_child(n)
-	park.shape(n,Vector3(0,0.47,0),Vector3(0.36,0.7,0.36),ROLES[role].color,true)
-	park.shape(n,Vector3(0,0.96,0),Vector3.ONE*0.34,"c69772",true)
-	park.shape(n,Vector3(0,1.11,0),Vector3(0.42,0.12,0.4),"597252")
-	var tool: MeshInstance3D=park.shape(n,Vector3(0.29,0.48,0),Vector3(0.16,0.52 if role=="cleaner" else 0.28,0.17),{"keeper":"866849","vet":"b6564b","cleaner":"cbbb8d","mechanic":"68747b"}[role])
-	tool.name="Tool"
-	if role=="vet":
-		park.shape(n,Vector3(.19,.65,.19),Vector3(.14,.14,.04),"b6564b")
+	preload("res://ParkPeople.gd").dress(n,6+ROLES.keys().find(role))
 	return n
 
 func new_worker(id: int,role: String="keeper") -> Dictionary:
@@ -580,7 +574,9 @@ func release(w: Dictionary):
 	w.erase("phase32_origin");w.erase("bend_node");w.erase("bend_queue")
 	w.job={}
 	w.erase("resume_job");w.erase("service_site")
-	if w.has("node") and is_instance_valid(w.node): w.node.get_node("Tool").rotation.z=0
+	if w.has("node") and is_instance_valid(w.node):
+		w.node.get_node("Tool").rotation.z=0
+		preload("res://ParkPeople.gd").step(w.node,0.,false)
 	w.path=[]
 	w.state="idle"
 	w.wait=0.0
@@ -917,6 +913,7 @@ func step(dt: float):
 		if w.state in ["prep","work"]:work_seconds+=dt
 		if w.state in ["to_prep","to_job","to_rest","to_unload"]:
 			if walk(w,dt):
+				preload("res://ParkPeople.gd").step(w.node,0.,false)
 				match w.state:
 					"to_prep": w.state="prep"; w.wait=2.0
 					"to_job":
@@ -987,8 +984,11 @@ func walk(w: Dictionary,dt: float) -> bool:
 		if dist>.001:
 			var moved:=minf(remaining,dist)
 			if moved<=0:return false
-			w.node.rotation.y=atan2(-diff.z,diff.x)
+			w.node.rotation.y=atan2(-diff.x,-diff.z)
 			w.node.position=w.node.position+diff.normalized()*moved if raised else park.construction.grounded(w.node.position+diff.normalized()*moved)
+			var phase:=fposmod(float(w.node.get_meta("phase",0.))+moved*TAU/1.22,TAU)
+			w.node.set_meta("phase",phase)
+			preload("res://ParkPeople.gd").step(w.node,phase,true)
 			distance_walked+=moved;remaining-=moved
 			if moved<dist-.001:return false
 		w.node.position=point

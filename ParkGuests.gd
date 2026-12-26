@@ -348,7 +348,7 @@ func spawn(charge: bool=true) -> Dictionary:
 		return {}
 	var id:=next_id
 	next_id+=1
-	var node: Node3D=park.visitor()
+	var node: Node3D=park.visitor(visitor_type)
 	node.position=park.construction.cell_world(START)
 	var g: Dictionary={"type":visitor_type,"id":id,"node":node,"needs":[78.0+id%4*4,68.0+id%5*5,75.0,85.0],"budget":16+id%5*3,"satisfaction":70.0,"age":0.0,"paid":false,"visited":[],"observed":[],"services":0,"abandons":0,"leave":false,"state":"choose","path":[],"wait":0.0,"seen":0.0,"target":START,"destination":START,"view_key":"","queue_ticket":0,"queue_wait":0.0,"walk_phase":0.0,"skip_service":START,"skip_until":0.0}
 	g.budget+=EXP.profile(g).budget
@@ -801,17 +801,12 @@ func update_signs():
 			if g.state=="view" and g.destination==c and g.path.is_empty(): count+=1
 		platform_labels[c].text="VIEW  %d" % count
 
-func pose(g: Dictionary,dt: float,moving: bool,direction:=Vector3.ZERO):
+func pose(g: Dictionary,dt: float,moving: bool,direction:=Vector3.ZERO,velocity:=1.7):
 	if moving:
-		g.walk_phase+=dt*10.0
+		g.walk_phase=fposmod(g.walk_phase+dt*velocity*TAU/(1.22*g.node.scale.x),TAU)
 		if direction.length_squared()>0.0001:
 			g.node.rotation.y=atan2(-direction.x,-direction.z)
-	if g.node.get_meta("crowd_far",false):return
-	var swing:=sin(g.walk_phase)*.55 if moving else 0.0
-	for limb in ["LegL","LegR","ArmL","ArmR"]:
-		var part: Node3D=g.node.get_node_or_null(limb)
-		if part!=null:
-			part.rotation.x=swing*(1.0 if limb in ["LegL","ArmR"] else -1.0)
+	preload("res://ParkPeople.gd").step(g.node,g.walk_phase,moving)
 
 func walk_route(g:Dictionary,dt:float):
 	var remaining:=dt
@@ -835,7 +830,7 @@ func walk_route(g:Dictionary,dt:float):
 		if remaining<=0:return
 		var velocity:=speed(c)
 		var used:=minf(remaining,distance/velocity)
-		pose(g,used,true,point-g.node.position)
+		pose(g,used,true,point-g.node.position,velocity)
 		g.node.position=g.node.position.move_toward(point,velocity*used)
 		remaining-=used
 		if g.node.position.distance_to(point)>.001:return
@@ -895,13 +890,13 @@ func step(dt: float):
 		if g.get("entering_gate",false):
 			var target:Vector3=park.construction.cell_world(START)
 			if park.construction.walk_cell(g.node.position).x<park.construction.MIN:
-				pose(g,dt,true,target-g.node.position)
+				pose(g,dt,true,target-g.node.position,2.6)
 				g.node.position=g.node.position.move_toward(target,2.6*dt)
 				continue
 			g.erase("entering_gate")
 		if g.get("exiting_gate",false):
 			var target:Vector3=park.construction.cell_world(START)-Vector3(2.4,0,0)
-			pose(g,dt,true,target-g.node.position)
+			pose(g,dt,true,target-g.node.position,2.6)
 			g.node.position=g.node.position.move_toward(target,2.6*dt)
 			if g.node.position.distance_to(target)>.03:continue
 		if park.aquarium!=null and park.aquarium.step_guest(g,dt):continue
@@ -1274,21 +1269,7 @@ func refresh_guide_labels():
 func apply_style(g:Dictionary):
 	var t:=EXP.type_of(g)
 	g.node.scale=Vector3.ONE*(.72 if t==3 and posmod(floori(float(g.id)/6),2)==0 else 1.0)
-	var colors=["844c42","397e76","698451","cc9852","566c99","8264a0"]
-	for part in g.node.get_children():
-		if part is MeshInstance3D and (part.name in ["ArmL","ArmR"] or is_equal_approx(part.position.y,.61)):
-			var color:String=colors[t]
-			if not park.materials.has(color):
-				var material:=StandardMaterial3D.new()
-				material.albedo_color=Color(color)
-				park.materials[color]=material
-			part.material_override=park.materials[color]
-	var camera:Node3D=g.node.get_node_or_null("GuestCamera")
-	if camera==null and t==4:
-		camera=park.shape(g.node,Vector3(0,.68,-.24),Vector3(.23,.15,.15),"343c42")
-		camera.name="GuestCamera"
-		park.shape(camera,Vector3(0,0,-.6),Vector3(.55,.65,.7),"7496a0",true)
-	if camera!=null: camera.visible=t==4
+	preload("res://ParkPeople.gd").dress(g.node,t)
 
 func face_view(g:Dictionary):
 	var sample:=observation(g)
@@ -1296,18 +1277,30 @@ func face_view(g:Dictionary):
 	var delta:Vector3=park.animals[sample.index].position-g.node.position
 	if delta.length_squared()>.001:g.node.rotation.y=atan2(-delta.x,-delta.z)
 	if EXP.type_of(g)==4:
-		for limb in ["ArmL","ArmR"]:g.node.get_node(limb).rotation.x=-1.15
+		for limb in ["ArmL","ArmR"]:
+			var arm:Node3D=g.node.get_node(limb)
+			arm.rotation.x=1.23
+			arm.rotation.z=.205 if limb=="ArmL" else -.205
+			arm.get_child(0).rotation.x=1.62
 		var camera:Node3D=g.node.get_node_or_null("GuestCamera")
-		if camera!=null:camera.position.y=.86+sin(g.wait*4)*.025
+		if camera!=null:camera.position=Vector3(0,1.55+.0825/g.node.scale.y+sin(g.wait*4)*.008,-.286)
 
 func service_pose(g:Dictionary,kind:String,active:bool):
-	if not active:return
+	if not active or g.node.get_meta("crowd_far",false):return
 	if kind in ["bench","pavilion"]:
-		for limb in ["LegL","LegR"]:g.node.get_node(limb).rotation.x=-.8
+		# Let the passenger bend at the hips without moving its navigation root.
+		for part in g.node.get_children():
+			if part is Node3D and part.has_meta("costume"):part.position.y-=.334
+		for limb in ["LegL","LegR"]:
+			var leg:Node3D=g.node.get_node(limb)
+			leg.rotation.x=1.42
+			leg.get_child(0).rotation.x=-1.42
+			leg.get_child(0).get_child(0).rotation.x=0.
 	elif kind in ["food","drink","restaurant"]:
-		g.node.get_node("ArmR").rotation.x=-1.25+sin(g.wait*7)*.16
+		g.node.get_node("ArmR").rotation.x=.96+sin(g.wait*7)*.16
+		g.node.get_node("ArmR").get_child(0).rotation.x=1.97
 	elif kind=="education":
-		g.node.get_node("ArmL").rotation.x=-.3
+		g.node.get_node("ArmL").rotation.x=.3
 
 func update_scores():
 	var welfare:=0.0

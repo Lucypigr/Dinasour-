@@ -458,11 +458,12 @@ func step_guest(g:Dictionary,dt:float)->bool:
   return true
  var c:Vector2i=path[index];var target:Vector3=park.construction.cell_world(c)
  target.y=.22 if index<path.size()-1 else 0.0
- park.guests.pose(g,dt,true,target-g.node.position)
  var crowd:=0
  for other in park.visitors:
   if other.has("aquarium_tour") and other.node.position.distance_to(g.node.position)<1.5:crowd+=1
- g.node.position=g.node.position.move_toward(target,1.15*dt/maxf(1,crowd*.55))
+ var velocity:=1.15/maxf(1,crowd*.55)
+ park.guests.pose(g,dt,true,target-g.node.position,velocity)
+ g.node.position=g.node.position.move_toward(target,velocity*dt)
  for n in 4:g.needs[n]=maxf(0,g.needs[n]-.15*dt)
  g.experience.time+=dt
  if g.node.position.distance_to(target)<.05:tour.index+=1
