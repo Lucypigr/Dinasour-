@@ -39,6 +39,9 @@ func run():
 	park.set_process(false)
 	park.set_speed(0)
 	park.cash=1000
+	check(park.available_needs(0,brain.THRESHOLDS).is_empty(),"no new care search at exact thresholds")
+	var thirsty:Dictionary=park.available_needs(0,{"food":58.0,"water":54.9,"rest":50.0})
+	check(thirsty.keys()==["water"] and thirsty.water==park.find_facility(0,"water"),"only requested water source below threshold")
 	park.hunger=[90.0,90.0]
 	park.animals[0].position=Vector3(-1,0,0)
 	park.animals[1].position=Vector3(1,0,0)

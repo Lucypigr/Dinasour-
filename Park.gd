@@ -1848,14 +1848,20 @@ func plan_goal(i: int,kind: String,target: Variant,companion := -1):
 		b.goal = starter_slot(i,target)
 		b.waypoints.append(b.goal)
 
-func available_needs(i: int) -> Dictionary:
-	return {"food":food_source(i),"water":find_facility(i,"water"),"rest":find_facility(i,"rest")}
+func available_needs(i: int, values: Dictionary={}) -> Dictionary:
+	# Use the brain's exact thresholds before searching supplies and facilities.
+	# valid_goal still checks ongoing care independently, even above these levels.
+	var sources: Dictionary={}
+	for kind in preload("res://ParkAnimalBrain.gd").THRESHOLDS:
+		if values.has(kind) and values[kind]>=preload("res://ParkAnimalBrain.gd").THRESHOLDS[kind]:continue
+		sources[kind]=food_source(i) if kind=="food" else find_facility(i,kind)
+	return sources
 
 func decide_animal(i: int):
 	var b = brains[i]
 	var a: Dictionary = welfare.individuals[i]
 	var values := {"food":hunger[i],"water":a.water,"rest":a.energy}
-	var sources := available_needs(i)
+	var sources := available_needs(i,values)
 	var available := {}
 	for k in sources:
 		available[k] = sources[k]!=null

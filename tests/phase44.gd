@@ -15,6 +15,12 @@ func run():
   p.welfare.individuals[n]={"water":100.0,"energy":100.0,"health":100.0,"stress":0.0}
  var ids:Array=[p.population.records[i].id,p.population.records[j].id]
  var id:int=p.habitats.region_at(c)
+ check(p.aquarium.school_partner(j,id)==i and p.aquarium.school_partner(i,id)==-1,"school follows lower stable ID only")
+ check(p.aquarium.school_partner(j,id+1)==-1,"school excludes another tank")
+ var old_mate:int=p.population.records[i].mate
+ p.population.records[i].mate=ids[1]
+ check(p.aquarium.school_partner(i,id)==j,"mate takes priority over school order")
+ p.population.records[i].mate=old_mate
  check(p.market.rejection("lionfish",id)!="", "predatory mixed exhibit forbidden")
  check(p.population.compatible(i,j),"marine breeding eligibility "+str(p.welfare_scores(i))+" / "+str(p.welfare_scores(j)))
  check(p.population.conceive(i,j),"marine pair conception reserves slot")

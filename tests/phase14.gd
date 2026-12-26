@@ -54,7 +54,15 @@ func run():
 	check(a.place("feeder",free[0]) and p.cash==before-25 and a.nodes.has(free[0]),"herbivore enrichment creates actual model")
 	check(not a.place("pond",free[0]),"cannot overlap scenery")
 	check(a.place("log",free[1]) and a.place("ball",free[2]) and a.place("tree",free[3]) and a.place("rock",free[4]) and a.place("pond",free[5]) and a.place("shelter",free[6]),"all seven props have geometry")
-	check(a.nodes.size()==7 and a.nodes[free[5]].get_child_count()>3,"pond and shelter visual geometry")
+	# The pond batches rocks and plants into its bank. Inspect rendered surfaces,
+	# including the adjacent shelter that the old child count never inspected.
+	check(a.nodes.size()==7,"all placed models retained")
+	var edge:=a.nodes[free[5]].get_node_or_null("PondEdge") as MeshInstance3D
+	var water:=a.nodes[free[5]].get_node_or_null("PondWater") as MeshInstance3D
+	var roof:=a.nodes[free[6]].get_node_or_null("structure_roof") as MeshInstance3D
+	check(edge!=null and edge.mesh!=null and edge.mesh.get_faces().size()>80*4*6 and edge.get_aabb().size.y>.12 and edge.get_active_material(0).shader==preload("res://art/bank.gdshader"),"planted pond bank extends above basin")
+	check(water!=null and water.mesh!=null and water.mesh.get_faces().size()>=80*3 and water.get_active_material(0).shader==preload("res://art/pond.gdshader"),"pond water surface and shader")
+	check(roof!=null and roof.mesh!=null and roof.mesh.get_faces().size()>0 and roof.is_visible_in_tree(),"shelter roof visual geometry")
 	check(a.compatible("feeder",i) and not a.compatible("log",i),"herbivore uses species-appropriate enrichment")
 	p.animals[i].position=p.cell_slot(i,free[0])
 	p.hunger[i]=90

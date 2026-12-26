@@ -298,6 +298,20 @@ func deck_height(c:Vector2i)->float:
  return h+.18
 
 func species_speed_for(key:String)->float:return minf(1.0,S.DATA[key].speed)
+func school_partner(i:int,id:int)->int:
+ var r:Dictionary=park.population.records[i]
+ var mate:=int(r.get("mate",-1))
+ if mate>=0:
+  var partner:int=park.population.index_of(mate)
+  if partner>=0:return partner
+ if not park.ecology.profile(i).group:return -1
+ # Keep population order and live positions. Only query regions for eligible peers.
+ for j in park.animals.size():
+  var peer:Dictionary=park.population.records[j]
+  if j==i or peer.species!=r.species or peer.id>=r.id or not park.relocated[j]:continue
+  if region(park.construction.cell(park.animals[j].position))==id:return j
+ return -1
+
 func step_animal(i:int,dt:float)->Variant:
  var r:Dictionary=park.population.records[i];var key:String=r.species
  if not S.MARINE.has(key):return null
@@ -378,11 +392,7 @@ func step_animal(i:int,dt:float)->Variant:
     break
  if clip not in ["surface","bask","water_forage"] and not hungry and not cruising_rest and not st.has("landing") and profile.style not in ["jelly","octopus"]:
   # Bounded schooling and courtship: follow a real same-species individual, not decorative fish.
-  var partner:int=park.population.index_of(int(r.get("mate",-1)))
-  if partner<0 and S.ecology(key).group:
-   for j in members(id):
-    if j!=i and park.population.records[j].species==key and park.population.records[j].id<r.id:
-     partner=j;break
+  var partner:=school_partner(i,id)
   if partner>=0 and partner!=i and park.same_habitat(i,partner):
    var peer:Vector3=park.animals[partner].position
    var peer_cell:Vector2i=park.construction.cell(peer)

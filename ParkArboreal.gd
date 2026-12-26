@@ -6,7 +6,7 @@ var states:Dictionary={}
 var reservations:Dictionary={}
 func _init(p:Node):park=p
 func eligible(i:int)->bool:
-	return preload("res://ParkSpecies.gd").ecology(park.population.records[i].species).guild=="arboreal" and park.relocated[i] and not park.crisis.escaped(i)
+	return park.ecology.profile(i).guild=="arboreal" and park.relocated[i] and not park.crisis.escaped(i)
 func ground(i:int):
 	park.animals[i].position=park.construction.grounded(park.animals[i].position)
 	park.animals[i].rotation.z=0
