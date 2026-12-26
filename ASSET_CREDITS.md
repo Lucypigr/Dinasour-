@@ -324,3 +324,6 @@ Pond Journal / 池畔手記專案原創。綠森蚺、紅耳龜與北極熊的�
 ### 2026-12-26 斑鬣狗
 - 新版 art/species/hyena.glb 由本專案 tools/remaster_hyena.py 生成，使用自有四足骨架、分區斑點、耳廓與背鬃幾何，原生動作及縮圖重現方式見 docs/remaster/hyena/README.md。SHA256 為 28d326432fcdeea711cf9fad82da691335cc2436cd804c871c62f98b9a506231。無新增第三方下載。
 - 舊版 [Animundo Hyena](https://animundo.app/animals/hyena/) 的 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 署名保留。舊遊戲調整比例、播放動作及趴臥校正後的渲染僅供舊新比較。新模型未沿用該網格。
+
+### 2026-12-26 六座生涯園區照片
+- art/career/story_*.jpg 為本專案實際 Godot 4.7.2 場景輸出，攝影及選景腳本 tools/story_postcards.gd，使用劇情開局的水豚、鹿、長頸鹿、金剛鸚鵡、黑鰭礁鯊及研究建築。場景內現有模型、植栽、建材、字型授權及署名依本檔既有明細，未新增外部下載。照片只用於劇情選擇及對照。重現與限制見 docs/remaster/journeys/README.md。

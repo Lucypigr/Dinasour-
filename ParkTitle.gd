@@ -24,6 +24,14 @@ var confirm_id:=""
 var migration_errors:Array=[]
 var native_picker:FileDialog
 var home_grid:GridContainer
+var challenge_grid:GridContainer
+var journey_layout:BoxContainer
+var summary_row:BoxContainer
+var journey_meta:Label
+var journey_grid:GridContainer
+var journey_details:VBoxContainer
+var selected_story:="story_founder"
+var back:=Button.new()
 
 func _ready():
  migration_errors=SLOTS.migrate()
@@ -49,6 +57,14 @@ func _ready():
  body.add_theme_constant_override("separation",4)
  var brand:=Label.new();brand.text="POND  JOURNAL    /    "+VERSION;brand.add_theme_color_override("font_color",Color("91d4be"));brand.add_theme_font_size_override("font_size",13);body.add_child(brand)
  header.add_theme_font_size_override("font_size",30);header.add_theme_color_override("font_color",Color("fff6da"));body.add_child(header)
+ var title_row:=HBoxContainer.new()
+ body.add_child(title_row)
+ header.reparent(title_row)
+ header.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ back.text="返回"
+ back.custom_minimum_size=Vector2(74,45)
+ back.pressed.connect(home)
+ title_row.add_child(back)
  body.add_child(scroll);scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.scroll_deadzone=12;scroll.add_child(content);content.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  content.add_theme_constant_override("separation",6)
  status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;status.add_theme_color_override("font_color",Color("f1c585"));status.add_theme_font_size_override("font_size",13);body.add_child(status)
@@ -76,6 +92,20 @@ func adapt():
  var bottom:=maxf(8.0,safe.w+8.0)
  var width:=minf(406.0,extent.x*.46) if wide else extent.x-left-right
  var height:=extent.y-top-bottom if wide else minf(extent.y-top-bottom, maxf(350.0,extent.y*.57))
+ var browsing:=page in ["stories","challenge"]
+ if browsing:
+  width=minf(1050,extent.x-left-right)
+  height=extent.y-top-bottom
+  left+=(extent.x-left-right-width)*.5
+ if is_instance_valid(challenge_grid):challenge_grid.columns=3 if width>=755 else 1
+ if is_instance_valid(journey_layout):
+  journey_layout.vertical=width<685
+  if is_instance_valid(summary_row):
+   summary_row.vertical=journey_layout.vertical
+   arrange_record()
+  journey_grid.columns=3 if journey_layout.vertical and width>=330 else 2
+  for tile in journey_grid.get_children():
+   tile.custom_minimum_size.y=72 if extent.y<500 else 84
  panel.position=Vector2(left,top if wide else extent.y-bottom-height)
  panel.size=Vector2(width,height)
  if is_instance_valid(home_grid):home_grid.columns=2 if width>=315 else 1
@@ -89,12 +119,20 @@ func adapt():
 
 func clear(title:String):
  home_grid=null
+ challenge_grid=null
+ journey_layout=null
+ journey_meta=null
+ summary_row=null
+ journey_grid=null
+ journey_details=null
+ back.visible=page in ["stories","challenge"]
  header.tooltip_text=""
  header.text=title
  for node in content.get_children():content.remove_child(node);node.queue_free()
  scroll.scroll_vertical=0
  status.text=""
  confirm_id=""
+ adapt()
 
 func label(text:String,parent:Control=null)->Label:
  if parent==null:parent=content
@@ -130,39 +168,136 @@ func home():
 
 func challenges():
  page="challenge";clear("挑戰模式")
- for kind in ["care","visitor","finance"]:
-  var spec:Dictionary=preload("res://ParkChallenge.gd").SCENARIOS[kind]
-  label("%s｜%d 模擬秒｜起始 %d 元"%[spec.name,int(spec.limit),spec.cash])
-  button("新建 "+spec.name,create_page.bind(kind))
+ challenge_grid=GridContainer.new()
+ challenge_grid.add_theme_constant_override("h_separation",8)
+ content.add_child(challenge_grid)
+ adapt()
+ for key in ["care","visitor","finance"]:
+  var spec:Dictionary=preload("res://ParkChallenge.gd").SCENARIOS[key]
+  var card:=board(challenge_grid)
+  caption(card,spec.name,21,"f9e2ad")
+  caption(card,"%d 模擬秒    ·    起始 %d 元"%[int(spec.limit),spec.cash],15,"a3d8c7")
+  for goal in spec.goals:objective(card,goal)
+  button("新建 "+spec.name,create_page.bind(key),card,true)
  button("園長生涯（劇情）",career_page)
  button("讀取既有挑戰",show_slots)
- button("返回",home)
+
+func board(parent:Control)->VBoxContainer:
+ var frame:=PanelContainer.new()
+ var paper:=StyleBoxFlat.new()
+ paper.bg_color=Color("173e3e")
+ paper.set_corner_radius_all(12)
+ paper.set_content_margin_all(12)
+ frame.add_theme_stylebox_override("panel",paper)
+ frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ parent.add_child(frame)
+ var inner:=VBoxContainer.new()
+ inner.add_theme_constant_override("separation",7)
+ frame.add_child(inner)
+ return inner
+
+func caption(parent:Control,text:String,points:int,tint:String)->Label:
+ var l:=label(text,parent)
+ l.add_theme_font_size_override("font_size",points+maxi(0,root.theme.default_font_size-16))
+ l.add_theme_color_override("font_color",Color(tint))
+ return l
+
+func objective(parent:Control,goal:Array):
+ var line:=HBoxContainer.new()
+ parent.add_child(line)
+ caption(line,goal[1],15,"eff7e7")
+ var count:=Label.new()
+ count.text=str(goal[2])
+ count.add_theme_color_override("font_color",Color("f5ce80"))
+ line.add_child(count)
 
 func career_page():
  page="stories";clear("園長生涯")
- label("六座獨立園區｜無限時｜銅、銀、金逐步完成")
- var slots:=SLOTS.list_slots()
+ journey_layout=BoxContainer.new()
+ journey_layout.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ journey_layout.add_theme_constant_override("separation",12)
+ content.add_child(journey_layout)
+ var index:=VBoxContainer.new()
+ index.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ journey_layout.add_child(index)
+ caption(index,"六座獨立園區   ·   無限時",15,"9fd6c0")
+ journey_grid=GridContainer.new()
+ journey_grid.add_theme_constant_override("h_separation",6)
+ journey_grid.add_theme_constant_override("v_separation",6)
+ index.add_child(journey_grid)
+ journey_details=VBoxContainer.new()
+ journey_details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ journey_details.size_flags_stretch_ratio=1.35
+ journey_layout.add_child(journey_details)
+ var short_names={"story_rescue":"失落園區","story_savanna":"非洲草原"}
  for key in CAREER.STORIES:
   var spec:Dictionary=CAREER.STORIES[key]
-  var best:Dictionary=CAREER.best(key)
-  var card:=VBoxContainer.new();content.add_child(card)
-  var thumb_path:String="res://art/career/"+key+".jpg"
-  if ResourceLoader.exists(thumb_path):
-   var thumb:=TextureRect.new();thumb.texture=load(thumb_path);thumb.custom_minimum_size.y=140
-   thumb.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;thumb.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;card.add_child(thumb)
-  label(spec.name+"｜"+spec.difficulty+"｜"+CAREER.MEDALS[clampi(int(best.get("medal",0)),0,3)],card)
-  label(spec.story,card)
-  var goals:Array[String]=[]
-  for stage in spec.stages:
-   for g in stage:goals.append(g[1])
-  label("委託："+ "、".join(goals),card)
-  if best.has("day"):label("最佳紀錄：第 %d 日／%d 模擬秒"%[best.day,int(best.seconds)],card)
-  button("建立新劇情園區",create_page.bind(key),card,true)
-  for row in slots:
-   if row.get("valid",false) and row.mode==key:
-    button("繼續 "+row.name+"｜第 %d 日"%row.day,slot_detail.bind(row.id),card)
+  var tile:=button(short_names.get(key,spec.name),select_story.bind(key),journey_grid)
+  tile.tooltip_text=spec.name
+  tile.set_meta("story",key)
+  tile.icon=load("res://art/career/"+key+".jpg")
+  tile.expand_icon=true
+  tile.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+  tile.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
+  tile.custom_minimum_size=Vector2(46,84)
+  tile.add_theme_font_size_override("font_size",14)
+  tile.add_theme_constant_override("icon_max_width",96)
+ adapt()
+ select_story(selected_story)
+
+func arrange_record():
+ if not is_instance_valid(journey_meta):return
+ var separator:="   ·   " if summary_row.vertical else "\n"
+ journey_meta.text=journey_meta.get_meta("terms")+separator+journey_meta.get_meta("record")
+
+func select_story(key:String):
+ selected_story=key
+ for tile:Button in journey_grid.get_children():
+  var chosen:bool=tile.get_meta("story")==key
+  var skin:=StyleBoxFlat.new()
+  skin.bg_color=Color("f5d395" if chosen else "204644")
+  skin.set_content_margin_all(5)
+  skin.set_corner_radius_all(9)
+  for state in ["normal","hover","pressed"]:tile.add_theme_stylebox_override(state,skin)
+  for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
+   tile.add_theme_color_override(state,Color("153b37" if chosen else "fff5dc"))
+ for child in journey_details.get_children():
+  journey_details.remove_child(child)
+  child.queue_free()
+ var spec:Dictionary=CAREER.STORIES[key]
+ var best:Dictionary=CAREER.best(key)
+ var card:=board(journey_details)
+ summary_row=BoxContainer.new()
+ summary_row.vertical=journey_layout.vertical
+ summary_row.add_theme_constant_override("separation",9)
+ card.add_child(summary_row)
+ var photo:=TextureRect.new()
+ photo.texture=load("res://art/career/"+key+".jpg")
+ photo.expand_mode=TextureRect.EXPAND_FIT_HEIGHT_PROPORTIONAL
+ photo.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ photo.size_flags_stretch_ratio=1.28
+ photo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+ summary_row.add_child(photo)
+ var details:=VBoxContainer.new()
+ details.alignment=BoxContainer.ALIGNMENT_CENTER
+ details.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ summary_row.add_child(details)
+ caption(details,spec.name,21,"fff0c8")
+ journey_meta=caption(details,"",15,"a6d7bf")
+ journey_meta.set_meta("terms","%s   ·   %d 元"%[spec.difficulty,spec.cash])
+ journey_meta.set_meta("record",CAREER.MEDALS[clampi(int(best.get("medal",0)),0,3)])
+ arrange_record()
+ button("建立新劇情園區",create_page.bind(key),card,true)
+ for row in SLOTS.list_slots():
+  if row.get("valid",false) and row.mode==key:
+   button("繼續 "+row.name+"｜第 %d 日"%row.day,slot_detail.bind(row.id),card)
+ if best.has("day"):caption(card,"最佳紀錄  第 %d 日／%d 模擬秒"%[best.day,int(best.seconds)],15,"f4c780")
+ label(spec.story,card)
+ for stage in spec.stages.size():
   card.add_child(HSeparator.new())
- button("返回",home)
+  caption(card,CAREER.MEDALS[stage+1],16,["e6b289","c4dedc","ffda84"][stage])
+  for goal in spec.stages[stage]:objective(card,goal)
+ scroll.scroll_vertical=0
 
 func create_page(kind:String):
  mode=kind;page="create";clear("新建園區")
@@ -170,7 +305,7 @@ func create_page(kind:String):
  name_edit=LineEdit.new();name_edit.placeholder_text="輸入園區名稱";name_edit.text="我的動物園" if kind=="career" else "我的沙盒" if kind=="sandbox" else SLOTS.NAMES[kind];name_edit.max_length=32;name_edit.custom_minimum_size.y=50;content.add_child(name_edit)
  label("建立獨立存檔，不會覆蓋其他園區。")
  button("開始遊戲",new_park,content,true)
- button("返回",career_page if CAREER.owns(kind) else home)
+ button("返回",career_page if CAREER.owns(kind) else challenges if kind in preload("res://ParkChallenge.gd").SCENARIOS else home)
 
 func new_park():
  var title:=name_edit.text.strip_edges()

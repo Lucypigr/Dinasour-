@@ -25,3 +25,5 @@ godot -s tools/remaster_species.gd -- /tmp/hyena --grounded hyena
 匯入、啟動 120 幀、單執行緒 Web 匯出完成，PCK 44,868,256 → 45,601,172 位元組。以 phase29（619）、remaster（161）、savanna（58）分批檢查 838 項通過，另有斑鬣狗動作 9 項、購買及追蹤 3 項、百科取景 115 種通過。五份縮圖圖集只改動第 10 格（從零起算）。獨立生成 13 種共用骨架動物，GLB 均與工作區位元一致。完整回歸、手機與最終視覺驗收仍待執行。
 
 Playwright 與 Chromium SwiftShader 匯入 Phase 33 demo.pond，以 python3 tools/remaster_web.py 8250 /tmp/web-review --hyena 執行，結束碼 0。[直向 390 × 844](portrait.jpg) 搜尋 hyena，點選動作後畫面顯示飲水。[橫向 844 × 390](landscape.jpg) 左轉、縮小、返回園區正常。這次原想點奔跑，實際點到飲水，跑步只計入原生渲染驗證。
+
+後續生涯選單批次補測。最終單執行緒 Web 透過 `tools/remaster_web.py --title-tour` 從生涯回首頁，觸控百科並輸入 hyena。[直向展開動作及點選奔跑](run.jpg)後，[橫向仍顯示奔跑與原生動作](run-wide.jpg)。這兩張用於確認操作，連續運動另見原生錄影。

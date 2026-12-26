@@ -86,7 +86,8 @@ func draw_buildings():
 		var font:Font=park.landscape.sign_font if is_instance_valid(park.landscape) else null
 		preload("res://ParkArchitecture.gd").draw(park,buildings,pair[2],pair[1],Vector3(3.1,1.15,2.9),0.0,font)
 		var label:=Label3D.new()
-		label.text="RESEARCH" if pair[2]=="lab" else "HATCHERY"
+		if font!=null:label.font=font
+		label.text="研究室" if pair[2]=="lab" else "孵化中心"
 		label.font_size=42
 		label.pixel_size=.007
 		label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
@@ -96,9 +97,9 @@ func draw_buildings():
 
 func update_building_signs():
 	if building_signs.has("lab"):
-		building_signs.lab.text="RESEARCH" if job.is_empty() else "RESEARCH  %ds" % ceili(job.remaining)
+		building_signs.lab.text="研究室" if job.is_empty() else "研究室  %d秒" % ceili(job.remaining)
 	if building_signs.has("hatchery"):
-		building_signs.hatchery.text="HATCHERY"
+		building_signs.hatchery.text="孵化中心"
 
 func start(kind: String,k: String) -> bool:
 	if not lab_built: return fail("請先建研究室")
