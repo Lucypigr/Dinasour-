@@ -45,6 +45,14 @@ func run():
  p.ui.visible=true;p.ux.open_category("habitat");p.habitat_art.category=10;p.habitat_art.target=target;p.habitat_art.update()
  await capture("02-portrait-tool",Vector2i(390,844));await capture("03-landscape-tool",Vector2i(844,390))
  p.exit_habitat();p.ui.visible=false
+ for prop in p.aviary.root.get_children():
+  if not prop.has_meta("aviary_cell"):continue
+  var cell:Vector2i=prop.get_meta("aviary_cell")
+  var top:float=p.construction.grounded(data.cell_world(cell)).y+p.aviary.PROPS[p.aviary.props[cell]][2]
+  var bounds:AABB=prop.transform*prop.get_aabb()
+  if absf(bounds.end.y-top)>.001:
+   push_error("Landing height mismatch "+str(cell))
+   failures+=1
  var selected:String=OS.get_environment("POND_SPECIES_FILTER")
  for k in S.PHASE244:
   if not selected.is_empty() and not selected.split(",").has(k):continue
@@ -66,6 +74,9 @@ func run():
     var s:Dictionary=p.aviary.states.get(uid,{})
     var phase:String=s.get("phase","")
     if phase in ["takeoff","cruise","land","perch"] and not phases.has(phase) and (a.position.y>.75 or phase=="perch"):
+     # A phase transition happens after animation selection on the arrival tick.
+     if phase=="perch" and s.time<.51:continue
+     if phase in ["land","cruise"] and s.time<.17:continue
      phases[phase]=true;follow(a)
      await capture(k+"-"+phase,Vector2i(720,420))
    if not phases.has("cruise"):failures+=1

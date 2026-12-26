@@ -1,0 +1,61 @@
+"""Check actual canopy GLB joints and planted feet at each authored key."""
+import hashlib
+import json
+from pathlib import Path
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+
+def validate(row):
+    raw=Path(row['file']).read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==row['sha256']
+    stop=20+int.from_bytes(raw[12:16],'little')
+    doc=json.loads(raw[20:stop])
+    def read(index):
+        acc=doc['accessors'][index]
+        view=doc['bufferViews'][acc['bufferView']]
+        width=dict(VEC3=3,VEC4=4,MAT4=16)[acc['type']]
+        dtype={5126:'<f4',5121:'u1'}[acc['componentType']]
+        return np.frombuffer(raw,dtype,acc['count']*width,
+            stop+8+view.get('byteOffset',0)+acc.get('byteOffset',0)).reshape(-1,width)
+    mesh=doc['meshes'][0]['primitives'][0]['attributes']
+    pos=read(mesh['POSITION'])
+    joints=read(mesh['JOINTS_0'])
+    weights=read(mesh['WEIGHTS_0'])
+    inv=read(doc['skins'][0]['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
+    nodes=doc['nodes']
+    parent={child:i for i,n in enumerate(nodes) for child in n.get('children',[])}
+    assert len(doc['animations'])==row['animation_count']==16
+    for anim in doc['animations']:
+        clip=anim['name']
+        if clip not in ['idle','walk','eat','rest','perch','glide']:continue
+        paths={(c['target']['node'],c['target']['path']):read(anim['samplers'][c['sampler']]['output'])
+               for c in anim['channels']}
+        y=np.zeros((33,len(pos)))
+        matrices=[]
+        for i in range(len(inv)):
+            m=np.repeat(np.eye(4)[None],33,axis=0)
+            m[:,:3,3]=paths.get((i,'translation'),nodes[i]['translation'])
+            m[:,:3,:3]=Rotation.from_quat(paths[i,'rotation']).as_matrix()
+            if (i,'scale') in paths:m[:,:3,:3]*=paths[i,'scale'][:,None,:]
+            world=matrices[parent[i]]@m if i in parent else m
+            matrices.append(world)
+            v,slot=np.where((joints==i)&(weights>0))
+            coords=(world@inv[i])[:,1]
+            y[:,v]+=(np.einsum('ij,kj->ik',coords[:,:3],pos[v])+coords[:,3:])*weights[v,slot]
+        def low(names):
+            ids=[i for i,n in enumerate(nodes) if n['name'] in names]
+            return y[:,np.isin(joints[:,0],ids)].min(axis=1)
+        foot=low(['footL','footR'])
+        if clip=='glide':
+            assert foot.min()>.01, (row['species'],clip,foot.min())
+        else:
+            assert y.min()>-.002 and abs(foot).max()<.002,(row['species'],clip,y.min(),foot.max())
+        if clip=='eat':
+            assert 0<=low(['head','jaw']).min()<.01
+        print('PASS',row['species'],clip)
+
+
+rows={r['species']:r for r in json.loads(Path('tools/bird_model_stats.json').read_text())}
+for key in ('blue_yellow_macaw','scarlet_macaw','sulphur_cockatoo','african_grey','toco_toucan'):
+    validate(rows[key])

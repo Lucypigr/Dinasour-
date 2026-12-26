@@ -1,6 +1,7 @@
 # 開發日誌
 
 ## 2026-12-26｜V2.0 Remastered 開發紀錄
+- 6e3a894 後重建[四種鸚鵡及巨嘴鳥](remaster/canopy/README.md)，修正設施高度，Godot 五套 1267 項、GLB 30 項通過，重新匯出 Web。未發布。
 - c484d7a 後重排[管理、財務與研究](remaster/office/README.md)，11 套 1229 項通過，Chromium 模擬直橫向已核對管理定位，未發布。
 - 5c036c1 後接入[章魚、水母及三種史前海生動物](remaster/deep/README.md)。修正縮放軌與半透明預覽。20 種海洋動物已有新模型與動畫，分批測試 7 套 582 項通過，Web 重建，未發布。
 - 3137e5b 後更新[兩種海龜](remaster/turtles/README.md)，6 套 795 項通過，已匯出 Web，未發布。

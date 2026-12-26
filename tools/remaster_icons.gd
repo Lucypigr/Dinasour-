@@ -27,12 +27,14 @@ func run():
 	var mammals:bool="--mammals" in OS.get_cmdline_user_args()
 	var turtles:bool="--turtles" in OS.get_cmdline_user_args()
 	var deep:bool="--deep" in OS.get_cmdline_user_args()
-	var reef:bool=deep or turtles or mammals or "--reef" in OS.get_cmdline_user_args() or large
+	var canopy:bool="--canopy" in OS.get_cmdline_user_args()
+	var reef:bool=canopy or deep or turtles or mammals or "--reef" in OS.get_cmdline_user_args() or large
 	var keys:Array=["blue_tang","ocellaris_clownfish","threadfin_butterflyfish","lionfish"] if reef else FRAMES.keys()
 	if large:keys=["whale_shark","blacktip_reef_shark","scalloped_hammerhead","reef_manta"]
 	if mammals:keys=["bottlenose_dolphin","dugong","california_sea_lion","ringed_seal","sea_otter"]
 	if turtles:keys=["green_sea_turtle","hawksbill"]
 	if deep:keys=["giant_pacific_octopus","moon_jelly","mosasaurus","plesiosaurus","ichthyosaurus"]
+	if canopy:keys=Species.PHASE244.slice(0,5)
 	for key in keys:
 		var body:=factory.create_animal_visual(stage,1,key)
 		var player:AnimationPlayer=body.get_meta("animation_player")
@@ -43,9 +45,11 @@ func run():
 		cam.position=focus+(Vector3(7,1,2) if reef else Vector3(4,2,7))
 		if large:cam.position=focus+(Vector3(2,7,3) if key=="reef_manta" else Vector3(6,4,3))*2.
 		if deep:cam.position=focus+(Vector3(1,4,6) if key=="giant_pacific_octopus" else Vector3(7,2,2))*2.
+		if canopy:cam.position=focus+Vector3(2,1,7)
 		if turtles:cam.position=focus+Vector3(4,6,6)
 		cam.look_at(focus)
 		cam.size=Species.DATA[key].length*1.14 if reef else FRAMES[key].y
+		if canopy:cam.size=Species.DATA[key].length*1.31
 		await RenderingServer.frame_post_draw
 		var tile:=root.get_texture().get_image()
 		var bounds:=tile.get_used_rect()
@@ -58,6 +62,7 @@ func run():
 		tiles[Species.THUMB_KEYS.find(key)]=tile
 		body.free()
 	var sheets:Array=["marine","reptile"] if reef else ["species","wetland","bird","marine","reptile"]
+	if canopy:sheets=["bird","marine","reptile"]
 	for name in sheets:
 		var path:=ProjectSettings.globalize_path("res://art/"+name+"_atlas.png")
 		var atlas:=Image.load_from_file(path)

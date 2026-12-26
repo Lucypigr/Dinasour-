@@ -38,6 +38,7 @@ func run():
 	var dorsal:bool="--dorsal" in OS.get_cmdline_user_args()
 	var side:bool="--side" in OS.get_cmdline_user_args()
 	var ground_view:bool="--floor" in OS.get_cmdline_user_args()
+	var flight:bool="--flight" in OS.get_cmdline_user_args()
 	var grounded:bool="--grounded" in OS.get_cmdline_user_args()
 	if grounded:
 		sun.light_energy=.66
@@ -54,7 +55,7 @@ func run():
 		sun.shadow_enabled=true
 	var keys := Species.DATA.keys()
 	if OS.get_cmdline_user_args().size()>1:
-		keys.assign(OS.get_cmdline_user_args().slice(2 if ground_view or grounded or side or dorsal else 1))
+		keys.assign(OS.get_cmdline_user_args().slice(2 if flight or ground_view or grounded or side or dorsal else 1))
 	for key in keys:
 		var body := habitat.create_animal_visual(stage,1,key)
 		var player: AnimationPlayer = body.get_meta("animation_player")
@@ -77,6 +78,11 @@ func run():
 		var clips := ["idle","walk","eat","rest"]
 		if Species.MARINE.has(key):
 			clips = ["idle","swim","water_forage","drift"]
+		if flight:
+			clips=["perch","takeoff","flap","glide","land","court","nest"]
+			cam.position=focus+Vector3(.92,.42,.55)*maxf(4,length*2)
+			cam.look_at(focus)
+			cam.size=maxf(length*1.25,Species.FLIGHT[key][0]*1.25)
 		if grounded:clips.append("run")
 		if ground_view:clips=["rest"]
 		for clip in clips:

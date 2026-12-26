@@ -63,3 +63,4 @@ Chromium 軟體渲染與觸控模擬。[首頁](capybara/web/webfinaltitle.png) 
 
 - 2026-12-26 [章魚、水母及史前海生動物](deep/README.md) 已初測。20 種海洋動物各有 17 個動作，待完整群游、不同深度與實機驗證。
 - 2026-12-26 [管理、財務、研究](office/README.md) 分頁與搜尋，Web 管理點選和旋轉。
+- 2026-12-26 [四種鸚鵡與巨嘴鳥](canopy/README.md) 鳥園模型、動作對照及平台頂面修正。

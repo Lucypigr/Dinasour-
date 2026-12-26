@@ -590,7 +590,11 @@ func draw():
   var ext:=Vector3(1.6,.24,1.25) if k in ["high_walk","ptero_platform","high_nest","branch_platform"] else Vector3(1.35,.33,.76)
   if k in ["nest_box","parrot_puzzle","ground_nest","bird_bath"]:ext=Vector3(.86,.6,.82)
   if k=="ptero_ledge":ext=Vector3(1.55,2.5,1.5)
-  ART.add(root,def[3],pos+Vector3.UP*(h-ext.y*.5 if h>ext.y else 0),ext)
+  # ParkFormalArt places the bottom of the mesh at its anchor. The flight
+  # controller lands on PROPS[k][2], which is the upper surface.
+  ext.y=minf(ext.y,h)
+  var prop:=ART.add(root,def[3],pos+Vector3.UP*(h-ext.y),ext)
+  if prop!=null:prop.set_meta("aviary_cell",c)
   if k=="high_walk":
    for s in [-1,1]:bar(wood,pos+Vector3(s*.8,h+.4,0),Vector3(.065,.12,1.8))
    for d:Vector2i in park.habitats.DIRECTIONS:

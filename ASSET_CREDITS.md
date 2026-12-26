@@ -271,3 +271,7 @@ Project originals by Pond Journal. art/species/giant_pacific_octopus.glb has eig
 ## Office navigation · 2026-12-26
 
 Six original SVG paths for habitat, visitors, breeding, population, conservation and weather in ParkUI.gd, rasterized at runtime by the existing icon loader. Pond Journal project artwork. No external assets. Management and research cards use the existing ParkSpecies thumbnail atlas.
+
+## Canopy birds · 2026-12-26
+
+Pond Journal originals. The blue_yellow_macaw, scarlet_macaw, sulphur_cockatoo, african_grey and toco_toucan GLBs in art/species replace the corresponding Blender originals. Body profiles, feather layout, face patterns, beaks, weights and all sixteen motion tracks are authored in tools/remaster_canopy.py using the local savanna_rig writer. No external asset input or paid service. See docs/remaster/canopy/README.md for generation and Godot atlas commands, tools/bird_model_stats.json for SHA-256 and geometry. Bird, marine and reptile sheets share the same five updated cells. Aviary support models retain their existing sources.

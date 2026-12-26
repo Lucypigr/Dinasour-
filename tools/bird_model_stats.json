@@ -1,11 +1,11 @@
 [
   {
     "species": "blue_yellow_macaw",
-    "triangles": 1666,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 457124,
-    "gltf_materials": 5,
+    "triangles": 9644,
+    "materials": 1,
+    "bones": 14,
+    "bytes": 878832,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -24,24 +24,24 @@
       "land",
       "perch"
     ],
-    "sha256": "435c866b394b5aece7e1f5ee5aeedd5e60b0df1ed4e8735870cb4c91e8fcee63",
+    "sha256": "d8e7ef8ee6fa178af19f78b6f856145a2d4316ecd30fc8a46cde1f3cdaed6297",
     "bounds_m": [
-      2.24,
-      1.1657,
-      2.0115
+      1.2819,
+      0.4104,
+      0.8839
     ],
     "file": "art/species/blue_yellow_macaw.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_canopy.py",
     "animation_count": 16
   },
   {
     "species": "scarlet_macaw",
-    "triangles": 1666,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 459352,
-    "gltf_materials": 7,
+    "triangles": 9644,
+    "materials": 1,
+    "bones": 14,
+    "bytes": 836592,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -60,24 +60,24 @@
       "land",
       "perch"
     ],
-    "sha256": "0e47e5b21c2e858a21bd9b525bddb096e423024e4d860a1b5795c5e61b0d06c7",
+    "sha256": "8797721633c20b514139f089daed9f2a2134719bd77d762879eaac0fb44377cd",
     "bounds_m": [
-      2.36,
-      1.2338,
-      2.1728
+      1.2799,
+      0.4104,
+      0.9188
     ],
     "file": "art/species/scarlet_macaw.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_canopy.py",
     "animation_count": 16
   },
   {
     "species": "sulphur_cockatoo",
-    "triangles": 1696,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 461952,
-    "gltf_materials": 6,
+    "triangles": 10572,
+    "materials": 1,
+    "bones": 14,
+    "bytes": 870632,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -96,24 +96,24 @@
       "land",
       "perch"
     ],
-    "sha256": "74c89eeca2f46e43eddea940fce50ba052a972c9d20b6381d9e749f83962a63b",
+    "sha256": "b51cb2b42b71f65c837510dbd1b41a62bf4521e4b8af8e50221e9187ad3985b2",
     "bounds_m": [
-      1.86,
-      1.2966,
-      1.4418
+      1.4199,
+      0.4361,
+      0.6529
     ],
     "file": "art/species/sulphur_cockatoo.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_canopy.py",
     "animation_count": 16
   },
   {
     "species": "african_grey",
-    "triangles": 1666,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 458300,
-    "gltf_materials": 6,
+    "triangles": 9644,
+    "materials": 1,
+    "bones": 14,
+    "bytes": 825752,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -132,24 +132,24 @@
       "land",
       "perch"
     ],
-    "sha256": "b2bb107db0a14775a79d472952529a2bbfc8f64b415e4baf4764d07044d60752",
+    "sha256": "a18c93f1d305f3ad681a897a1792fac3b59287bc75b224bd3e6f75ab6ae9348a",
     "bounds_m": [
-      1.62,
-      1.0638,
-      1.3223
+      1.6118,
+      0.4104,
+      0.576
     ],
     "file": "art/species/african_grey.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_canopy.py",
     "animation_count": 16
   },
   {
     "species": "toco_toucan",
-    "triangles": 1550,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 446904,
-    "gltf_materials": 5,
+    "triangles": 9284,
+    "materials": 1,
+    "bones": 14,
+    "bytes": 760584,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -168,15 +168,15 @@
       "land",
       "perch"
     ],
-    "sha256": "abf8040bcb7e7cc3388ff7b6a3bfe65d27654e9641e4f3d652a127a82234fff2",
+    "sha256": "a92883edb31e8c45aedbc335fc50126cd046d0ebc12e69fa7379a289c6a86520",
     "bounds_m": [
-      2,
-      1.1781,
-      1.9511
+      0.8939,
+      0.4104,
+      0.8499
     ],
     "file": "art/species/toco_toucan.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_canopy.py",
     "animation_count": 16
   },
   {
