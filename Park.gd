@@ -239,7 +239,12 @@ func _ready():
 	construction_view.show_food(habitat_food,habitat_meat)
 	construction_view.show_facilities(welfare.facilities)
 	# The original pond already supplies water; add a visible resting bed.
-	shape(self,Vector3(-3.2,0.065,-0.8),Vector3(1.25,0.13,1.15),"d1b981")
+	var starter_bed:=MeshInstance3D.new()
+	starter_bed.name="StarterBedding"
+	starter_bed.mesh=construction_view.rest_group.multimesh.mesh
+	starter_bed.position=Vector3(-3.2,.065,-.8)
+	starter_bed.scale=Vector3(1.25,.13,1.15)
+	add_child(starter_bed)
 	if site >= 0:
 		info = "補料後觀察水豚。"
 	build_ui()

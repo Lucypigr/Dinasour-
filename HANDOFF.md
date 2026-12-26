@@ -9,6 +9,7 @@
 - remaster-v2 自 Phase 33 1d89872 建立，main 2c41e0a 未變。保留 V1.6 標籤。強制 Instant 與省 Token 皆關閉，額外支出 NT$0。
 - [畫面、測量方法與交通證據](docs/remaster/README.md)，[逐項待驗收](docs/remaster/acceptance.md)。完成首次 115 種動作影格採樣與部分修復。尚非全遊戲半寫實成品。
 - 先執行 Godot 4.7.2 匯入。使用隔離 XDG_DATA_HOME 執行 godot --headless -s tests/remaster.gd、tests/phase*.gd 逐套及 Web 匯出。開發期間的回歸覆蓋不同修改時間點，發布前重跑最終版本。
+- e2dd926 後重建水豚網格、毛色與圖集，修正休息及觸地，改用編織草墊。重建指令見 ASSET_CREDITS.md，驗證見 docs/remaster/capybara。動作仍需確認肩腿、水平滑步與轉場。
 - 下一步按清單處理模型重製、動態複驗、場景與完整 UI，補實機與長期存活園區測試。保留全部玩法、容量、舊檔及交通。不合併、不提前下一功能階段。
 
 ## Phase 33｜V1.6 園區交通（2026-12-18）— 候選，未發布

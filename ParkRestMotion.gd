@@ -7,6 +7,16 @@ const REST = ["tufted_capuchin","cheetah","cape_buffalo","tree_kangaroo","eurasi
 	"green_iguana","amazon_milk_frog","white_lipped_tree_frog"]
 const FISH = ["blacktip_reef_shark","scalloped_hammerhead","blue_tang","lionfish","threadfin_butterflyfish"]
 static var loops := {}
+# Measured at 24 phases in the Compatibility renderer, divided by model scale.
+# Only lift penetrations during gallop to preserve the aerial phase.
+const CONTACT = {
+	"idle":[-0.0058, -0.0068, -0.00833, -0.00973, -0.01087, -0.01147, -0.0112, -0.01087, -0.0106, -0.01033, -0.0094, -0.00787, -0.0062, -0.00453, -0.00293, -0.00153, -0.00053, -0.0002, -0.00053, -0.0008, -0.00107, -0.0014, -0.0026, -0.00413],
+	"walk":[-0.0058, -0.0052, -0.00293, 0.00033, 7e-05, -0.00187, -0.00367, -0.0038, -0.0028, -0.00067, 0.00053, -0.00093, -0.0044, -0.00447, -0.00087, 0.00053, -0.0008, -0.00287, -0.00387, -0.0036, -0.00187, 0.00013, 0.00027, -0.00307],
+	"eat":[0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967, 0.01967],
+	"rest":[-0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064, -0.0064],
+	"run":[0.0, 0.0, 0.00547, 0.0146, 0.00967, 0.00493, 0.00107, 0.0, 0.001, 0.00447, 0.00807, 0.01467, 0.00647, 0.0, 0.00507, 0.0048, 0.0, 0.0, 0.0, 0.0, 0.0, 0.00013, 0.0058, 0.00333],
+}
+static var grounded := {}
 
 static func install(model:Node3D, player:AnimationPlayer, species:String, sources:Dictionary):
 	var aquatic := species in FISH
@@ -23,10 +33,14 @@ static func install(model:Node3D, player:AnimationPlayer, species:String, source
 			if skeletons.is_empty():
 				return
 			var rig:Skeleton3D = skeletons[0]
-			loops[species] = make_loop(rig,player,base,aquatic)
+			var pose := capybara_pose(rig,player,base) if species=="capybara" else base
+			loops[species] = make_loop(rig,player,pose,aquatic)
 		lib.remove_animation(clip)
 		lib.add_animation(clip,loops[species])
 	sources[clip] = "derived foraging stroke" if aquatic else "derived resting gesture"
+	if species=="capybara":
+		ground_caps(player,lib,model)
+
 
 static func make_loop(rig:Skeleton3D, player:AnimationPlayer, base:Animation, aquatic:bool)->Animation:
 	var anim:Animation = base.duplicate()
@@ -66,3 +80,52 @@ static func make_loop(rig:Skeleton3D, player:AnimationPlayer, base:Animation, aq
 			anim.rotation_track_insert_key(track,time,(q*Quaternion((inv*axis).normalized(),angle)).normalized())
 	anim.loop_mode = Animation.LOOP_LINEAR
 	return anim
+
+# The old sleeping root sank 23 cm, deeper than the new belly clearance.
+# Keep the folded legs, but limit the turn so the jaw clears the shoulder.
+static func capybara_pose(rig:Skeleton3D,player:AnimationPlayer,base:Animation)->Animation:
+	var pose:Animation = base.duplicate()
+	var upright := player.get_animation("idle")
+	var path := str(player.get_node(player.root_node).get_path_to(rig))
+	for bone in ["root","head","leg_f_l","leg_f_r","leg_b_l","leg_b_r"]:
+		var target := NodePath(path+":"+bone)
+		var kind := Animation.TYPE_POSITION_3D if bone=="root" else Animation.TYPE_ROTATION_3D
+		var t := pose.find_track(target,kind)
+		var ref := upright.find_track(target,kind)
+		if t<0 or ref<0:
+			continue
+		for i in pose.track_get_key_count(t):
+			if bone=="root":
+				var origin:Vector3 = pose.track_get_key_value(t,i)
+				origin.y = -.098
+				pose.track_set_key_value(t,i,origin)
+			else:
+				var rest:Quaternion = pose.track_get_key_value(t,i)
+				var neutral := upright.rotation_track_interpolate(ref,0.0)
+				var blend := .23 if bone=="head" else .80 if bone.begins_with("leg_f") else .84
+				pose.track_set_key_value(t,i,neutral.slerp(rest,blend))
+	return pose
+
+static func ground_caps(player:AnimationPlayer,lib:AnimationLibrary,model:Node3D):
+	var rig:Skeleton3D = model.find_children("*","Skeleton3D",true,false)[0]
+	var target := NodePath(str(player.get_node(player.root_node).get_path_to(rig))+":root")
+	for clip in CONTACT:
+		var source := lib.get_animation(clip)
+		if source == grounded.get(clip):
+			continue
+		if not grounded.has(clip):
+			var t := source.find_track(target,Animation.TYPE_POSITION_3D)
+			if t<0:
+				continue
+			var anim:Animation = source.duplicate()
+			for i in range(anim.track_get_key_count(t)-1,-1,-1):
+				anim.track_remove_key(t,i)
+			var offsets:Array = CONTACT[clip]
+			for i in offsets.size()+1:
+				var time := source.length*i/offsets.size()
+				var v := source.position_track_interpolate(t,time if i<offsets.size() else 0.0)
+				v.y += offsets[i%offsets.size()]
+				anim.position_track_insert_key(t,time,v)
+			grounded[clip] = anim
+		lib.remove_animation(clip)
+		lib.add_animation(clip,grounded[clip])

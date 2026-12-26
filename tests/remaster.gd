@@ -25,6 +25,8 @@ func run():
 	root.add_child(park)
 	park.guide.dismiss()
 	park.set_speed(0)
+	var starter = park.get_node_or_null("StarterBedding")
+	check(starter!=null and starter.mesh is ArrayMesh and starter.mesh==park.construction_view.rest_group.multimesh.mesh,"starter and buildable beds share woven surface")
 	var t = park.transport
 	check(t.routes.size()==4 and t.visual.size()==4,"restore all four services")
 	check(t.geometry.get_child_count()==t.routes.size()+t.visual.size(),"one stationary batch per route")

@@ -2,7 +2,8 @@
 Capybara by Animundo (animundo.app), CC BY 4.0.
 - Model: https://animundo.app/animals/capybara/
 - License: https://creativecommons.org/licenses/by/4.0/
-- Local file: art/capybara.glb. Original rig, vertex colours, and animations. Both animals instance the original GLB with runtime scale, orientation and animation transitions.
+- Local file: art/capybara.glb. V2 development skin by the Pond Journal project. Replaced the mesh, colors, UVs and skin weights. Retained the Animundo skeleton, inverse bind matrices and animation tracks. Runtime rest gesture and coat shader are project additions.
+- Rebuild from the V1.6 GLB (commit 1d89872) with Python 3 + NumPy via `python tools/remaster_capybara.py`, then `blender -b -t 2 --python tools/remaster_thumbnails.py` (4.3.2). Updates only tile 2 of the five species atlases. New geometry for woven rush beds in ParkBedding.gd is original to this project.
 - Noto Sans CJK TC is subset for the Traditional Chinese interface. See FontLicense.txt.
 
 ## Species market models (Phase 10)

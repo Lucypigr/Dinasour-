@@ -1,0 +1,63 @@
+"""Capture an isolated Phase 33 import and train fare change for manual review.
+
+Serve the single-threaded export at localhost. Example:
+python tools/remaster_web.py 8154 /tmp/pond-captures
+Requires Playwright and Chromium. Coordinates correspond to the remaster-v2 HUD.
+"""
+import argparse
+from pathlib import Path
+from shutil import which
+
+from playwright.sync_api import sync_playwright
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("port", type=int)
+parser.add_argument("output", type=Path)
+args = parser.parse_args()
+args.output.mkdir(parents=True, exist_ok=True)
+demo = Path(__file__).resolve().parents[1] / "docs/phase33/demo.pond"
+errors = []
+
+
+def capture(name, delay=1400):
+    page.wait_for_timeout(delay)
+    page.screenshot(path=args.output / (name + ".png"), timeout=90000)
+    print(name, flush=True)
+
+
+def tap(x, y, name, delay=1400):
+    page.touchscreen.tap(x, y)
+    capture(name, delay)
+
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(
+        executable_path=which("chromium"),
+        args=["--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+              "--disable-dev-shm-usage"])
+    page = browser.new_page(viewport=dict(width=844, height=390),
+                            has_touch=True, is_mobile=True)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+    page.on("filechooser", lambda chooser: chooser.set_files(demo))
+    page.goto(f"http://127.0.0.1:{args.port}/", wait_until="domcontentloaded")
+    capture("webfinaltitle", 9000)
+    tap(154, 112, "slots2")
+    tap(173, 145, "import2")
+    page.touchscreen.tap(180, 306)
+    page.wait_for_timeout(3200)
+    page.set_viewport_size(dict(width=390, height=844))
+    capture("select2", 2100)
+    tap(162, 783, "transferred2")
+    tap(172, 550, "inside2", 6000)
+    page.touchscreen.tap(35, 746)
+    page.wait_for_timeout(1900)
+    tap(58, 804, "construction2", 2400)
+    page.set_viewport_size(dict(width=844, height=390))
+    capture("construction3", 2500)
+    tap(403, 347, "transport2")
+    tap(327, 132, "fare2")
+    tap(140, 36, "return2")
+    browser.close()
+if errors:
+    raise SystemExit("\n".join(errors))

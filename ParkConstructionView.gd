@@ -48,6 +48,7 @@ func _ready():
 	landscape_rocks.multimesh.mesh=ART.mesh("world/rock_smallA")
 	landscape_shrubs.multimesh.mesh=ART.mesh("world/plant_bushSmall")
 	rest_group = batch(Color("d1b981"))
+	rest_group.multimesh.mesh=preload("res://ParkBedding.gd").build()
 	cursor = MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.32,0.22,0.32)
