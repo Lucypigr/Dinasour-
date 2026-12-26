@@ -6,7 +6,7 @@
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
 ## V2.0 Remastered 開發中｜2026-12-26
-- V1.6.2 候選以 b7273b7 為基準。點動物進追蹤，底列重置、個體與百科。首頁百科改用 ParkLibrary.tscn，園區按進度分段初始化。重現程式為 tools/view_walk.gd 及 tools/view_bench.gd，須指定獨立 XDG_DATA_HOME。待核對整體回歸、Web 和發布。其餘重製工作維持暫停。
+- [V1.6.2 自由觀賞與載入](docs/view/README.md) 已交付。程式 4925d50 已合併 main 並發布。園區點動物直接跟拍，首頁百科使用 ParkLibrary.tscn。重現用 tools/view_walk.gd 及 tools/view_bench.gd，須指定獨立 XDG_DATA_HOME。候選、main 各 59 組通過，已核對正式站封包及 Chromium 操作。iPhone 實機和大型存檔表現未驗。此範圍結束，舊待辦不自動接續。
 - 調整範圍。以 b20c7f6 為基準的 [V1.6.1 園區與操作介面](docs/remaster/park/README.md) 為本次唯一交付範圍。停下逐種建模，不接續早期手記列出的其餘 53 種。保留既有動物、存檔、經營與交通。4a8f949 已快轉合併 main，候選與 main 的 58 組 phase 皆通過，Pages 已發布並核對 1.6.1 封包及直橫向 Chromium 觸控。效能數據及重現方式見上方連結。iPhone 實機未驗。本次工作到此為止，以下舊待辦暫停。
 - eec4668 後修復[最大字級與長名稱](docs/remaster/journeys/README.md)，獨立資料夾跑 tools/check_journey_slots.gd，匯出前切回正常資料目錄。62／115 種初版。接續鹿、駝鹿、黑斑羚、湯氏瞪羚，記得更新救援劇情照片。長名稱手機手勢、整體回歸及真機仍待驗。未發布。
 - c5a3b2e 後更新[六劇情及三挑戰](docs/remaster/journeys/README.md)。新增 tools/check_journeys.gd，重拍預覽用 tools/story_postcards.gd。Chromium 已從生涯返回百科選中斑鬣狗奔跑。62／115 種初版，接續鹿等 53 種並更新失落園區縮圖。多存檔、長名稱、全回歸及 iPhone 待驗。未發布。
