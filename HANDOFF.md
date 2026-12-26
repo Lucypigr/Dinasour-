@@ -7,7 +7,7 @@
 
 ## V1.6.3 林伯陪伴教學｜2026-12-27
 - 基準 42b6f73。新建動物園 → 一起去。ParkGuide / ParkMentor / ParkLin 負責引導，進度沿用 ParkTutorial v2，沒有新經濟或存檔規則。
-- 在空白 XDG_DATA_HOME 執行 godot --headless -s tools/mentor_walk.gd -- /tmp/lin tall 或 wide。移除 --headless 並加 --fixed-fps 20 可留畫面。phase61 驗提醒和重播。待候選回歸、正式站與日誌核對，iPhone 實機未驗。僅限教學。
+- 在空白 XDG_DATA_HOME 執行 godot --headless -s tools/mentor_walk.gd -- /tmp/lin tall 或 wide。移除 --headless 並加 --fixed-fps 20 可留畫面。phase61 驗提醒和重播。[驗收與重現](docs/mentor/README.md) 完成。86887a7 已合併 main、發布並核對正式封包 pond-285623cd9b74。候選、main 各 60 組通過。Chromium 已驗換向和拖曳，iPhone 實機未驗。本次僅限教學，完成即停止。
 
 ## V2.0 Remastered 開發中｜2026-12-26
 - [V1.6.2 自由觀賞與載入](docs/view/README.md) 已交付。程式 4925d50 已合併 main 並發布。園區點動物直接跟拍，首頁百科使用 ParkLibrary.tscn。重現用 tools/view_walk.gd 及 tools/view_bench.gd，須指定獨立 XDG_DATA_HOME。候選、main 各 59 組通過，已核對正式站封包及 Chromium 操作。iPhone 實機和大型存檔表現未驗。此範圍結束，舊待辦不自動接續。
