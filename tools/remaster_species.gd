@@ -35,9 +35,20 @@ func run():
 	cam.current = true
 	var report := FileAccess.open(out.path_join("clips.csv"),FileAccess.WRITE)
 	report.store_csv_line(["species","clip","source","duration_s","frames","visual_review"])
+	var ground_view:bool="--floor" in OS.get_cmdline_user_args()
+	if ground_view:
+		var floor_plane:=MeshInstance3D.new()
+		var surface:=PlaneMesh.new()
+		surface.size=Vector2(80,80)
+		floor_plane.mesh=surface
+		var mat:=StandardMaterial3D.new()
+		mat.albedo_color=Color("8b9d80")
+		floor_plane.material_override=mat
+		stage.add_child(floor_plane)
+		sun.shadow_enabled=true
 	var keys := Species.DATA.keys()
 	if OS.get_cmdline_user_args().size()>1:
-		keys.assign(OS.get_cmdline_user_args().slice(1))
+		keys.assign(OS.get_cmdline_user_args().slice(2 if ground_view else 1))
 	for key in keys:
 		var body := habitat.create_animal_visual(stage,1,key)
 		var player: AnimationPlayer = body.get_meta("animation_player")
@@ -51,6 +62,7 @@ func run():
 		var clips := ["idle","walk","eat","rest"]
 		if Species.MARINE.has(key):
 			clips = ["idle","swim","water_forage","drift"]
+		if ground_view:clips=["rest"]
 		for clip in clips:
 			if not player.has_animation(clip):
 				push_error(str(key," missing ",clip))

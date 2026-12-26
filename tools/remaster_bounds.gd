@@ -3,6 +3,7 @@ extends SceneTree
 ## each animal's origin. Flight and water data are not floor-contact claims.
 const Species=preload("res://ParkSpecies.gd")
 const N=12
+const RestFit=preload("res://ParkRestFit.gd")
 
 func _initialize():
 	call_deferred("run")
@@ -25,8 +26,12 @@ func run():
 	stage.add_child(camera)
 	camera.position=Vector3(0,1,9)
 	camera.look_at(Vector3.UP)
+	var verify:=args.size()>1 and args[1]=="--check-rest"
+	var samples:=24 if verify else N
+	var failed:=false
 	var keys:=Species.DATA.keys()
-	if args.size()>1:keys.assign(args.slice(1))
+	if verify:keys.assign(RestFit.Y.keys())
+	elif args.size()>1:keys.assign(args.slice(1))
 	for key in keys:
 		var body:Node3D=factory.create_animal_visual(stage,1,key)
 		var player:AnimationPlayer=body.get_meta("animation_player")
@@ -36,14 +41,15 @@ func run():
 		var domain:="marine" if aquatic else "aviary" if Species.FLIGHT.has(key) else "other"
 		var clips:=["idle","swim","water_forage","drift"] if aquatic else ["idle","walk","eat","rest"]
 		player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		if verify:clips=["rest"]
 		for clip in clips:
 			var low:Array[float]=[]
 			var top:float=-INF
 			var vertices:=0
 			player.play(clip,0)
 			player.advance(0)
-			for i in N:
-				player.seek(player.current_animation_length*i/N,true)
+			for i in samples:
+				player.seek(player.current_animation_length*i/samples,true)
 				await RenderingServer.frame_post_draw
 				var floor_y:=INF
 				vertices=0
@@ -64,7 +70,11 @@ func run():
 					quit(4)
 					return
 				low.append(snappedf(floor_y,.0001))
-			report.store_csv_line([key,Species.DATA[key].name,clip,domain,str(low.min()),str(low.max()),str(snappedf(top,.0001)),str(vertices),str(N),str(low)])
+			if verify:
+				var grounded:=absf(low.min())<=.002 and absf(low.max())<=.002
+				print("PASS " if grounded else "FAIL ",key," rest ",low.min()," .. ",low.max())
+				failed=failed or not grounded
+			report.store_csv_line([key,Species.DATA[key].name,clip,domain,str(low.min()),str(low.max()),str(snappedf(top,.0001)),str(vertices),str(samples),str(low)])
 		report.flush()
 		body.queue_free()
 		await process_frame
@@ -72,4 +82,4 @@ func run():
 		child.free()
 	factory.free()
 	report.close()
-	quit()
+	quit(1 if failed else 0)

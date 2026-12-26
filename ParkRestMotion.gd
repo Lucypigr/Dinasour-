@@ -1,11 +1,12 @@
 extends RefCounted
 ## Rigs with a single visible pose across all 12 samples in the V1.6 audit.
-## Preserve the imported stance and root. Animate the head and ears in local space.
+## Keep the source animation intact and work on shared copies of each pose.
 const REST = ["tufted_capuchin","cheetah","cape_buffalo","tree_kangaroo","eurasian_lynx",
 	"cassowary","thomson_gazelle","hippo","capybara","lion","giraffe","zebra","jaguar",
 	"tapir","moose","wildebeest","impala","warthog","leopard","hyena","ostrich",
 	"green_iguana","amazon_milk_frog","white_lipped_tree_frog"]
 const FISH = ["blacktip_reef_shark","scalloped_hammerhead","blue_tang","lionfish","threadfin_butterflyfish"]
+const Fit=preload("res://ParkRestFit.gd")
 static var loops := {}
 # Measured at 24 phases in the Compatibility renderer, divided by model scale.
 # Only lift penetrations during gallop to preserve the aerial phase.
@@ -20,13 +21,16 @@ static var grounded := {}
 
 static func install(model:Node3D, player:AnimationPlayer, species:String, sources:Dictionary):
 	var aquatic := species in FISH
-	if not aquatic and species not in REST:
+	if not aquatic and species not in REST and not Fit.Y.has(species):
 		return
 	var clip := "water_forage" if aquatic else "rest"
 	var lib := player.get_animation_library("")
 	if not lib.has_animation(clip):
 		return
 	var base := lib.get_animation(clip)
+	if species=="capybara" and base==grounded.get("rest"):
+		sources[clip]="derived resting gesture"
+		return
 	if loops.get(species) != base:
 		if not loops.has(species):
 			var skeletons := model.find_children("*","Skeleton3D",true,false)
@@ -34,10 +38,14 @@ static func install(model:Node3D, player:AnimationPlayer, species:String, source
 				return
 			var rig:Skeleton3D = skeletons[0]
 			var pose := capybara_pose(rig,player,base) if species=="capybara" else base
-			loops[species] = make_loop(rig,player,pose,aquatic)
+			var loop:Animation=make_loop(rig,player,pose,aquatic) if aquatic or species in REST else pose.duplicate()
+			if Fit.Y.has(species):
+				align_rest(model,rig,player,loop,Fit.Y[species])
+			loops[species]=loop
 		lib.remove_animation(clip)
 		lib.add_animation(clip,loops[species])
-	sources[clip] = "derived foraging stroke" if aquatic else "derived resting gesture"
+	if aquatic or species in REST:
+		sources[clip] = "derived foraging stroke" if aquatic else "derived resting gesture"
 	if species=="capybara":
 		ground_caps(player,lib,model)
 
@@ -129,3 +137,25 @@ static func ground_caps(player:AnimationPlayer,lib:AnimationLibrary,model:Node3D
 			grounded[clip] = anim
 		lib.remove_animation(clip)
 		lib.add_animation(clip,grounded[clip])
+
+# The motion model is also used for climbing, swimming and age scaling. Only
+# change the root translation on the rest clip, in the rig's own coordinates.
+static func align_rest(model:Node3D,rig:Skeleton3D,player:AnimationPlayer,anim:Animation,lift:float):
+	var roots:=rig.get_parentless_bones()
+	if roots.size()!=1:return
+	var bone:=roots[0]
+	var path:=NodePath(str(player.get_node(player.root_node).get_path_to(rig))+":"+rig.get_bone_name(bone))
+	var t:=anim.find_track(path,Animation.TYPE_POSITION_3D)
+	if t<0:
+		t=anim.add_track(Animation.TYPE_POSITION_3D)
+		anim.track_set_path(t,path)
+		anim.position_track_insert_key(t,0,rig.get_bone_rest(bone).origin)
+	var basis:=Basis.IDENTITY
+	var node:Node=rig
+	while node!=model.get_parent():
+		if node is Node3D:basis=node.transform.basis*basis
+		node=node.get_parent()
+	var offset:=basis.inverse()*(Vector3.UP*lift)
+	for i in anim.track_get_key_count(t):
+		var pos:Vector3=anim.track_get_key_value(t,i)
+		anim.track_set_key_value(t,i,pos+offset)
