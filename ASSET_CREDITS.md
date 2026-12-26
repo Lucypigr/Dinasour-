@@ -275,3 +275,7 @@ Six original SVG paths for habitat, visitors, breeding, population, conservation
 ## Canopy birds · 2026-12-26
 
 Pond Journal originals. The blue_yellow_macaw, scarlet_macaw, sulphur_cockatoo, african_grey and toco_toucan GLBs in art/species replace the corresponding Blender originals. Body profiles, feather layout, face patterns, beaks, weights and all sixteen motion tracks are authored in tools/remaster_canopy.py using the local savanna_rig writer. No external asset input or paid service. See docs/remaster/canopy/README.md for generation and Godot atlas commands, tools/bird_model_stats.json for SHA-256 and geometry. Bird, marine and reptile sheets share the same five updated cells. Aviary support models retain their existing sources.
+
+## Courtship and raptors · 2026-12-26
+
+Pond Journal original artwork in art/species/{indian_peafowl,bald_eagle,snowy_owl,barn_owl}.glb and art/peahen.png. Regenerate with tools/remaster_plumage.py, which uses tools/remaster_canopy.py and tools/savanna_rig.py. Female and juvenile plumage is a separate albedo texture mapped onto the same body UVs. The adult male train is a separate skinned mesh. No paid services, external images or third-party models. The five earlier canopy birds also received new drink, forage and nest tracks. Their original V2 rig source remains tools/remaster_canopy.py. Updated file digests in tools/bird_model_stats.json. See docs/remaster/plumage/README.md for import, thumbnail generation and reproduction. The earlier Blender model credits remain for prior versions.

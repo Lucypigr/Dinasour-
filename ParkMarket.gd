@@ -132,6 +132,7 @@ func build_ui():
 	preview_root.add_child(preview_camera)
 	preview_camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	preview_camera.current=true
+	preview_view.size_changed.connect(frame_preview)
 	preview_water=preload("res://ParkCatalogWater.gd").attach(preview_camera)
 	preview_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	preview_caption.add_theme_font_size_override("font_size",14)
@@ -158,17 +159,15 @@ func update_preview():
 	preview_key=species
 	reveal_selection()
 	var p: Dictionary=SPECIES[species]
-	var h: float=maxf(.012 if CATALOG.EXHIBIT.has(species) else .48,float(preview_model.get_meta("focus_height",.48)))
-	var swimmer:bool=CATALOG.MARINE.has(species)
-	preview_water.visible=swimmer
-	if swimmer:h=preview_model.get_meta("focus_height")
-	var focus:=Vector3(0,h,0)
-	var view:=preload("res://ParkCatalogWater.gd").angle(species)
-	var direction:=Vector3(cos(view.x)*cos(view.y),sin(view.y),sin(view.x)*cos(view.y))
-	preview_camera.position=focus+(direction*8.5 if swimmer else Vector3(5,2.1,5))
-	preview_camera.look_at(focus)
-	preview_camera.size=maxf(p.length*.85,h*2.65)
+	preview_water.visible=CATALOG.MARINE.has(species)
+	frame_preview()
 	preview_caption.text="%s  ·  %s  ·  %s"%[p.name,preload("res://ParkSpecies.gd").diet_label(species),"卵生" if p.mode=="egg" else "胎生"]
+
+func frame_preview():
+	if not is_instance_valid(preview_model) or not preview_camera.is_inside_tree():return
+	var view:=preload("res://ParkCatalogWater.gd").angle(species)
+	var direction:=Vector3(cos(view.x)*cos(view.y),sin(view.y),sin(view.x)*cos(view.y)) if CATALOG.MARINE.has(species) else Vector3(5,2.1,5)
+	preload("res://ParkCatalogCamera.gd").frame(preview_camera,species,"idle",direction)
 
 func open():
 	active=true
@@ -519,6 +518,8 @@ func update_candidate():
 	candidate_epoch=int(park.population.market_age/park.population.MARKET_PERIOD)
 	var r: Dictionary=park.population.candidate(species,sex)
 	var g: Dictionary=r.genes
+	if species=="indian_peafowl" and preview_key==species and is_instance_valid(preview_model):
+		park.peafowl_plumage(preview_model.get_meta("motion_model"),sex=="M" and r.age>=SPECIES.indian_peafowl.adult)
 	if species=="lion" and preview_key==species and is_instance_valid(preview_model):
 		var mane:=preview_model.find_child("Mane",true,false) as MeshInstance3D
 		if mane:mane.visible=sex=="M" and r.age>=SPECIES.lion.adult

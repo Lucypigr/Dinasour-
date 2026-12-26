@@ -57,6 +57,8 @@ func apply_traits(i: int):
 	# Modest adult sexual size dimorphism, visual only. Does not change prices,
 	# collision, habitat needs, genetics, or the original juvenile growth curve.
 	var model:Node3D=park.animals[i].get_meta("motion_model")
+	if r.species=="indian_peafowl":
+		park.peafowl_plumage(model,r.sex=="M" and r.age>=profile(r).adult)
 	if r.species in ["lion","tiger","elephant"]:
 		var adulthood:float=clampf(r.age/float(profile(r).adult),0,1)
 		if r.species=="lion":

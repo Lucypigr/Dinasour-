@@ -104,6 +104,14 @@ def build(k):
         m.oval((i*.012,.185-.06*depth,-.144-depth/2),(.017,.004,depth/2),'tail',
                primary if abs(i)>2 and macaw else train,10,.06*depth)
 
+    finish(m,SPEC[k],macaw,toucan)
+
+
+def finish(m,spec,macaw=False,toucan=False,*,folded=None,leg_color='534f4d',
+           reach=None,action=None,wing_pattern=None,durations=CLIPS):
+    """Shared articulated wings and feet. Species can override pose and pigment."""
+    k=m.name
+    span,tail,back,chest,cover,primary,train=spec
     from remaster_pelagic import span as fan
     wrist=.072+.43*(span-.072)
     for s,side in [(-1,'L'),(1,'R')]:
@@ -117,6 +125,7 @@ def build(k):
         m.pivot(foot,leg,s*.045,.016,-.009)
         def plume(x,y,z,u,v):
             t=abs(x)/span
+            if wing_pattern:return wing_pattern(x,y,z,u,v)
             scallop=.008*np.cos(82*t+np.sin(66*z))
             col=mix(rgb(cover),rgb(back),(z-.02+scallop)*86)
             return mix(col,rgb(primary),np.maximum((t-.63)*18,(-z-.057+scallop)*94))*(.95+.05*np.cos(112*t+22*z))[...,None]
@@ -137,37 +146,50 @@ def build(k):
             m.oval((s*x,.25,-.037-.013*sin(i*.38)),(.026,.006,.104),'wing'+side,primary,12,.011)
         m.oval((s*.045,.132,-.017),(.033,.055,.034),leg,chest,12)
         m.loft([(s*.045,y,z,r,r,leg) for y,z,r in [(.014,-.009,.009),(.038,-.026,.008),
-                (.073,-.045,.012),(.107,-.018,.015)]],10,'534f4d',True)
+                (.073,-.045,.012),(.107,-.018,.015)]],10,leg_color,True)
         for i in range(4):
             front=i<2
             m.loft([(s*(.045+(.006+.012*abs(d)/.06)*(-1 if i%2 else 1)),y,
                          -.009+d,r,r,foot) for d,y,r in sorted([
                          (0,.014,.006),(.031 if front else -.022,.013,.006),
-                         (.05 if front else -.031,.009,.004),(.056 if front else -.036,.001,.001)])],8,'413c3e')
+                         (.05 if front else -.031,.009,.004),(.056 if front else -.036,.001,.001)])],8,'413c3e' if leg_color=='534f4d' else leg_color)
 
     def pose(clip,t):
         p=2*pi*t
         air=1 if clip in ('glide','flap') else sin(pi*t)**.55 if clip in ('takeoff','land') else 0
         walk=clip in ('walk','run')
         bow=(.5-.5*cos(p)) if clip in ('nest','drink','eat','forage') else 0
+        # A sip begins above the water, holds near the surface, then tilts
+        # back for swallowing. Foraging alternates two shorter probing dips.
+        swallow=0.
+        if clip=='drink':
+            bow=.32+.68*(1-(.5+.5*cos(p))**2)
+            swallow=max(0.,-sin(p))**3
+        elif clip=='forage':
+            bow=.41+.56*(.5-.5*cos(2*p))
+        elif clip=='nest':
+            bow=.37+.28*sin(p)
         rest=clip=='rest'
         show=clip in ('social','court','alert')
-        bow*=.342 if toucan else .78
+        bow*=reach if reach is not None else .342 if toucan else .78
         pitch=.76*bow+.39*air+(.14 if rest else 0)
         out={}
         def rot(name,x=0,y=0,z=0):
             out[name,'rotation']=quaternion(x,y,z)
         out['body','translation']=(0,.004*sin(p)+(.013*abs(sin(p)) if walk else 0)-.043*bow-.049*rest,0)
         rot('body',pitch,0,.008*sin(p) if walk else 0)
-        rot('neck',.46*bow-.17*air-.18*show,.36*sin(p) if show else .13*sin(p))
+        yaw=.36*sin(p) if show else .13*sin(p)
+        if clip in ('forage','nest'):yaw=.49*sin(p)
+        if clip=='drink':yaw=0.
+        rot('neck',.46*bow-.17*air-.18*show-.42*swallow,yaw)
         rot('head',.44*bow-.15*air+.067*sin(2*p),1.34 if rest else .22*sin(p),.21*sin(p) if show else 0)
-        rot('jaw',.34*bow*abs(sin(2*p)))
+        rot('jaw',.13*bow if clip=='drink' else .34*bow*abs(sin(2*p)))
         rot('crest',1.02*(.75+.25*sin(p)) if show else -.06)
         rot('tail',-.165+.13*rest-.32*air+.09*sin(p),.12*sin(p) if show else 0)
         for s,side in [(-1,'L'),(1,'R')]:
             fold=1-air
             flap=.105+.04*cos(p) if clip=='glide' else .18+.91*sin(p)
-            scale=(.69 if macaw else .47 if k==GREY else .53 if k==WHITE else .79)
+            scale=folded or (.69 if macaw else .47 if k==GREY else .53 if k==WHITE else .79)
             out['wing'+side,'scale']=(air+scale*fold,1,1-.33*fold)
             rot('wing'+side,-1.53*fold,s*1.54*fold,s*(air*flap-.32*fold))
             rot('wing'+side+'tip',0,s*.12*fold,s*air*(.36*sin(p-.95)-.18))
@@ -184,22 +206,27 @@ def build(k):
             roll=.008*sin(p) if walk else 0.
             out['leg'+side,'translation']=np.array([dx*cos(roll)+yp*sin(roll)-dx,
                     -dx*sin(roll)+yp*cos(roll)-dy,zp-dz])*(1-air)
+        if action:action(out,clip,t,air,bow)
         return out
-    m.save(pose,CLIPS.items(),'Canopy')
+    m.save(pose,durations.items(),'Canopy')
 
 
-if __name__=='__main__':
+def generate(keys,builder,source):
     ledger=Path('tools/bird_model_stats.json')
     rows=json.loads(ledger.read_text())
-    for key in KEYS:
-        build(key)
+    for key in keys:
+        builder(key)
         row=next(r for r in rows if r['species']==key)
         data=Path(row['file']).read_bytes()
         doc=json.loads(data[20:20+int.from_bytes(data[12:16],'little')])
         pos=doc['accessors'][doc['meshes'][0]['primitives'][0]['attributes']['POSITION']]
-        row.update(triangles=doc['accessors'][doc['meshes'][0]['primitives'][0]['indices']]['count']//3,
+        row.update(triangles=sum(doc['accessors'][p['indices']]['count']//3 for mesh in doc['meshes'] for p in mesh['primitives']),
                    materials=1,gltf_materials=1,bones=len(doc['skins'][0]['joints']),bytes=len(data),
                    animations=list(CLIPS),animation_count=len(CLIPS),sha256=hashlib.sha256(data).hexdigest(),
                    bounds_m=np.round(np.subtract(pos['max'],pos['min']),4).tolist(),
-                   animation_source='Pond Journal original, tools/remaster_canopy.py')
+                   animation_source='Pond Journal original, '+source)
     ledger.write_text(json.dumps(rows,indent=2))
+
+
+if __name__=='__main__':
+    generate(KEYS,build,'tools/remaster_canopy.py')

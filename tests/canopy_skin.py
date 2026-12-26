@@ -18,17 +18,18 @@ def validate(row):
         dtype={5126:'<f4',5121:'u1'}[acc['componentType']]
         return np.frombuffer(raw,dtype,acc['count']*width,
             stop+8+view.get('byteOffset',0)+acc.get('byteOffset',0)).reshape(-1,width)
-    mesh=doc['meshes'][0]['primitives'][0]['attributes']
-    pos=read(mesh['POSITION'])
-    joints=read(mesh['JOINTS_0'])
-    weights=read(mesh['WEIGHTS_0'])
+    def attr(key):
+        return np.concatenate([read(m['primitives'][0]['attributes'][key]) for m in doc['meshes']])
+    pos=attr('POSITION')
+    joints=attr('JOINTS_0')
+    weights=attr('WEIGHTS_0')
     inv=read(doc['skins'][0]['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
     nodes=doc['nodes']
     parent={child:i for i,n in enumerate(nodes) for child in n.get('children',[])}
     assert len(doc['animations'])==row['animation_count']==16
     for anim in doc['animations']:
         clip=anim['name']
-        if clip not in ['idle','walk','eat','rest','perch','glide']:continue
+        if clip not in ['idle','walk','eat','rest','perch','glide','drink','forage','nest']:continue
         paths={(c['target']['node'],c['target']['path']):read(anim['samplers'][c['sampler']]['output'])
                for c in anim['channels']}
         y=np.zeros((33,len(pos)))
@@ -51,11 +52,14 @@ def validate(row):
             assert foot.min()>.01, (row['species'],clip,foot.min())
         else:
             assert y.min()>-.002 and abs(foot).max()<.002,(row['species'],clip,y.min(),foot.max())
+        if clip=='drink':
+            assert 0<=low(['head','jaw']).min()<.015
         if clip=='eat':
             assert 0<=low(['head','jaw']).min()<.01
         print('PASS',row['species'],clip)
 
 
 rows={r['species']:r for r in json.loads(Path('tools/bird_model_stats.json').read_text())}
-for key in ('blue_yellow_macaw','scarlet_macaw','sulphur_cockatoo','african_grey','toco_toucan'):
+for key in ('blue_yellow_macaw','scarlet_macaw','sulphur_cockatoo','african_grey','toco_toucan',
+            'indian_peafowl','bald_eagle','snowy_owl','barn_owl'):
     validate(rows[key])

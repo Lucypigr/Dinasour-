@@ -133,8 +133,8 @@ class Skin:
                        WEIGHTS_0=attr(np.asarray(self.weights)[ids],'VEC4'))
             primitive=dict(attributes=attrs,indices=attr(index.ravel(),'SCALAR','<u2'),material=0)
             return dict(primitives=[primitive])
-        if hasattr(self,'mane'):
-            start,end=self.mane
+        if hasattr(self,'mane') or hasattr(self,'train'):
+            start,end=self.train if hasattr(self,'train') else self.mane
             meshes=[mesh(np.concatenate([tris[:start],tris[end:]])),mesh(tris[start:end])]
         else:
             meshes=[mesh(tris)]
@@ -152,7 +152,7 @@ class Skin:
         nodes.append(dict(name=self.name,mesh=0,skin=0))
         if len(meshes)>1:
             roots.append(len(nodes))
-            nodes.append(dict(name="Mane",mesh=1,skin=0))
+            nodes.append(dict(name="Train" if hasattr(self,"train") else "Mane",mesh=1,skin=0))
         for clip,ticks in clips or [('idle',49),('eat',25),('sleep',49),('walk',25),('run',17)]:
             times=np.linspace(0,ticks/24,33)
             frames=[pose(clip,i/32) for i in range(33)]

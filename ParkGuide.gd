@@ -54,6 +54,8 @@ var gallery_model: Node3D
 var gallery_label:=Label.new()
 var gallery_cards: Dictionary={}
 var gallery_title:=Label.new()
+var gallery_header:=BoxContainer.new()
+var gallery_stage:=VBoxContainer.new()
 var card_box:=VBoxContainer.new()
 var encyclopedia_mode:=false
 var encyclopedia_selector:=OptionButton.new()
@@ -68,12 +70,11 @@ var angle:=.85
 var elevation:=.35
 var gallery_gesture:=preload("res://ParkInput.gd").new()
 var magnification:=1.0
-var base_size:=5.0
-var focus:=Vector3.ZERO
 var clip:="idle"
 var water_buttons:Array[Button]=[]
 var flight_buttons:Array[Button]=[]
 var gesture_selector:=OptionButton.new()
+var motion_menu:=MenuButton.new()
 
 func make_button(parent: Control,caption: String,action: Callable,min_width:=64) -> Button:
 	var btn:=Button.new()
@@ -187,21 +188,36 @@ func build_gallery():
 	gallery.offset_bottom=-8
 	var col:=VBoxContainer.new()
 	gallery.add_child(col)
+	col.add_child(gallery_header)
 	var header:=HBoxContainer.new()
-	park.ux.row_scroll(col,header)
+	gallery_header.add_child(header)
 	var title:=gallery_title
 	title.text="動物觀察室｜不影響園區"
 	title.add_theme_font_size_override("font_size",20)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	make_button(header,"返回園區",close_gallery,96)
-	header.add_child(encyclopedia_selector)
-	encyclopedia_selector.custom_minimum_size.x=140
+	title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var filters:=HBoxContainer.new()
+	gallery_header.add_child(filters)
+	filters.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	filters.add_child(encyclopedia_selector)
+	for field in [encyclopedia_selector,catalog_filter]:
+		field.fit_to_longest_item=false
+		field.clip_text=true
+		field.custom_minimum_size=Vector2(68,44)
+		field.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		field.add_theme_constant_override("icon_max_width",24)
+	encyclopedia_selector.size_flags_stretch_ratio=1.55
+	catalog_search.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	catalog_search.size_flags_stretch_ratio=1.3
+	catalog_search.clear_button_enabled=true
+	catalog_search.text_submitted.connect(func(_query):catalog_search.release_focus())
 	for label in CATALOG.CATEGORIES:catalog_filter.add_item(label)
-	header.add_child(catalog_filter)
+	filters.add_child(catalog_filter)
 	catalog_search.placeholder_text="名稱／棲地／價格"
-	catalog_search.custom_minimum_size.x=125
-	header.add_child(catalog_search)
+	catalog_search.custom_minimum_size=Vector2(78,44)
+	filters.add_child(catalog_search)
 	encyclopedia_selector.item_selected.connect(func(i): select_dino(str(encyclopedia_selector.get_item_metadata(i))))
 	catalog_filter.item_selected.connect(func(_i):refresh_catalog_filter())
 	catalog_search.text_changed.connect(func(_s):refresh_catalog_filter())
@@ -222,7 +238,7 @@ func build_gallery():
 		b.add_theme_constant_override("icon_max_width",32)
 		b.size_flags_vertical=Control.SIZE_EXPAND_FILL
 		gallery_cards[key]=b
-	var stage:=VBoxContainer.new()
+	var stage:=gallery_stage
 	stage.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	row.add_child(stage)
 	var holder:=SubViewportContainer.new()
@@ -254,7 +270,9 @@ func build_gallery():
 	gallery_root.add_child(gallery_camera)
 	gallery_camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	gallery_camera.current=true
+	gallery_view.size_changed.connect(frame_model)
 	gallery_water=preload("res://ParkCatalogWater.gd").attach(gallery_camera)
+	gallery_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	gallery_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	stage.add_child(gallery_label)
 	encyclopedia_scroll.custom_minimum_size.x=260
@@ -277,6 +295,13 @@ func build_gallery():
 		if not action.is_empty():play_clip(action)
 	)
 	gesture_selector.hide()
+	motion_menu.text="動作"
+	motion_menu.custom_minimum_size=Vector2(82,44)
+	motion_menu.flat=false
+	tools.add_child(motion_menu)
+	motion_menu.get_popup().index_pressed.connect(func(i):
+		play_clip(motion_menu.get_popup().get_item_metadata(i))
+	)
 	make_button(tools,"左轉",turn.bind(-1))
 	make_button(tools,"右轉",turn.bind(1))
 	make_button(tools,"放大",zoom.bind(1.2))
@@ -886,7 +911,7 @@ func set_catalog_mode(value: bool):
 	catalog_search.text=""
 	refresh_catalog_filter()
 	encyclopedia_scroll.visible=value
-	gallery_title.text="物種百科｜遊戲生態" if value else "動物觀察室｜不影響園區"
+	gallery_title.text="物種百科" if value else "動物觀察室"
 
 func refresh_catalog_filter():
 	encyclopedia_selector.clear()
@@ -895,7 +920,11 @@ func refresh_catalog_filter():
 			encyclopedia_selector.add_icon_item(CATALOG.thumbnail(k),SPECIES[k].name)
 			encyclopedia_selector.set_item_metadata(encyclopedia_selector.item_count-1,k)
 	for i in encyclopedia_selector.item_count:
-		if encyclopedia_selector.get_item_metadata(i)==species:encyclopedia_selector.select(i)
+		if encyclopedia_selector.get_item_metadata(i)==species:
+			encyclopedia_selector.select(i)
+			return
+	encyclopedia_selector.select(-1)
+	encyclopedia_selector.text="請選物種" if encyclopedia_selector.item_count else "無結果"
 
 func open_encyclopedia(key: String="capybara",index: int=-1):
 	if not modal.is_empty(): return
@@ -976,17 +1005,14 @@ func select_dino(key: String):
 	gallery_gesture.reset()
 	magnification=1.0
 	gallery_model=park.create_animal_visual(gallery_root,1.0,key)
-	var h: float=maxf(.012 if CATALOG.EXHIBIT.has(key) else .45,float(gallery_model.get_meta("focus_height",.45)))
+	clip="idle"
 	var aquatic:bool=CATALOG.MARINE.has(key)
 	gallery_floor.visible=not aquatic
 	gallery_water.visible=aquatic
 	if aquatic:
-		h=gallery_model.get_meta("focus_height")
 		var view:=preload("res://ParkCatalogWater.gd").angle(key)
 		angle=view.x
 		elevation=view.y
-	focus=Vector3(0,h,0)
-	base_size=maxf(h*2.9,float(SPECIES[key].length)*.86)
 	for k in gallery_cards:
 		gallery_cards[k].disabled=k==key
 	frame_model()
@@ -1000,14 +1026,21 @@ func select_dino(key: String):
 		if gallery_model.get_meta("animation_player").has_animation(name):
 			gesture_selector.add_item(preload("res://ParkAnimalExpression.gd").LABELS[action])
 			gesture_selector.set_item_metadata(gesture_selector.item_count-1,name)
+	var popup:=motion_menu.get_popup()
+	popup.clear()
+	var player:AnimationPlayer=gallery_model.get_meta("animation_player")
+	for action in MOTION_LABELS:
+		if player.has_animation(action):
+			popup.add_item(MOTION_LABELS[action])
+			popup.set_item_metadata(popup.item_count-1,action)
 	gesture_selector.select(0)
 	gesture_selector.visible=gesture_selector.item_count>1
 	play_clip("idle")
 
 func frame_model():
-	gallery_camera.position=focus+Vector3(cos(angle)*cos(elevation),sin(elevation),sin(angle)*cos(elevation))*8.5
-	gallery_camera.look_at(focus)
-	gallery_camera.size=base_size/magnification
+	if not is_instance_valid(gallery_model) or not gallery_camera.is_inside_tree():return
+	var direction:=Vector3(cos(angle)*cos(elevation),sin(elevation),sin(angle)*cos(elevation))
+	preload("res://ParkCatalogCamera.gd").frame(gallery_camera,species,clip,direction,magnification)
 
 func gallery_input(e: InputEvent):
 	if modal!="gallery": return
@@ -1026,16 +1059,20 @@ func zoom(factor: float):
 	magnification=clampf(magnification*factor,.65,1.8)
 	frame_model()
 
+const MOTION_LABELS={"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食","swim":"游泳","dive":"潛水","wade":"涉水","bask":"曬背","water_forage":"水中覓食","bottom_walk":"水底推進","takeoff":"起飛","flap":"拍翅","glide":"滑翔","land":"降落","perch":"停棲","court":"求偶","nest":"築巢","climb":"攀爬","hop":"跳躍","slither":"蜿蜒","hide":"隱藏"}
+
 func play_clip(name: String):
 	if not is_instance_valid(gallery_model): return
 	var player: AnimationPlayer=gallery_model.get_meta("animation_player")
 	if not player.has_animation(name): return
 	clip=name
+	gallery_floor.visible=not CATALOG.MARINE.has(species) and not name in ["flap","glide","takeoff","land"]
+	frame_model()
 	player.play(name,.15)
 	player.speed_scale=preload("res://ParkAnimalMotion.gd").playback_rate(name)
 	var source: String=gallery_model.get_meta("motion_sources").get(name,"derived")
 	var source_label: String={"native":"原生動作","procedural":"自製動作","derived":"補製動作","walk_variant":"延伸動作","authored":"原創骨架動作","authored_gesture":"原創骨架動作"}.get(source,"")
-	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),{"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食","swim":"游泳","dive":"潛水","wade":"涉水","bask":"曬背","water_forage":"水中覓食","bottom_walk":"水底推進","takeoff":"起飛","flap":"拍翅","glide":"滑翔","land":"降落","perch":"停棲","court":"求偶","nest":"築巢","climb":"攀爬","hop":"跳躍","slither":"蜿蜒","hide":"隱藏"}.get(name,preload("res://ParkAnimalExpression.gd").LABELS.get(name.trim_prefix("p31_"),name)),source_label]
+	gallery_label.text="%s｜%s｜%s｜%s"%[SPECIES[species].name,CATALOG.diet_label(species),MOTION_LABELS.get(name,preload("res://ParkAnimalExpression.gd").LABELS.get(name.trim_prefix("p31_"),name)),source_label]
 
 func close_gallery():
 	if modal!="gallery": return
@@ -1055,9 +1092,14 @@ func close_gallery():
 func adapt(extent:Vector2):
 	if is_instance_valid(academy):academy.adapt()
 	if gallery_row==null:return
-	var narrow:=extent.x<650
+	var narrow:=extent.x<650 and extent.y>extent.x
+	gallery_header.vertical=narrow
 	gallery_row.vertical=narrow
-	gallery_holder.custom_minimum_size=Vector2(160,110 if narrow else 150)
+	gallery_title.visible=extent.x>=730 or narrow
+	gallery_title.custom_minimum_size.x=150 if not narrow and gallery_title.visible else 0
+	gallery_stage.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	gallery_stage.size_flags_stretch_ratio=1.14
+	gallery_holder.custom_minimum_size=Vector2(160,110 if narrow or extent.y<380 else 150)
 	card_box.custom_minimum_size.x=0 if narrow else 140
 	card_scroll.visible=not encyclopedia_mode and not narrow
 	encyclopedia_scroll.custom_minimum_size.x=0 if narrow else 260

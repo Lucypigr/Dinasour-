@@ -186,6 +186,22 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	if preload("res://ParkSpecies.gd").MARINE.has(species):body.get_meta("contact_shadow").visible=false
 	return body
 
+# Material overrides must remain local to the bird and its current life stage.
+func peafowl_plumage(model: Node3D, mature_male: bool):
+	if model.has_meta("train_visible") and model.get_meta("train_visible")==mature_male:return
+	var train:=model.find_child("Train",true,false) as MeshInstance3D
+	if not train:return
+	train.visible=mature_male
+	for mesh:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		if mesh==train:continue
+		if mature_male:
+			mesh.set_surface_override_material(0,null)
+		else:
+			var coat:=mesh.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+			coat.albedo_texture=preload("res://art/peahen.png")
+			mesh.set_surface_override_material(0,coat)
+	model.set_meta("train_visible",mature_male)
+
 func set_starter_gate(open: bool):
 	starter_gate.rotation.y = -PI/2 if open else 0.0
 

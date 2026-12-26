@@ -5,8 +5,12 @@ import subprocess
 import sys
 from remaster_canopy import KEYS
 
-old, baseline, new, flight=map(Path,sys.argv[1:])
-dest=Path('docs/remaster/canopy')
+old, baseline, new, flight=map(Path,sys.argv[1:5])
+plumage='--plumage' in sys.argv[5:]
+if plumage:
+    from remaster_plumage import KEYS
+dest=Path('docs/remaster/plumage' if plumage else 'docs/remaster/canopy')
+dest.mkdir(exist_ok=True)
 font=ImageFont.truetype('DejaVuSans.ttf',15)
 for name,left,right,clips in [
     ('ground',old,new,['idle','walk','eat','rest']),

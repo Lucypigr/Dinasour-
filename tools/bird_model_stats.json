@@ -24,7 +24,7 @@
       "land",
       "perch"
     ],
-    "sha256": "d8e7ef8ee6fa178af19f78b6f856145a2d4316ecd30fc8a46cde1f3cdaed6297",
+    "sha256": "5dd38b6419555fde505cb6a55a2f0ce123bc956fcc8874aac46e6f5b30e2b7fa",
     "bounds_m": [
       1.2819,
       0.4104,
@@ -60,7 +60,7 @@
       "land",
       "perch"
     ],
-    "sha256": "8797721633c20b514139f089daed9f2a2134719bd77d762879eaac0fb44377cd",
+    "sha256": "4abb70eabf77ba66d37e59fca5f808ed224a47dde779f74868d10d906fa9b5d3",
     "bounds_m": [
       1.2799,
       0.4104,
@@ -96,7 +96,7 @@
       "land",
       "perch"
     ],
-    "sha256": "b51cb2b42b71f65c837510dbd1b41a62bf4521e4b8af8e50221e9187ad3985b2",
+    "sha256": "00ca7f9da9278d3526d0ef75cd34a85efea50869a2dfce0a7d04642428209578",
     "bounds_m": [
       1.4199,
       0.4361,
@@ -132,7 +132,7 @@
       "land",
       "perch"
     ],
-    "sha256": "a18c93f1d305f3ad681a897a1792fac3b59287bc75b224bd3e6f75ab6ae9348a",
+    "sha256": "e26de8c3b1f046be55d7bbabd8a49c610de8bbf1e19352752241ae231644d47d",
     "bounds_m": [
       1.6118,
       0.4104,
@@ -168,7 +168,7 @@
       "land",
       "perch"
     ],
-    "sha256": "a92883edb31e8c45aedbc335fc50126cd046d0ebc12e69fa7379a289c6a86520",
+    "sha256": "b58a80132e9492530c9f89c2ff73ddae8de7618cb9168cfc6fba06a288c53807",
     "bounds_m": [
       0.8939,
       0.4104,
@@ -181,11 +181,11 @@
   },
   {
     "species": "indian_peafowl",
-    "triangles": 3748,
-    "materials": 7,
-    "bones": 30,
-    "bytes": 988668,
-    "gltf_materials": 7,
+    "triangles": 20052,
+    "materials": 1,
+    "bones": 88,
+    "bytes": 2281068,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -204,24 +204,24 @@
       "land",
       "perch"
     ],
-    "sha256": "a4d739a21d268b2b169dcbf1040e8a1ae3ab48963974544c7721356acb0722a7",
+    "sha256": "71db9f013136d74d82e0904fe81caaa6fde69f1e4fd7ed34fef8628144cff95e",
     "bounds_m": [
-      2.64,
-      2.0938,
-      3.1402
+      1.2199,
+      0.575,
+      0.6561
     ],
     "file": "art/species/indian_peafowl.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_plumage.py",
     "animation_count": 16
   },
   {
     "species": "bald_eagle",
-    "triangles": 1474,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 441064,
-    "gltf_materials": 6,
+    "triangles": 10056,
+    "materials": 1,
+    "bones": 14,
+    "bytes": 823460,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -240,24 +240,24 @@
       "land",
       "perch"
     ],
-    "sha256": "2d47e6bbd1ea7fdfeb4964a6090eb11100f81332e3c65630a07fccd4bf7548d4",
+    "sha256": "c67a5c95a8962484c41d9af033f64c27c9bbd97733822b5857fe93965788841f",
     "bounds_m": [
-      3.82,
-      1.4767,
-      2.1789
+      1.6918,
+      0.418,
+      0.6246
     ],
     "file": "art/species/bald_eagle.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_plumage.py",
     "animation_count": 16
   },
   {
     "species": "snowy_owl",
-    "triangles": 1706,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 461544,
-    "gltf_materials": 6,
+    "triangles": 9628,
+    "materials": 1,
+    "bones": 14,
+    "bytes": 898852,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -276,24 +276,24 @@
       "land",
       "perch"
     ],
-    "sha256": "d2f77ae0dcf8596825c06770f11383b45176fbe260669f904ef470d0940afcdf",
+    "sha256": "be7fa3830214efd31bdb77459999ca20400063066ae9c18496461ca937612590",
     "bounds_m": [
-      2.42,
-      1.3272,
-      1.5433
+      1.5678,
+      0.455,
+      0.511
     ],
     "file": "art/species/snowy_owl.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_plumage.py",
     "animation_count": 16
   },
   {
     "species": "barn_owl",
-    "triangles": 1706,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 461640,
-    "gltf_materials": 6,
+    "triangles": 9628,
+    "materials": 1,
+    "bones": 14,
+    "bytes": 966476,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -312,15 +312,15 @@
       "land",
       "perch"
     ],
-    "sha256": "4b6a6c59f436c005049dc7e4d9f269ae79cd08d27eef1b889bacfd6a46b4a1a0",
+    "sha256": "6d829cf6998e8d94346727fe7fb89bb26be0693a5b06f5326c88d9bf5048d82b",
     "bounds_m": [
-      2.18,
-      1.2187,
-      1.3418
+      1.5638,
+      0.448,
+      0.5028
     ],
     "file": "art/species/barn_owl.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_plumage.py",
     "animation_count": 16
   },
   {
