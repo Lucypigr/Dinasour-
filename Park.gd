@@ -709,20 +709,16 @@ func draw_buttons():
 		if is_instance_valid(builder):button("建造工具箱",builder.open)
 		if is_instance_valid(advanced_build):button("自由建造",advanced_build.open)
 		if is_instance_valid(transport):button("交通運輸",transport.open)
-		button("步道", select_build_mode.bind("path")).disabled = build_mode == "path"
-		button("圍欄", select_build_mode.bind("fence")).disabled = build_mode == "fence"
-		button("大門", select_build_mode.bind("gate")).disabled = build_mode == "gate"
-		button("拆除", select_build_mode.bind("remove")).disabled = build_mode == "remove"
 		if build_mode in ["path","fence"]:
 			var table:Dictionary=BUILD_CATALOG.ROADS if build_mode=="path" else BUILD_CATALOG.FENCES
-			button(table[build_style][0],cycle_build_style)
 			for style in table:
 				var card:=button("%s −%d"%[table[style][0],table[style][1]],choose_build_style.bind(style))
 				card.disabled=style==build_style
 				ux.style_card(card,build_mode,style)
 				card.tooltip_text="每格價格" if build_mode=="path" else "安全 %d｜透視 %d%%"%[table[style][3],roundi(table[style][4]*100)]
-			button(BUILD_CATALOG.THEMES[build_theme],cycle_build_theme)
-			button("升級" if build_replace else "新建",toggle_build_replace)
+			button(table[build_style][0],cycle_build_style).set_meta("build_option",true)
+			button(BUILD_CATALOG.THEMES[build_theme],cycle_build_theme).set_meta("build_option",true)
+			button("升級" if build_replace else "新建",toggle_build_replace).set_meta("build_option",true)
 		confirm_build = button("確認 %d" % int(build_plan.get("price",0)), apply_construction)
 		confirm_build.disabled = not build_plan.get("valid",false) or cash < build_plan.get("price",0)
 		button("取消", cancel_construction)
@@ -959,6 +955,7 @@ func enter_construction():
 	select_build_mode("path")
 
 func select_build_mode(mode: String):
+	ux.build_more=false
 	build_mode = mode
 	build_style="legacy"
 	build_replace=false

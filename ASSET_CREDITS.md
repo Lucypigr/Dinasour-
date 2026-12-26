@@ -210,3 +210,7 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 
 - 2026-12-26，池畔手記專案原創。以 Python 3、NumPy 執行 `python tools/remaster_savanna.py`，透過 `tools/savanna_rig.py` 離線建立 `art/species/{lion,giraffe,zebra}.glb`。網格、固定種子 4439 的毛皮與圖案、UV、骨架、蒙皮、腳掌目標與五種動作皆由專案程式建立，無外部模型、付費 API 或雲端生成。保留舊版骨骼命名與片段時間協定。原 Animundo 資產及歷史版本仍保留原署名與 CC BY 4.0 授權說明。
 - 用 Godot 4.7.2 執行 `godot --headless --editor --import`，有顯示器時執行 `godot --audio-driver Dummy -s tools/remaster_icons.gd` 後再匯入。採用原生骨架待機姿勢的透明背景縮圖。五張歷代圖集只更新第 8、14、33 格（起始編號 0），其他素材授權不變。成年雄獅的鬃毛共用軀幹骨架，市場候選及園內個體依性別與年齡顯示。
+
+## 2026-12-26｜V2.0 開發中，園區邊界與步道
+- 本專案原創 ParkEnclosure.gd、art/enclosure*.gdshader、art/trail.gdshader。由 Godot 4.7.2 在執行時沿木梁與金屬型材擠出截面，組合欄片、門扇、橋柱與斜撐。ParkConstructionView.gd 由格線鄰接產生路緣與標線。材料圖示在 ParkUI.gd 繪製並使用場景模型預覽。沿用舊資源鍵以保留查詢，替換模組的幾何由本專案建立。
+- 沿用 Phase 24.2 已匯入的 Poly Haven [Oak Wood Planks](https://polyhaven.com/a/oak_wood_planks)、[Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02)、[Gravel](https://polyhaven.com/a/gravel) 與 [Cobblestone Floor 02](https://polyhaven.com/a/cobblestone_floor_02)，[CC0 1.0](https://polyhaven.com/license)，無強制署名。既有 256 px 漫反射圖處理見 tools/import_phase242_assets.py，存於 art/formal/terrain/。重製版調整紋理取樣方向、混色與邊緣，未重新下載或購買素材。重現見 docs/remaster/edges。

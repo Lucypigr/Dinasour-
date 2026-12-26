@@ -36,6 +36,11 @@ static func collect(node:Node,t:Transform3D,groups:Dictionary):
 
 static func mesh(key:String)->Mesh:
 	if meshes.has(key):return meshes[key]
+	var kit=preload("res://ParkEnclosure.gd")
+	var module:Variant=kit.SOURCES.find_key(key)
+	if module!=null:
+		meshes[key]=kit.mesh(module)
+		return meshes[key]
 	if key.begins_with("world/") and Canopy.supports(key.get_file()):
 		meshes[key]=Canopy.mesh(key.get_file())
 		return meshes[key]

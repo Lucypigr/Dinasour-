@@ -50,6 +50,10 @@ var targets:Dictionary={}
 var zoom_button:Button
 var setting_button:Button
 var fold_button:Button
+var build_tabs:=GridContainer.new()
+var tab_buttons:Dictionary={}
+var build_more:=false
+const BUILD_LINKS=["水族館","雨林館","建造工具箱","自由建造","交通運輸"]
 var body:VBoxContainer
 var portrait:=false
 
@@ -212,6 +216,17 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 	categories=GridContainer.new()
 	categories.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	# Keep supplies beside the category rail. Catalogs reclaim the full width.
+	build_tabs.columns=6
+	build_tabs.visible=false
+	body.add_child(build_tabs)
+	for pair in [["步道","path"],["圍欄","fence"],["大門","gate"],["拆除","remove"],["更多","more"],["返回","exit"]]:
+		var tab:=Button.new()
+		tab.text=pair[0]
+		tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		tab.custom_minimum_size=Vector2(44,44)
+		tab.pressed.connect(select_build_tab.bind(pair[1]))
+		tab_buttons[pair[1]]=tab
+		build_tabs.add_child(tab)
 	rail=BoxContainer.new()
 	body.add_child(rail)
 	var choices:=HBoxContainer.new()
@@ -258,6 +273,22 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 	if prefs.load("user://park-ui.cfg")==OK:
 		set_scale(clampi(int(prefs.get_value("ui","scale",0)),0,2))
 	else:resize()
+
+func select_build_tab(key:String):
+	scroll.scroll_horizontal=0
+	scroll.scroll_vertical=0
+	if key=="exit":
+		build_more=false
+		park.exit_construction()
+	elif key==park.build_mode:
+		build_more=false
+		sync()
+	elif key=="more":
+		build_more=not build_more
+		sync()
+	else:
+		build_more=false
+		park.select_build_mode(key)
 
 func open_category(key:String):
 	if active_mode() and category!=key:
@@ -319,13 +350,23 @@ func resize():
 	category_back.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
 	cat_scroll.get_parent().visible=cat_scroll.visible
 	park.buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL if rail.vertical else Control.SIZE_SHRINK_BEGIN
-	if rail.vertical:
+	var usable_width:=extent.x-safe.x-safe.z-26
+	build_tabs.columns=6 if usable_width>=maxf(286,295*unit) else 3
+	for tab:Button in tab_buttons.values():
+		tab.add_theme_font_size_override("font_size",roundi(14*unit))
+	if build_tabs.visible:
+		park.buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		scroll.custom_minimum_size.y=ceilf(60*unit)*3+10 if extent.x<600 else ceilf(60*unit)+7
+	elif rail.vertical:
 		park.buttons.columns=2 if extent.x-safe.x-safe.z>=360 or scale_level==0 else 1
 		scroll.custom_minimum_size.y=ceilf(48*unit)*3+10
 	elif idle:
 		scroll.custom_minimum_size.y=98 if stacked else 52
 	elif panel_state=="placement":
-		scroll.custom_minimum_size.y=48
+		if not park.build_mode.is_empty() and extent.x<600:
+			park.buttons.columns=3
+			park.buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		scroll.custom_minimum_size.y=ceilf(48*unit)
 	else:
 		scroll.custom_minimum_size.y=220 if extent.x<600 else 64
 	var reserved:float=category_back.custom_minimum_size.x if category_back.visible or (scroll.visible and idle) else 0.0
@@ -425,6 +466,16 @@ func decorate(b:Button,title:String):
 
 func style_button(b:Button):
 	var unit:=float([1.0,1.15,1.3][scale_level])
+	if b.has_meta("building_material"):
+		var compact:=last_size.x<600
+		b.add_theme_font_size_override("font_size",roundi(13*unit))
+		b.add_theme_constant_override("icon_max_width",roundi(31*unit))
+		b.custom_minimum_size=Vector2(48 if compact else 131*unit,ceilf(60*unit))
+		b.expand_icon=true
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		b.text=str(b.get_meta("base_title"))+"\n"+str(b.get_meta("description"))
+		b.tooltip_text=b.text
+		return
 	var card:bool=not str(b.get_meta("description","")).is_empty()
 	if not active_mode() and category=="":
 		var narrow:=portrait and last_size.x<600
@@ -466,10 +517,17 @@ func sync():
 	var active:=active_mode()
 	if not active and category not in ["animal","manage"]:category=""
 	for key in category_buttons:category_buttons[key].modulate=Color("efd58b") if category==key else Color.WHITE
-	var placement:bool=(park.habitat_art.active and not park.habitat_art.pending.is_empty()) or (not park.build_mode.is_empty() and park.build_anchored) or (park.guest_mode and not park.guest_build.is_empty())
+	var placement:bool=(park.habitat_art.active and not park.habitat_art.pending.is_empty()) or (not park.build_mode.is_empty() and (park.build_anchored or not park.build_plan.is_empty())) or (park.guest_mode and not park.guest_build.is_empty())
 	panel_state="collapsed" if collapsed else "placement" if placement else "expanded"
 	cat_scroll.visible=collapsed or not active
-	scroll.visible=not collapsed
+	var building:bool=not park.build_mode.is_empty() and not park.habitat_art.active and not park.market.active and not park.crisis.active
+	if not building or placement:build_more=false
+	build_tabs.visible=building and not collapsed and not placement
+	for id in tab_buttons:
+		var current:bool=building and id==("more" if build_more else park.build_mode)
+		tab_buttons[id].modulate=Color("ffda8a") if current else Color.WHITE
+		if id=="more":tab_buttons[id].text="收起" if build_more else "更多"
+	scroll.visible=not collapsed and (not building or placement or build_more or park.build_mode in ["path","fence"])
 	fold_button.text="展開" if collapsed else "收合"
 	for b in park.buttons.get_children():
 		style_button(b)
@@ -477,6 +535,8 @@ func sync():
 		b.visible=true
 		if placement:
 			b.visible=title.begins_with("確認") or title in ["取消","旋轉","返回","查看","拆除"] or title.begins_with("更多")
+		if building and not placement:
+			b.visible=(title in BUILD_LINKS or b.has_meta("build_option")) if build_more else b.has_meta("building_material")
 		if not active and category=="":
 			b.visible=title.begins_with("近側食槽") or title.begins_with("遠側食槽") or title.begins_with("補料") or title.begins_with("確認") or title=="取消"
 		if not active and category=="animal":
@@ -487,6 +547,13 @@ func sync():
 	resize()
 
 func reveal(caption:String):
+	if not park.build_mode.is_empty() and panel_state!="placement":
+		var specialist:bool=caption in BUILD_LINKS or caption in ["新建","升級"]
+		if specialist or caption in ["步道","圍欄","大門","拆除","返回"]:
+			if collapsed or build_more!=specialist:
+				build_more=specialist
+				collapsed=false
+				sync()
 	# Existing tutorial locates the same real signal-connected buttons.
 	for b in park.buttons.get_children():
 		if b is Button and b.text.begins_with(caption) and not b.disabled:
@@ -539,11 +606,7 @@ func render_next():
 	for n in root.get_children():n.free()
 	if kind.begins_with("fence:"):
 		var style:=kind.trim_prefix("fence:")
-		var model:String=preload("res://ParkConstructionView.gd").FENCE_MODEL.get(style,"building/column-wide")
-		if style=="glass":
-			for x in [-.85,.85]:preload("res://ParkFormalArt.gd").add(root,model,Vector3(x,0,0),Vector3(.17,1.6,.17))
-			park.shape(root,Vector3(0,.8,0),Vector3(1.7,1.5,.08),"8bc9cd70")
-		else:preload("res://ParkFormalArt.gd").add(root,model,Vector3.ZERO,Vector3(1.9,minf(1.8,CATALOG.FENCES[style][2]),.18))
+		preload("res://ParkEnclosure.gd").sample(root,style)
 	else:park.habitat_art.model(root,kind,"forest")
 	preview.render_target_update_mode=SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
@@ -559,6 +622,15 @@ func render_next():
 
 func style_card(b:Button,mode:String,key:String):
 	var meta:Array=(CATALOG.ROADS if mode=="path" else CATALOG.FENCES)[key]
+	b.set_meta("building_material",key)
+	var selected:=StyleBoxFlat.new()
+	selected.bg_color=Color("21594e")
+	selected.border_color=Color("e2bf76")
+	selected.set_border_width_all(2)
+	selected.set_corner_radius_all(9)
+	b.add_theme_stylebox_override("disabled",selected)
+	b.add_theme_color_override("font_disabled_color",Color("ffe5ad"))
+	b.add_theme_color_override("icon_disabled_color",Color.WHITE)
 	var texture_key:=mode+":"+key
 	var art:=""
 	if mode=="path":
@@ -581,7 +653,7 @@ func style_card(b:Button,mode:String,key:String):
 			for x in range(13,56,4 if key=="mesh" else 8):art+="<path d='M%d 12V49' stroke='#%s' stroke-width='%d'/>"%[x,color,1 if key=="mesh" else 4]
 		if key=="mesh" or key=="wood" or key=="legacy":art+="<path d='M8 29H56' stroke='#%s' stroke-width='3'/>"%color
 		if key=="glass":art+="<path d='M14 40L39 14M25 45L50 20' stroke='#e0fbfa' stroke-width='3'/>"
-		b.set_meta("description","安全 %d｜高度 %.1f"%[meta[3],meta[2]])
+		b.set_meta("description","安全%d · %sm"%[meta[3],str(meta[2])])
 	if not cache.has(texture_key):
 		var img:=Image.new()
 		img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'>"+art+"</svg>")

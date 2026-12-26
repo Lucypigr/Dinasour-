@@ -68,8 +68,12 @@ with sync_playwright() as playwright:
     else:
         tap(164, 650, "manage", 3800)
         tap(38, 594, "construction2", 2400)
+        tap(101, 616, "fence", 1800)
+        tap(104, 731, "mesh", 1800)
+        tap(101, 616, "reselect", 1800)
         page.set_viewport_size(dict(width=844, height=390))
         capture("construction3", 2500)
+        tap(625, 282, "more", 2100)
         tap(403, 347, "transport2")
         tap(327, 132, "fare2")
         tap(140, 36, "return2")

@@ -368,6 +368,12 @@ func road_texture(n:Node3D,style_key:String):
  var last:Node=n.get_child(n.get_child_count()-1)
  if last is MeshInstance3D:last.material_override=road_materials[key]
  elif last.get_child_count()>0 and last.get_child(0) is MeshInstance3D:last.get_child(0).material_override=road_materials[key]
+func detail(n:Node3D,key:String,at:Vector3,size:Vector3,yaw:=0.):
+ var piece:=MeshInstance3D.new()
+ piece.mesh=preload("res://ParkEnclosure.gd").mesh(key)
+ piece.transform=Transform3D(Basis(Vector3.UP,yaw)*Basis.from_scale(size),at)
+ n.add_child(piece)
+
 func slab(n:Node3D,a:Vector3,b:Vector3,w:float,color:String,rail:bool,steps:=false,texture_key:="") :
  var diff:=b-a
  var horizontal:=Vector3(diff.x,0,diff.z)
@@ -384,22 +390,42 @@ func slab(n:Node3D,a:Vector3,b:Vector3,w:float,color:String,rail:bool,steps:=fal
    colored(n,at+Vector3.UP*.05,Vector3(w,.15,horizontal.length()/8+.03),color,atan2(horizontal.x,horizontal.z))
    if not texture_key.is_empty():road_texture(n,texture_key)
  if rail:
+  # Keep posts plumb on slopes. The walking surface and routing stay unchanged.
+  var yaw:=atan2(-axis.z,axis.x)
   for x in [-w*.48,w*.48]:
-   PART.box(q,Vector3(x,.74,0),Vector3(.08,.10,diff.length()+.10),"805e45")
-   for z in [-diff.length()*.42,diff.length()*.42]:PART.box(q,Vector3(x,.36,z),Vector3(.10,.76,.10),"805e45")
+   var center:Vector3=(a+b)*.5+side*x
+   if texture_key.is_empty():
+    PART.box(q,Vector3(x,.93,0),Vector3(.08,.10,diff.length()+.10),color)
+   else:
+    var rail_node:=MeshInstance3D.new()
+    rail_node.mesh=preload("res://ParkEnclosure.gd").mesh("bridge")
+    rail_node.transform=Transform3D(Basis(axis,Vector3.UP,-side).scaled_local(Vector3(diff.length()*.5,1,1)),center)
+    n.add_child(rail_node)
+    for f in [-.478,.478]:detail(n,"stanchion",center+diff*f,Vector3.ONE,yaw)
 func draw_network(n:Node3D,paths:Dictionary,decks:Dictionary,links:Array,preview:=false):
  for c in paths:
   var r:Array=paths[c];var pos:Vector3=data().cell_world(c)
   colored(n,pos+Vector3.UP*.06,Vector3(r[1],.13,r[1]),"94d8a4" if preview else C.ROADS[r[0]][2])
   if not preview:road_texture(n,r[0])
+ var alignments:Dictionary={}
+ for pair in links:
+  var delta:Vector2i=data().physical_cell(pair[1])-data().physical_cell(pair[0])
+  for at in pair:
+   if decks.has(at):
+    var axis:=1 if delta.x!=0 else 2
+    alignments[at]=alignments.get(at,0)|axis
  for c in decks:
   var r:Array=decks[c];var pos:Vector3=data().cell_world(data().physical_cell(c));pos.y=float(r[0])
-  colored(n,pos+Vector3.UP*.015,Vector3(r[1],.15,r[1]),"94d8a4" if preview else C.ROADS[r[2]][2])
-  if not preview:road_texture(n,r[2])
+  var along:=int(alignments.get(c,0))
+  # The sloped panels already span the node. Flat square pads used to protrude.
+  if along in [0,3]:
+   colored(n,pos+Vector3.UP*.015,Vector3(r[1],.15,r[1]),"94d8a4" if preview else C.ROADS[r[2]][2])
+   if not preview:road_texture(n,r[2])
   # Do not put bridge supports inside an animal enclosure or on another road.
   var cell:Vector2i=data().physical_cell(c)
   if park.habitats.region_at(cell)<0 and not park.staff.road(cell) and not data().wet_cells.has(cell):
-   colored(n,Vector3(pos.x,pos.y*.5,pos.z),Vector3(.18,pos.y,.18),"86694d")
+   if preview:colored(n,Vector3(pos.x,pos.y*.5,pos.z),Vector3(.18,pos.y,.18),"94d8a4")
+   else:detail(n,"pier",Vector3(pos.x,0,pos.z),Vector3(r[1]*.69,pos.y,1),PI/2 if along==1 else 0.)
  var all_links:Array=links.duplicate()
  for c in paths:
   for d in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
@@ -533,6 +559,7 @@ func make_preview()->Dictionary:
 func update_preview():
  if not active:return
  clear(ghost);park.terrain_editor.select(null)
+ park.construction_view.preview_edges({},Color.WHITE)
  pending=make_preview()
  var caption:String=pending.get("message","")
  if mode.selected==7:
@@ -559,9 +586,9 @@ func update_preview():
    draw_network(ghost,pending.paths,pending.decks,pending.links,true)
    for c in pending.parts:
     for r in pending.parts[c]:render_part(ghost,c,r)
-   for e in pending.fences:
-    var pos:Vector3=data().edge_center(e)
-    colored(ghost,pos+Vector3.UP*.7,Vector3(2,.12,.12),"94d8a4",0.0 if e.z==0 else PI/2)
+   if not pending.fences.is_empty():
+    var plan:={"items":pending.fences.keys(),"styles":pending.fences,"gates":pending.gates}
+    park.construction_view.preview_edges(plan,Color("94d8a4") if park.cash>=pending.price else Color("e67062"))
    for c in pending.props:colored(ghost,data().cell_world(c)+Vector3.UP*.35,Vector3(.8,.7,.8),"94d8a4")
    for c in pending.services:colored(ghost,data().cell_world(c)+Vector3.UP*.7,Vector3(1.6,1.4,1.6),"94d8a4")
    for c in pending.platforms:colored(ghost,data().cell_world(c)+Vector3.UP*.2,Vector3(1.7,.4,1.7),"94d8a4")

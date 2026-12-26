@@ -79,16 +79,7 @@ func _ready():
 	var formal=preload("res://ParkFormalArt.gd")
 	var trail:=shape(self,Vector3(0,.041,4.2),Vector3(24,.065,1.9),"d6c09c")
 	trail.material_override=formal.terrain_material("pavers")
-	for z in [-3.3,3.3]:
-		for x in range(-5,6,2):
-			if z>0 and x==-5:continue
-			formal.add(self,"nature/fence_simpleHigh",Vector3(x,0,z),Vector3(2.02,1.0,.2))
-	add_child(starter_gate)
-	starter_gate.position = Vector3(-6,0,3.3)
-	formal.add(starter_gate,"nature/fence_gate",Vector3(1,.14,0),Vector3(1.9,.65,.13))
-	for x in [-6,6]:
-		for z in [-2.2,0,2.2]:
-			formal.add(self,"nature/fence_simpleHigh",Vector3(x,0,z),Vector3(2.2,1.0,.2),PI/2)
+	preload("res://ParkEnclosure.gd").starter(self,starter_gate)
 	formal.add(self,"survival/structure-roof",Vector3(-6.8,0,4.2),Vector3(1.65,1.95,.85))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 317
