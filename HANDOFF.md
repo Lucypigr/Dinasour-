@@ -5,6 +5,10 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
+## V1.6.4 觸控與繁中字型｜2026-12-27
+- 以 main 25f9555 接續。ParkInput 共用觸點與角度差，ParkCamera、Park、ParkGuide 套用到園區、動物和百科。轉向時放開原觸點再繼續。保留按鈕、存檔與教學。
+- 字型以 python3 tools/refresh_ui_font.py 增補，執行 tests/phase62.gd、tests/phase63.gd 與 tools/mentor_walk.gd 驗收。待正式站與日誌核對，iPhone 實機未驗。只限觸控及字型。
+
 ## V1.6.3 林伯陪伴教學｜2026-12-27
 - 基準 42b6f73。新建動物園 → 一起去。ParkGuide / ParkMentor / ParkLin 負責引導，進度沿用 ParkTutorial v2，沒有新經濟或存檔規則。
 - 在空白 XDG_DATA_HOME 執行 godot --headless -s tools/mentor_walk.gd -- /tmp/lin tall 或 wide。移除 --headless 並加 --fixed-fps 20 可留畫面。phase61 驗提醒和重播。[驗收與重現](docs/mentor/README.md) 完成。86887a7 已合併 main、發布並核對正式封包 pond-285623cd9b74。候選、main 各 60 組通過。Chromium 已驗換向和拖曳，iPhone 實機未驗。本次僅限教學，完成即停止。

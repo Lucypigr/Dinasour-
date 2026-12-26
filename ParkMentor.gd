@@ -207,7 +207,7 @@ func prompt()->Array:
 		0:
 			if not t.camera_bits&1:return [why,"在草地上滑一下，移動視野。"]
 			if not t.camera_bits&2:return ["遠看找路，近看找動物。","兩指在草地上張開或捏合。"]
-			if not t.camera_bits&4:return ["換個方向，就看得到樹後面了。","試試上方的旋轉箭頭。","旋轉",p.rotate_camera]
+			if not t.camera_bits&4:return ["換個方向，就看得到樹後面了。","兩指在草地上轉動，或點旋轉箭頭。","旋轉",p.rotate_camera]
 			return ["迷路就回到全園。","點地圖圖示，找回整座園區。","全園",p.fit_park]
 		1:
 			if p.preview<0:return [why,"選近側食槽，先看位置。","近側",p.choose.bind(0)]

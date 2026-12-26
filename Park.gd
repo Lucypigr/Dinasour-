@@ -91,7 +91,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.6.3"
+const GAME_VERSION="1.6.4"
 var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
@@ -144,6 +144,7 @@ var subject: int:
 var loading_cover:CanvasLayer
 
 func _ready():
+	get_viewport().size_changed.connect(gesture.resize)
 	challenge=preload("res://ParkChallenge.gd").new(self)
 	add_child(challenge)
 	if save_path==SAVE and not session_slot.is_empty():
@@ -2295,7 +2296,7 @@ func set_view(close: bool):
 	if close: frame_subject()
 	elif aquarium!=null:aquarium.clear_sightline()
 	if ux:ux.sync_view()
-	info = "拖曳環繞動物，雙指縮放。" if close else "拖曳園區，雙指縮放。點選動物可查看飽足與行為。"
+	info = "拖曳環繞動物，雙指縮放與旋轉。" if close else "拖曳園區，雙指縮放與旋轉。點選動物可查看飽足與行為。"
 
 func reset_observation():
 	if not watching:return
@@ -2676,37 +2677,37 @@ func pan(delta: Vector2):
 	camera_control.pan(delta)
 	if delta.length()>1: guide.camera_action("pan")
 	if watching:
-		track_subject()
+		track_subject(0.)
+
+func transform_pair(factor:float, turn:float):
+	camera_control.transform_pair(factor,turn)
+	if watching:track_subject(0.)
+	if guide.step==0:
+		if absf(factor-1.)>.001:guide.camera_action("zoom")
+		if absf(turn)>.002:guide.camera_action("rotate")
 
 func _input(e: InputEvent):
-	if guide.modal=="gallery":return
-	# Keep the drag/pinch owner even when a finger crosses the HUD.
-	if watching and guide.modal.is_empty() and not photo_mode and (e is InputEventScreenTouch or e is InputEventScreenDrag):
-		var starts:bool=e is InputEventScreenTouch and e.pressed and ui_touches.is_empty() and not ui_has_point(e.position)
-		if starts or gesture.touches.has(e.index) or (e is InputEventScreenTouch and e.pressed and not gesture.touches.is_empty()):
-			gesture.handle(e,tap,pan,zoom)
-			get_viewport().set_input_as_handled()
-			return
-	if e is InputEventScreenTouch:
-		if e.pressed and ui_has_point(e.position):
-			ui_touches[e.index]=true
-			gesture.reset()
-		elif not e.pressed and ui_touches.has(e.index):
-			gesture.reset()
+	if not is_instance_valid(guide):return
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		if e is InputEventScreenTouch and (not e.pressed or e.canceled):
 			ui_touches.erase(e.index)
+		if guide.modal not in ["","advanced_build","transport"]:
+			gesture.reset()
 			return
-	# Releases over HUD are consumed by Godot GUI, so clear their gesture state
-	# before GUI dispatch. Only scene-started gestures get handled here.
-	if e is InputEventScreenTouch and not e.pressed and gesture.touches.has(e.index):
-		if ui_has_point(e.position):
-			gesture.reset()
-	elif e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-		if ui_has_point(e.position):
-			gesture.reset()
-	if e is InputEventScreenDrag and gesture.touches.has(e.index) and ui_has_point(e.position):
+		if e is InputEventScreenTouch and e.pressed and gesture.touches.is_empty():
+			if not ui_touches.is_empty() or ui_has_point(e.position):
+				ui_touches[e.index]=true
+				return
+		elif not gesture.touches.has(e.index) and not (e is InputEventScreenTouch and e.pressed):
+			return
+		# The first scene contact owns the sequence, even over buttons.
+		gesture.handle(e,scene_tap,pan,zoom,transform_pair)
+		get_viewport().set_input_as_handled()
+	elif e is InputEventMouse and e.device!=InputEvent.DEVICE_ID_EMULATION and gesture.mouse_down and ui_has_point(e.position):
 		gesture.reset()
-	elif e is InputEventMouseMotion and gesture.mouse_down and ui_has_point(e.position):
-		gesture.reset()
+
+func scene_tap(pos:Vector2):
+	if not photo_mode and not ui_has_point(pos):tap(pos)
 
 func ui_has_point(p: Vector2) -> bool:
 	for child in ui.get_children():
@@ -2716,8 +2717,8 @@ func ui_has_point(p: Vector2) -> bool:
 
 func _unhandled_input(e: InputEvent):
 	if is_instance_valid(guide) and not guide.modal.is_empty() and guide.modal not in ["advanced_build","transport"]: return
-	if (e is InputEventScreenTouch or e is InputEventScreenDrag) and (not ui_touches.is_empty()):return
-	if e is InputEventScreenTouch or e is InputEventScreenDrag or e is InputEventMouseButton or e is InputEventMouseMotion:
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:return
+	if e is InputEventMouseButton or e is InputEventMouseMotion:
 		if ui_has_point(e.position):
 			return
 	if photo_mode:

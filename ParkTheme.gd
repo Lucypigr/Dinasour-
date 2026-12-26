@@ -84,10 +84,13 @@ static func apply(theme:Theme):
 		theme.set_constant("separation",k,5)
 
 static var shared_font:FontFile
+static func ui_font()->FontFile:
+	if shared_font==null:shared_font=make_font()
+	return shared_font
+
 static func create_theme()->Theme:
 	var theme := Theme.new()
-	if shared_font==null:shared_font=make_font()
-	theme.default_font=shared_font
+	theme.default_font=ui_font()
 	theme.default_font_size=16
 	apply(theme)
 	return theme
@@ -113,5 +116,10 @@ static func make_font()->FontFile:
 	build_font.data=Marshalls.base64_to_raw(preload("res://ParkBuildFont.gd").DATA).decompress(preload("res://ParkBuildFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
 	var transit_font:=FontFile.new()
 	transit_font.data=Marshalls.base64_to_raw(preload("res://ParkTransportFont.gd").DATA).decompress(preload("res://ParkTransportFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	font.fallbacks=[transit_font,extra_font,wetland_font,bird_font,marine_font,title_font,lesson_font,climate_font,build_font]
+	var supplement:=preload("res://ParkUIFallback.gd")
+	var tc:=FontFile.new()
+	tc.data=Marshalls.base64_to_raw(supplement.TC).decompress(supplement.TC_SIZE,FileAccess.COMPRESSION_DEFLATE)
+	var symbols:=FontFile.new()
+	symbols.data=Marshalls.base64_to_raw(supplement.SYMBOL).decompress(supplement.SYMBOL_SIZE,FileAccess.COMPRESSION_DEFLATE)
+	font.fallbacks=[tc,symbols,transit_font,extra_font,wetland_font,bird_font,marine_font,title_font,lesson_font,climate_font,build_font]
 	return font

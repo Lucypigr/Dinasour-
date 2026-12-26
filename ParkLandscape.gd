@@ -23,11 +23,7 @@ func _ready():
 	name="ExteriorWorld"
 	rng.seed=46017
 	extension=float(park.construction.upper()-park.construction.MAX)*park.construction.CELL
-	sign_font=FontFile.new()
-	sign_font.data=Marshalls.base64_to_raw(preload("res://ParkFont.gd").DATA).decompress(preload("res://ParkFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	var extra:=FontFile.new()
-	extra.data=Marshalls.base64_to_raw(preload("res://ParkExtraFont.gd").DATA).decompress(preload("res://ParkExtraFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
-	sign_font.fallbacks=[extra]
+	sign_font=preload("res://ParkTheme.gd").ui_font()
 	# Leave a clear aisle to fixed staff/research buildings in old protected woodland.
 	for i in 34:
 		var p:=Vector3(rng.randf_range(-9.5,9.5),0,rng.randf_range(-15,-6.9))

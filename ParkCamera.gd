@@ -77,10 +77,10 @@ func track(animal: Node3D,delta:float=-1.0):
 		var wings:float=animal.get_meta("wing_span")*animal.scale.x
 		var fit:=maxf(1.64,1.57/maxf(.2,aspect))*wings
 		var ratio:=maxf(1.,fit/maxf(.01,reference)) if airborne else 1.
-		if delta<=0 or tracked_id!=id:wing_distance=ratio
+		if delta<0 or tracked_id!=id:wing_distance=ratio
 		else:wing_distance=lerpf(wing_distance,ratio,1.-exp(-10.*delta))
 		distance*=wing_distance
-	if delta<=0 or tracked_id!=id or filtered_focus.distance_squared_to(focus)>25.0:
+	if delta<0 or tracked_id!=id or filtered_focus.distance_squared_to(focus)>25.0:
 		filtered_focus=focus
 	else:
 		filtered_focus=filtered_focus.lerp(focus,1.0-exp(-12.0*delta))
@@ -226,6 +226,15 @@ func zoom(factor: float):
 	else:
 		overview_size = clampf(overview_size * factor, 4.0, 60.0 if bounds.size.x<=110.0 else bounds.size.x*1.2)
 		apply_overview()
+
+func transform_pair(factor:float, turn:float):
+	# A clockwise finger twist moves the world clockwise around its existing focus.
+	if watching:
+		manual_orbit=true
+		orbit=wrapf(orbit-turn,-PI,PI)
+	else:
+		heading=wrapf(heading-turn,-PI,PI)
+	zoom(factor)
 
 func rotate_view():
 	if watching:

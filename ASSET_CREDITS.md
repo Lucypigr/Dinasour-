@@ -338,3 +338,6 @@ Original vector drawing and expression variants authored for Pond Journal in
 [ParkLin.gd](ParkLin.gd). Used in the tutorial and field guidance. Rendered
 locally by Godot with blink and nod animation. No third-party assets,
 remote service, additional attribution or paid dependencies.
+
+## V1.6.4 UI fallback
+- ParkUIFallback.gd embeds 91 glyphs from Noto Sans CJK TC Regular (Google / Adobe, https://github.com/notofonts/noto-cjk, SIL OFL 1.1, FontLicense.txt) and two symbols from DejaVu Sans (DejaVu project, https://dejavu-fonts.github.io/, Bitstream Vera / public domain additions, FontSymbolsLicense.txt). Both fonts were subset locally from the Debian packages with tools/refresh_ui_font.py. The same fallback chain serves the UI and park signs.

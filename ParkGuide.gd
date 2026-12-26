@@ -202,6 +202,7 @@ func build_ui(header: HBoxContainer):
 var gallery_row:BoxContainer
 var gallery_holder:SubViewportContainer
 func build_gallery():
+	get_viewport().size_changed.connect(gallery_gesture.resize)
 	park.ui.add_child(gallery)
 	gallery.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	gallery.offset_left=8
@@ -1160,7 +1161,11 @@ func _notification(what:int):
 
 func gallery_input(e: InputEvent):
 	if modal!="gallery": return
-	gallery_gesture.handle(e,func(_at):pass,orbit_drag,func(factor):zoom(1.0/factor))
+	gallery_gesture.handle(e,func(_at):pass,orbit_drag,func(factor):zoom(1.0/factor),gallery_pair)
+
+func gallery_pair(factor:float,turn:float):
+	angle=wrapf(angle-turn,-PI,PI)
+	zoom(1.0/factor)
 
 func orbit_drag(delta: Vector2):
 	angle-=delta.x*.012
