@@ -123,9 +123,12 @@ class Skin:
             return len(accessors)-1
         def mesh(faces):
             ids,index=np.unique(faces.ravel(),return_inverse=True)
+            colors=np.ones((len(ids),4))
+            if hasattr(self,'translucent'):
+                colors[ids<self.translucent,3]=.71
             attrs=dict(POSITION=attr(pts[ids],bounds=True),NORMAL=attr(normals[ids]),
                        TEXCOORD_0=attr(np.asarray(self.uv)[ids],'VEC2'),
-                       COLOR_0=attr(np.ones((len(ids),4)),'VEC4'),
+                       COLOR_0=attr(colors,'VEC4'),
                        JOINTS_0=attr(np.asarray(self.bind)[ids],'VEC4','u1'),
                        WEIGHTS_0=attr(np.asarray(self.weights)[ids],'VEC4'))
             primitive=dict(attributes=attrs,indices=attr(index.ravel(),'SCALAR','<u2'),material=0)
@@ -160,12 +163,15 @@ class Skin:
                 index=self.joints[joint][0]
                 values=np.array([f[joint,path] for f in frames],float)
                 if path=='translation':values+=nodes[index]['translation']
-                sampler=attr(values,'VEC3' if path=='translation' else 'VEC4')
+                assert values.shape==(33,4 if path=="rotation" else 3),(joint,path,values.shape)
+                sampler=attr(values,'VEC4' if path=='rotation' else 'VEC3')
                 channels.append(dict(sampler=len(samplers),target=dict(node=index,path=path)))
                 samplers.append(dict(input=clock,output=sampler))
             animations.append(dict(name=clip,channels=channels,samplers=samplers))
         image=dict(bufferView=store(png(self.tex)),mimeType="image/png")
         material=dict(name=self.name+'_coat',pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0,roughnessFactor=.9))
+        if hasattr(self,'translucent'):
+            material.update(alphaMode="BLEND")
         gltf=dict(asset=dict(version="2.0",generator="Pond Journal / "+category),animations=animations,nodes=nodes,
                   skins=[sk],scene=0,scenes=[dict(nodes=roots)],materials=[material],
                   textures=[dict(source=0)],images=[image],accessors=accessors,bufferViews=views,

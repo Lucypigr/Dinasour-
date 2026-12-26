@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, fog_disabled, depth_draw_never;
+render_mode unshaded, cull_disabled, fog_disabled;
 
 // Behind the model in the two orthographic catalog viewports.
 void fragment(){

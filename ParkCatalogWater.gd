@@ -6,6 +6,7 @@ static func attach(camera:Camera3D)->MeshInstance3D:
 	plane.size=Vector2(384,128)
 	var pigment:=ShaderMaterial.new()
 	pigment.shader=preload("res://art/blue_water.gdshader")
+	pigment.render_priority=-100
 	plane.material=pigment
 	water.mesh=plane
 	water.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

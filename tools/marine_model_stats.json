@@ -661,11 +661,11 @@
   },
   {
     "species": "giant_pacific_octopus",
-    "triangles": 6208,
-    "materials": 4,
-    "bones": 18,
-    "bytes": 1045884,
-    "sha256": "ea31161cb880f78ef9ed6a6d6731a9abf7333e5b66815d7211afec76dee10240",
+    "triangles": 11596,
+    "materials": 1,
+    "bones": 26,
+    "bytes": 1234632,
+    "sha256": "8ba61970038eb85ee96f730b764a2c24827ae5573d7f12c2e5abcb1b7684fb13",
     "animations": [
       "idle",
       "walk",
@@ -685,31 +685,31 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original invertebrates",
     "url": null,
     "mesh_local_bounds_min": [
-      -1.551963210105896,
-      0.0969030112028122,
-      -1.552203893661499
+      -0.49780145287513733,
+      0.0185198113322258,
+      -0.42674052715301514
     ],
     "mesh_local_bounds_max": [
-      1.551963210105896,
-      1.5175104141235352,
-      1.552203893661499
+      0.4225733280181885,
+      0.37400001287460327,
+      0.4952033758163452
     ],
     "mesh_local_dimensions": [
-      3.103926,
-      1.420607,
-      3.104408
+      0.920375,
+      0.35548,
+      0.921944
     ]
   },
   {
     "species": "moon_jelly",
-    "triangles": 1936,
-    "materials": 3,
-    "bones": 26,
-    "bytes": 854824,
-    "sha256": "8e8b3f29483e215b86f077d58e5cfe979976f6325550ff7aa326f2eff1f86e64",
+    "triangles": 7676,
+    "materials": 1,
+    "bones": 6,
+    "bytes": 588208,
+    "sha256": "94e089bd029ac7c04813690ec8d8c3f90ca177c4290bd779e383cf39b2c63383",
     "animations": [
       "idle",
       "walk",
@@ -729,31 +729,31 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original invertebrates",
     "url": null,
     "mesh_local_bounds_min": [
-      -1.090000033378601,
-      0.05999999865889549,
-      -1.090000033378601
+      -0.4880000054836273,
+      -0.4408983588218689,
+      -0.4880000054836273
     ],
     "mesh_local_bounds_max": [
-      1.090000033378601,
-      1.5800000429153442,
-      1.0977036952972412
+      0.4880000054836273,
+      0.24400000274181366,
+      0.4880000054836273
     ],
     "mesh_local_dimensions": [
-      2.18,
-      1.52,
-      2.187704
+      0.976,
+      0.684898,
+      0.976
     ]
   },
   {
     "species": "mosasaurus",
-    "triangles": 838,
-    "materials": 5,
-    "bones": 10,
-    "bytes": 255000,
-    "sha256": "f42a6b1f67bb4288adddf41e1e164c64d1959f0ba658bcaf2d45c6b4586ea716",
+    "triangles": 7560,
+    "materials": 1,
+    "bones": 12,
+    "bytes": 739988,
+    "sha256": "3356ebe8b9219689ad60d1cf777c923ad39e7768448bef4f60c6afbf284da42c",
     "animations": [
       "idle",
       "walk",
@@ -773,31 +773,31 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original ancient ocean",
     "url": null,
     "mesh_local_bounds_min": [
-      -0.7200000286102295,
-      0.05260000005364418,
-      -3.3424999713897705
+      -0.15600000321865082,
+      -0.11999999731779099,
+      -0.5069544315338135
     ],
     "mesh_local_bounds_max": [
-      0.7200000286102295,
-      1.4199999570846558,
-      2.583911895751953
+      0.15600000321865082,
+      0.08749999850988388,
+      0.5
     ],
     "mesh_local_dimensions": [
-      1.44,
-      1.3674,
-      5.926412
+      0.312,
+      0.2075,
+      1.006954
     ]
   },
   {
     "species": "plesiosaurus",
-    "triangles": 844,
-    "materials": 5,
-    "bones": 11,
-    "bytes": 358948,
-    "sha256": "d8a760ebcf1d0e0e57009dadabd86a7e220c5b88b1aa46901b524ec08b36435a",
+    "triangles": 7536,
+    "materials": 1,
+    "bones": 12,
+    "bytes": 750400,
+    "sha256": "f95d72a97927f732522a50a8709ffcfc46f0699a5c31a3305a96862088102c18",
     "animations": [
       "idle",
       "walk",
@@ -817,31 +817,31 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original ancient ocean",
     "url": null,
     "mesh_local_bounds_min": [
-      -1.399999976158142,
-      0.1380702257156372,
-      -1.5199999809265137
+      -0.28999999165534973,
+      -0.09687499701976776,
+      -0.5
     ],
     "mesh_local_bounds_max": [
-      1.399999976158142,
-      1.0899999141693115,
-      2.9260001182556152
+      0.28999999165534973,
+      0.09687499701976776,
+      0.5
     ],
     "mesh_local_dimensions": [
-      2.8,
-      0.95193,
-      4.446
+      0.58,
+      0.19375,
+      1.0
     ]
   },
   {
     "species": "ichthyosaurus",
-    "triangles": 826,
-    "materials": 5,
-    "bones": 8,
-    "bytes": 228184,
-    "sha256": "d20965104d6faf4745c8a8edb6c89423a96744b7a0e1f48d3db0edaa93a2e907",
+    "triangles": 6520,
+    "materials": 1,
+    "bones": 12,
+    "bytes": 728672,
+    "sha256": "b6d6ab52c396ec25cb801c58b3d259745754019dbd2aa057daf4b31daede1ae9",
     "animations": [
       "idle",
       "walk",
@@ -861,22 +861,22 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original ancient ocean",
     "url": null,
     "mesh_local_bounds_min": [
-      -0.972000002861023,
-      -0.15000000596046448,
-      -2.2255001068115234
+      -0.2070000022649765,
+      -0.1420000046491623,
+      -0.5069544315338135
     ],
     "mesh_local_bounds_max": [
-      0.972000002861023,
-      1.3300000429153442,
-      2.094165325164795
+      0.2070000022649765,
+      0.20499999821186066,
+      0.5
     ],
     "mesh_local_dimensions": [
-      1.944,
-      1.48,
-      4.319665
+      0.414,
+      0.347,
+      1.006954
     ]
   }
 ]
