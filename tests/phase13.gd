@@ -26,7 +26,11 @@ func run():
 	park.cash=20
 	check(not c.build_clinic() and park.cash==20,"unaffordable clinic rejected")
 	park.cash=3000
-	check(c.build_clinic() and c.building.find_children("*","MeshInstance3D",true,false).size()>5 and park.economy.crisis_spent==80,"clinic visible and expense recorded")
+	check(c.build_clinic() and c.clinic and park.economy.crisis_spent==80 and park.cash==2920,"clinic built and expense recorded")
+	# Walls, canopy and trim are batched. Verify the visible structure and footprint directly.
+	var frame:=c.building.get_node_or_null("Architecture_vet/CedarFrame") as MeshInstance3D
+	check(frame!=null and frame.is_visible_in_tree() and frame.mesh!=null and frame.mesh.get_faces().size()>300 and frame.get_aabb().size.x>1.5 and frame.get_aabb().size.y>1.0 and frame.get_aabb().size.z>1.5,"visible full-sized veterinary building")
+	check(c.building.find_children("*","MeshInstance3D",true,false).size()>=4 and c.building.find_children("*","Label3D",true,false).size()==1,"clinic floor, threshold, frame, furnishing and sign")
 	park.welfare.individuals[0].health=25
 	c.step(8)
 	check(c.ill(0) and c.marks.has(park.population.records[0].id),"poor health causes visible illness")
