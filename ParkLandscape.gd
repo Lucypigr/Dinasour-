@@ -76,32 +76,37 @@ func _ready():
 	flush()
 	rebuild_entry()
 
+func batch(key:String,mesh:Mesh,t:Transform3D)->Dictionary:
+	var group:=MultiMeshInstance3D.new()
+	var multi:=MultiMesh.new()
+	multi.transform_format=MultiMesh.TRANSFORM_3D
+	multi.mesh=mesh
+	group.multimesh=multi
+	group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key in UNDER else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(group)
+	return {"group":group,"transform":t,"list":[]}
+
 func place(key:String,p:Vector3,extent:float):
 	if not groups.has(key):
-		var scene:=load("res://art/world/%s.glb"%key) as PackedScene
-		if scene==null:return
-		var source:=scene.instantiate() as Node3D
-		add_child(source)
-		var entries:Array=[]
-		var bounds:=AABB()
-		var first:=true
-		for n:MeshInstance3D in source.find_children("*","MeshInstance3D",true,false):
-			var t:=global_transform.affine_inverse()*n.global_transform
-			var a: AABB=t*n.get_aabb()
-			bounds=a if first else bounds.merge(a)
-			first=false
-			var group:=MultiMeshInstance3D.new()
-			var multi:=MultiMesh.new()
-			multi.transform_format=MultiMesh.TRANSFORM_3D
-			multi.mesh=n.mesh
-			harmonize(multi.mesh,key)
-			group.multimesh=multi
-			group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if key in UNDER else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			add_child(group)
-			entries.append({"group":group,"transform":t,"list":[]})
-		source.free()
-		if first:return
-		groups[key]={"entries":entries,"bounds":bounds}
+		if ART.Canopy.supports(key):
+			var m:Mesh=ART.Canopy.mesh(key)
+			groups[key]={"entries":[batch(key,m,Transform3D.IDENTITY)],"bounds":m.get_aabb()}
+		else:
+			var scene:=load("res://art/world/%s.glb"%key) as PackedScene
+			if scene==null:return
+			var source:=scene.instantiate() as Node3D
+			add_child(source)
+			var entries:Array=[]
+			var bounds:=AABB()
+			for n:MeshInstance3D in source.find_children("*","MeshInstance3D",true,false):
+				var t:=global_transform.affine_inverse()*n.global_transform
+				var a:AABB=t*n.get_aabb()
+				bounds=a if entries.is_empty() else bounds.merge(a)
+				harmonize(n.mesh,key)
+				entries.append(batch(key,n.mesh,t))
+			source.free()
+			if entries.is_empty():return
+			groups[key]={"entries":entries,"bounds":bounds}
 	var data:Dictionary=groups[key]
 	var b:AABB=data.bounds
 	var size:=maxf(b.size.x,maxf(b.size.y,b.size.z))
@@ -268,3 +273,58 @@ func batch_entry():
 		batch.multimesh=multi
 		batch.material_override=set.mat
 		entry_root.add_child(batch)
+
+# Only overview cameras can use the baked crowns. Retain transforms and all
+# instance counts. Keep both representations bound to the park's season material.
+static var mip_atlas:Texture2D
+var coarse:=false
+var distant_trees:Dictionary={}
+
+func _process(_dt:float):
+	if not is_instance_valid(park.camera):return
+	var overview:bool=park.camera.projection==Camera3D.PROJECTION_ORTHOGONAL
+	set_tree_distance(overview and park.camera.size>(22.0 if coarse else 25.0))
+
+func set_tree_distance(far_view:bool):
+	if far_view==coarse:return
+	coarse=far_view
+	for key in TREES:
+		if not groups.has(key):continue
+		for entry in groups[key].entries:
+			var multi:MultiMesh=entry.group.multimesh
+			if far_view:
+				var source:Mesh=multi.mesh
+				if not distant_trees.has(key):
+					distant_trees[key]=bake_proxy(source,TREES.find(key))
+				var proxy:Mesh=distant_trees[key]
+				var mat:=source.surface_get_material(0) as ShaderMaterial
+				if mip_atlas==null:
+					var atlas:=preload("res://art/forest_lod.png").get_image()
+					atlas.generate_mipmaps()
+					mip_atlas=ImageTexture.create_from_image(atlas)
+				mat.set_shader_parameter("skyline",mip_atlas)
+				proxy.surface_set_material(0,mat)
+				multi.set_meta("full_tree",source)
+				multi.mesh=proxy
+			elif multi.has_meta("full_tree"):
+				multi.mesh=multi.get_meta("full_tree")
+				multi.remove_meta("full_tree")
+
+func bake_proxy(source:Mesh,slot:int)->ArrayMesh:
+	var a:=source.get_aabb()
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var size:=maxf(a.size.x,a.size.y)*1.16
+	var tile:=Vector2(slot%4,slot/4)
+	for k in [0,1,2,2,1,3]:
+		var uv:=Vector2(k%2,0 if k>=2 else 1)
+		var shift:=Vector2(uv.x-.5,.5-uv.y)*size
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(2,0)+(tile+uv)*.25)
+		st.set_uv2(shift)
+		st.set_color(Color.WHITE)
+		st.add_vertex(a.get_center()+Vector3(shift.x,shift.y,0))
+	st.index()
+	var proxy:=st.commit()
+	proxy.custom_aabb=a.grow(size*.14)
+	return proxy

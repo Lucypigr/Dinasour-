@@ -1,0 +1,6 @@
+lod full draw calls 494.0 animals 4 guests 0
+lod overview draw calls 499.0 animals 4 guests 0
+lod overview draw calls 499.0 animals 4 guests 0
+lod full draw calls 494.0 animals 4 guests 0
+lod full frames 60 fps 3.57403144492433 p95 ms 406.639
+lod overview frames 60 fps 7.34800558595385 p95 ms 194.827

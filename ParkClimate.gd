@@ -260,9 +260,14 @@ func reset_visual():
   park.ground.material_override.set_shader_parameter("season_tint",Vector3.ONE)
   park.ground.material_override.set_shader_parameter("wetness",0.0)
   park.ground.material_override.set_shader_parameter("snow_cover",0.0)
- for row in leaf_mats.values():row.mat.albedo_color=row.color
+ for row in leaf_mats.values():
+  if row.mat is ShaderMaterial:row.mat.set_shader_parameter("season_target",Color.TRANSPARENT)
+  else:row.mat.albedo_color=row.color
  last_visual_season=-1
 func prepare_leaves():
+ # Copy the full geometry first. The overview then shares its local material.
+ var was_coarse:bool=park.landscape.coarse
+ park.landscape.set_tree_distance(false)
  # Local mesh/material copies avoid tint leaking to other saves.
  var mesh_cache:Dictionary={}
  for key in park.landscape.groups:
@@ -274,13 +279,20 @@ func prepare_leaves():
    if not mesh_cache.has(id):
     var copy:Mesh=mesh.duplicate()
     for i in mesh.get_surface_count():
-     var mat:=mesh.surface_get_material(i) as StandardMaterial3D
+     var original:=mesh.surface_get_material(i)
+     if original is ShaderMaterial and original.shader==preload("res://art/canopy.gdshader"):
+      var canopy:ShaderMaterial=original.duplicate()
+      copy.surface_set_material(i,canopy)
+      leaf_mats[canopy.get_instance_id()]={"mat":canopy,"evergreen":"pine" in key}
+      continue
+     var mat:=original as StandardMaterial3D
      if mat==null or not ("leaf" in mat.resource_name.to_lower() or "grass" in mat.resource_name.to_lower()):continue
      var m:StandardMaterial3D=mat.duplicate()
      copy.surface_set_material(i,m)
      leaf_mats[m.get_instance_id()]={"mat":m,"color":m.albedo_color,"evergreen":"pine" in key}
     mesh_cache[id]=copy
    multi.mesh=mesh_cache[id]
+ park.landscape.set_tree_distance(was_coarse)
 func visuals(dt:float):
  if not active():return
  if DisplayServer.get_name()=="headless":return
@@ -304,7 +316,10 @@ func visuals(dt:float):
  if last_visual_season!=s:
   if leaf_mats.is_empty():prepare_leaves()
   for row in leaf_mats.values():
-   row.mat.albedo_color=row.color.lerp(Color("bd8748") if s==2 else Color("9caa9d") if s==3 else Color("78a85a"),.62 if s in [2,3] and not row.evergreen else .20)
+   var target:=Color("bd8748") if s==2 else Color("9caa9d") if s==3 else Color("78a85a")
+   var weight:=.62 if s in [2,3] and not row.evergreen else .20
+   if row.mat is ShaderMaterial:row.mat.set_shader_parameter("season_target",Color(target,weight))
+   else:row.mat.albedo_color=row.color.lerp(target,weight)
   last_visual_season=s
  var low:bool=is_instance_valid(park.performance_mode) and park.performance_mode.level==1
  if not effects or low or (kind not in ["rain","storm","snow"] and s!=2):

@@ -74,6 +74,31 @@ func run():
 	for i in 6:
 		await process_frame
 	check(park.ux.category=="" and not park.ux.category_back.visible,"return to supplies")
+	var art:=preload("res://ParkFormalArt.gd")
+	for name in preload("res://ParkLandscape.gd").TREES + ["plant_bush","plant_bushDetailed","plant_bushSmall","plant_bushLarge"]:
+		var canopy:Mesh=art.mesh("world/"+name)
+		var material:=canopy.surface_get_material(0) as ShaderMaterial
+		check(canopy==art.Canopy.mesh(name) and canopy.get_surface_count()==1 and material!=null and material.get_shader_parameter("spray")!=null,"shared cutout "+name)
+		var extent:=Vector3(1.6,2.3,1.6)
+		var bounds:AABB=art.transform("world/"+name,Vector3.ZERO,extent)*canopy.get_aabb()
+		check(bounds.size.is_equal_approx(extent) and absf(bounds.position.y)<.0001,"plant footprint "+name)
+	var forest:Node=park.landscape
+	forest.set_tree_distance(false)
+	var sample:MultiMesh=forest.groups.tree_oak.entries[0].group.multimesh
+	var source:Mesh=sample.mesh
+	var count:int=sample.instance_count
+	var location:=sample.get_instance_transform(0)
+	forest.set_tree_distance(true)
+	check(sample.mesh!=source and sample.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()==6,"overview uses a baked tree plane")
+	check(sample.instance_count==count and sample.get_instance_transform(0)==location,"tree placement survives LOD")
+	if park.climate.leaf_mats.is_empty():
+		park.climate.prepare_leaves()
+	var local:Material=sample.mesh.surface_get_material(0)
+	check(forest.coarse and local!=art.mesh("world/tree_oak").surface_get_material(0),"park-local seasons during overview")
+	forest.set_tree_distance(false)
+	check(sample.mesh.surface_get_material(0)==local and sample.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()>18,"full detail keeps seasonal material")
+	park.climate.reset_visual()
+	check(local.get_shader_parameter("season_target").a==0,"reset leaves")
 	var stage:=Node3D.new()
 	root.add_child(stage)
 	for key in preload("res://ParkSpecies.gd").DATA:

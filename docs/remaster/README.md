@@ -2,7 +2,7 @@
 
 2026-12-26（台灣）。來源為 Phase 33 候選 1d89872，其父系包括 main 2c41e0a。這是開發證據，保留 V1.6 版本標籤，未發布 V2.0。
 
-[直向工具列與子選單](hud/README.md) · [逐項驗收表](acceptance.md) · [物種索引](species.csv) · [動作來源與實際長度](clips.csv) · [動作新舊對照](residents.mp4)
+[樹木、季節與遠景](grove/README.md) · [直向工具列與子選單](hud/README.md) · [逐項驗收表](acceptance.md) · [物種索引](species.csv) · [動作來源與實際長度](clips.csv) · [動作新舊對照](residents.mp4)
 
 | 實際遊戲 | Phase 33 | 開發版 |
 | --- | --- | --- |
@@ -49,3 +49,7 @@ Godot 4.7.2 Compatibility，Xvfb，Mesa 25.0.7 llvmpipe，LP_NUM_THREADS=2。把
 ### 觸地修正後的 Web 操作
 
 Chromium 軟體渲染與觸控模擬。[首頁](capybara/web/webfinaltitle.png) → [選擇 demo.pond](capybara/web/select2.png) → [直向進園](capybara/web/inside2.png) → [暫停與建造](capybara/web/construction2.png) → [轉橫向](capybara/web/construction3.png) → [交通票價 1](capybara/web/transport2.png) → [點票價加到 2](capybara/web/fare2.png) → [返回](capybara/web/return2.png)。直向 390 × 844 的橫捲列末端可見部分按鈕，需改善。橫向 844 × 390。未驗 iPhone Safari、實際放置或重載後票價。將本機測試步驟整理為 `python tools/remaster_web.py 8154 /tmp/pond-captures`，需先在 127.0.0.1:8154 提供匯出目錄，逐圖核對結果。
+
+## 蒙皮輪廓初查
+
+[各動作最低頂點與總高度範圍](pose-bounds.csv)。使用 Godot 4.7.2 圖形環境執行 `godot --audio-driver Dummy --fixed-fps 24 -s tools/remaster_bounds.gd -- /tmp/posebounds.csv`。各取 12 個等分相位，115 種共 460 段。高度以物種顯示原點為基準，未加入地形、跳躍、樹棲、個體基因比例或水域位移。海洋 20 種及鳥園 15 種另列。其餘 80 種若一段的全程最低值低於 −0.05 m 或高於 0.05 m 則優先複查，共 53 種、74 段。此門檻只用於排序。最低點可能是下顎、腹部或尾巴，尚須在玩家視角檢查接觸、肢體與動作混合。

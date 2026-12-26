@@ -36,8 +36,7 @@ func _ready():
 		plants.multimesh = batch
 		# Keep the palette local to the diorama, leaving the shared imports intact.
 		var surface := StandardMaterial3D.new()
-		var hues := {"world/tree_oak":"48683d","world/tree_detailed_dark":"22463e",
-			"world/plant_bushDetailed":"457350","world/rock_largeB":"807564",
+		var hues := {"world/rock_largeB":"807564",
 			"world/grass_leafsLarge":"59763c"}
 		if hues.has(key):
 			surface.albedo_color = Color(hues[key])

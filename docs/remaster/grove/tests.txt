@@ -1,0 +1,7 @@
+remaster rc=0 pass=105 errors=0
+phase11 rc=0 pass=128 errors=0
+phase33 rc=0 pass=64 errors=0
+phase34 rc=0 pass=209 errors=0
+phase54 rc=0 pass=148 errors=0
+phase55 rc=0 pass=224 errors=0
+phase58 rc=0 pass=44 errors=0

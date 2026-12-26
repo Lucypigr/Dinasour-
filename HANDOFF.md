@@ -11,6 +11,7 @@
 - 先執行 Godot 4.7.2 匯入。使用隔離 XDG_DATA_HOME 執行 godot --headless -s tests/remaster.gd、tests/phase*.gd 逐套及 Web 匯出。開發期間的回歸覆蓋不同修改時間點，發布前重跑最終版本。
 - e2dd926 後重建水豚網格、毛色與圖集，修正休息及觸地，改用編織草墊。重建指令見 ASSET_CREDITS.md，驗證見 docs/remaster/capybara。動作仍需確認肩腿、水平滑步與轉場。
 - 24e837c 後調整直向 HUD。七類以三至四欄顯示，動物及經營另開子選單，用返回鍵回到補料。保留「服務」對應遊客服務。後續修改請重跑 docs/remaster/hud 的座標與邊界測試，注意速度列捲動與特大字。
+- 0951edc 後完成 16 種樹木和 4 種灌木的枝葉、遠景替身與季節整合。詳見 docs/remaster/grove，7 組 922 項通過。tools/remaster_bounds.gd 量測資料存於 docs/remaster/pose-bounds.csv，優先複查獅子、斑馬、鴕鳥、長頸鹿休息姿勢及兩種鱷魚。不得直接套用統一位移。
 - 下一步按清單處理模型重製、動態複驗、場景與完整 UI，補實機與長期存活園區測試。保留全部玩法、容量、舊檔及交通。不合併、不提前下一功能階段。
 
 ## Phase 33｜V1.6 園區交通（2026-12-18）— 候選，未發布

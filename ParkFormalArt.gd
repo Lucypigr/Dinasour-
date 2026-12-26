@@ -2,6 +2,7 @@ extends RefCounted
 ## Shared, normalized third-party meshes. All models are non-interactive visuals;
 ## authoritative path, footprint, collision and behavior stay in existing systems.
 const BASE="res://art/formal/"
+const Canopy=preload("res://ParkCanopy.gd")
 static var meshes:Dictionary={}
 static var textures:Dictionary={}
 const HOUSES={"ticket":"building-type-i","food":"building-type-g","drink":"building-type-a","toilet":"building-type-p","restaurant":"building-type-b","souvenir":"building-type-d","prep":"building-type-j","rest":"building-type-s","maintenance":"building-type-q","cleaning":"building-type-n","lab":"building-type-h","hatchery":"building-type-m","vet":"building-type-u","visitor":"building-type-i"}
@@ -35,6 +36,9 @@ static func collect(node:Node,t:Transform3D,groups:Dictionary):
 
 static func mesh(key:String)->Mesh:
 	if meshes.has(key):return meshes[key]
+	if key.begins_with("world/") and Canopy.supports(key.get_file()):
+		meshes[key]=Canopy.mesh(key.get_file())
+		return meshes[key]
 	var r:=load(path(key))
 	var result:=ArrayMesh.new()
 	if r is PackedScene:

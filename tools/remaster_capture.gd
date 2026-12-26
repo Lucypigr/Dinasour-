@@ -46,6 +46,10 @@ func run():
 	p.camera_control.apply_overview()
 	await RenderingServer.frame_post_draw
 	print("first park frame ms ",(Time.get_ticks_usec()-start)*.001)
+	if "lod" in OS.get_cmdline_user_args():
+		await compare_canopy(p)
+		quit()
+		return
 	if "hud" in OS.get_cmdline_user_args():
 		var success:bool=await capture_hud(p)
 		quit(0 if success else 4)
@@ -88,6 +92,39 @@ func run():
 		p.refresh()
 		print(sample[0]," active=",p.climate.active()," kind=",p.climate.kind," light=",p.climate.light_factor)
 		await capture(sample[0])
+	if "seasons" in OS.get_cmdline_user_args():
+		p.camera_control.center=Vector3(0,0,-9)
+		p.camera_control.overview_size=14
+		p.camera_control.apply_overview()
+		p.economy.day_time=40
+		p.climate.kind="clear"
+		p.climate.light_factor=1
+		p.climate.wetness=0
+		p.climate.effects=false
+		for season in 4:
+			p.climate.day=1+season*p.climate.days_per_season
+			p.climate.visuals(.25)
+			p.refresh()
+			await capture("season"+str(season))
+			var checked:=0
+			for row in p.climate.leaf_mats.values():
+				if row.mat is ShaderMaterial:
+					var tint:Color=row.mat.get_shader_parameter("season_target")
+					var weight:=.62 if season>=2 and not row.evergreen else .20
+					if not is_equal_approx(tint.a,weight):
+						quit(5)
+						return
+					checked+=1
+			print("season ",season," tree materials ",checked)
+			if checked==0:
+				quit(6)
+				return
+		p.climate.reset_visual()
+		for row in p.climate.leaf_mats.values():
+			if row.mat is ShaderMaterial and row.mat.get_shader_parameter("season_target").a!=0:
+				quit(7)
+				return
+		print("season reset pass")
 	quit()
 
 
@@ -116,3 +153,25 @@ func capture_hud(park:Node)->bool:
 			push_error("Touch did not open "+menu)
 			return false
 	return true
+
+# Isolate the cost of the representation, keeping the identical paused park,
+# world transforms, textures and camera. Only override the automatic LOD selector.
+func compare_canopy(park:Node):
+	park.landscape.set_process(false)
+	var samples:Dictionary={true:[],false:[]}
+	for distant in [false,true,true,false]:
+		park.landscape.set_tree_distance(distant)
+		var tag:="overview" if distant else "full"
+		await capture(tag)
+		var tick:=Time.get_ticks_usec()
+		for i in 36:
+			await RenderingServer.frame_post_draw
+			var now:=Time.get_ticks_usec()
+			if i>=6:
+				samples[distant].append((now-tick)*.001)
+			tick=now
+		print("lod ",tag," draw calls ",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)," animals ",park.animals.size()," guests ",park.visitors.size())
+	for distant in [false,true]:
+		var values:Array=samples[distant]
+		values.sort()
+		print("lod ",("overview" if distant else "full")," frames ",values.size()," fps ",60000.0/values.reduce(func(a,b):return a+b)," p95 ms ",values[56])
