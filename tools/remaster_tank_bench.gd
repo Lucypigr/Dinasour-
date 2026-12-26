@@ -33,6 +33,32 @@ func run():
 	await RenderingServer.frame_post_draw
 	var load_ms:float=(Time.get_ticks_usec()-start)*.001
 	p.set_speed(1)
+	if "film" in OS.get_cmdline_user_args():
+		p.set_process(true)
+		for frame in 90:
+			await RenderingServer.frame_post_draw
+			if frame%15==0:print("follow ",frame," ",p.animals[-1].position," ",p.animals[-2].position," ",p.camera_control.orbit)
+			if root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0]+"%03d.png"%frame)!=OK:quit(5);return
+		p.set_process(false)
+		p.queue_free()
+		await process_frame
+		quit(int(fails>0))
+		return
+	if "angles" in OS.get_cmdline_user_args():
+		for i in 70:
+			p.simulate(1./30.)
+			p.animation_budgeter.update(p,1./30.)
+		p.set_speed(0)
+		p.camera_control.manual_orbit=true
+		for n in 16:
+			p.camera_control.orbit=n*TAU/16.
+			p.track_subject()
+			for frame in 2:await RenderingServer.frame_post_draw
+			if root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[0]+"%02d.png"%n)!=OK:quit(5);return
+		p.queue_free()
+		await process_frame
+		quit(int(fails>0))
+		return
 	var frames:Array[float]=[]
 	var ticks:Array[float]=[]
 	var draws:Array[float]=[]

@@ -2254,6 +2254,7 @@ func set_view(close: bool):
 	info = "拖曳環繞動物，雙指縮放。" if close else "拖曳園區，雙指縮放。點選動物可查看飽足與行為。"
 
 func frame_subject():
+	camera_control.manual_orbit=false
 	if subject<0 or subject>=animals.size(): return
 	var length: float=population.profile(population.records[subject]).length*animals[subject].scale.x
 	var height: float=float(animals[subject].get_meta("focus_height",.48))*animals[subject].scale.x
@@ -2303,10 +2304,12 @@ func frame_subject():
 					best_score=score
 					best_angle=angle
 			camera_control.orbit=best_angle
-	track_subject()
+	track_subject(-1.,true)
 
-func track_subject(delta:float=-1.0):
+func track_subject(delta:float=-1.0,initial:=false):
 	if subject>=0 and subject<animals.size():
+		if animals[subject].has_meta("swimmer_span") and aquarium.visiting==null:
+			camera_control.avoid_swimmers(animals[subject],animals,delta,initial)
 		camera_control.track(animals[subject],delta)
 		if aquarium!=null:aquarium.clear_sightline(animals[subject])
 

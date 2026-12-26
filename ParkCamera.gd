@@ -5,6 +5,7 @@ var terrain: RefCounted
 var bounds: Rect2
 var watching := true
 var subject := 0
+var manual_orbit:=false
 var orbit := -0.55
 var eye_distance := 3.8
 var close_min:=2.2
@@ -60,6 +61,57 @@ func track(animal: Node3D,delta:float=-1.0):
 		camera.global_position.y=maxf(camera.global_position.y,terrain.height_at(camera.global_position)+(.035 if small else .7))
 	camera.look_at(focus)
 
+# A few axial samples approximate the bulk of nearby swimmers. Score only
+# points between the camera and subject, ignoring fish in the background.
+func swimmer_obstruction(samples:Array[Vector4],angle:float)->float:
+	var dir:=Vector3(cos(angle)*cos(eye_height),sin(eye_height),sin(angle)*cos(eye_height))
+	var occlusion:=0.
+	for point in samples:
+		var offset:=Vector3(point.x,point.y,point.z)
+		var depth:=offset.dot(dir)
+		if depth<=0 or depth>eye_distance+point.w:continue
+		var d2:=offset.length_squared()-depth*depth
+		occlusion=maxf(occlusion,1.-d2/(point.w*point.w))
+	return occlusion
+
+func avoid_swimmers(animal:Node3D,animals:Array,dt:float,initial:bool):
+	if manual_orbit or dt==0:return
+	var focus:=animal.global_position+Vector3.UP*float(animal.get_meta("focus_height"))*animal.scale.y
+	var padding:=minf(.8,.21*float(animal.get_meta("swimmer_span"))*animal.scale.x)
+	var samples:Array[Vector4]=[]
+	var away:=Vector2.ZERO
+	for other:Node3D in animals:
+		if other==animal or not other.has_meta("swimmer_span"):continue
+		var span:float=other.get_meta("swimmer_span")*other.scale.x
+		if other.global_position.distance_squared_to(focus)>pow(eye_distance+span,2):continue
+		var height:=float(other.get_meta("focus_height"))*other.scale.y
+		var center:=other.global_position+Vector3.UP*height-focus
+		# Initially look from the outside of a close group. This leaves
+		# room for a turn before a larger animal crosses the sightline.
+		if initial and center.length()<span*.8+padding:
+			away-=Vector2(center.x,center.z).normalized()*span/maxf(center.length(),.1)
+		var axis:=other.global_basis.z.normalized()*span
+		for j in range(-2,3):
+			var offset:=center+axis*j*.18
+			var radius:=padding+maxf(.09*span,.81*height)*(1.-.13*absf(j))
+			samples.append(Vector4(offset.x,offset.y,offset.z,radius))
+	if samples.is_empty():return
+	if initial and away.length_squared()>.25 and swimmer_obstruction(samples,away.angle())<.075:
+		orbit=away.angle()
+		return
+	var best:=swimmer_obstruction(samples,orbit)
+	if best<.075:return
+	var turn:=0.
+	for i in range(1,9):
+		for sign in [-1.,1.]:
+			var step:float=sign*i*PI/12.
+			var score:=swimmer_obstruction(samples,orbit+step)+.018*i
+			if score<best:
+				best=score
+				turn=step
+		if best<=.018*i:break
+	orbit+=turn if initial else clampf(turn,-maxf(dt,0.)*1.33,maxf(dt,0.)*1.33)
+
 func apply_overview():
 	camera.size = overview_size
 	var distance_scale:=maxf(1.0,overview_size/20.0)
@@ -98,6 +150,7 @@ func project_plane(p: Vector2) -> Vector3:
 
 func pan(delta: Vector2):
 	if watching:
+		manual_orbit=true
 		orbit -= delta.x * 0.009
 		eye_height = clampf(eye_height + delta.y * 0.006, 0.12, 0.9)
 	else:
@@ -115,6 +168,7 @@ func zoom(factor: float):
 
 func rotate_view():
 	if watching:
+		manual_orbit=true
 		orbit += PI / 4.0
 	else:
 		heading += PI / 4.0
