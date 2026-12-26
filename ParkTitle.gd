@@ -2,7 +2,7 @@ extends Node3D
 ## Lightweight actual 3D pond diorama. Park simulation and saves are never loaded behind the title.
 const SLOTS=preload("res://ParkSaveSlots.gd")
 const PARK=preload("res://Park.gd")
-const VERSION="V1.6.1"
+const VERSION="V1.6.2"
 const CAREER=preload("res://ParkCareer.gd")
 const Symbols=preload("res://ParkUI.gd")
 var diorama:Node3D
@@ -467,6 +467,15 @@ func encyclopedia():
 func launch(data:Dictionary):
  if changing:return
  changing=true
+ if DisplayServer.get_name()!="headless":
+  var cover:=preload("res://ParkLoading.gd").new()
+  add_child(cover)
+  diorama.hide()
+  root.hide()
+  await cover.stage("動物百科" if data.get("preview",false) else "準備園區",8)
+ if data.get("preview",false):
+  get_tree().change_scene_to_file("res://ParkLibrary.tscn")
+  return
  PARK.session_slot=data
  PARK.session_sandbox=false
  PARK.session_challenge=""

@@ -16,10 +16,13 @@ var heading := atan2(17.0, 4.0)
 var overview_size := 16.0
 var filtered_focus:=Vector3.ZERO
 var tracked_id:=0
+var default_near:float
+var fitted_distance:=0.0
 var wing_distance:=1.
 
 func _init(cam: Camera3D, park_bounds: Rect2):
 	camera = cam
+	default_near=cam.near
 	bounds = park_bounds
 
 func set_view(close: bool, animal: Node3D):
@@ -29,6 +32,7 @@ func set_view(close: bool, animal: Node3D):
 		camera.fov = 44
 		track(animal)
 	else:
+		camera.near=default_near
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		apply_overview()
 
@@ -51,6 +55,18 @@ func track(animal: Node3D,delta:float=-1.0):
 	var focus := animal.global_position + Vector3.UP * (lift+maxf(.012 if small else .25,float(animal.get_meta("focus_height",0.48))*animal.scale.y))
 	var id:int=animal.get_instance_id()
 	var distance:=eye_distance
+	var key:String=animal.get_meta("species_key","")
+	var box:AABB=preload("res://ParkCatalogBounds.gd").BOX.get(key,AABB())
+	var extent:=box.size*animal.scale
+	var radius:=extent.length()*.5
+	if span==0 and not small and radius>0:
+		# Preserve relative zoom when the phone rotates. Leave room for both HUD edges.
+		var screen:=camera.get_viewport().get_visible_rect().size
+		var aspect:=screen.x/maxf(1.,screen.y)
+		var fit:=maxf(maxf(extent.x,extent.z)*maxf(2.1,1.95/minf(aspect,1.)),extent.y*3.8)
+		distance=maxf(distance,fit*eye_distance/maxf(.01,fitted_distance)) if fitted_distance>0 else distance
+		distance=maxf(distance,radius*1.16)
+		close_min=maxf(.12,fitted_distance*(.8 if aspect<1. else .73))
 	if animal.has_meta("wing_span"):
 		var player:AnimationPlayer=animal.get_meta("animation_player")
 		var airborne:bool=player.current_animation in ["takeoff","flap","glide","land"]
@@ -74,7 +90,37 @@ func track(animal: Node3D,delta:float=-1.0):
 	camera.global_position = focus + direction * distance
 	if terrain!=null:
 		camera.global_position.y=maxf(camera.global_position.y,terrain.height_at(camera.global_position)+(.035 if small else .7))
+		# Raise the eye above intervening ridges, not just the ground at the eye.
+		if span==0 and not small:
+			var eye:=camera.global_position
+			for i in range(1,8):
+				var part:=i*.125
+				var at:=focus.lerp(eye,part)
+				eye.y+=maxf(0.,terrain.height_at(at)+.09-at.y)/part
+			# Buildings use a common two-metre local footprint, scaled by each site.
+			for block:Node3D in camera.get_tree().get_nodes_in_group("view_obstacles"):
+				if not block.is_visible_in_tree() or block.get_world_3d()!=camera.get_world_3d():continue
+				if block.global_position.distance_squared_to(focus)>pow(distance+5.,2):continue
+				var local:=block.global_transform.affine_inverse()
+				var start:Vector3=local*focus
+				var finish:Vector3=local*eye
+				var hit:Variant=AABB(Vector3(-1.04,0,-1.04),Vector3(2.08,1.95,2.08)).intersects_segment(start,finish)
+				if hit!=null:
+					var t:=clampf(start.distance_to(hit)/maxf(.01,start.distance_to(finish)),.2,1.)
+					var roof:float=block.to_global(Vector3.UP*2.).y
+					eye.y=maxf(eye.y,focus.y+(roof-focus.y)/t)
+			camera.global_position=eye
 	camera.look_at(focus)
+	# Keep the lower screen ray above ground at the near plane on narrow phones.
+	var depth:=camera.global_position.distance_to(focus)
+	var padding:=maxf(radius*1.25,extent.y)+box.get_center().length()*animal.scale.x*.25
+	if animal.has_meta("wing_span"):padding=maxf(padding,animal.get_meta("wing_span")*animal.scale.x)
+	var plane:=maxf(.01,depth-padding) if radius>0 and not small and span==0 else .01
+	if terrain!=null:
+		var ground:float=terrain.height_at(camera.global_position)
+		var ray:float=camera.basis.z.y+camera.basis.y.y*tan(deg_to_rad(camera.fov*.5))
+		plane=minf(plane,maxf(.01,(camera.global_position.y-ground-.08)/maxf(.1,ray)))
+	camera.near=plane
 
 # A few axial samples approximate the bulk of nearby swimmers. Score only
 # points between the camera and subject, ignoring fish in the background.
@@ -166,8 +212,8 @@ func project_plane(p: Vector2) -> Vector3:
 func pan(delta: Vector2):
 	if watching:
 		manual_orbit=true
-		orbit -= delta.x * 0.009
-		eye_height = clampf(eye_height + delta.y * 0.006, 0.12, 0.9)
+		orbit = wrapf(orbit-delta.x*.009,-PI,PI)
+		eye_height = clampf(eye_height + delta.y * 0.006, 0.045, 1.4)
 	else:
 		var offset := project_plane(Vector2.ZERO) - project_plane(delta)
 		center.x = clampf(center.x + offset.x, bounds.position.x, bounds.end.x)

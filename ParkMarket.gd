@@ -11,7 +11,11 @@ var target: Variant=null # null means starter
 var sale_id:=-1
 var panel:=PanelContainer.new()
 var status:=""
-var cards: Dictionary={}
+var built_cards:Dictionary={}
+var cards:Dictionary:
+	get:
+		if built_cards.size()<SPECIES.size() and responsive_grid!=null:make_cards(SPECIES.size())
+		return built_cards
 var preview_view:=SubViewport.new()
 var preview_root:=Node3D.new()
 var preview_camera:=Camera3D.new()
@@ -91,29 +95,6 @@ func build_ui():
 	layout.add_child(empty_results)
 	layout.add_child(list)
 	list.add_child(grid)
-	for key in SPECIES:
-		var p: Dictionary=SPECIES[key]
-		var b:=Button.new()
-		b.text="%s  %d"%[p.name,p.price]
-		b.add_theme_color_override("font_color",Color("ffd6a2") if key in park.research.DINOS else Color("ccebc9"))
-		b.custom_minimum_size=Vector2(108,56)
-		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
-		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		b.add_theme_font_size_override("font_size",14)
-		var selected:=StyleBoxFlat.new()
-		selected.bg_color=Color("22584d")
-		selected.border_color=Color("e8d0a2")
-		selected.set_border_width_all(2)
-		selected.set_corner_radius_all(10)
-		b.add_theme_stylebox_override("disabled",selected)
-		b.add_theme_color_override("font_disabled_color",Color("ffe8b5"))
-		b.add_theme_color_override("icon_disabled_color",Color.WHITE)
-		b.icon=CATALOG.thumbnail(key)
-		b.add_theme_constant_override("icon_max_width",36)
-		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		b.pressed.connect(select_species.bind(key))
-		grid.add_child(b)
-		cards[key]=b
 	var col:=VBoxContainer.new()
 	col.custom_minimum_size.x=205
 	row.add_child(col)
@@ -630,3 +611,36 @@ func fit_between(top:float,bottom:float):
 	if not responsive_row.vertical and mid>=195.:bottom=minf(bottom,2*mid-106.)
 	panel.offset_top=top-mid
 	panel.offset_bottom=maxf(top+64,bottom)-mid
+
+# Warm the hidden roster incrementally. Opening immediately always completes it.
+func _process(_delta:float):
+	if responsive_grid==null:return
+	make_cards(built_cards.size()+3)
+	if built_cards.size()==SPECIES.size():set_process(false)
+
+func make_cards(limit:int):
+	var keys:=SPECIES.keys()
+	for index in range(built_cards.size(),mini(limit,keys.size())):
+		var key:String=keys[index]
+		var p: Dictionary=SPECIES[key]
+		var b:=Button.new()
+		b.text="%s  %d"%[p.name,p.price]
+		b.add_theme_color_override("font_color",Color("ffd6a2") if key in park.research.DINOS else Color("ccebc9"))
+		b.custom_minimum_size=Vector2(108,56)
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		b.add_theme_font_size_override("font_size",14)
+		var selected:=StyleBoxFlat.new()
+		selected.bg_color=Color("22584d")
+		selected.border_color=Color("e8d0a2")
+		selected.set_border_width_all(2)
+		selected.set_corner_radius_all(10)
+		b.add_theme_stylebox_override("disabled",selected)
+		b.add_theme_color_override("font_disabled_color",Color("ffe8b5"))
+		b.add_theme_color_override("icon_disabled_color",Color.WHITE)
+		b.icon=CATALOG.thumbnail(key)
+		b.add_theme_constant_override("icon_max_width",36)
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		b.pressed.connect(select_species.bind(key))
+		responsive_grid.add_child(b)
+		built_cards[key]=b

@@ -83,8 +83,16 @@ static func apply(theme:Theme):
 	for k in ["HBoxContainer","VBoxContainer","GridContainer"]:
 		theme.set_constant("separation",k,5)
 
+static var shared_font:FontFile
 static func create_theme()->Theme:
 	var theme := Theme.new()
+	if shared_font==null:shared_font=make_font()
+	theme.default_font=shared_font
+	theme.default_font_size=16
+	apply(theme)
+	return theme
+
+static func make_font()->FontFile:
 	var font := FontFile.new()
 	font.data = Marshalls.base64_to_raw(preload("res://ParkFont.gd").DATA).decompress(preload("res://ParkFont.gd").SIZE, FileAccess.COMPRESSION_DEFLATE)
 	var extra_font := FontFile.new()
@@ -106,8 +114,4 @@ static func create_theme()->Theme:
 	var transit_font:=FontFile.new()
 	transit_font.data=Marshalls.base64_to_raw(preload("res://ParkTransportFont.gd").DATA).decompress(preload("res://ParkTransportFont.gd").SIZE,FileAccess.COMPRESSION_DEFLATE)
 	font.fallbacks=[transit_font,extra_font,wetland_font,bird_font,marine_font,title_font,lesson_font,climate_font,build_font]
-	theme.default_font = font
-	theme.default_font_size = 16
-	apply(theme)
-
-	return theme
+	return font

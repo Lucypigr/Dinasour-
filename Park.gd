@@ -33,6 +33,7 @@ var elapsed := 0.0
 var arrival := 0.0
 var autosave := 0.0
 var selected := -1
+var inspecting:=false
 var clock := preload("res://ParkClock.gd").new()
 var camera_control: RefCounted
 var gesture := preload("res://ParkInput.gd").new()
@@ -90,7 +91,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.6.1"
+const GAME_VERSION="1.6.2"
 var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
@@ -140,6 +141,8 @@ var subject: int:
 	set(value): camera_control.subject = value
 
 
+var loading_cover:CanvasLayer
+
 func _ready():
 	challenge=preload("res://ParkChallenge.gd").new(self)
 	add_child(challenge)
@@ -166,6 +169,13 @@ func _ready():
 		save_path=SANDBOX_SAVE
 		sandbox=true
 		cash=100000
+	if not slot_mode.is_empty() and DisplayServer.get_name()!="headless":
+		set_meta("loading",true)
+		process_mode=Node.PROCESS_MODE_DISABLED
+		hide()
+		loading_cover=preload("res://ParkLoading.gd").new()
+		add_child(loading_cover)
+		await loading_cover.stage("準備棲地",15)
 	capacity=preload("res://ParkCapacity.gd").new(self)
 	super()
 	population=preload("res://ParkPopulation.gd").new(self)
@@ -221,9 +231,11 @@ func _ready():
 	add_child(advanced_build)
 	transport=preload("res://ParkTransport.gd").new(self)
 	add_child(transport)
+	if loading_cover:await loading_cover.stage("讀取園區",29)
 	restore()
 	apply_park_bounds()
 	entrance.migrate(entrance_saved)
+	if loading_cover:await loading_cover.stage("整理地形",44)
 	landscape=preload("res://ParkLandscape.gd").new(self)
 	add_child(landscape)
 	staff.draw_buildings()
@@ -247,7 +259,8 @@ func _ready():
 	add_child(starter_bed)
 	if site >= 0:
 		info = "補料後觀察水豚。"
-	build_ui()
+	if loading_cover:await loading_cover.stage("整理手記",58)
+	await build_ui()
 	expansion=preload("res://ParkExpansion.gd").new(self)
 	add_child(expansion)
 	expansion.build_ui()
@@ -271,6 +284,7 @@ func _ready():
 	if preview_session:
 		set_speed(0)
 		guide.open_encyclopedia.call_deferred()
+	if loading_cover:await loading_cover.stage("準備建造工具",91)
 	builder=preload("res://ParkBuildTools.gd").new(self)
 	add_child(builder)
 	builder.setup()
@@ -283,6 +297,14 @@ func _ready():
 		refresh()
 	elif challenge.is_story() and challenge.career.ready and challenge.medal>0:
 		challenge.career.record_best()
+
+	if loading_cover:
+		show()
+		loading_cover.hide()
+		loading_cover.queue_free()
+		loading_cover=null
+		remove_meta("loading")
+		process_mode=Node.PROCESS_MODE_INHERIT
 
 func build_ui():
 	var layer := CanvasLayer.new()
@@ -419,8 +441,10 @@ func build_ui():
 	market.build_ui()
 	research.build_ui()
 	var utilities:=tools
+	if loading_cover:await loading_cover.stage("準備百科",70)
 	guide.build_ui(utilities)
 	progress.build_ui(utilities)
+	if loading_cover:await loading_cover.stage("準備管理工具",78)
 	management=preload("res://ParkManagement.gd").new(self)
 	add_child(management)
 	management.build_ui(utilities)
@@ -1488,7 +1512,7 @@ func update_welfare_ui():
 	park_alert.visible=not park_alert.text.is_empty()
 	if is_instance_valid(crisis_button):
 		crisis_button.text="危機 !" if crisis.closed() or not crisis.sick.is_empty() else "危機"
-	welfare_panel.visible = selected >= 0 and selected < animals.size() and not staff_mode and not guest_mode and not habitat_mode and build_mode.is_empty() and not account
+	welfare_panel.visible = (not watching or inspecting) and selected >= 0 and selected < animals.size() and not staff_mode and not guest_mode and not habitat_mode and build_mode.is_empty() and not account
 	if not welfare_panel.visible:
 		return
 	var values := welfare_scores(selected)
@@ -1693,6 +1717,9 @@ func refresh():
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
 	# Keep actionable messages. The navigation hint returns in the tool drawer.
 	banner.visible=save_error or ux.settings_open or ux.active_mode() or selected>=0 or not info.begins_with("拖曳") or not challenge.id.is_empty() or guide.assistant_row.visible or elapsed<progress.event_until
+	if watching and not inspecting and not save_error and not ux.settings_open and not ux.active_mode() and not guide.assistant_row.visible and subject<animals.size():
+		message=animal_name(subject)+" · "+actions[subject]+"   拖曳環繞 · 雙指縮放"
+		banner.visible=true
 	if banner.text != message:
 		banner.text = message
 	if debug_stats.visible:
@@ -2260,15 +2287,33 @@ func toggle_view():
 
 func set_view(close: bool):
 	close=close and not animals.is_empty()
+	inspecting=false
+	if close:camera_control.fitted_distance=0.
 	if close and selected >= 0:
 		subject = selected
 	camera_control.set_view(close, animals[subject] if not animals.is_empty() else null)
 	if close: frame_subject()
 	elif aquarium!=null:aquarium.clear_sightline()
+	if ux:ux.sync_view()
 	info = "拖曳環繞動物，雙指縮放。" if close else "拖曳園區，雙指縮放。點選動物可查看飽足與行為。"
+
+func reset_observation():
+	if not watching:return
+	gesture.reset()
+	frame_subject()
+
+func inspect_subject():
+	inspecting=not inspecting
+	selected=subject
+	refresh()
+
+func next_subject():
+	if not animals.is_empty():select_animal((subject+1)%animals.size())
 
 func frame_subject():
 	camera_control.manual_orbit=false
+	camera_control.orbit=-.55
+	camera_control.eye_height=.25
 	if subject<0 or subject>=animals.size(): return
 	var length: float=population.profile(population.records[subject]).length*animals[subject].scale.x
 	var height: float=float(animals[subject].get_meta("focus_height",.48))*animals[subject].scale.x
@@ -2321,6 +2366,7 @@ func frame_subject():
 					best_score=score
 					best_angle=angle
 			camera_control.orbit=best_angle
+	camera_control.fitted_distance=camera_control.eye_distance
 	track_subject(-1.,true)
 
 func track_subject(delta:float=-1.0,initial:=false):
@@ -2556,10 +2602,11 @@ func restore():
 	challenge.restore(file.get_value("park","challenge",{}))
 
 func _notification(what):
-	if not is_node_ready() or camera_control == null:
+	if not is_node_ready() or loading_cover or camera_control == null:
 		return
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		clock.suspended = true
+		ui_touches.clear()
 		gesture.reset()
 		set_speed(clock.speed)
 		persist()
@@ -2614,6 +2661,9 @@ func tap(p: Vector2):
 			best = distance
 	if hit >= 0:
 		select_animal(hit)
+		if not watching:
+			set_view(true)
+			draw_buttons()
 	elif not watching and camera_control.project_ground(p).distance_to(VIEW)<1.2:
 		show_view()
 	refresh()
@@ -2628,6 +2678,14 @@ func pan(delta: Vector2):
 		track_subject()
 
 func _input(e: InputEvent):
+	if guide.modal=="gallery":return
+	# Keep the drag/pinch owner even when a finger crosses the HUD.
+	if watching and guide.modal.is_empty() and not photo_mode and (e is InputEventScreenTouch or e is InputEventScreenDrag):
+		var starts:bool=e is InputEventScreenTouch and e.pressed and ui_touches.is_empty() and not ui_has_point(e.position)
+		if starts or gesture.touches.has(e.index) or (e is InputEventScreenTouch and e.pressed and not gesture.touches.is_empty()):
+			gesture.handle(e,tap,pan,zoom)
+			get_viewport().set_input_as_handled()
+			return
 	if e is InputEventScreenTouch:
 		if e.pressed and ui_has_point(e.position):
 			ui_touches[e.index]=true

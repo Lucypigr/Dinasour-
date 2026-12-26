@@ -37,6 +37,7 @@ var park:Node
 var bottom:PanelContainer
 var hud_header:BoxContainer
 var rail:BoxContainer
+var observation:GridContainer
 var category_back:Button
 var categories:GridContainer
 var cat_scroll:ScrollContainer
@@ -194,7 +195,7 @@ func prop_art(k:String)->String:
 		"tunnel":return "<path d='M8 56V30Q8 9 32 9Q56 9 56 30V56Z' fill='#a98964'/><path d='M18 56V32Q18 19 32 19Q46 19 46 32V56Z' fill='#3f584d'/>"
 	return ICONS.settings
 
-func row_scroll(parent:Control,row:Control, minimum:=48)->ScrollContainer:
+static func row_scroll(parent:Control,row:Control, minimum:=48)->ScrollContainer:
 	var s:=ScrollContainer.new()
 	s.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	s.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
@@ -275,6 +276,18 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 		tab.pressed.connect(select_build_tab.bind(pair[1]))
 		tab_buttons[pair[1]]=tab
 		build_tabs.add_child(tab)
+	observation=GridContainer.new()
+	observation.columns=5
+	body.add_child(observation)
+	for item in [["重置",park.reset_observation],["切換",park.next_subject],["個體",park.inspect_subject],["百科",func():park.guide.open_encyclopedia(park.population.records[park.subject].species,park.subject)],["全園",park.toggle_view]]:
+		var action:=Button.new()
+		action.text=item[0]
+		action.custom_minimum_size=Vector2(44,44)
+		action.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		action.add_theme_font_size_override("font_size",15)
+		action.pressed.connect(item[1])
+		observation.add_child(action)
+	observation.hide()
 	rail=BoxContainer.new()
 	body.add_child(rail)
 	var choices:=HBoxContainer.new()
@@ -678,8 +691,14 @@ func style_button(b:Button):
 		b.text=title+("\n"+reason+("\n" if portrait else "｜")+desc if not reason.is_empty() else "\n"+desc)
 		b.tooltip_text=desc+("｜"+reason if not reason.is_empty() else "")
 
+func sync_view():
+	if observation==null:return
+	observation.visible=park.watching and not active_mode() and not settings_open
+	rail.visible=not settings_open and not observation.visible
+
 func sync():
 	if bottom==null:return
+	sync_view()
 	var active:=active_mode()
 	if not active and category not in ["animal","manage"]:category=""
 	for key in category_buttons:category_buttons[key].modulate=Color("efd58b") if category==key else Color.WHITE

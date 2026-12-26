@@ -10,9 +10,9 @@ var step: int:
 	get: return tutorial.step if tutorial!=null and tutorial.status=="active" else -1
 var review_step:=0
 var context_index:=0
-var outline:=Panel.new()
-var arrow:=Label.new()
-var world_markers:=Node3D.new()
+var outline:Panel
+var arrow:Label
+var world_markers:Node3D
 var mark_key:=""
 var last_highlight:=""
 var feedback_until:=0
@@ -24,21 +24,21 @@ var context_review:Button
 var success_pending:=false
 var academy:Node
 var chapter_feedback:=""
-var course_modal_note:=Label.new()
+var course_modal_note:Label
 var course_note_parent:Node
-var assistant_row:=HBoxContainer.new()
-var assistant_section:=Label.new()
-var assistant_progress:=ProgressBar.new()
+var assistant_row:HBoxContainer
+var assistant_section:Label
+var assistant_progress:ProgressBar
 var assistant_detail:Button
-var assistant_icon:=TextureRect.new()
+var assistant_icon:TextureRect
 var last_instruction:=""
 
 var help_button: Button
 var dino_button: Button
-var help_panel:=PanelContainer.new()
+var help_panel:PanelContainer
 var gallery:=PanelContainer.new()
-var lesson_title:=Label.new()
-var lesson_text:=Label.new()
+var lesson_title:Label
+var lesson_text:Label
 var previous_button: Button
 var next_button: Button
 var practice_button: Button
@@ -85,6 +85,17 @@ func make_button(parent: Control,caption: String,action: Callable,min_width:=64)
 	return btn
 
 func build_ui(header: HBoxContainer):
+	outline=Panel.new()
+	arrow=Label.new()
+	world_markers=Node3D.new()
+	course_modal_note=Label.new()
+	assistant_row=HBoxContainer.new()
+	assistant_section=Label.new()
+	assistant_progress=ProgressBar.new()
+	assistant_icon=TextureRect.new()
+	help_panel=PanelContainer.new()
+	lesson_title=Label.new()
+	lesson_text=Label.new()
 	# Use the existing HUD strip: no floating card over the 3D build target.
 	var hud:Node=park.banner.get_parent()
 	hud.add_child(assistant_row)
@@ -196,7 +207,8 @@ func build_gallery():
 	title.add_theme_font_size_override("font_size",20)
 	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	make_button(header,"返回園區",close_gallery,96)
+	make_button(header,"重置",reset_view,62)
+	make_button(header,"返回首頁" if park.preview_session else "返回園區",close_gallery,92)
 	title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	var filters:=HBoxContainer.new()
 	gallery_header.add_child(filters)
@@ -218,7 +230,7 @@ func build_gallery():
 	catalog_search.placeholder_text="名稱／棲地／價格"
 	catalog_search.custom_minimum_size=Vector2(78,44)
 	filters.add_child(catalog_search)
-	encyclopedia_selector.item_selected.connect(func(i): select_dino(str(encyclopedia_selector.get_item_metadata(i))))
+	encyclopedia_selector.item_selected.connect(func(i): request_model(str(encyclopedia_selector.get_item_metadata(i))))
 	catalog_filter.item_selected.connect(func(_i):refresh_catalog_filter())
 	catalog_search.text_changed.connect(func(_s):refresh_catalog_filter())
 	refresh_catalog_filter()
@@ -232,7 +244,7 @@ func build_gallery():
 	card_scroll.add_child(cards)
 	card_scroll.custom_minimum_size.x=145
 	for key in DINOS:
-		var b:=make_button(cards,SPECIES[key].name,select_dino.bind(key),130)
+		var b:=make_button(cards,SPECIES[key].name,request_model.bind(key),130)
 		b.custom_minimum_size.y=44
 		b.icon=CATALOG.thumbnail(key)
 		b.add_theme_constant_override("icon_max_width",32)
@@ -285,7 +297,7 @@ func build_gallery():
 	encyclopedia_scroll.hide()
 	var tools:=HBoxContainer.new()
 	tools.alignment=BoxContainer.ALIGNMENT_CENTER
-	park.ux.row_scroll(col,tools)
+	preload("res://ParkUI.gd").row_scroll(col,tools)
 	# Keep newly authored gestures reachable at the left of the original toolbar
 	# without reducing the 3D viewport height on small mobile landscapes.
 	gesture_selector.custom_minimum_size=Vector2(116,44)
@@ -922,10 +934,13 @@ func set_catalog_mode(value: bool):
 	encyclopedia_scroll.visible=value
 	gallery_title.text="物種百科" if value else "動物觀察室"
 
+func catalog_unlocked(key:String)->bool:
+	return key not in preload("res://ParkResearch.gd").LOCKED if park.preview_session else park.research.unlocked(key)
+
 func refresh_catalog_filter():
 	encyclopedia_selector.clear()
 	for k in SPECIES:
-		if CATALOG.matches(k,catalog_filter.selected,catalog_search.text,park.research.unlocked(k)):
+		if CATALOG.matches(k,catalog_filter.selected,catalog_search.text,catalog_unlocked(k)):
 			encyclopedia_selector.add_icon_item(CATALOG.thumbnail(k),SPECIES[k].name)
 			encyclopedia_selector.set_item_metadata(encyclopedia_selector.item_count-1,k)
 	for i in encyclopedia_selector.item_count:
@@ -952,13 +967,13 @@ func update_catalog(key: String):
 	var dinos: bool=key in CATALOG.PREHISTORIC
 	var labels={"grass":"草地","jungle":"雨林","desert":"乾旱","alpine":"高地","mud":"泥土","snow":"雪地","leaf":"落葉","ball":"球","log":"木樁","feeder":"覓食器","bath":"浸水池","arboreal":"樹棲攀爬","shelter":"躲藏處"}
 	var text: String="%s｜%s｜%s\n%s｜理想 %d／上限 %d\n領域 %d%%｜活動 %d%%\n攻擊傾向 %d%%｜遊客敏感 %d%%\n地表 %s｜地形 %s\n植被 %d｜水景 %d｜遮蔽 %d\n豐容 %s\n"%[SPECIES[key].name,"史前生物（遊戲推測）" if dinos else "現生動物",CATALOG.diet_label(key),"群居" if p.group else "獨居",p.ideal,p.max_group,roundi(p.territory*100),roundi(p.activity*100),roundi(p.aggression*100),roundi(p.sensitivity*100),"／".join(p.biomes.map(func(k):return labels[k])),"平坦" if p.slope=="flat" else "起伏",p.trees,p.ponds,p.shelter,"／".join(p.enrich.map(func(k):return labels[k]))]
-	var climate_profile:Dictionary=park.climate.profiles[key]
+	var climate_profile:Dictionary=preload("res://ParkClimateProfiles.gd").profile(key) if park.preview_session else park.climate.profiles[key]
 	text+="氣候適應（遊戲值） %.0f–%.0f°C｜濕度偏好 %.0f%%｜遮蔭需求 %.0f%%\n"%[climate_profile.low,climate_profile.high,climate_profile.humidity,climate_profile.shade*100]
 	if key in CATALOG.PHASE242:
 		text+="偏好溫度（遊戲值） %d°C｜冷暖區可調整局部適合度\n"%CATALOG.preferred_temperature(key)
 		text+="保育重點（遊戲化）："+CATALOG.CONSERVATION_FOCUS[key]+"\n"
 	if key in CATALOG.PHASE243+["great_white_pelican","white_stork"]:
-		var water:Array=park.wetland.PROFILES[key]
+		var water:Array=preload("res://ParkWetland.gd").PROFILES[key]
 		text+="水域深度 %.1f–%.1f m｜理想水格 %d（遊戲值）\n"%[water[0],water[1],water[4]]
 	if key in CATALOG.PHASE244:
 		var f:Array=CATALOG.FLIGHT[key]
@@ -966,7 +981,7 @@ func update_catalog(key: String):
 		if key in CATALOG.PTEROSAURS:text+="翼膜、骨架及化石為已知證據；飛行、社交、繁殖數值是遊戲化推測。\n"
 	if CATALOG.EXHIBIT.has(key):
 		var ex:Dictionary=CATALOG.EXHIBIT[key]
-		text+="%s｜%.0f°C / %.0f%% RH（遊戲值）｜%s｜%s\n"%[park.rainforest.TYPES[ex.box][0],ex.temperature,ex.humidity,"日行" if ex.activity=="day" else "夜行",{"climb":"攀爬","crawl":"爬行","slither":"蜿蜒","hop":"跳躍"}[ex.motion]]
+		text+="%s｜%.0f°C / %.0f%% RH（遊戲值）｜%s｜%s\n"%[preload("res://ParkRainforest.gd").TYPES[ex.box][0],ex.temperature,ex.humidity,"日行" if ex.activity=="day" else "夜行",{"climb":"攀爬","crawl":"爬行","slither":"蜿蜒","hop":"跳躍"}[ex.motion]]
 	if CATALOG.MARINE.has(key):
 		var marine:Dictionary=CATALOG.MARINE[key]
 		text+="海水 %.0f‰｜水溫 %.0f°C｜水深 %.1f m｜游泳體積 %.0f m³（遊戲值）\n"%[marine.salinity,marine.temperature,marine.depth,marine.volume]
@@ -975,8 +990,8 @@ func update_catalog(key: String):
 		if key=="moon_jelly":text+="水母以水中幼體與水螅期簡化為遊戲繁殖週期。\n"
 	var meta:Dictionary=CATALOG.META.get(key,{})
 	if not meta.is_empty():text=meta.english+"｜"+meta.scientific+"\n"+meta.region+"\n"+text
-	text+="價格 %d｜面積 %d｜建議空間 %d｜%s\n"%[SPECIES[key].price,SPECIES[key].area,SPECIES[key].space,"已解鎖" if park.research.unlocked(key) else "未解鎖"]
-	var index: int=park.population.index_of(encyclopedia_uid)
+	text+="價格 %d｜面積 %d｜建議空間 %d｜%s\n"%[SPECIES[key].price,SPECIES[key].area,SPECIES[key].space,"已解鎖" if catalog_unlocked(key) else "未解鎖"]
+	var index: int=-1 if park.preview_session else park.population.index_of(encyclopedia_uid)
 	if index>=0 and park.population.records[index].species==key:
 		text+="\n目前個體｜"+park.ecology.advice(index)+"\n"+park.population.genetic_text(index)+"\n"
 		var family: Dictionary=park.population.family(encyclopedia_uid)
@@ -1000,28 +1015,56 @@ func open_gallery():
 	gallery_view.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
 	select_dino("trex")
 
+var model_cache:Dictionary={}
+var request_id:=0
+
+func request_model(key:String):
+	request_id+=1
+	var token:=request_id
+	if not model_cache.has(key) and key!=species and DisplayServer.get_name()!="headless":
+		gallery_label.text="載入中 · "+SPECIES[key].name
+		await RenderingServer.frame_post_draw
+		await get_tree().process_frame
+	if token==request_id and modal=="gallery":select_dino(key)
+
+func reset_view():
+	angle=.85
+	elevation=.35
+	if CATALOG.MARINE.has(species):
+		var view:=preload("res://ParkCatalogWater.gd").angle(species)
+		angle=view.x
+		elevation=view.y
+	gallery_gesture.reset()
+	magnification=1.
+	frame_model()
+
 func select_dino(key: String):
 	if modal!="gallery" or not SPECIES.has(key): return
-	if is_instance_valid(gallery_model): gallery_model.free()
+	request_id+=1
+	if is_instance_valid(gallery_model):
+		gallery_model.hide()
+		gallery_model.process_mode=Node.PROCESS_MODE_DISABLED
+		model_cache[species]=gallery_model
 	species=key
-	if encyclopedia_mode and key=="fox" and tutorial.status=="active": tutorial.encyclopedia=true
+	if encyclopedia_mode and key=="fox" and tutorial!=null and tutorial.status=="active": tutorial.encyclopedia=true
 	if encyclopedia_mode and key in CATALOG.PREHISTORIC:learning_event("dinosaur","百科："+SPECIES[key].name)
 	for i in encyclopedia_selector.item_count:
 		if encyclopedia_selector.get_item_metadata(i)==key:encyclopedia_selector.select(i)
 	if encyclopedia_mode:update_catalog(key)
-	angle=.85
-	elevation=.35
-	gallery_gesture.reset()
-	magnification=1.0
-	gallery_model=park.create_animal_visual(gallery_root,1.0,key)
+	if model_cache.has(key):
+		gallery_model=model_cache[key]
+		model_cache.erase(key)
+		gallery_model.process_mode=Node.PROCESS_MODE_INHERIT
+		gallery_model.show()
+	else:
+		gallery_model=park.create_animal_visual(gallery_root,1.0,key)
+	while model_cache.size()>2:
+		var oldest:String=model_cache.keys()[0]
+		model_cache[oldest].free()
+		model_cache.erase(oldest)
 	clip="idle"
-	var aquatic:bool=CATALOG.MARINE.has(key)
-	gallery_floor.visible=not aquatic
-	gallery_water.visible=aquatic
-	if aquatic:
-		var view:=preload("res://ParkCatalogWater.gd").angle(key)
-		angle=view.x
-		elevation=view.y
+	gallery_water.visible=CATALOG.MARINE.has(key)
+	reset_view()
 	for k in gallery_cards:
 		gallery_cards[k].disabled=k==key
 	frame_model()
@@ -1051,13 +1094,22 @@ func frame_model():
 	var direction:=Vector3(cos(angle)*cos(elevation),sin(elevation),sin(angle)*cos(elevation))
 	preload("res://ParkCatalogCamera.gd").frame(gallery_camera,species,clip,direction,magnification)
 
+func _input(e:InputEvent):
+	if modal!="gallery" or not (e is InputEventScreenTouch or e is InputEventScreenDrag):return
+	if gallery_gesture.touches.has(e.index) or (e is InputEventScreenTouch and e.pressed and (not gallery_gesture.touches.is_empty() or gallery_holder.get_global_rect().has_point(e.position))):
+		gallery_input(e)
+		get_viewport().set_input_as_handled()
+
+func _notification(what:int):
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED] and gallery_gesture:gallery_gesture.reset()
+
 func gallery_input(e: InputEvent):
 	if modal!="gallery": return
 	gallery_gesture.handle(e,func(_at):pass,orbit_drag,func(factor):zoom(1.0/factor))
 
 func orbit_drag(delta: Vector2):
 	angle-=delta.x*.012
-	elevation=clampf(elevation-delta.y*.008,.12,1.1)
+	elevation=clampf(elevation+delta.y*.008,.045,1.43)
 	frame_model()
 
 func turn(direction: int):
@@ -1065,7 +1117,7 @@ func turn(direction: int):
 	frame_model()
 
 func zoom(factor: float):
-	magnification=clampf(magnification*factor,.65,1.8)
+	magnification=clampf(magnification*factor,.65,1.27)
 	frame_model()
 
 const MOTION_LABELS={"idle":"待機","walk":"行走","eat":"進食","run":"奔跑","drink":"飲水","rest":"休息","alert":"警戒","social":"社交","forage":"覓食","swim":"游泳","dive":"潛水","wade":"涉水","bask":"曬背","water_forage":"水中覓食","bottom_walk":"水底推進","takeoff":"起飛","flap":"拍翅","glide":"滑翔","land":"降落","perch":"停棲","court":"求偶","nest":"築巢","climb":"攀爬","hop":"跳躍","slither":"蜿蜒","hide":"隱藏"}
@@ -1093,6 +1145,9 @@ func close_gallery():
 	if is_instance_valid(gallery_model):
 		gallery_model.free()
 	gallery_model=null
+	request_id+=1
+	for model in model_cache.values():model.free()
+	model_cache.clear()
 	gallery_gesture.reset()
 	modal=""
 	resume_from_modal()

@@ -7,6 +7,7 @@ static var paving:ShaderMaterial
 static func draw(park:Node,parent:Node3D,key:String,p:Vector3,foot:Vector3,yaw:float=0.0,font:Font=null)->Node3D:
 	var n:=Node3D.new()
 	n.name="Architecture_"+key
+	n.add_to_group("view_obstacles")
 	parent.add_child(n)
 	n.position=p
 	n.rotation.y=yaw

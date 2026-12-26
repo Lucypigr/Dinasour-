@@ -200,6 +200,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	model.set_meta("original_visual_scale",model.scale)
 	model.set_meta("original_visual_y",model.position.y)
 	var player:=model.find_child("AnimationPlayer",true,false) as AnimationPlayer
+	body.set_meta("species_key",species)
 	body.set_meta("animation_player",player)
 	preload("res://ParkAnimalMotion.gd").install(model,player,species)
 	body.set_meta("motion_sources",model.get_meta("motion_sources"))
