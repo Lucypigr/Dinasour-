@@ -66,6 +66,9 @@ func action(expect:String):
 		check(false,"wanted "+expect+" / "+m.speech.text+" / "+str(g.modal))
 		await shot("failure")
 		quit(1);await process_frame;return
+	await settle(2)
+	if g.outline.visible and g.highlighted==m.route:
+		check(g.outline.get_global_rect().is_equal_approx(m.route.get_global_rect()),"highlight follows "+expect)
 	await press(m.route)
 
 func pin(i:=0):

@@ -15,6 +15,8 @@ var arrow:Label
 var world_markers:Node3D
 var mark_key:=""
 var last_highlight:=""
+var highlighted:Button
+var highlight_scroll:ScrollContainer
 var feedback_until:=0
 var locate_button:Button
 var catalog_button:Button
@@ -921,8 +923,21 @@ func update_guidance():
 	var token:=str(b.get_instance_id())
 	if scroll is ScrollContainer and last_highlight!=token:ensure_visible.call_deferred(scroll,b)
 	last_highlight=token
-	var rect:=b.get_global_rect()
-	if scroll is ScrollContainer:rect=rect.intersection(scroll.get_global_rect())
+	highlighted=b
+	highlight_scroll=scroll
+	align_highlight()
+
+# A parent container can move the target without resizing the button.
+func _process(_delta:float):
+	if is_instance_valid(outline) and outline.visible:align_highlight()
+
+func align_highlight():
+	if not is_instance_valid(highlighted) or not highlighted.is_visible_in_tree():
+		outline.hide()
+		arrow.hide()
+		return
+	var rect:=highlighted.get_global_rect()
+	if is_instance_valid(highlight_scroll):rect=rect.intersection(highlight_scroll.get_global_rect())
 	if rect.size.x<12 or rect.size.y<10:
 		outline.hide()
 		arrow.hide()
