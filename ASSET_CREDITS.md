@@ -259,3 +259,7 @@ Pond Journal project originals, authored for this repository. No third-party mes
 - ParkGallery.gd · original bevelled timber landing on pontoons with inset fasteners, using the existing enclosure finish
 
 Rebuild with NumPy using python tools/remaster_mammals.py, then godot --headless --editor --import, godot -s tools/remaster_icons.gd -- --mammals on a graphical display, then import again. Geometry, pigments, UVs, bindings and 17 clips per model use the project's savanna_rig, remaster_reef and remaster_pelagic helpers. The atlas update covers slots 89–93 in both marine and reptile sheets. See tools/marine_model_stats.json for per-file hashes and counts.
+
+## Marine turtles · V2 development · 2026-12-26
+
+Pond Journal originals in art/species/green_sea_turtle.glb and art/species/hawksbill.glb. New shell profiles, scute and skin pigment, flippers, jaws and 17 clips per turtle. The historical Animundo green sea turtle attribution applies to prior builds and comparison footage. No external art or paid service added. Run python tools/remaster_turtles.py with NumPy, import with godot --headless --editor --import, run godot -s tools/remaster_icons.gd -- --turtles in a graphical session and import again. Both marine and reptile sheets use slots 94–95. Hashes and mesh statistics in tools/marine_model_stats.json.

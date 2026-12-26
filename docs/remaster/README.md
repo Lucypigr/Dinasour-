@@ -58,3 +58,5 @@ Chromium 軟體渲染與觸控模擬。[首頁](capybara/web/webfinaltitle.png) 
 - 2026-12-26 [混養追蹤及隧道](tank-performance/README.md) 已檢查遠樹切換與透明面方向，首幀、幀率與真機待驗。
 
 - 2026-12-26 [五種海洋哺乳動物及平台](mammals/README.md) 動畫抽驗及三種往返，待群游、異深與手機檢查。
+
+- 2026-12-26 [綠蠵龜與玳瑁](turtles/README.md) 三視角與上岸已抽驗，混養、幼體和手機待驗。

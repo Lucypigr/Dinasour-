@@ -227,8 +227,9 @@
       "sleep",
       "walk"
     ],
-    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
-    "shipped_species": "green_sea_turtle"
+    "decision": "Superseded by original V2 rig, see tools/remaster_turtles.py",
+    "shipped_species": null,
+    "previous_species": "green_sea_turtle"
   },
   {
     "candidate": "animundo_hammerhead",

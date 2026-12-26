@@ -6,7 +6,9 @@ func run():
  DirAccess.make_dir_recursive_absolute(out)
  seed(470)
  root.size=Vector2i(640,360)
- for key in ["california_sea_lion","ringed_seal","sea_otter"]:
+ var keys:=["california_sea_lion","ringed_seal","sea_otter"]
+ if "--turtles" in OS.get_cmdline_user_args():keys=["green_sea_turtle","hawksbill"]
+ for key in keys:
   await scene()
   var c:=build_enclosure()
   setup_tank(key,c)

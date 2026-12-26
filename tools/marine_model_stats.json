@@ -397,43 +397,11 @@
   },
   {
     "species": "green_sea_turtle",
-    "triangles": 800,
+    "triangles": 5088,
     "materials": 1,
-    "bones": 8,
-    "bytes": 59848,
-    "sha256": "294437f697be4042ec7f8b312e37c22c91dd26de99d84b95c654b708c272e04b",
-    "animations": [
-      "eat",
-      "idle",
-      "run",
-      "sleep",
-      "walk"
-    ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/green_sea_turtle/",
-    "mesh_local_bounds_min": [
-      -0.8455471396446228,
-      -0.00840546004474163,
-      -0.6125903725624084
-    ],
-    "mesh_local_bounds_max": [
-      0.8447088003158569,
-      0.34998875856399536,
-      0.4681483209133148
-    ],
-    "mesh_local_dimensions": [
-      1.690256,
-      0.358394,
-      1.080739
-    ]
-  },
-  {
-    "species": "hawksbill",
-    "triangles": 1932,
-    "materials": 5,
-    "bones": 9,
-    "bytes": 399916,
-    "sha256": "6678da0d5c6af2b87b44d30eff8bd04d704340d3ecc515ff359734aed0f9a409",
+    "bones": 11,
+    "bytes": 769980,
+    "sha256": "1b4b58926a79bf586a6bc0baf3dcc5ac3bf31ca6ea21b7319934b03bdb4346ec",
     "animations": [
       "idle",
       "walk",
@@ -453,22 +421,66 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original sea turtles",
     "url": null,
     "mesh_local_bounds_min": [
-      -1.0260000228881836,
-      0.13653302192687988,
-      -1.0800000429153442
+      -0.5239999890327454,
+      -0.11900000274181366,
+      -0.5189999938011169
     ],
     "mesh_local_bounds_max": [
-      1.0260000228881836,
-      1.0399999618530273,
-      1.3031498193740845
+      0.5239999890327454,
+      0.15600000321865082,
+      0.5129711627960205
     ],
     "mesh_local_dimensions": [
-      2.052,
-      0.903467,
-      2.38315
+      1.048,
+      0.275,
+      1.031971
+    ]
+  },
+  {
+    "species": "hawksbill",
+    "triangles": 5088,
+    "materials": 1,
+    "bones": 11,
+    "bytes": 816768,
+    "sha256": "dbd959f1a89ed7fc71f8a2ebb41b0e1c5dcdd01396aa4ca3a8106f2a4421bbf8",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original sea turtles",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -0.5239999890327454,
+      -0.11900000274181366,
+      -0.5189999938011169
+    ],
+    "mesh_local_bounds_max": [
+      0.5239999890327454,
+      0.15600000321865082,
+      0.5370000004768372
+    ],
+    "mesh_local_dimensions": [
+      1.048,
+      0.275,
+      1.056
     ]
   },
   {

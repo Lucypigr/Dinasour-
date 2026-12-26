@@ -3,7 +3,7 @@ extends "res://tests/phase44.gd"
 func run():
  if OS.get_environment("XDG_DATA_HOME").is_empty():quit(2);return
  seed(470)
- for k in ["california_sea_lion","ringed_seal","sea_otter"]:
+ for k in ["california_sea_lion","ringed_seal","sea_otter","green_sea_turtle","hawksbill"]:
   await fresh("user://shore-"+k+".cfg")
   p.sandbox=true
   var c:=build_enclosure()
