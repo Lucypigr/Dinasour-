@@ -67,3 +67,4 @@ Chromium 軟體渲染與觸控模擬。[首頁](capybara/web/webfinaltitle.png) 
 - 2026-12-26 [孔雀、白頭海鵰、雪鴞與倉鴞](plumage/README.md) 及九種鳥飲水、直橫向百科。
 - 2026-12-26 [大白鵜鶘、白鸛及北島褐鷸鴕](waders/README.md)，池岸、撈魚與涉水實測。
 - 2026-12-26 [無齒翼龍、風神翼龍與喙嘴翼龍](pterosaurs/README.md)，翼膜、前肢支撐、滑翔與取景。
+- 2026-12-26 [南方跳岩企鵝、大紅鶴及水下觀景](marsh/README.md)，池底、浮環與單腳休息。

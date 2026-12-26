@@ -53,6 +53,7 @@ func run():
  check(p.wetland.place(Vector2i(10,1),"wet_boardwalk"),"boardwalk")
  check(p.wetland.place(Vector2i(8,4),"float_log"),"floating log")
  check(p.wetland.place(Vector2i(10,6),"water_toy"),"water enrichment")
+ check(p.wetland.prop_root.has_node("EnrichmentRing"),"floating ring replaces the crate")
  for c in p.wetland.wet_cells:p.wetland.quality[c]=30.0
  check(p.wetland.filter_target(Vector2i(9,3)),"maintenance job eligible")
  check(p.staff.hire("mechanic"),"hire wetland mechanic")
@@ -117,12 +118,14 @@ func run():
   var moved:=false
   var basked:=false
   var glass_scored:=false
+  var scoop_ticks:=0
   var before:Vector3=p.animals[i].position
   for j in 1000:
    if not p.wetland.states.has(uid):
     dry_again=entered and not p.wetland.wet_cells.has(p.construction.cell(p.animals[i].position))
     break
    p.wetland.step_animal(i,.1)
+   if p.players[i].current_animation=="water_forage":scoop_ticks+=1
    basked=basked or p.players[i].current_animation=="bask"
    if k=="rockhopper" and p.animals[i].position.y<-.35 and p.wetland.wet_cells.has(p.construction.cell(p.animals[i].position)) and not glass_scored:
     p.guests.refresh_views()
@@ -143,10 +146,15 @@ func run():
    check(p.food_supply(diet).get(food_c)==2,"water feed stock consumed "+k)
    p.food_supply(diet).erase(food_c)
   if k=="rockhopper":
+   check(scoop_ticks>=20,"penguin fish catch completes before resurfacing")
    check(glass_scored,"underwater viewing improves actual guest observation")
+   var original_env:Environment=p.camera.environment
+   var original_fov:float=p.camera.fov
    p.wetland.observe(Vector2i(9,1))
+   check(p.camera.environment!=original_env and p.camera.environment.fog_enabled,"local freshwater atmosphere")
    check(p.camera.position.y<0.0 and p.wetland.viewing!=null,"player submerged camera")
    p.wetland.observe(Vector2i(9,1))
+   check(p.camera.environment==original_env and is_equal_approx(p.camera.fov,original_fov),"restore dry view")
   p.wetland.release(uid)
   if k in S.PHASE243:
    check(p.wetland.start(i),"second water entry "+k)

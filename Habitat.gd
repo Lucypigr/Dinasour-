@@ -110,7 +110,7 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	model.set_meta("procedural",original)
 	if not original:
 		model.rotation.y=0.0 if preload("res://ParkSpecies.gd").MARINE.has(species) else PI/2
-		if species in ["rockhopper","beaver"]:model.rotation.x=-PI/2
+		if species=="beaver":model.rotation.x=-PI/2
 	if species=="capybara":
 		model.scale=Vector3.ONE*1.5
 		var coat:=ShaderMaterial.new()

@@ -1,36 +1,18 @@
 [
   {
     "species": "rockhopper",
-    "triangles": 464,
+    "triangles": 7388,
     "materials": 1,
-    "bones": 16,
-    "bytes": 111148,
-    "sha256": "f1b632ae10a6ad3646662dd21e4edd1b149769fba6e449cf3d64bbff8c09010e",
-    "animations": [
-      "attack",
-      "dead",
-      "idle",
-      "walk"
-    ],
-    "source": "Gobkit CC0 1.0",
-    "url": "https://gobkit.com/freebies/animal013/RockhopperPenguin.glb",
-    "original_sha256": "d627b0cd5a348b1445c7fbd0e00c4382a73dc323b98c337080b9394ed5f622ca",
-    "modifications": "Blender normalization of source scale and Z-up orientation; runtime upright alignment and derived canonical animations; original mesh, materials, rig and native clips retained."
-  },
-  {
-    "species": "flamingo",
-    "triangles": 722,
-    "materials": 5,
-    "bones": 11,
-    "bytes": 248192,
-    "sha256": "a9698f4d3da1e855c5827293f728b376c2438da2b2ac83cb83dfe57ec7f7ad7b",
+    "bones": 9,
+    "bytes": 798584,
+    "sha256": "23453cec8e116d8c5a5e51181036af1eb60ebdb03f732ba684243f9100cb878a",
     "animations": [
       "idle",
       "walk",
-      "run",
       "eat",
-      "rest",
+      "run",
       "drink",
+      "rest",
       "alert",
       "social",
       "forage",
@@ -41,7 +23,34 @@
       "water_forage",
       "bottom_walk"
     ],
-    "source": "original Blender",
+    "source": "Pond Journal original, tools/remaster_marsh.py",
+    "url": null
+  },
+  {
+    "species": "flamingo",
+    "triangles": 9188,
+    "materials": 1,
+    "bones": 29,
+    "bytes": 1043288,
+    "sha256": "d7b0dc620b649955b1b978005a983289cd3ee087bb69560919492b539d8a5c14",
+    "animations": [
+      "idle",
+      "walk",
+      "eat",
+      "run",
+      "drink",
+      "rest",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "dive",
+      "wade",
+      "bask",
+      "water_forage",
+      "bottom_walk"
+    ],
+    "source": "Pond Journal original, tools/remaster_marsh.py",
     "url": null
   },
   {

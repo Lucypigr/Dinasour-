@@ -5,6 +5,7 @@ const ART=preload("res://ParkFormalArt.gd")
 const MAX_CELLS=144
 const MAX_PROPS=64
 const SURFACE=-0.04
+const WATERLINES={"rockhopper":.20,"flamingo":.315,"great_white_pelican":.255,"white_stork":.34}
 const PROPS={
  "float_log":["浮木",16,"world/log",Vector3(1.4,.30,.50),true],
  "water_reeds":["水生蘆葦",9,"world/grass_leafs",Vector3(.9,.9,.9),true],
@@ -49,6 +50,8 @@ var timer:=0.0
 var visits:=0
 var page:=0
 var viewing:Variant=null
+var previous_environment:Environment
+var previous_fov:=0.
 var wet_cells:Dictionary:
  get:return park.construction.wet_cells
 
@@ -219,7 +222,11 @@ func rebuild():
   var kind:String=props[c]
   var row:Array=PROPS[kind]
   var pos:Vector3=park.construction.grounded(park.construction.cell_world(c))
-  if kind in ["water_reeds","float_log","water_toy"]:pos.y=SURFACE-.08
+  if kind=="water_toy":
+   pos.y=SURFACE
+   preload("res://ParkShore.gd").enrichment(prop_root,pos)
+   continue
+  if kind in ["water_reeds","float_log"]:pos.y=SURFACE-.08
   ART.add(prop_root,row[2],pos,row[3])
   if kind=="beaver_lodge":
    ART.add(prop_root,"world/log",pos+Vector3(0,.23,.1),Vector3(1.3,.45,1.15),PI/2)
@@ -263,15 +270,29 @@ func water_link(a:Vector2i,b:Vector2i)->bool:
 
 func observe(c:Variant):
  if viewing!=null:
+  park.camera.environment=previous_environment
+  previous_environment=null
+  park.camera.fov=previous_fov
   viewing=null;park.set_view(false);return
  if not c is Vector2i or props.get(c)!="glass_view":return
  var w:Variant=glass_target(c)
  if w==null:return
  viewing=c
+ previous_environment=park.camera.environment
+ previous_fov=park.camera.fov
+ var base:Environment=previous_environment if previous_environment!=null else park.get_world_3d().environment
+ var underwater:Environment=base.duplicate() if base!=null else Environment.new()
+ underwater.fog_enabled=true
+ underwater.fog_light_color=Color("317575")
+ underwater.fog_density=.102
+ underwater.background_mode=Environment.BG_COLOR
+ underwater.background_color=Color("336963")
+ underwater.ambient_light_color=Color("bbdcd5")
+ park.camera.environment=underwater
  var a:Vector3=park.construction.cell_world(c);var b:Vector3=park.construction.cell_world(w)
  var d:Vector3=(b-a).normalized();d.y=0
  park.camera.projection=Camera3D.PROJECTION_PERSPECTIVE
- park.camera.fov=70
+ park.camera.fov=46
  park.camera.position=Vector3(b.x,-.47,b.z)-d*.72
  park.camera.look_at(Vector3(b.x,-.48,b.z)+d*2.0)
 
@@ -428,14 +449,14 @@ func step_animal(i:int,dt:float)->Variant:
    state.phase="return";state.route=state.back.duplicate()
   else:
    var mode:String=cfg[2]
-   var clip:String="swim" if mode=="ambush" else mode
+   var clip:String="swim" if mode=="ambush" or park.population.records[i].species=="rockhopper" else mode
    if mode in ["dive","ambush"] and state.time>2.0 and state.time<5.7:clip="dive"
    if mode=="wade":clip="water_forage"
    if state.time>4.0 and not state.fed and park.diet(i) in ["fish","aquatic"]:
     var f:Variant=feeder(region(state.goal))
     if f!=null and park.food_supply(park.diet(i)).get(f,0)>0:
      park.food_supply(park.diet(i))[f]-=1;park.hunger[i]=minf(100.0,park.hunger[i]+25.0);state.fed=true;clip="water_forage"
-     if park.population.records[i].species=="great_white_pelican" and park.players[i].has_animation(clip):
+     if park.population.records[i].species in ["rockhopper","great_white_pelican"] and park.players[i].has_animation(clip):
       state.scoop_end=state.time+park.players[i].get_animation(clip).length
    if state.time<state.get("scoop_end",0.0):clip="water_forage"
    var target:Vector3=park.construction.cell_world(state.goal)
@@ -476,7 +497,7 @@ func step_animal(i:int,dt:float)->Variant:
 
 # The raised lip is drawn above the excavated ground. Only adjust visual
 # height here. Ground routes, depths, goals, feeding and costs stay unchanged.
-func bird_height(cell:Vector2i,pos:Vector3,floor_y:float,scale:float,pelican:bool)->float:
+func bird_height(cell:Vector2i,pos:Vector3,floor_y:float,scale:float,submersion:float)->float:
  var wet:=wet_cells.has(cell)
  var center:Vector3=park.construction.cell_world(cell)
  var gap:=INF
@@ -486,7 +507,7 @@ func bird_height(cell:Vector2i,pos:Vector3,floor_y:float,scale:float,pelican:boo
  var lip:=SURFACE+.015
  if wet:
   # Adult waterline at breast height for swimmers and below the belly for waders.
-  var waterline:=maxf(floor_y,SURFACE-scale*(.255 if pelican else .34))
+  var waterline:=maxf(floor_y,SURFACE-scale*submersion)
   return lerpf(lip,waterline,smoothstep(.115,.68,gap))
  return maxf(floor_y,lerpf(lip,floor_y,smoothstep(.14,.87,gap)))
 
@@ -501,11 +522,11 @@ func set_pose(i:int,pos:Vector3,clip:String,dt:float,cfg:Array):
   elif clip in ["swim","water_forage"] and cfg[2]!="wade":target_y=maxf(floor_y+.04,SURFACE-.26)
   elif clip=="bottom_walk":target_y=floor_y+.03
  var species:String=park.population.records[i].species
- if species in ["great_white_pelican","white_stork"] and clip!="dive":
-  target_y=bird_height(cell,pos,floor_y,a.scale.y,species=="great_white_pelican")
+ if WATERLINES.has(species) and clip!="dive":
+  target_y=bird_height(cell,pos,floor_y,a.scale.y,WATERLINES[species])
  var delta:=pos-current;delta.y=0
  # Long bills need clearance when lowering into the water at an outside corner.
- if clip=="water_forage" and species in ["great_white_pelican","white_stork"]:
+ if clip=="water_forage" and WATERLINES.has(species):
   var inward:=Vector3.ZERO
   for d:Vector2i in park.habitats.DIRECTIONS:
    if not wet_cells.has(cell+d):inward-=Vector3(d.x,0,d.y)
@@ -513,7 +534,7 @@ func set_pose(i:int,pos:Vector3,clip:String,dt:float,cfg:Array):
  if delta.length()>.015:a.rotation.y=rotate_toward(a.rotation.y,atan2(-delta.z,delta.x),dt*5.0)
  a.position=Vector3(pos.x,move_toward(current.y,target_y,dt*1.5),pos.z)
  a.get_meta("contact_shadow").visible=not wet_cells.has(cell)
- a.rotation.z=move_toward(a.rotation.z,-PI*.40 if park.population.records[i].species=="rockhopper" and clip in ["swim","dive"] else 0.0,dt*2.4)
+ a.rotation.z=move_toward(a.rotation.z,0.0,dt*2.4)
  park.actions[i]={"walk":"返回或前往岸邊","swim":"水面游泳","dive":"水下游動","wade":"淺水涉水","bottom_walk":"水底推進","water_forage":"水中覓食","bask":"岸邊休息"}.get(clip,"水域活動")
  park.animate(i,clip if park.players[i].has_animation(clip) else "walk")
 

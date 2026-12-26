@@ -287,3 +287,7 @@ Original Pond Journal geometry, colour patterns, joint placement and motion for 
 ## Pterosaurs · 2026-12-26
 
 Pond Journal original reconstruction of Pteranodon, Quetzalcoatlus and Rhamphorhynchus in art/species. Authoring source tools/remaster_pterosaurs.py uses the repository skin writer, loft helpers and animation inventory. Project terms apply. Colours, gait and soft tissue are artistic interpretations. No new external artwork, paid service or attribution obligations. Reproduction and dependencies in docs/remaster/pterosaurs/README.md, file digests in tools/bird_model_stats.json. New renders limited to atlas slots 82–84.
+
+## Freshwater birds and sediment · 2026-12-26
+
+Pond Journal original meshes, paint and motions in art/species/rockhopper.glb and flamingo.glb. Regenerate using tools/remaster_marsh.py. The earlier Gobkit attribution for the penguin and Blender notes for the flamingo describe the historical versions only. The previous licensed source is not an input to these two new meshes. Project terms apply. The old gesture timing data remains in ParkAnimalActionData.gd with joint names updated for the new skin. See tools/wetland_model_stats.json for digests and docs/remaster/marsh/README.md for the rebuild. Slots 60 and 61 only changed on wetland, bird, marine and reptile sheets. ParkShore.gd generates an original moulded floating ring. Original riverbed.gdshader reuses the existing desert.jpg and gravel.jpg from art/formal/terrain with their existing credits and ground_blend.gdshaderinc. No new third-party assets or paid services.

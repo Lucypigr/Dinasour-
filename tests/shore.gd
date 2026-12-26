@@ -1,6 +1,15 @@
 extends "res://tests/marine_suite.gd"
 const Banks=preload("res://ParkShore.gd")
 
+func has_bed()->bool:
+	var terrain:Node=p.terrain_editor
+	var pieces:Array=terrain.chunks.values()+[terrain.mesh_view]
+	for part in pieces:
+		if part.mesh==null:continue
+		for i in part.mesh.get_surface_count():
+			if part.mesh.surface_get_material(i)==terrain.materials.riverbed:return true
+	return false
+
 func run():
 	if OS.get_environment("XDG_DATA_HOME").is_empty():quit(2);return
 	await fresh("user://shore-%s.cfg"%Time.get_ticks_usec(),false)
@@ -18,23 +27,28 @@ func run():
 	var c:=build_enclosure()
 	var center:=Vector2i(9,5)
 	check(p.wetland.edit(center,"shallow",true),"nine-cell pond")
+	check(has_bed(),"wet basin uses sediment material")
 	var edge:=center+Vector2i.RIGHT
 	var bank:Vector3=p.construction.cell_world(edge)+Vector3.RIGHT*p.construction.CELL*.5
-	for swimmer in [true,false]:
-		var wet:float=p.wetland.bird_height(edge,bank,-.5,1.,swimmer)
-		var dry:float=p.wetland.bird_height(edge+Vector2i.RIGHT,bank,-.5,1.,swimmer)
+	for swimmer in p.wetland.WATERLINES:
+		var wet:float=p.wetland.bird_height(edge,bank,-.5,1.,p.wetland.WATERLINES[swimmer])
+		var dry:float=p.wetland.bird_height(edge+Vector2i.RIGHT,bank,-.5,1.,p.wetland.WATERLINES[swimmer])
 		check(is_equal_approx(wet,dry) and wet>p.wetland.SURFACE,"crossing clears lip "+str(swimmer))
 		var pool:Vector3=p.construction.cell_world(center)
-		var adult:float=p.wetland.bird_height(center,pool,-.5,1.,swimmer)
-		var young:float=p.wetland.bird_height(center,pool,-.5,.6,swimmer)
+		var adult:float=p.wetland.bird_height(center,pool,-.5,1.,p.wetland.WATERLINES[swimmer])
+		var young:float=p.wetland.bird_height(center,pool,-.5,.6,p.wetland.WATERLINES[swimmer])
 		check(-.5<adult and adult<young and young<p.wetland.SURFACE,"scaled waterline "+str(swimmer))
-		check(is_equal_approx(p.wetland.bird_height(center,pool,-.1,1.,swimmer),-.1),"bottom clamp "+str(swimmer))
+		check(is_equal_approx(p.wetland.bird_height(center,pool,-.1,1.,p.wetland.WATERLINES[swimmer]),-.1),"bottom clamp "+str(swimmer))
 	var count:=0
 	for part in p.wetland.prop_root.get_children():
 		if part is MultiMeshInstance3D and part.name!="MarshCorner":count+=part.multimesh.instance_count
 	check(p.wetland.prop_root.get_node("MarshCorner").multimesh.instance_count==4,"four convex bank corners")
 	check(count==12,"only dry boundaries get shore profiles")
+	p.construction.size_index=1
+	p.terrain_editor.rebuild()
+	check(has_bed(),"expanded map retains sediment")
 	check(p.wetland.edit(center,"drain",true),"remove water")
+	check(not has_bed(),"dry chunks do not retain sediment")
 	check(p.wetland.prop_root.get_child_count()==0,"no leftover reeds after draining")
 	await fresh("user://gallery-%s.cfg"%Time.get_ticks_usec(),false)
 	p.cash=1000000

@@ -307,7 +307,7 @@ func draw_terrain():
 	for kind in groups:
 		var placements: Array=[]
 		for c in terrain:
-			if terrain[c]==kind and park.construction.flat_cell(c) and not park.construction.painted.has(c):
+			if terrain[c]==kind and not park.construction.wet_cells.has(c) and park.construction.flat_cell(c) and not park.construction.painted.has(c):
 				placements.append(park.construction_view.transform_at(park.construction.cell_world(c)+Vector3.UP*.019,Vector3(1.99,.01,1.99)))
 		park.construction_view.update_group(groups[kind],placements)
 

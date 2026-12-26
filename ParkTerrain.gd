@@ -20,6 +20,11 @@ func _ready():
 	for key in ["grass","jungle","desert","alpine","mud","snow","leaf"]:
 		materials[key]=preload("res://ParkFormalArt.gd").terrain_material(key)
 
+	var bed:=ShaderMaterial.new()
+	bed.shader=preload("res://art/riverbed.gdshader")
+	bed.set_shader_parameter("silt",preload("res://ParkFormalArt.gd").texture("desert"))
+	bed.set_shader_parameter("gravel",preload("res://ParkFormalArt.gd").texture("gravel"))
+	materials["riverbed"]=bed
 	var outline:=StandardMaterial3D.new()
 	outline.albedo_color=Color("e8f7a2")
 	outline.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -118,6 +123,7 @@ func rebuild():
 		for z in range(data.MIN-7,data.upper()+7):
 			var c:=Vector2i(x,z)
 			var key: String=data.painted.get(c,park.habitat_art.terrain.get(c,"grass")) if not data.flat_cell(c) else "grass"
+			if data.wet_cells.has(c):key="riverbed"
 			used[key]=true
 			var st: SurfaceTool=surfaces[key]
 			var a: Vector3=data.grounded(data.vertex_world(c))
@@ -168,7 +174,7 @@ func rebuild_chunks(data:RefCounted):
 			var c:=v-offset
 			var sector:=Vector2i(floori(float(c.x-lower)/CHUNK),floori(float(c.y-lower)/CHUNK))
 			if not affected.has(sector):affected[sector]=[]
-			affected[sector].append([v,data.elevations[v],park.habitat_art.terrain.get(c,"grass")])
+			affected[sector].append([v,data.elevations[v],park.habitat_art.terrain.get(c,"grass"),data.wet_cells.has(c)])
 	for x in range(lower,upper,CHUNK):
 		for z in range(lower,upper,CHUNK):
 			var id:=Vector2i((x-lower)/CHUNK,(z-lower)/CHUNK)
@@ -191,6 +197,7 @@ func chunk_mesh(data:RefCounted,rect:Rect2i)->ArrayMesh:
 		for z in range(rect.position.y,rect.end.y):
 			var c:=Vector2i(x,z)
 			var key:String=data.painted.get(c,park.habitat_art.terrain.get(c,"grass")) if not data.flat_cell(c) else "grass"
+			if data.wet_cells.has(c):key="riverbed"
 			if not surfaces.has(key):
 				var st:=SurfaceTool.new();st.begin(Mesh.PRIMITIVE_TRIANGLES);st.set_material(materials[key]);surfaces[key]=st
 			var st:SurfaceTool=surfaces[key]

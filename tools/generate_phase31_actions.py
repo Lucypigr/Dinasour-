@@ -17,7 +17,7 @@ RIGS={
  "fox":("Head","Neck1","Torso","Tail1","FrontUpperLeg.L","FrontUpperLeg.R",""),
  "giraffe":("head","neck","body","tail_1","leg_f_l","leg_f_r",""),
  "koala":("head","neck","body","","armfrontL","armfrontR","jaw"),
- "rockhopper":("xeafbn","","s25qwr","","nmt3f9","hew3up",""),
+ "rockhopper":("head","","mantle","","flipperL","flipperR",""),
  "nile_crocodile":("head","neck","body","tail","legfrontL","legfrontR","jaw"),
  "blacktip_reef_shark":("","","body","tail_1","","",""),
  "trex":("Head","Neck","Torso","Tail1","FrontUpLeg.L","FrontUpLeg.R",""),

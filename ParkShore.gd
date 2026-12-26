@@ -240,3 +240,34 @@ func headland()->ArrayMesh:
 	finish.set_shader_parameter("rock",preload("res://art/formal/terrain/alpine.jpg"))
 	detail.set_material(finish)
 	return detail.commit()
+
+# A moulded, buoyant enrichment ring with raised grip bands. Share the mesh
+# between cells and keep it off the centre line of swimming animals.
+static func enrichment(parent:Node3D,center:Vector3):
+	if not cache.has("ring"):cache["ring"]=new().make_ring()
+	var part:=MeshInstance3D.new()
+	part.name="EnrichmentRing"
+	part.mesh=cache["ring"]
+	part.position=center+Vector3(.50,.015,-.51)
+	parent.add_child(part,true)
+
+func make_ring()->ArrayMesh:
+	var st:=begin()
+	for j in 64:
+		var band:=j%16
+		var dye:=Color("efb642") if band<3 else Color("16888b") if band<15 else Color("184e55")
+		for k in 12:
+			for step:Vector2i in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.ONE,Vector2i.ZERO,Vector2i.ONE,Vector2i.DOWN]:
+				var a:float=TAU*(j+step.x)/64.
+				var b:float=TAU*(k+step.y)/12.
+				var axis:=Vector3(cos(a),0,sin(a))
+				var normal:=axis*cos(b)+Vector3.UP*sin(b)
+				var thick:=.063+.006*cos(16*a)+.002*cos(3*b)
+				point(st,axis*.202+normal*thick,normal,dye)
+	st.index()
+	var rubber:=StandardMaterial3D.new()
+	rubber.vertex_color_use_as_albedo=true
+	rubber.vertex_color_is_srgb=true
+	rubber.roughness=.38
+	st.set_material(rubber)
+	return st.commit()

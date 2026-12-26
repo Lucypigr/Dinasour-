@@ -33,9 +33,6 @@ static func install(model: Node3D, player: AnimationPlayer, species: String):
 		}[key]
 		var source:=native_clip(original,aliases)
 		var token: String=species+":"+key
-		if species=="rockhopper" and key=="drink" and player.has_animation("drink"):
-			lib.remove_animation("drink")
-			source=""
 		if player.has_animation(key):
 			sources[key]=cache[token].source if cache.has(token) else "procedural" if model.get_meta("procedural",false) else "native"
 			player.get_animation(key).loop_mode=Animation.LOOP_LINEAR
