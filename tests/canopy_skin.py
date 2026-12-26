@@ -7,6 +7,7 @@ from scipy.spatial.transform import Rotation
 
 
 def validate(row):
+    pterosaur=row['species'] in ('pteranodon','quetzalcoatlus','rhamphorhynchus')
     raw=Path(row['file']).read_bytes()
     assert hashlib.sha256(raw).hexdigest()==row['sha256']
     stop=20+int.from_bytes(raw[12:16],'little')
@@ -31,7 +32,7 @@ def validate(row):
     assert [a['name'] for a in doc['animations']]==row['animations']
     for anim in doc['animations']:
         clip=anim['name']
-        if clip not in ['idle','walk','eat','rest','perch','glide','drink','forage','nest','water_forage']:continue
+        if not (pterosaur and clip=='run') and clip not in ['idle','walk','eat','rest','perch','glide','drink','forage','nest','water_forage']:continue
         paths={(c['target']['node'],c['target']['path']):read(anim['samplers'][c['sampler']]['output'])
                for c in anim['channels']}
         y=np.zeros((33,len(pos)))
@@ -50,6 +51,17 @@ def validate(row):
             ids=[i for i,n in enumerate(nodes) if n['name'] in names]
             return y[:,np.isin(joints[:,0],ids)].min(axis=1)
         foot=low(['footL','footR'])
+        if pterosaur and clip!='glide':
+            # Ground contact on diagonally opposite limbs, including during a step.
+            wrist=low(['L4','R4'])
+            assert abs(wrist).max()<.002,(row['species'],clip,wrist.min(),wrist.max())
+            if clip in ('walk','run'):
+                cycle=.26 if clip=='walk' else .328
+                for joint in ('footL','footR','L4','R4'):
+                    contact=low([joint])<.002
+                    dz=np.diff(matrices[next(i for i,n in enumerate(nodes) if n['name']==joint)][:,2,3])
+                    planted=contact[:-1]&contact[1:]
+                    assert planted.sum()==16 and np.allclose(dz[planted],-cycle/32,atol=.0001),joint
         if clip=='water_forage':
             surface=.255 if row['species']=='great_white_pelican' else .34
             tip=low(['head','pouch'])-surface
@@ -68,5 +80,6 @@ def validate(row):
 
 rows={r['species']:r for r in json.loads(Path('tools/bird_model_stats.json').read_text())}
 for key in ('blue_yellow_macaw','scarlet_macaw','sulphur_cockatoo','african_grey','toco_toucan',
-            'indian_peafowl','bald_eagle','snowy_owl','barn_owl','great_white_pelican','white_stork','north_island_kiwi'):
+            'indian_peafowl','bald_eagle','snowy_owl','barn_owl','great_white_pelican','white_stork','north_island_kiwi',
+            'pteranodon','quetzalcoatlus','rhamphorhynchus'):
     validate(rows[key])

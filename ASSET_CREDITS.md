@@ -283,3 +283,7 @@ Pond Journal original artwork in art/species/{indian_peafowl,bald_eagle,snowy_ow
 ## Waterbirds and kiwi · 2026-12-26
 
 Original Pond Journal geometry, colour patterns, joint placement and motion for art/species/{great_white_pelican,white_stork,north_island_kiwi}.glb. Source in tools/remaster_waders.py, with the existing repository rig writer, palette helpers and bird generator. Project terms apply. No new external models, textures, paid services or attribution requirements. The three atlases use the same original renders in slots 79–81. See docs/remaster/waders/README.md and tools/bird_model_stats.json for reproduction and digests.
+
+## Pterosaurs · 2026-12-26
+
+Pond Journal original reconstruction of Pteranodon, Quetzalcoatlus and Rhamphorhynchus in art/species. Authoring source tools/remaster_pterosaurs.py uses the repository skin writer, loft helpers and animation inventory. Project terms apply. Colours, gait and soft tissue are artistic interpretations. No new external artwork, paid service or attribution obligations. Reproduction and dependencies in docs/remaster/pterosaurs/README.md, file digests in tools/bird_model_stats.json. New renders limited to atlas slots 82–84.

@@ -8,11 +8,14 @@ from remaster_canopy import KEYS
 old, baseline, new, flight=map(Path,sys.argv[1:5])
 plumage='--plumage' in sys.argv[5:]
 waders='--waders' in sys.argv[5:]
-if waders:
+pterosaurs='--pterosaurs' in sys.argv[5:]
+if pterosaurs:
+    from remaster_pterosaurs import KEYS
+elif waders:
     from remaster_waders import KEYS
 elif plumage:
     from remaster_plumage import KEYS
-dest=Path('docs/remaster/waders' if waders else 'docs/remaster/plumage' if plumage else 'docs/remaster/canopy')
+dest=Path('docs/remaster/pterosaurs' if pterosaurs else 'docs/remaster/waders' if waders else 'docs/remaster/plumage' if plumage else 'docs/remaster/canopy')
 dest.mkdir(exist_ok=True)
 font=ImageFont.truetype('DejaVuSans.ttf',15)
 groups=[

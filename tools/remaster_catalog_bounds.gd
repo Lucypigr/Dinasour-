@@ -26,6 +26,7 @@ func run():
   var groups:={"":["idle","walk","eat","rest"]}
   if S.FLIGHT.has(key) and S.FLIGHT[key][0]>0:
    groups["/air"]=["flap","glide"]
+   if key in S.PTEROSAURS:groups["/air"].append_array(["takeoff","land"])
    if key=="indian_peafowl":groups["/court"]=["court"]
   if key in ["great_white_pelican","white_stork"]:groups[""].append_array(["swim","water_forage","bask"])
   if S.MARINE.has(key):groups[""]=["idle","swim","water_forage","drift"]

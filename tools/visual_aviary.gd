@@ -60,7 +60,8 @@ func run():
   if not p.market.buy():failures+=1;continue
   p.market.close()
   var i:int=p.animals.size()-1;var uid:int=p.population.records[i].id
-  var a:Node3D=p.animals[i];p.selected=i;p.set_view(true);p.camera_control.eye_distance=maxf(2.1,float(S.FLIGHT[k][0])*1.3)
+  var a:Node3D=p.animals[i];p.selected=i;p.set_view(true)
+  if k not in S.PTEROSAURS:p.camera_control.eye_distance=maxf(2.1,float(S.FLIGHT[k][0])*1.3)
   follow(a)
   p.players[i].play("idle");p.players[i].advance(.25)
   await capture(k+"-ground",Vector2i(720,420))

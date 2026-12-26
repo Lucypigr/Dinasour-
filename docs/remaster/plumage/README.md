@@ -41,4 +41,4 @@ Godot 4.7.2 headless 使用各自獨立的 XDG_DATA_HOME，執行 tests 內 phas
 
 替換模型或動作後，在有顯示器的環境執行 `godot -s tools/remaster_catalog_bounds.gd -- /tmp/catalog.gd`，確認回傳 0 及資料完整後，將輸出放到 ParkCatalogBounds.gd。每個入選動作四個相位，只代表抽樣範圍。執行 `godot -s tests/catalog_projection.gd` 檢查四種大小、四個角度、各包圍盒八個角，115 個物種通過。這不是全角度逐幀或全部模型的美術驗收。[水豚、長頸鹿、暴龍、水母取樣](others.jpg)。
 
-以本機 HTTP 根目錄提供單執行緒 Web，執行 `python tools/remaster_web.py 8194 /tmp/preview --catalog`。Chromium SwiftShader 觸控模擬搭配鍵盤輸入，匯入 Phase 33 demo.pond，進園並由動物工具打開百科。[390 × 844 搜尋與選單](web.jpg)，[844 × 390 旋轉、縮放與返回](web-wide.jpg)。未在 iPhone 或 Safari 驗證。
+以本機 HTTP 根目錄提供單執行緒 Web，執行 `python tools/remaster_web.py 8194 /tmp/preview --catalog`。Chromium SwiftShader 觸控模擬搭配鍵盤輸入，匯入 Phase 33 demo.pond，進園並由動物工具打開百科。[390 × 844 搜尋與選單](web.jpg)，[844 × 390 左右旋轉與返回](web-wide.jpg)。原測試中的 zoom 點位為右轉，不能證明縮放。已在下一批翼龍測試更正點位。未在 iPhone 或 Safari 驗證。

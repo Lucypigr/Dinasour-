@@ -145,6 +145,10 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	var contact_m:float={"lion":.56,"giraffe":1.09,"zebra":.74}.get(species,0.)
 	if contact_m>0:
 		body.set_meta("gait_cycle_m",Vector2(contact_m/.62,contact_m*1.22/.44))
+	if species in preload("res://ParkSpecies.gd").PTEROSAURS:
+		# Grounded wrist and hind foot each travel twice the half-step in half a cycle.
+		body.set_meta("gait_cycle_m",Vector2(.26,.328))
+		body.set_meta("wing_span",float(preload("res://ParkSpecies.gd").FLIGHT[species][0]))
 	# These eight authored models used sRGB palette values in a linear GLTF slot.
 	# Correct once on the shared imported materials (not per animal instance).
 	if (species in preload("res://ParkSpecies.gd").REPTILES_11 and species not in ["green_iguana","amazon_milk_frog","white_lipped_tree_frog"]) or (species in preload("res://ParkSpecies.gd").PHASE243 and species not in ["rockhopper","beaver"]) or species in preload("res://ParkSpecies.gd").PHASE244 or species in ["whale_shark","ocellaris_clownfish","ichthyosaurus","mosasaurus","plesiosaurus","california_sea_lion","sea_otter","hawksbill","reef_manta","giant_pacific_octopus","moon_jelly"]:

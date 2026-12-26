@@ -2288,6 +2288,9 @@ func frame_subject():
 		var screen:=get_viewport().get_visible_rect().size
 		var aspect:=screen.x/screen.y
 		var distance:=maxf(height*(7.65 if aspect>1 else 5.55),length*1.64/minf(1.,aspect))
+		if animals[subject].has_meta("wing_span"):
+			distance=maxf(distance,2.2)
+			animals[subject].set_meta("ground_distance",distance)
 		camera_control.eye_distance=distance
 		camera_control.close_max=maxf(12.,distance*1.35)
 		# Prefer an unobstructed view from inside the enclosure on initial

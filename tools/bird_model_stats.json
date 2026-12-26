@@ -440,11 +440,11 @@
   },
   {
     "species": "pteranodon",
-    "triangles": 1166,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 408660,
-    "gltf_materials": 5,
+    "triangles": 5236,
+    "materials": 1,
+    "bones": 31,
+    "bytes": 1193436,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -463,24 +463,24 @@
       "land",
       "perch"
     ],
-    "sha256": "652c56801a43953840186ee2ebdc68280983ed67899e2c3807d8bbd9238e835f",
+    "sha256": "243b38c6fa5b1d338f3300e1c1faabb28c9dc4601299a0f2a95dc975a1124e66",
     "bounds_m": [
-      4.9055,
-      1.706,
-      2.3279
+      2.0,
+      0.493,
+      0.691
     ],
     "file": "art/species/pteranodon.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_pterosaurs.py",
     "animation_count": 16
   },
   {
     "species": "quetzalcoatlus",
-    "triangles": 1166,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 408468,
-    "gltf_materials": 5,
+    "triangles": 5184,
+    "materials": 1,
+    "bones": 31,
+    "bytes": 1186180,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -499,24 +499,24 @@
       "land",
       "perch"
     ],
-    "sha256": "08c25f49a73340271b8aed22d842e1c9d5bfad68d7370aa62b63cafca6528166",
+    "sha256": "646fc1f635a56ea130b3e080d0fb3cdf8c1f010aa8be92946df25d06fc2e52ec",
     "bounds_m": [
-      6.6043,
-      2.716,
-      2.3713
+      2.0,
+      0.6843,
+      0.763
     ],
     "file": "art/species/quetzalcoatlus.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_pterosaurs.py",
     "animation_count": 16
   },
   {
     "species": "rhamphorhynchus",
-    "triangles": 1178,
-    "materials": 7,
-    "bones": 17,
-    "bytes": 411356,
-    "gltf_materials": 6,
+    "triangles": 5512,
+    "materials": 1,
+    "bones": 31,
+    "bytes": 1205992,
+    "gltf_materials": 1,
     "animations": [
       "idle",
       "walk",
@@ -535,15 +535,15 @@
       "land",
       "perch"
     ],
-    "sha256": "02cc70ea3bcc1294b520c92e06a763578e61653f6673316f6410401178cedc1d",
+    "sha256": "330e667af80c85a9e5d0f717a17309b6c79ff95d0d4e335bbc41eef2fb1cc43c",
     "bounds_m": [
-      2.2479,
-      0.8262,
-      2.4608
+      2.0,
+      0.291,
+      1.026
     ],
     "file": "art/species/rhamphorhynchus.glb",
     "license": "Pond Journal original, no external model input",
-    "animation_source": "authored Blender rig, every listed clip",
+    "animation_source": "Pond Journal original, tools/remaster_pterosaurs.py",
     "animation_count": 16
   }
 ]
