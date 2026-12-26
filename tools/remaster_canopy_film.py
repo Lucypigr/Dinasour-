@@ -10,7 +10,10 @@ plumage='--plumage' in sys.argv[5:]
 waders='--waders' in sys.argv[5:]
 pterosaurs='--pterosaurs' in sys.argv[5:]
 marsh='--marsh' in sys.argv[5:]
-if marsh:
+river="--river" in sys.argv[5:]
+if river:
+    KEYS=("eurasian_otter","beaver","platypus")
+elif marsh:
     KEYS=('rockhopper','flamingo')
 elif pterosaurs:
     from remaster_pterosaurs import KEYS
@@ -18,13 +21,13 @@ elif waders:
     from remaster_waders import KEYS
 elif plumage:
     from remaster_plumage import KEYS
-dest=Path('docs/remaster/marsh' if marsh else 'docs/remaster/pterosaurs' if pterosaurs else 'docs/remaster/waders' if waders else 'docs/remaster/plumage' if plumage else 'docs/remaster/canopy')
+dest=Path("docs/remaster/river" if river else 'docs/remaster/marsh' if marsh else 'docs/remaster/pterosaurs' if pterosaurs else 'docs/remaster/waders' if waders else 'docs/remaster/plumage' if plumage else 'docs/remaster/canopy')
 dest.mkdir(exist_ok=True)
 font=ImageFont.truetype('DejaVuSans.ttf',15)
 groups=[
     ('ground',old,new,['idle','walk','eat','rest']),
     ('wings',baseline,flight,['perch','takeoff','flap','glide','land','court','nest'])]
-if marsh:
+if marsh or river:
     groups[1]=('pond',baseline,flight,['swim','wade','water_forage','bask'])
 if waders:
     groups.append(('pond',Path(sys.argv[6]),Path(sys.argv[7]),['swim','wade','water_forage','bask']))

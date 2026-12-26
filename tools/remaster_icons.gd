@@ -30,8 +30,9 @@ func run():
 	var waders:bool="--waders" in OS.get_cmdline_user_args()
 	var plumage:bool="--plumage" in OS.get_cmdline_user_args()
 	var pterosaur:bool="--pterosaurs" in OS.get_cmdline_user_args()
+	var river:bool="--river" in OS.get_cmdline_user_args()
 	var marsh:bool="--marsh" in OS.get_cmdline_user_args()
-	var canopy:bool=marsh or pterosaur or waders or plumage or "--canopy" in OS.get_cmdline_user_args()
+	var canopy:bool=river or marsh or pterosaur or waders or plumage or "--canopy" in OS.get_cmdline_user_args()
 	var reef:bool=canopy or deep or turtles or mammals or "--reef" in OS.get_cmdline_user_args() or large
 	var keys:Array=["blue_tang","ocellaris_clownfish","threadfin_butterflyfish","lionfish"] if reef else FRAMES.keys()
 	if large:keys=["whale_shark","blacktip_reef_shark","scalloped_hammerhead","reef_manta"]
@@ -40,6 +41,7 @@ func run():
 	if deep:keys=["giant_pacific_octopus","moon_jelly","mosasaurus","plesiosaurus","ichthyosaurus"]
 	if canopy:keys=Species.PHASE244.slice(5,9) if plumage else Species.PHASE244.slice(0,5)
 	if marsh:keys=["rockhopper","flamingo"]
+	if river:keys=["eurasian_otter","beaver","platypus"]
 	if pterosaur:keys=Species.PTEROSAURS
 	if waders:keys=Species.PHASE244.slice(9,12)
 	for key in keys:
@@ -71,7 +73,7 @@ func run():
 		body.free()
 	var sheets:Array=["marine","reptile"] if reef else ["species","wetland","bird","marine","reptile"]
 	if canopy:sheets=["bird","marine","reptile"]
-	if marsh:sheets.append("wetland")
+	if marsh or river:sheets.append("wetland")
 	for name in sheets:
 		var path:=ProjectSettings.globalize_path("res://art/"+name+"_atlas.png")
 		var atlas:=Image.load_from_file(path)

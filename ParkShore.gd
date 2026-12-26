@@ -271,3 +271,42 @@ func make_ring()->ArrayMesh:
 	rubber.roughness=.38
 	st.set_material(rubber)
 	return st.commit()
+
+static func reeds(parent:Node3D,center:Vector3,cell:Vector2i):
+	if not cache.has("reeds"):cache["reeds"]=new().make_reeds()
+	var part:=MeshInstance3D.new()
+	part.name="ReedBed"
+	part.mesh=cache["reeds"]
+	part.rotation.y=posmod(37*cell.x+17*cell.y,13)*TAU/13.
+	part.position=center
+	parent.add_child(part,true)
+
+func make_reeds()->ArrayMesh:
+	rng.seed=3492
+	detail=begin()
+	for j in 11:
+		var a:=j*2.4
+		var base:=Vector3(cos(a),0,sin(a))*.15*sqrt(j)
+		var height:=rng.randf_range(.62,1.05)
+		sedge(base,height)
+		if j%2!=0:continue
+		var incline:=Vector3(sin(a),0,cos(a))*.13
+		var axis:=Vector3.UP*(height+.21)+incline
+		var nodes:=[0.,.76,.79,.96,.99,1.04]
+		var widths:=[.014,.009,.026,.024,.007,.003]
+		for i in 6:
+			var n:=Vector3(cos(i*TAU/6),0,sin(i*TAU/6))
+			var next:=Vector3(cos((i+1)*TAU/6),0,sin((i+1)*TAU/6))
+			for k in range(1,nodes.size()):
+				var p:Vector3=base+axis*nodes[k-1]
+				var q:Vector3=base+axis*nodes[k]
+				var color:=Color("819445") if k==1 else Color("703b24")
+				strip(detail,p+n*widths[k-1],p+next*widths[k-1],q+next*widths[k],q+n*widths[k],(n+next).normalized(),color.darkened(.29),color.lightened(.09))
+	detail.index()
+	var mat:=StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo=true
+	mat.vertex_color_is_srgb=true
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.roughness=.83
+	detail.set_material(mat)
+	return detail.commit()

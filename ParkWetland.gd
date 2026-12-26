@@ -5,7 +5,7 @@ const ART=preload("res://ParkFormalArt.gd")
 const MAX_CELLS=144
 const MAX_PROPS=64
 const SURFACE=-0.04
-const WATERLINES={"rockhopper":.20,"flamingo":.315,"great_white_pelican":.255,"white_stork":.34}
+const WATERLINES={"rockhopper":.20,"flamingo":.315,"great_white_pelican":.255,"white_stork":.34,"eurasian_otter":.186,"beaver":.246,"platypus":.061}
 const PROPS={
  "float_log":["浮木",16,"world/log",Vector3(1.4,.30,.50),true],
  "water_reeds":["水生蘆葦",9,"world/grass_leafs",Vector3(.9,.9,.9),true],
@@ -226,7 +226,11 @@ func rebuild():
    pos.y=SURFACE
    preload("res://ParkShore.gd").enrichment(prop_root,pos)
    continue
-  if kind in ["water_reeds","float_log"]:pos.y=SURFACE-.08
+  if kind=="water_reeds":
+   pos.y=SURFACE-.08
+   preload("res://ParkShore.gd").reeds(prop_root,pos,c)
+   continue
+  if kind=="float_log":pos.y=SURFACE-.08
   ART.add(prop_root,row[2],pos,row[3])
   if kind=="beaver_lodge":
    ART.add(prop_root,"world/log",pos+Vector3(0,.23,.1),Vector3(1.3,.45,1.15),PI/2)
@@ -497,7 +501,7 @@ func step_animal(i:int,dt:float)->Variant:
 
 # The raised lip is drawn above the excavated ground. Only adjust visual
 # height here. Ground routes, depths, goals, feeding and costs stay unchanged.
-func bird_height(cell:Vector2i,pos:Vector3,floor_y:float,scale:float,submersion:float)->float:
+func shore_height(cell:Vector2i,pos:Vector3,floor_y:float,scale:float,submersion:float)->float:
  var wet:=wet_cells.has(cell)
  var center:Vector3=park.construction.cell_world(cell)
  var gap:=INF
@@ -523,7 +527,7 @@ func set_pose(i:int,pos:Vector3,clip:String,dt:float,cfg:Array):
   elif clip=="bottom_walk":target_y=floor_y+.03
  var species:String=park.population.records[i].species
  if WATERLINES.has(species) and clip!="dive":
-  target_y=bird_height(cell,pos,floor_y,a.scale.y,WATERLINES[species])
+  target_y=shore_height(cell,pos,floor_y,a.scale.y,WATERLINES[species])
  var delta:=pos-current;delta.y=0
  # Long bills need clearance when lowering into the water at an outside corner.
  if clip=="water_forage" and WATERLINES.has(species):

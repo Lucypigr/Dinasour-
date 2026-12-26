@@ -31,19 +31,24 @@ func run():
 	var edge:=center+Vector2i.RIGHT
 	var bank:Vector3=p.construction.cell_world(edge)+Vector3.RIGHT*p.construction.CELL*.5
 	for swimmer in p.wetland.WATERLINES:
-		var wet:float=p.wetland.bird_height(edge,bank,-.5,1.,p.wetland.WATERLINES[swimmer])
-		var dry:float=p.wetland.bird_height(edge+Vector2i.RIGHT,bank,-.5,1.,p.wetland.WATERLINES[swimmer])
+		var wet:float=p.wetland.shore_height(edge,bank,-.5,1.,p.wetland.WATERLINES[swimmer])
+		var dry:float=p.wetland.shore_height(edge+Vector2i.RIGHT,bank,-.5,1.,p.wetland.WATERLINES[swimmer])
 		check(is_equal_approx(wet,dry) and wet>p.wetland.SURFACE,"crossing clears lip "+str(swimmer))
 		var pool:Vector3=p.construction.cell_world(center)
-		var adult:float=p.wetland.bird_height(center,pool,-.5,1.,p.wetland.WATERLINES[swimmer])
-		var young:float=p.wetland.bird_height(center,pool,-.5,.6,p.wetland.WATERLINES[swimmer])
+		var adult:float=p.wetland.shore_height(center,pool,-.5,1.,p.wetland.WATERLINES[swimmer])
+		var young:float=p.wetland.shore_height(center,pool,-.5,.6,p.wetland.WATERLINES[swimmer])
 		check(-.5<adult and adult<young and young<p.wetland.SURFACE,"scaled waterline "+str(swimmer))
-		check(is_equal_approx(p.wetland.bird_height(center,pool,-.1,1.,p.wetland.WATERLINES[swimmer]),-.1),"bottom clamp "+str(swimmer))
+		check(is_equal_approx(p.wetland.shore_height(center,pool,-.1,1.,p.wetland.WATERLINES[swimmer]),-.1),"bottom clamp "+str(swimmer))
 	var count:=0
 	for part in p.wetland.prop_root.get_children():
 		if part is MultiMeshInstance3D and part.name!="MarshCorner":count+=part.multimesh.instance_count
 	check(p.wetland.prop_root.get_node("MarshCorner").multimesh.instance_count==4,"four convex bank corners")
 	check(count==12,"only dry boundaries get shore profiles")
+	var cash:int=p.cash
+	check(p.wetland.place(center,"water_reeds") and p.cash==cash-9,"water reeds use original construction cost")
+	var reeds:MeshInstance3D=p.wetland.prop_root.get_node("ReedBed")
+	check(reeds.mesh.get_aabb().size.y>.8 and reeds.mesh.get_surface_count()==1,"shared reed bed spans water surface in one mesh")
+	check(p.wetland.remove(center) and not p.wetland.prop_root.has_node("ReedBed"),"remove reed bed without stale mesh")
 	p.construction.size_index=1
 	p.terrain_editor.rebuild()
 	check(has_bed(),"expanded map retains sediment")

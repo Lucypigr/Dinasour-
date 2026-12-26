@@ -110,7 +110,6 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	model.set_meta("procedural",original)
 	if not original:
 		model.rotation.y=0.0 if preload("res://ParkSpecies.gd").MARINE.has(species) else PI/2
-		if species=="beaver":model.rotation.x=-PI/2
 	if species=="capybara":
 		model.scale=Vector3.ONE*1.5
 		var coat:=ShaderMaterial.new()
@@ -142,6 +141,8 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 
 	# Stance distance in rig metres, before growth and species normalization.
 	# See tools/remaster_savanna.py for the linear part of each foot trajectory.
+	var river_stride:float={"eurasian_otter":.24,"beaver":.26,"platypus":.16}.get(species,0.)
+	if river_stride>0:body.set_meta("gait_cycle_m",Vector2(river_stride,river_stride*1.28)*float(preload("res://ParkSpecies.gd").DATA[species].length))
 	var contact_m:float={"lion":.56,"giraffe":1.09,"zebra":.74}.get(species,0.)
 	if contact_m>0:
 		body.set_meta("gait_cycle_m",Vector2(contact_m/.62,contact_m*1.22/.44))

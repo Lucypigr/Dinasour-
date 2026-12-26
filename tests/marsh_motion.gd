@@ -12,7 +12,7 @@ func run():
  stage.add_child(camera)
  camera.position=Vector3(0,1,3)
  var failures:=0
- for key in ["rockhopper","flamingo"]:
+ for key in ["rockhopper","flamingo","eurasian_otter","beaver","platypus"]:
   var body:=builder.create_animal_visual(stage,1.,key)
   var player:AnimationPlayer=body.get_meta("animation_player")
   player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -40,7 +40,7 @@ func run():
      sole=minf(sole,box.position.y)
     low=minf(low,sole)
     high=maxf(high,sole)
-   var wet:bool=key=="rockhopper" and clip in ["swim","dive","water_forage"]
+   var wet:bool=key!="flamingo" and clip in ["swim","dive","water_forage"]
    var ok:bool=poses.size()>1 and (wet or (low>-.004 and high<.004))
    if not ok:failures+=1
    print("PASS " if ok else "FAIL ",key," ",clip," ",low," ",high)
