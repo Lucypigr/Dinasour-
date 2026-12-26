@@ -280,10 +280,10 @@ func rejection(key: String,id: int,exclude:=-1,enforce_area:=true) -> String:
 		return "空間不足，需要 %d 平方公尺"%ceili(required)
 	return ""
 
-# Long crocodilians face +X when delivered. Prefer a dry turning space before
+# Long animals face +X when delivered. Prefer a dry turning space before
 # applying the original maximum-spacing rule, without rejecting small exhibits.
 func delivery_cells(cells:Array)->Array:
-	if species not in ["nile_crocodile","american_alligator"]:return cells
+	if species not in ["nile_crocodile","american_alligator","green_anaconda","polar_bear"]:return cells
 	var open:Array=[]
 	for c:Vector2i in cells:
 		if park.construction.wet_cells.has(c) or park.wetland.props.has(c) or park.welfare.facilities.has(c) or park.habitat_art.items.has(c):continue

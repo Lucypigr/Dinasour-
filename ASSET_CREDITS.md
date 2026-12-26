@@ -301,3 +301,6 @@ Original to Pond Journal, NT$0. Rebuild art/species/{eurasian_otter,beaver,platy
 Original to Pond Journal. The earlier Blender entries for nile_crocodile and american_alligator cover the prior versions. Rebuild the GLBs with tools/remaster_crocodilians.py (Python 3 and NumPy). It writes procedural scale pigments, original skinning and 15 animation clips per model using the project's savanna_rig and existing motion and colour helpers. The Nile crocodile retains the game's three additional gestures. Rebuild atlas entries 65 and 66 using tools/remaster_icons.gd -- --crocs. Checksums and topology are in tools/wetland_model_stats.json.
 
 ParkWetlandProps.gd builds ten original equipment and landscape meshes at runtime from the project's own ParkShore geometry helpers. The existing glass pane, vegetation and enrichment ring are separate. No new third-party materials, fees or additional licensing requirements.
+
+### 2026-12-26 · Floodplain
+Pond Journal / 池畔手記專案原創。綠森蚺、紅耳龜與北極熊的網格、蒙皮、表面圖案、骨架及 15 段動作由 [remaster_freshwater.py](tools/remaster_freshwater.py) 生成，沿用專案自製 Skin 與龜甲工具。無外部模型、貼圖或另行署名要求，沿用專案權利。供棲地、市場、百科與四份舊圖集使用。[重建及擷取](docs/remaster/flood/README.md)，逐檔摘要見 tools/wetland_model_stats.json。

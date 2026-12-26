@@ -90,7 +90,7 @@ func run():
    print("market reason ",p.market.status)
    continue
   var i:int=p.animals.size()-1
-  if k in ["american_alligator","nile_crocodile"]:
+  if k in ["american_alligator","nile_crocodile","green_anaconda","polar_bear"]:
    var delivery:Vector2i=data.cell(p.animals[i].position)
    check(p.habitats.neighbors(delivery).size()==4 and not p.wetland.props.has(delivery),"long body clear of perimeter and wetland props "+k)
    check(p.market.delivery_cells([Vector2i(6,2)])==[Vector2i(6,2)],"preserve fallback without a clear interior "+k)
@@ -124,6 +124,7 @@ func run():
   var submerged:=false
   var dry_again:=false
   var moved:=false
+  var matched_stride:=false
   var basked:=false
   var glass_scored:=false
   var scoop_ticks:=0
@@ -132,7 +133,15 @@ func run():
    if not p.wetland.states.has(uid):
     dry_again=entered and not p.wetland.wet_cells.has(p.construction.cell(p.animals[i].position))
     break
+   var previous:Vector3=p.animals[i].position
    p.wetland.step_animal(i,.1)
+   if k=="polar_bear" and p.players[i].current_animation=="walk":
+    var step:Vector3=p.animals[i].position-previous
+    var velocity:=Vector2(step.x,step.z).length()/.1
+    var stride:Vector2=p.animals[i].get_meta("gait_cycle_m")
+    var metres:float=stride.x*p.animals[i].scale.x*p.animals[i].get_meta("motion_model").scale.z
+    var rate:float=p.animals[i].get_meta("motion_rate")
+    if velocity>1. and absf(rate*metres/p.players[i].current_animation_length-velocity)<.01:matched_stride=true
    if p.players[i].current_animation=="water_forage":scoop_ticks+=1
    basked=basked or p.players[i].current_animation=="bask"
    if k=="rockhopper" and p.animals[i].position.y<-.35 and p.wetland.wet_cells.has(p.construction.cell(p.animals[i].position)) and not glass_scored:
@@ -146,6 +155,7 @@ func run():
     entered=true
     submerged=submerged or pos.y<-.25
    moved=moved or before.distance_to(pos)>.4
+  if k=="polar_bear":check(matched_stride,"wetland foot cycle follows actual approach speed")
   check(entered and moved,"actual water movement "+k)
   check(submerged,"water height "+k)
   check(dry_again,"returned ashore "+k)

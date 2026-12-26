@@ -12,12 +12,13 @@ func run():
  stage.add_child(camera)
  camera.position=Vector3(0,1,3)
  var failures:=0
- for key in ["rockhopper","flamingo","eurasian_otter","beaver","platypus","nile_crocodile","american_alligator"]:
+ for key in ["rockhopper","flamingo","eurasian_otter","beaver","platypus","nile_crocodile","american_alligator","green_anaconda","red_ear_slider","polar_bear"]:
   var body:=builder.create_animal_visual(stage,1.,key)
   var player:AnimationPlayer=body.get_meta("animation_player")
   player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
   var pieces:Array=body.get_meta("motion_model").find_children("*","MeshInstance3D",true,false)
   var clips:=["idle","walk","run","eat","drink","rest","forage","wade","water_forage","swim","dive"]
+  if key in ["green_anaconda","red_ear_slider","polar_bear"]:clips.append_array(["bask","bottom_walk","alert","social"])
   if key=="rockhopper":clips.append_array(["p31_preen","p31_shake","p31_display"])
   if key=="nile_crocodile":clips.append_array(["p31_watch","p31_sniff","p31_display"])
   for clip in clips:
@@ -30,9 +31,22 @@ func run():
    var low:=INF
    var high:=-INF
    var poses:={}
-   for i in 16:
-    player.seek(i*player.current_animation_length/16.,true)
+   var chain_error:=0.
+   var snake:Skeleton3D=body.find_children("*","Skeleton3D",true,false)[0] if key=="green_anaconda" else null
+   var samples:=64 if key=="polar_bear" and clip in ["walk","run"] else 16
+   for i in samples:
+    player.seek(i*player.current_animation_length/samples,true)
     await RenderingServer.frame_post_draw
+    if snake!=null:
+     for j in 32:
+      var first:=snake.find_bone("vertebra"+str(j))
+      var second:=snake.find_bone("vertebra"+str(j+1))
+      if first<0 or second<0:
+       chain_error=INF
+       break
+      var segment:=snake.get_bone_global_pose(first).origin.distance_to(snake.get_bone_global_pose(second).origin)
+      var rest:=snake.get_bone_global_rest(first).origin.distance_to(snake.get_bone_global_rest(second).origin)
+      chain_error=maxf(chain_error,absf(segment/rest-1.))
     var sole:=INF
     for part:MeshInstance3D in pieces:
      var baked:=part.bake_mesh_from_current_skeleton_pose()
@@ -42,9 +56,9 @@ func run():
     low=minf(low,sole)
     high=maxf(high,sole)
    var wet:bool=key!="flamingo" and clip in ["swim","dive","water_forage"]
-   var ok:bool=poses.size()>1 and (wet or (low>-.004 and high<.004))
+   var ok:bool=chain_error<.05 and poses.size()>1 and (wet or (low>-.004 and high<.004))
    if not ok:failures+=1
-   print("PASS " if ok else "FAIL ",key," ",clip," ",low," ",high)
+   print("PASS " if ok else "FAIL ",key," ",clip," ",low," ",high," chain error ",chain_error)
   body.free()
  for child in [builder.camera,builder.sun,builder.bowl,builder.starter_gate]:child.free()
  builder.free()

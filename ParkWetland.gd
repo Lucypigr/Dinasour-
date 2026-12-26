@@ -4,7 +4,7 @@ const SPEC=preload("res://ParkSpecies.gd")
 const MAX_CELLS=144
 const MAX_PROPS=64
 const SURFACE=-0.04
-const WATERLINES={"rockhopper":.20,"flamingo":.315,"great_white_pelican":.255,"white_stork":.34,"eurasian_otter":.186,"beaver":.246,"platypus":.061,"nile_crocodile":.353,"american_alligator":.315}
+const WATERLINES={"rockhopper":.20,"flamingo":.315,"great_white_pelican":.255,"white_stork":.34,"eurasian_otter":.186,"beaver":.246,"platypus":.061,"nile_crocodile":.353,"american_alligator":.315,"green_anaconda":.127,"red_ear_slider":.095,"polar_bear":.915}
 const PROPS={
  "float_log":["浮木",16,"world/log",Vector3(1.4,.30,.50),true],
  "water_reeds":["水生蘆葦",9,"world/grass_leafs",Vector3(.9,.9,.9),true],
@@ -538,7 +538,8 @@ func set_pose(i:int,pos:Vector3,clip:String,dt:float,cfg:Array):
  a.get_meta("contact_shadow").visible=not wet_cells.has(cell)
  a.rotation.z=move_toward(a.rotation.z,0.0,dt*2.4)
  park.actions[i]={"walk":"返回或前往岸邊","swim":"水面游泳","dive":"水下游動","wade":"淺水涉水","bottom_walk":"水底推進","water_forage":"水中覓食","bask":"岸邊休息"}.get(clip,"水域活動")
- park.animate(i,clip if park.players[i].has_animation(clip) else "walk")
+ var pace:float=delta.length()/dt if clip=="walk" and dt>0. and a.has_meta("gait_cycle_m") else -1.
+ park.animate(i,clip if park.players[i].has_animation(clip) else "walk",pace)
 
 func step(dt:float):
  timer+=dt

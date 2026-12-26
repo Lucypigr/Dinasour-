@@ -146,6 +146,9 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 	var contact_m:float={"lion":.56,"giraffe":1.09,"zebra":.74}.get(species,0.)
 	if contact_m>0:
 		body.set_meta("gait_cycle_m",Vector2(contact_m/.62,contact_m*1.22/.44))
+	if species in ["red_ear_slider","polar_bear"]:
+		var stride:=.212 if species=="red_ear_slider" else .436
+		body.set_meta("gait_cycle_m",Vector2(stride,stride*1.26))
 	if species in ["nile_crocodile","american_alligator"]:
 		body.set_meta("gait_cycle_m",Vector2(.074,.096)*float(preload("res://ParkSpecies.gd").DATA[species].length))
 	if species in preload("res://ParkSpecies.gd").PTEROSAURS:

@@ -35,9 +35,13 @@ func run():
 		var dry:float=p.wetland.shore_height(edge+Vector2i.RIGHT,bank,-.5,1.,p.wetland.WATERLINES[swimmer])
 		check(is_equal_approx(wet,dry) and wet>p.wetland.SURFACE,"crossing clears lip "+str(swimmer))
 		var pool:Vector3=p.construction.cell_world(center)
-		var adult:float=p.wetland.shore_height(center,pool,-.5,1.,p.wetland.WATERLINES[swimmer])
-		var young:float=p.wetland.shore_height(center,pool,-.5,.6,p.wetland.WATERLINES[swimmer])
-		check(-.5<adult and adult<young and young<p.wetland.SURFACE,"scaled waterline "+str(swimmer))
+		# A polar bear draws more than 0.5 m. Check free swimming in deep
+		# water and retain the half-metre case for all body sizes.
+		var immersion:float=p.wetland.WATERLINES[swimmer]
+		var adult:float=p.wetland.shore_height(center,pool,-1.5,1.,immersion)
+		var young:float=p.wetland.shore_height(center,pool,-1.5,.6,immersion)
+		check(-1.5<adult and adult<young and young<p.wetland.SURFACE,"scaled waterline "+str(swimmer))
+		check(is_equal_approx(p.wetland.shore_height(center,pool,-.5,1.,immersion),maxf(-.5,p.wetland.SURFACE-immersion)) and is_equal_approx(p.wetland.shore_height(center,pool,-.5,.6,immersion),maxf(-.5,p.wetland.SURFACE-.6*immersion)),"shallow immersion "+str(swimmer))
 		check(is_equal_approx(p.wetland.shore_height(center,pool,-.1,1.,p.wetland.WATERLINES[swimmer]),-.1),"bottom clamp "+str(swimmer))
 	var count:=0
 	for part in p.wetland.prop_root.get_children():
