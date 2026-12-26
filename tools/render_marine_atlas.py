@@ -3,7 +3,7 @@ import bpy,os,sys,json,math,struct,hashlib
 from mathutils import Vector
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__),'..'))
 keys=['whale_shark','blacktip_reef_shark','scalloped_hammerhead','reef_manta','bottlenose_dolphin','dugong','california_sea_lion','ringed_seal','sea_otter','green_sea_turtle','hawksbill','ocellaris_clownfish','blue_tang','lionfish','threadfin_butterflyfish','giant_pacific_octopus','moon_jelly','mosasaurus','plesiosaurus','ichthyosaurus']
-external={'blacktip_reef_shark':'reef_shark','scalloped_hammerhead':'hammerhead','bottlenose_dolphin':'bottlenose_dolphin','dugong':'dugong','ringed_seal':'ringed_seal','green_sea_turtle':'green_sea_turtle'}
+external={'bottlenose_dolphin':'bottlenose_dolphin','dugong':'dugong','ringed_seal':'ringed_seal','green_sea_turtle':'green_sea_turtle'}
 old=bpy.data.images.load(os.path.join(ROOT,'art/bird_atlas.png'));w,h=old.size;pixels=list(old.pixels[:]);newh=896;buf=[0.]*(w*newh*4)
 for row in range(h):buf[(newh-h+row)*w*4:(newh-h+row+1)*w*4]=pixels[row*w*4:(row+1)*w*4]
 stats=[]
@@ -32,7 +32,7 @@ for index,key in enumerate(keys,85):
  tris=sum(g['accessors'][p['indices']]['count']//3 for m in g['meshes'] for p in m['primitives'] if 'indices' in p)
  accessors=[g['accessors'][pr['attributes']['POSITION']] for m in g['meshes'] for pr in m['primitives']]
  local_lo=[min(x['min'][i] for x in accessors) for i in range(3)];local_hi=[max(x['max'][i] for x in accessors) for i in range(3)]
- stats.append(dict(species=key,mesh_local_bounds_min=local_lo,mesh_local_bounds_max=local_hi,mesh_local_dimensions=[round(local_hi[i]-local_lo[i],6) for i in range(3)],triangles=tris,materials=len(g.get('materials',[])),bones=sum(len(s['joints']) for s in g['skins']),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),animations=[a['name'] for a in g['animations']],source='Animundo CC BY 4.0' if key in external else 'Pond Journal original reef' if key in ('blue_tang','lionfish','threadfin_butterflyfish','ocellaris_clownfish') else 'Pond Journal original Blender',url='https://animundo.app/animals/'+external[key]+'/' if key in external else None))
+ stats.append(dict(species=key,mesh_local_bounds_min=local_lo,mesh_local_bounds_max=local_hi,mesh_local_dimensions=[round(local_hi[i]-local_lo[i],6) for i in range(3)],triangles=tris,materials=len(g.get('materials',[])),bones=sum(len(s['joints']) for s in g['skins']),bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),animations=[a['name'] for a in g['animations']],source='Animundo CC BY 4.0' if key in external else 'Pond Journal original reef' if key in ('blue_tang','lionfish','threadfin_butterflyfish','ocellaris_clownfish') else 'Pond Journal original pelagic' if key in ('whale_shark','blacktip_reef_shark','scalloped_hammerhead','reef_manta') else 'Pond Journal original Blender',url='https://animundo.app/animals/'+external[key]+'/' if key in external else None))
  print('ATLAS',key,flush=True)
 new=bpy.data.images.new('marine_atlas',width=w,height=newh,alpha=True);new.pixels[:]=buf;new.filepath_raw=os.path.join(ROOT,'art/marine_atlas.png');new.file_format='PNG';new.save()
 with open(os.path.join(ROOT,'tools','marine_model_stats.json'),'w') as f:json.dump(stats,f,indent=2)

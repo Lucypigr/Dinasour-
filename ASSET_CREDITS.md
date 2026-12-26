@@ -234,3 +234,15 @@ Pond Journal original designs, skin weights, pigment maps, meshes and animation 
 - art/species/lionfish.glb · thirteen dorsal spines and paired striped pectoral fans
 
 Rebuild with python tools/remaster_reef.py (Python 3 and NumPy), godot --headless --editor --import, then godot -s tools/remaster_icons.gd -- --reef from the repository root. Reimport the two atlas PNG files. Run this after any historical Phase 24.5 atlas generation. The current inventory and hashes are in tools/marine_model_stats.json. Prior model credits retained above.
+
+## V2 development · sharks and ray · 2026-12-26
+Pond Journal original meshes, UVs, skin weights, pigment and motion curves. No external GLB data used. The Phase 24.5 selection history above remains for older releases.
+- art/species/whale_shark.glb · broad terminal mouth, five paired gill slits, spot rows and pale bars
+- art/species/blacktip_reef_shark.glb · black fin tips, pale bands, countershading and articulated tail
+- art/species/scalloped_hammerhead.glb · lateral eyes and scalloped head section
+- art/species/reef_manta.glb · paired cephalic fins and three articulated sections per pectoral fin
+- ParkCatalogWater.gd and art/blue_water.gdshader · original orthographic marine studio backdrop in the market and encyclopedia
+
+From the project root run python tools/remaster_pelagic.py (NumPy), godot --headless --editor --import, godot -s tools/remaster_icons.gd -- --pelagic in a graphical session, then reimport. This updates tools/marine_model_stats.json, tools/marine_original_stats.json and tiles 85–88 of art/{marine,reptile}_atlas.png. Run this after any regeneration of legacy Phase 24.5 content.
+
+The sightline material art/gallery_post.gdshader is an original runtime shader using the interleaved gradient noise dither described by Jorge Jimenez in “Next Generation Post Processing in Call of Duty: Advanced Warfare” (SIGGRAPH 2014, https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/). No third-party textures or source files imported for this shader.

@@ -33,6 +33,16 @@ func set_view(close: bool, animal: Node3D):
 func track(animal: Node3D,delta:float=-1.0):
 	var exhibit:bool=animal.get_meta("exhibit_animal",false)
 	var small:=exhibit or animal.has_meta("small_swimmer")
+	# Keep large specimens inside the portrait frame without moving the
+	# camera through the tank wall. Preserve user zoom and orbit on rotation.
+	var span:float=animal.get_meta("swimmer_span",0.)*animal.scale.x
+	var fov:=44.
+	if span>0 and not small:
+		var pixels:=camera.get_viewport().get_visible_rect().size
+		var aspect:=pixels.x/maxf(1.,pixels.y)
+		var fit:=clampf(span*1.95,2.6,11.5)
+		fov=clampf(rad_to_deg(2.*atan(.66*span/(fit*aspect))),44.,90.)
+	if not is_equal_approx(camera.fov,fov):camera.fov=fov
 	close_min=.07 if small else 2.2
 	var motion:Node3D=animal.get_meta("motion_model")
 	var lift:float=motion.position.y-float(motion.get_meta("base_y",0)) if exhibit and motion!=null else 0.0

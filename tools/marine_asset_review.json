@@ -245,8 +245,9 @@
       "swim",
       "walk"
     ],
-    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
-    "shipped_species": "scalloped_hammerhead"
+    "decision": "Replaced after Phase 24.5 with Pond Journal original V2 model in tools/remaster_pelagic.py",
+    "shipped_species": null,
+    "previous_species": "scalloped_hammerhead"
   },
   {
     "candidate": "animundo_lionfish",
@@ -286,8 +287,9 @@
       "swim",
       "walk"
     ],
-    "decision": "adopted unchanged GLB; vertex colours enabled in Godot and derived skeletal animation vocabulary",
-    "shipped_species": "blacktip_reef_shark"
+    "decision": "Replaced after Phase 24.5 with Pond Journal original V2 model in tools/remaster_pelagic.py",
+    "shipped_species": null,
+    "previous_species": "blacktip_reef_shark"
   },
   {
     "candidate": "animundo_ringed_seal",

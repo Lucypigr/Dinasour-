@@ -1,8 +1,8 @@
 species,movie_start_s,changed_frames,idle_unique,move_unique,feed_unique,rest_unique,art_review,motion_review
-whale_shark,0,0,12,12,12,12,needs redesign,pending
-blacktip_reef_shark,4,12,12,12,12,12,needs redesign,pending
-scalloped_hammerhead,8,12,12,12,12,12,needs redesign,pending
-reef_manta,12,0,12,12,12,12,needs redesign,pending
+whale_shark,0,0,12,12,12,12,rebuilt - pelagic/README.md,3 views sampled - group swim pending
+blacktip_reef_shark,4,12,12,12,12,12,rebuilt - pelagic/README.md,3 views sampled - group swim pending
+scalloped_hammerhead,8,12,12,12,12,12,rebuilt - pelagic/README.md,3 views sampled - group swim pending
+reef_manta,12,0,12,12,12,12,rebuilt - pelagic/README.md,3 views sampled - group swim pending
 bottlenose_dolphin,16,0,12,12,12,12,needs redesign,pending
 dugong,20,0,12,12,12,12,needs redesign,pending
 california_sea_lion,24,0,12,12,12,12,needs redesign,pending

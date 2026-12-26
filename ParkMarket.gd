@@ -15,6 +15,7 @@ var cards: Dictionary={}
 var preview_view:=SubViewport.new()
 var preview_root:=Node3D.new()
 var preview_camera:=Camera3D.new()
+var preview_water:MeshInstance3D
 var preview_model: Node3D
 var preview_key: String=""
 var preview_caption:=Label.new()
@@ -131,6 +132,7 @@ func build_ui():
 	preview_root.add_child(preview_camera)
 	preview_camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	preview_camera.current=true
+	preview_water=preload("res://ParkCatalogWater.gd").attach(preview_camera)
 	preview_caption.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	preview_caption.add_theme_font_size_override("font_size",14)
 	col.add_child(preview_caption)
@@ -157,10 +159,13 @@ func update_preview():
 	reveal_selection()
 	var p: Dictionary=SPECIES[species]
 	var h: float=maxf(.012 if CATALOG.EXHIBIT.has(species) else .48,float(preview_model.get_meta("focus_height",.48)))
-	var swimmer:=preview_model.has_meta("small_swimmer")
+	var swimmer:bool=CATALOG.MARINE.has(species)
+	preview_water.visible=swimmer
 	if swimmer:h=preview_model.get_meta("focus_height")
 	var focus:=Vector3(0,h,0)
-	preview_camera.position=focus+(Vector3(7,1,2) if swimmer else Vector3(5,2.1,5))
+	var view:=preload("res://ParkCatalogWater.gd").angle(species)
+	var direction:=Vector3(cos(view.x)*cos(view.y),sin(view.y),sin(view.x)*cos(view.y))
+	preview_camera.position=focus+(direction*8.5 if swimmer else Vector3(5,2.1,5))
 	preview_camera.look_at(focus)
 	preview_camera.size=maxf(p.length*.85,h*2.65)
 	preview_caption.text="%s  ·  %s  ·  %s"%[p.name,preload("res://ParkSpecies.gd").diet_label(species),"卵生" if p.mode=="egg" else "胎生"]

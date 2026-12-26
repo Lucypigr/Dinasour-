@@ -15,6 +15,7 @@ parser.add_argument("port", type=int)
 parser.add_argument("output", type=Path)
 parser.add_argument("--market", action="store_true", help="exercise the live species search before management")
 parser.add_argument("--reef", action="store_true", help="search for the remastered clownfish in the market")
+parser.add_argument("--pelagic", action="store_true", help="search for the remastered whale shark")
 parser.add_argument("--people", action="store_true", help="watch the gate at accelerated speed before checking construction")
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
@@ -64,11 +65,11 @@ with sync_playwright() as playwright:
     page.wait_for_timeout(1900)
     tap(39, 808, "animal", 5000)
     capture("animal_settled", 2600)
-    if args.market or args.reef:
+    if args.market or args.reef or args.pelagic:
         tap(98, 706, "market", 2500)
         page.touchscreen.tap(275, 193)
         page.wait_for_timeout(900)
-        query = "clownfish" if args.reef else "giraffe"
+        query = "whale" if args.pelagic else "clownfish" if args.reef else "giraffe"
         page.keyboard.type(query, delay=180)
         capture("find_" + query, 1800)
         tap(115, 248, "preview_" + query, 2100)

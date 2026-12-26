@@ -20,7 +20,7 @@ const CONTACT = {
 static var grounded := {}
 
 static func install(model:Node3D, player:AnimationPlayer, species:String, sources:Dictionary):
-	var aquatic := species in FISH
+	var aquatic:bool = species in FISH and sources.get("water_forage","")!="authored/native"
 	if not aquatic and species not in REST and not Fit.Y.has(species):
 		return
 	var clip := "water_forage" if aquatic else "rest"

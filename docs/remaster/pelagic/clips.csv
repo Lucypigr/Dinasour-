@@ -1,0 +1,17 @@
+species,clip,source,duration_s,frames,visual_review
+whale_shark,idle,native,4.54166650772095,12,sampled in three views - device pending
+whale_shark,swim,authored/native,2.54166674613953,12,sampled in three views - device pending
+whale_shark,water_forage,authored/native,3.66666674613953,12,sampled in three views - device pending
+whale_shark,drift,authored/native,5.95833349227905,12,sampled in three views - device pending
+blacktip_reef_shark,idle,native,2.33333325386047,12,sampled in three views - device pending
+blacktip_reef_shark,swim,authored/native,1.29166662693024,12,sampled in three views - device pending
+blacktip_reef_shark,water_forage,authored/native,1.875,12,sampled in three views - device pending
+blacktip_reef_shark,drift,authored/native,3.04166674613953,12,sampled in three views - device pending
+scalloped_hammerhead,idle,native,2.91666674613953,12,sampled in three views - device pending
+scalloped_hammerhead,swim,authored/native,1.625,12,sampled in three views - device pending
+scalloped_hammerhead,water_forage,authored/native,2.33333325386047,12,sampled in three views - device pending
+scalloped_hammerhead,drift,authored/native,3.79166674613953,12,sampled in three views - device pending
+reef_manta,idle,native,4.04166650772095,12,sampled in three views - device pending
+reef_manta,swim,authored/native,2.25,12,sampled in three views - device pending
+reef_manta,water_forage,authored/native,3.25,12,sampled in three views - device pending
+reef_manta,drift,authored/native,5.25,12,sampled in three views - device pending

@@ -173,13 +173,13 @@ def build(key):
 
 
 
-def inventory():
+def inventory(species=FISH, source='Pond Journal original reef'):
     tools=Path(__file__).parent
     stats=tools/'marine_model_stats.json'
     originals=tools/'marine_original_stats.json'
     models=json.loads(stats.read_text())
     rows=json.loads(originals.read_text())
-    for key in FISH:
+    for key in species:
         raw=Path('art/species',key+'.glb').read_bytes()
         meta=json.loads(raw[20:20+int.from_bytes(raw[12:16],'little')])
         primitive=meta['meshes'][0]['primitives'][0]
@@ -189,7 +189,7 @@ def inventory():
                     materials=len(meta['materials']),bones=len(meta['skins'][0]['joints']),bytes=len(raw),
                     animations=[a['name'] for a in meta['animations']])
         model=next(r for r in models if r['species']==key)
-        model.update(**fields,sha256=hashlib.sha256(raw).hexdigest(),source='Pond Journal original reef',
+        model.update(**fields,sha256=hashlib.sha256(raw).hexdigest(),source=source,
                      url=None,mesh_local_bounds_min=lo,mesh_local_bounds_max=hi,
                      mesh_local_dimensions=[round(b-a,6) for a,b in zip(lo,hi)])
         row=next((r for r in rows if r['species']==key),None)

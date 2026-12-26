@@ -6,7 +6,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 
-def reel(before, after, front, output):
+def reel(before, after, front, output, dorsal=False):
     captures = (before, after, front)
     reports = []
     for source in captures:
@@ -32,7 +32,8 @@ def reel(before, after, front, output):
                     Path(str(pattern) % i).resolve(strict=True)
                 cmd.extend(["-threads", "1", "-framerate", f"{frames*24}/{ticks}", "-i", str(pattern)])
             filters = "[0:v][1:v][2:v]hstack=inputs=3,pad=1152:276:0:36:0x102728"
-            for x, label in enumerate(["Before / phase matched", "V2 side / "+species, "V2 front / "+clip]):
+            angles = ("dorsal","side") if dorsal else ("side","front")
+            for x, label in enumerate(["Before / phase matched", f"V2 {angles[0]} / {species}", f"V2 {angles[1]} / {clip}"]):
                 filters += f",drawtext=text='{label}':x={x*384+14}:y=10:fontsize=16:fontcolor=white"
             filters += ",fps=24"
             cmd.extend(["-filter_complex_threads", "1", "-filter_complex", filters,
@@ -46,4 +47,4 @@ def reel(before, after, front, output):
 
 
 if __name__ == '__main__':
-    reel(*map(Path, sys.argv[1:]))
+    reel(*map(Path, sys.argv[1:5]), dorsal="--dorsal" in sys.argv[5:])

@@ -1,11 +1,11 @@
 [
   {
     "species": "whale_shark",
-    "triangles": 4040,
-    "materials": 6,
-    "bones": 8,
-    "bytes": 518668,
-    "sha256": "2f3efc09416d3ce64ab8440c20bd48aaf5563f9f9640ccbd4b56769545a761e2",
+    "triangles": 4940,
+    "materials": 1,
+    "bones": 7,
+    "bytes": 368220,
+    "sha256": "8ba0bd62ad621d8f6cbf683ccca237f7cd2f4c63775b41f5843d94632108a986",
     "animations": [
       "idle",
       "walk",
@@ -25,97 +25,31 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original pelagic",
     "url": null,
     "mesh_local_bounds_min": [
-      -1.2690000534057617,
-      -0.164000004529953,
-      -2.765199899673462
+      -0.2280000001192093,
+      -0.1120000034570694,
+      -0.5239498615264893
     ],
     "mesh_local_bounds_max": [
-      1.2690000534057617,
-      1.3899999856948853,
-      2.0576744079589844
+      0.2280000001192093,
+      0.17900000512599945,
+      0.45899999141693115
     ],
     "mesh_local_dimensions": [
-      2.538,
-      1.554,
-      4.822874
+      0.456,
+      0.291,
+      0.98295
     ]
   },
   {
     "species": "blacktip_reef_shark",
-    "triangles": 1000,
+    "triangles": 4860,
     "materials": 1,
-    "bones": 5,
-    "bytes": 66224,
-    "sha256": "ed56c2b739c092f805d11d9ef0cf101c01ec75aab55b0aa9abcd6b754e046cfe",
-    "animations": [
-      "eat",
-      "idle",
-      "run",
-      "sleep",
-      "swim",
-      "walk"
-    ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/reef_shark/",
-    "mesh_local_bounds_min": [
-      -0.3344447910785675,
-      0.036645833402872086,
-      -0.8608580827713013
-    ],
-    "mesh_local_bounds_max": [
-      0.3344447910785675,
-      0.4815332889556885,
-      0.7624455690383911
-    ],
-    "mesh_local_dimensions": [
-      0.66889,
-      0.444887,
-      1.623304
-    ]
-  },
-  {
-    "species": "scalloped_hammerhead",
-    "triangles": 1000,
-    "materials": 1,
-    "bones": 5,
-    "bytes": 59852,
-    "sha256": "d161ead5ea1b3a1c6532f3c75cced6c806c22a1f95d1a3a4a48364e6b752a358",
-    "animations": [
-      "eat",
-      "idle",
-      "run",
-      "sleep",
-      "swim",
-      "walk"
-    ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/hammerhead/",
-    "mesh_local_bounds_min": [
-      -0.3893209993839264,
-      0.03561542555689812,
-      -0.9684455990791321
-    ],
-    "mesh_local_bounds_max": [
-      0.389320969581604,
-      0.54793381690979,
-      0.8667928576469421
-    ],
-    "mesh_local_dimensions": [
-      0.778642,
-      0.512318,
-      1.835238
-    ]
-  },
-  {
-    "species": "reef_manta",
-    "triangles": 700,
-    "materials": 5,
-    "bones": 8,
-    "bytes": 275904,
-    "sha256": "79457b2a70a2abfff5c1d35b537ff53789ac4d1e0c9ca51d6970d5823d378f6f",
+    "bones": 7,
+    "bytes": 337000,
+    "sha256": "98b476c91d29edb25772b88c042e78af2b0caca6ca0c645fc2500dcb049df340",
     "animations": [
       "idle",
       "walk",
@@ -135,22 +69,110 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original pelagic",
     "url": null,
     "mesh_local_bounds_min": [
-      -2.5,
-      0.19499582052230835,
-      -2.200000047683716
+      -0.2280000001192093,
+      -0.1120000034570694,
+      -0.5239498615264893
     ],
     "mesh_local_bounds_max": [
-      2.5,
-      0.7050041556358337,
-      1.347178339958191
+      0.2280000001192093,
+      0.17900000512599945,
+      0.4449999928474426
     ],
     "mesh_local_dimensions": [
-      5.0,
-      0.510008,
-      3.547178
+      0.456,
+      0.291,
+      0.96895
+    ]
+  },
+  {
+    "species": "scalloped_hammerhead",
+    "triangles": 5448,
+    "materials": 1,
+    "bones": 7,
+    "bytes": 372008,
+    "sha256": "8b80ea334b0dfa700ef4b383de7e785cd43e1628e15f0191834529804d8ba917",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original pelagic",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -0.2280000001192093,
+      -0.1120000034570694,
+      -0.5239498615264893
+    ],
+    "mesh_local_bounds_max": [
+      0.2280000001192093,
+      0.2201700061559677,
+      0.4399999976158142
+    ],
+    "mesh_local_dimensions": [
+      0.456,
+      0.33217,
+      0.96395
+    ]
+  },
+  {
+    "species": "reef_manta",
+    "triangles": 5772,
+    "materials": 1,
+    "bones": 12,
+    "bytes": 444288,
+    "sha256": "5c6b4ddf26d86dc372a5537919f7920e62d3d7921be31a0e5e4b3c849e43461b",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original pelagic",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -0.503000020980835,
+      -0.057999998331069946,
+      -0.609000027179718
+    ],
+    "mesh_local_bounds_max": [
+      0.503000020980835,
+      0.057999998331069946,
+      0.289000004529953
+    ],
+    "mesh_local_dimensions": [
+      1.006,
+      0.116,
+      0.898
     ]
   },
   {

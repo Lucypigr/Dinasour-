@@ -2250,6 +2250,7 @@ func set_view(close: bool):
 		subject = selected
 	camera_control.set_view(close, animals[subject] if not animals.is_empty() else null)
 	if close: frame_subject()
+	elif aquarium!=null:aquarium.clear_sightline()
 	info = "拖曳環繞動物，雙指縮放。" if close else "拖曳園區，雙指縮放。點選動物可查看飽足與行為。"
 
 func frame_subject():
@@ -2302,11 +2303,12 @@ func frame_subject():
 					best_score=score
 					best_angle=angle
 			camera_control.orbit=best_angle
-	camera_control.track(animals[subject])
+	track_subject()
 
 func track_subject(delta:float=-1.0):
 	if subject>=0 and subject<animals.size():
 		camera_control.track(animals[subject],delta)
+		if aquarium!=null:aquarium.clear_sightline(animals[subject])
 
 func zoom(factor: float):
 	camera_control.zoom(factor)

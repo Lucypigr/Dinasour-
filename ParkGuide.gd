@@ -48,6 +48,8 @@ var modal:=""
 var gallery_view:=SubViewport.new()
 var gallery_root:=Node3D.new()
 var gallery_camera:=Camera3D.new()
+var gallery_floor:MeshInstance3D
+var gallery_water:MeshInstance3D
 var gallery_model: Node3D
 var gallery_label:=Label.new()
 var gallery_cards: Dictionary={}
@@ -248,10 +250,11 @@ func build_gallery():
 	gallery_root.add_child(light)
 	light.rotation_degrees=Vector3(-48,-35,0)
 	light.light_energy=1.2
-	park.shape(gallery_root,Vector3(0,-.13,0),Vector3(11,.2,11),"52664e",true)
+	gallery_floor=park.shape(gallery_root,Vector3(0,-.13,0),Vector3(11,.2,11),"52664e",true)
 	gallery_root.add_child(gallery_camera)
 	gallery_camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	gallery_camera.current=true
+	gallery_water=preload("res://ParkCatalogWater.gd").attach(gallery_camera)
 	gallery_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	stage.add_child(gallery_label)
 	encyclopedia_scroll.custom_minimum_size.x=260
@@ -970,10 +973,14 @@ func select_dino(key: String):
 	magnification=1.0
 	gallery_model=park.create_animal_visual(gallery_root,1.0,key)
 	var h: float=maxf(.012 if CATALOG.EXHIBIT.has(key) else .45,float(gallery_model.get_meta("focus_height",.45)))
-	if gallery_model.has_meta("small_swimmer"):
+	var aquatic:bool=CATALOG.MARINE.has(key)
+	gallery_floor.visible=not aquatic
+	gallery_water.visible=aquatic
+	if aquatic:
 		h=gallery_model.get_meta("focus_height")
-		angle=.24
-		elevation=.12
+		var view:=preload("res://ParkCatalogWater.gd").angle(key)
+		angle=view.x
+		elevation=view.y
 	focus=Vector3(0,h,0)
 	base_size=maxf(h*2.9,float(SPECIES[key].length)*.86)
 	for k in gallery_cards:

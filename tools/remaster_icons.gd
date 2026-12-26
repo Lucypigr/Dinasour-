@@ -23,8 +23,10 @@ func run():
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
 	var factory:=preload("res://Habitat.gd").new()
 	var tiles:={}
-	var reef:bool="--reef" in OS.get_cmdline_user_args()
+	var large:bool="--pelagic" in OS.get_cmdline_user_args()
+	var reef:bool="--reef" in OS.get_cmdline_user_args() or large
 	var keys:Array=["blue_tang","ocellaris_clownfish","threadfin_butterflyfish","lionfish"] if reef else FRAMES.keys()
+	if large:keys=["whale_shark","blacktip_reef_shark","scalloped_hammerhead","reef_manta"]
 	for key in keys:
 		var body:=factory.create_animal_visual(stage,1,key)
 		var player:AnimationPlayer=body.get_meta("animation_player")
@@ -33,6 +35,7 @@ func run():
 		player.advance(0)
 		var focus:Vector3=Vector3.UP*float(body.get_meta("focus_height")) if reef else Vector3.UP*FRAMES[key].x
 		cam.position=focus+(Vector3(7,1,2) if reef else Vector3(4,2,7))
+		if large:cam.position=focus+(Vector3(2,7,3) if key=="reef_manta" else Vector3(6,4,3))*2.
 		cam.look_at(focus)
 		cam.size=Species.DATA[key].length*1.14 if reef else FRAMES[key].y
 		await RenderingServer.frame_post_draw

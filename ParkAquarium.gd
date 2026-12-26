@@ -22,6 +22,21 @@ var old_projection:int
 var old_fov:float
 var prior_environment:Environment
 var old_camera:Transform3D
+var posts:MultiMeshInstance3D
+var sightline:ShaderMaterial
+
+func clear_sightline(animal:Node3D=null):
+ if not is_instance_valid(posts):return
+ if animal==null or not animal.has_meta("swimmer_span") or visiting!=null:
+  if posts.material_override!=null:posts.material_override=null
+  return
+ if sightline==null:
+  sightline=ShaderMaterial.new()
+  sightline.shader=preload("res://art/gallery_post.gdshader")
+ if posts.material_override!=sightline:posts.material_override=sightline
+ var view:Vector3=park.camera.to_local(animal.global_position)
+ sightline.set_shader_parameter("subject_depth",-view.z)
+
 func _init(p:Node):park=p
 func _ready():add_child(root)
 func region(c:Vector2i)->int:return park.habitats.region_at(c)
@@ -486,6 +501,7 @@ func observe(c:Variant)->bool:
   park.camera.global_transform=old_camera;park.camera.projection=old_projection;park.camera.fov=old_fov;visiting=null;return true
  if not c is Vector2i or not tunnels.has(c):return false
  old_camera=park.camera.global_transform;old_projection=park.camera.projection;old_fov=park.camera.fov;visiting=c
+ clear_sightline()
  prior_environment=park.camera.environment
  var water_env:Environment=prior_environment if prior_environment!=null else park.get_world_3d().environment
  var underwater:Environment=water_env.duplicate() if water_env!=null else Environment.new()
@@ -588,6 +604,7 @@ func draw():
    "glass","reinforced":bar(frames,p+Vector3.UP*.55,Vector3(1.8,1.1,.08))
    _:kit.put(props[c],p)
  kit.mount_all(root)
+ posts=root.get_node_or_null("Gallery_mullion")
  batch(beds,Color.WHITE,false,false,true)
  batch(floors,Color("b4c2ac"));batch(frames,Color("235262"));batch(walls,Color(.17,.65,.78,.18),true);batch(surface,Color(.14,.65,.78,.24),true,true);batch(tunnel_glass,Color(.7,.93,.96,.18),true)
 func snapshot()->Dictionary:return {"tanks":tanks.duplicate(true),"props":props.duplicate(),"tunnels":tunnels.duplicate(),"crossings":crossings,"meals":meals,"breaths":breaths}
