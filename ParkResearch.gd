@@ -239,6 +239,17 @@ func restore(data: Variant):
 	draw_buildings()
 
 var responsive_grid:GridContainer
+const CATALOG=preload("res://ParkSpecies.gd")
+var sheet:=BoxContainer.new()
+var overview:=BoxContainer.new()
+var detail_scroll:=ScrollContainer.new()
+var roster:=ScrollContainer.new()
+var search:=LineEdit.new()
+var category:=OptionButton.new()
+var empty:=Label.new()
+var detail_body:=VBoxContainer.new()
+var title:=Label.new()
+var progress:=ProgressBar.new()
 func build_ui():
 	park.ui.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -246,32 +257,97 @@ func build_ui():
 	panel.offset_right=320
 	panel.offset_top=-115
 	panel.offset_bottom=75
-	var layout:=VBoxContainer.new()
-	var content_scroll:=ScrollContainer.new()
-	content_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	panel.add_child(content_scroll)
-	content_scroll.add_child(layout)
-	layout.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var title:=Label.new()
-	title.text="自然保育與古生物研究中心"
-	title.add_theme_color_override("font_color",Color("e8d0a2"))
-	layout.add_child(title)
-	var grid:=GridContainer.new()
-	responsive_grid=grid
-	grid.columns=5
-	layout.add_child(grid)
+	panel.add_child(sheet)
+	sheet.vertical=true
+	sheet.add_theme_constant_override("separation",8)
+	sheet.add_child(overview)
+	overview.vertical=true
+	overview.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var filters:=HBoxContainer.new()
+	overview.add_child(filters)
+	for tag in ["全部","史前","現生"]:category.add_item(tag)
+	category.custom_minimum_size.y=44
+	filters.add_child(category)
+	search.placeholder_text="搜尋研究物種"
+	search.clear_button_enabled=true
+	search.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	filters.add_child(search)
+	search.text_changed.connect(func(_query):filter_cards())
+	search.text_submitted.connect(func(_query):search.release_focus())
+	category.item_selected.connect(func(_index):filter_cards())
+	overview.add_child(detail_scroll)
+	detail_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	detail_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	detail_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	detail_scroll.add_child(detail_body)
+	detail_body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	title.add_theme_color_override("font_color",Color("f5d399"))
+	title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	detail_body.add_child(title)
+	detail_body.add_child(progress)
+	progress.show_percentage=false
+	progress.custom_minimum_size.y=6
+	display.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	detail_body.add_child(display)
+	roster.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	roster.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	roster.size_flags_stretch_ratio=1.65
+	roster.scroll_deadzone=10
+	roster.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	sheet.add_child(roster)
+	responsive_grid=GridContainer.new()
+	responsive_grid.columns=2
+	roster.add_child(responsive_grid)
+	responsive_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	for k in DINOS+MODERN:
 		var b:=Button.new()
-		b.custom_minimum_size=Vector2(98,44)
-		b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.custom_minimum_size=Vector2(60,56)
+		b.icon=CATALOG.thumbnail(k)
+		b.expand_icon=true
+		b.add_theme_constant_override("icon_max_width",36)
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		b.add_theme_color_override("font_disabled_color",Color("ffe4a0"))
+		b.add_theme_stylebox_override("disabled",preload("res://ParkTheme.gd").style("325950","dfb974"))
 		b.pressed.connect(select_species.bind(k))
-		grid.add_child(b)
+		responsive_grid.add_child(b)
 		cards[k]=b
-	display.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	display.custom_minimum_size.y=54
-	layout.add_child(display)
+	empty.text="找不到符合條件的物種"
+	empty.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	empty.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	roster.add_child(empty)
+	empty.hide()
+	panel.resized.connect(layout_sheet)
 	panel.hide()
+
+func filter_cards():
+	var count:=0
+	for k in cards:
+		var show_kind:bool=category.selected==0 or (k in DINOS)==(category.selected==1)
+		cards[k].visible=show_kind and CATALOG.matches(k,0,search.text,unlocked(k))
+		if cards[k].visible:count+=1
+	empty.visible=count==0
+	responsive_grid.visible=count>0
+	roster.scroll_vertical=0
+
+func layout_sheet():
+	var wide:=panel.size.x>=505 and panel.size.y<350
+	var compact:=wide and panel.size.y<112
+	sheet.vertical=not wide
+	overview.vertical=not compact
+	overview.size_flags_stretch_ratio=3.4 if compact else 1.0
+	overview.get_child(0).size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	search.custom_minimum_size.x=78 if compact else 0
+	search.custom_minimum_size.y=44
+	detail_scroll.custom_minimum_size.y=0 if wide else minf(112.,maxf(0.,panel.size.y-138.))
+	responsive_grid.columns=1 if compact else 2 if wide or panel.size.x<510 else 3
+
+func reveal_selection():
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if active and panel.visible and cards.has(key) and cards[key].visible:
+		roster.ensure_control_visible(cards[key])
 
 func open():
 	active=true
@@ -280,7 +356,12 @@ func open():
 	park.selected=-1
 	park.set_view(false)
 	panel.show()
+	search.clear()
+	category.select(0)
+	filter_cards()
+	layout_sheet()
 	update()
+	reveal_selection()
 
 func close():
 	active=false
@@ -292,8 +373,11 @@ func close():
 
 func select_species(k: String):
 	key=k
+	detail_scroll.scroll_vertical=0
+	search.release_focus()
 	status=""
 	update()
+	if active and panel.visible:reveal_selection()
 	if active and panel.visible and SPECIES.has(k):park.guide.learning_event("research","研究："+SPECIES[k].name)
 
 func choose_home():
@@ -345,11 +429,15 @@ func details() -> String:
 func refresh_display():
 	if not active: return
 	for k in cards:
-		cards[k].text="%s %s"%[SPECIES[k].name,("%d%%"%genome(k)) if k in DINOS else ("開放" if unlocked(k) else "鎖定")]
+		cards[k].text="%s\n%s"%[SPECIES[k].name,("%d%%"%genome(k)) if k in DINOS else ("開放" if unlocked(k) else "鎖定")]
 		cards[k].disabled=k==key
 	var work: String="待命" if job.is_empty() else "%s %s %d 秒"%[SPECIES[job.key].name,{"expedition":"探勘","analysis":"解析","modern":"研究"}[job.kind],ceili(job.remaining)]
 	var home: String="未選棲地" if destination()<0 else "棲地 %d"%(destination()+1)
-	display.text="%s｜%s｜%s\n%s｜%s"%[SPECIES[key].name,("化石 %d｜DNA %d%%"%[fossils.get(key,0),genome(key)]) if key in DINOS else ("市場已開放" if unlocked(key) else "聲望 55 後可研究"),work,"孵化中心已建" if hatchery_built else "尚未建孵化中心",home]
+	title.text="研究中心　"+SPECIES[key].name
+	progress.visible=key in DINOS
+	if progress.visible:progress.value=genome(key)
+	var stage:String="化石 %d｜DNA %d%%"%[fossils.get(key,0),genome(key)] if key in DINOS else ("市場已開放" if unlocked(key) else "聲望 55 後可研究")
+	display.text=stage+"｜"+work+"\n"+("孵化中心已建" if hatchery_built else "尚未建孵化中心")+"｜"+home
 
 func update():
 	if not active: return
@@ -388,7 +476,7 @@ func buttons():
 
 func adapt(extent:Vector2):
 	if responsive_grid==null:return
-	responsive_grid.columns=2 if extent.x<450 else 3 if extent.x<650 else 5
+	layout_sheet()
 	panel.offset_left=-minf(320,extent.x/2-5)
 	panel.offset_right=minf(320,extent.x/2-5)
 	panel.offset_top=-minf(210 if extent.x<650 else 115,extent.y/2-5)

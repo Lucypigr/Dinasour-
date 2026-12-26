@@ -7,7 +7,13 @@ const CONTRACT_TIPS=["至少兩隻動物，全部福利達75且無疾病","服�
 var park:Node
 var panel:=PanelContainer.new()
 var listing:=VBoxContainer.new()
-var tabs:=HBoxContainer.new()
+const JOURNAL=preload("res://ParkTheme.gd")
+const SHORT=["總覽","收支","設施","預算","貸款","行銷"]
+const MINT="8be2b0"
+const PEACH="ffb08e"
+var tabs:=GridContainer.new()
+var heading:=Label.new()
+var balance:=Label.new()
 var scroll:ScrollContainer
 var tab:=0
 var ascending:=false
@@ -55,16 +61,25 @@ func build_ui():
 	panel.add_child(root)
 	var header:=HBoxContainer.new()
 	root.add_child(header)
-	var heading:=Label.new()
+	heading.add_theme_color_override("font_color",Color("f3d39a"))
+	heading.add_theme_font_size_override("font_size",20)
 	heading.text="財務管理"
 	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(heading)
+	balance.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	balance.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	balance.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	header.add_child(balance)
 	button(header,"返回",close)
-	park.ux.row_scroll(root,tabs)
+	tabs.columns=3
+	root.add_child(tabs)
+	panel.resized.connect(fit)
 	for i in TABS.size():
-		var b:=button(tabs,TABS[i],choose_tab.bind(i))
-		b.icon=park.ux.icon(["manage","manage","guest","manage","manage","guest"][i])
-		b.add_theme_constant_override("icon_max_width",24)
+		var b:=button(tabs,SHORT[i],choose_tab.bind(i))
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		b.add_theme_color_override("font_disabled_color",Color("ffe4a0"))
+		b.add_theme_stylebox_override("disabled",JOURNAL.style("325950","deb871"))
+	listing.add_theme_constant_override("separation",8)
 	scroll=ScrollContainer.new()
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -73,12 +88,16 @@ func build_ui():
 	scroll.add_child(listing)
 	panel.hide()
 
+func fit():
+	tabs.columns=6 if panel.size.x>=460 else 3
+
 func open():
 	if not park.guide.modal.is_empty():return
 	park.guide.pause_for_modal()
 	park.guide.modal="finance"
 	park.set_speed(0)
 	panel.show()
+	fit()
 	park.guide.context("finance","財務：先看營業淨利與下一期支出，再決定擴建或借款。")
 	rebuild()
 	park.guide.update_guidance()
@@ -118,7 +137,55 @@ func act(call:Callable):
 	park.refresh()
 	rebuild()
 
+func section(title:String):
+	var label:=Label.new()
+	label.text=title
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color",Color("f2d19a"))
+	label.add_theme_font_size_override("font_size",maxi(18,park.ui.theme.default_font_size))
+	listing.add_child(label)
+
+func amount_line(title:String,value:String,color:String="e7efe6",emphasis:=false):
+	var line:=HBoxContainer.new()
+	if emphasis:
+		var card:=PanelContainer.new()
+		var skin:=JOURNAL.style("1c3c3b","43635a")
+		skin.content_margin_left=10
+		skin.content_margin_right=10
+		skin.content_margin_top=9
+		skin.content_margin_bottom=9
+		card.add_theme_stylebox_override("panel",skin)
+		listing.add_child(card)
+		card.add_child(line)
+	else:listing.add_child(line)
+	var category:=Label.new()
+	category.text=title
+	category.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	category.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	line.add_child(category)
+	var amount:=Label.new()
+	amount.text=value
+	amount.add_theme_color_override("font_color",Color(color))
+	if emphasis:amount.add_theme_font_size_override("font_size",22)
+	line.add_child(amount)
+
+func budget_bar(used:int,limit:int):
+	if limit<0:return
+	var gauge:=ProgressBar.new()
+	gauge.custom_minimum_size.y=7
+	gauge.show_percentage=false
+	gauge.max_value=maxi(limit,1)
+	gauge.value=used
+	var tint:=PEACH if used>limit else MINT
+	gauge.add_theme_stylebox_override("background",JOURNAL.style("0d2729","0d2729",3))
+	gauge.add_theme_stylebox_override("fill",JOURNAL.style(tint,tint,3))
+	listing.add_child(gauge)
+
 func rebuild():
+	heading.text=TABS[tab]
+	balance.text="現金 %d"%park.cash
+	balance.tooltip_text=balance.text
+	balance.add_theme_color_override("font_color",Color(MINT if park.cash>=0 else PEACH))
 	for child in listing.get_children():
 		listing.remove_child(child)
 		child.queue_free()
@@ -139,13 +206,22 @@ func rebuild():
 func overview():
 	var e=park.economy
 	var d:Dictionary=e.daily()
-	row("第 %d 期｜每120模擬秒結算｜目前現金 %d"%[e.day,park.cash])
-	row("營業收入 +%d｜營業支出 −%d"%[d.operating_income,d.operating_expense])
-	row("營業淨利 %d"%d.operating_profit,Color("8be2b0") if d.operating_profit>=0 else Color("ffb08e"))
-	row("一次性收入 %d｜投資支出 %d｜融資淨流 %d"%[d.one_time,d.investment,d.financing])
-	row("現金淨流 %d｜未償債務 %d｜逾期 %d"%[d.net,e.outstanding(),e.arrears()])
-	row("預計下一期必要支出 %d｜欠薪 %d｜維護欠款 %d"%[e.next_expense(),e.wage_debt(),e.upkeep_debt])
-	row("財務健康："+STATES[e.health()],Color("8be2b0") if e.health()==0 else Color("ffb08e"))
+	section("第 %d 期　每 120 模擬秒結算"%e.day)
+	amount_line("目前現金",str(park.cash),"f2d19a",true)
+	amount_line("營業收入","+%d"%d.operating_income,MINT)
+	amount_line("營業支出","−%d"%d.operating_expense,PEACH)
+	amount_line("營業淨利",str(d.operating_profit),MINT if d.operating_profit>=0 else PEACH,true)
+	amount_line("一次性收入",str(d.one_time))
+	amount_line("投資支出",str(d.investment))
+	amount_line("融資淨流",str(d.financing))
+	amount_line("現金淨流",str(d.net),MINT if d.net>=0 else PEACH,true)
+	section("下期與債務")
+	amount_line("下期必要支出預估",str(e.next_expense()))
+	amount_line("未償債務",str(e.outstanding()))
+	amount_line("逾期款項",str(e.arrears()))
+	amount_line("欠薪",str(e.wage_debt()))
+	amount_line("維護欠款",str(e.upkeep_debt))
+	amount_line("財務狀況",STATES[e.health()],MINT if e.health()==0 else PEACH,true)
 	if e.health()>0:row("建議：暫緩非必要建設、研究及行銷；維持必要照護與員工效率。")
 	if d.attempts>0 and d.refused*3>d.attempts:row("門票拒絕率偏高：降低票價或改善觀景與園區評價。")
 	if d.operating_profit<0:row("檢查低使用率商店、排隊時間及耗材成本。")
@@ -155,10 +231,13 @@ func overview():
 func income():
 	var e=park.economy
 	var d:Dictionary=e.daily()
-	row("實付收支｜本期收入 %d、支出 %d、淨現金流 %d"%[d.income,d.expense,d.net])
+	amount_line("本期淨現金流",str(d.net),MINT if d.net>=0 else PEACH,true)
+	amount_line("實收",str(d.income),MINT)
+	amount_line("實付",str(d.expense),PEACH)
+	section("本期明細")
 	for k in LABELS:
 		var out:bool=k in ["wages","feed","treatment","clinic_build","crisis_other","upkeep","repairs","goods","construction","acquisitions","research","marketing","principal","interest"]
-		row("%s %s%d"%[LABELS[k],"−" if out else "+",d.get(k,0)],Color("ffb08e") if out else Color("8be2b0"))
+		amount_line(LABELS[k],"%s%d"%["−" if out else "+",d.get(k,0)],PEACH if out else MINT)
 	row("氣候小計（已含於上述，不重複扣款）：建造 %d／水電維護 %d／維修 %d"%[d.get("climate_build",0),d.get("climate_upkeep",0),d.get("climate_repairs",0)])
 	row("近期趨勢：綠營業收入／橘營業支出／藍營業淨利／黃現金流")
 	var chart:=Trend.new()
@@ -188,8 +267,9 @@ func facilities():
 	for c in cells:
 		var k:String=park.guests.facilities[c]
 		var r:Dictionary=e.facility_report(c)
-		row("%s (%d,%d)｜服務 %d人次"%( [names.get(k,k),c.x,c.y,r.served]))
-		row("收入 %d｜成本 %.1f｜淨收益 %.1f"%[r.revenue,r.goods+r.upkeep,r.net])
+		section("%s (%d,%d)｜服務 %d人次"%( [names.get(k,k),c.x,c.y,r.served]))
+		amount_line("淨收益","%.1f"%r.net,MINT if r.net>=0 else PEACH,true)
+		amount_line("收入與成本","%d ／ %.1f"%[r.revenue,r.goods+r.upkeep])
 		row("使用率 %.0f%%｜平均等候 %.1f秒｜滿意 %s"%[r.utilization,r.average_wait,str(roundi(r.average_satisfaction)) if r.served>0 else "尚無樣本"])
 		if k not in ["food","drink","restaurant","souvenir"]:row("非金錢貢獻：公共服務、教育、休憩或清潔，不以直接收益評估。")
 		if k=="bin":row("垃圾桶目前收集量 %d"%park.staff.bin_load.get(c,0))
@@ -209,7 +289,9 @@ func budget():
 	for k in e.DEPARTMENTS:
 		var amount:int=e.budgets.get(k,-1)
 		var used:int=e.budget_used(k)
-		row("%s｜預算 %s｜已用 %d｜剩餘 %s｜預估 %d"%[e.DEPARTMENTS[k],str(amount) if amount>=0 else "不限",used,str(amount-used) if amount>=0 else "不限",e.budget_forecast(k)],Color("ffb08e") if amount>=0 and used>amount else Color("e9f2e8"))
+		section(e.DEPARTMENTS[k])
+		budget_bar(used,amount)
+		row("預算 %s｜已用 %d｜剩餘 %s｜預估 %d"%[str(amount) if amount>=0 else "不限",used,str(amount-used) if amount>=0 else "不限",e.budget_forecast(k)],Color("ffb08e") if amount>=0 and used>amount else Color("e9f2e8"))
 		var h:=actions()
 		button(h,"−20",func():act(e.configure_budget.bind(k,maxi(0,amount-20),e.limits.get(k,false))))
 		button(h,"+20",func():act(e.configure_budget.bind(k,maxi(0,amount)+20,e.limits.get(k,false))))
@@ -222,7 +304,10 @@ func bank():
 	row("一筆未清償貸款上限｜結清後冷卻兩期｜利息固定，不複利。")
 	for i in e.LOANS.size():
 		var p:Dictionary=e.LOANS[i]
-		row("%s｜本金 %d｜利率 %.0f%%｜%d期｜總還款 %d"%[p.name,p.amount,float(p.fee)*100/p.amount,p.days,p.amount+p.fee])
+		section(p.name)
+		amount_line("本金",str(p.amount))
+		amount_line("利率與期數","%.0f%% ／ %d 期"%[float(p.fee)*100/p.amount,p.days])
+		amount_line("總還款",str(p.amount+p.fee),"f2d19a",true)
 		row("申請：近期單期營收至少%d、無薪資或維護欠款。"%p.income)
 		button(actions(),"申請",func():act(e.borrow.bind(i)),not e.eligible(i))
 	if not e.loan.is_empty():
@@ -237,7 +322,8 @@ func marketing():
 	row("行銷｜一次一項，依園區吸引力及條件調整效果，不保證獲利。")
 	for i in e.CAMPAIGNS.size():
 		var p:Dictionary=e.CAMPAIGNS[i]
-		row("%s｜費用%d｜%d秒｜目標 %s｜冷卻%d秒"%[p.name,p.cost,p.duration,park.guests.EXP.TYPES[p.type],p.cooldown])
+		amount_line(p.name,"費用 %d"%p.cost,"f2d19a",true)
+		row("%d秒｜目標 %s｜冷卻%d秒"%[p.duration,park.guests.EXP.TYPES[p.type],p.cooldown])
 		if e.campaign.get("id",-1)==i:row("進行中：剩餘 %.0f秒，效果 %.0f%%"%[e.campaign.left,e.campaign_strength()*100])
 		elif e.cooldowns.get(i,0)>0:row("冷卻剩餘 %.0f秒"%e.cooldowns[i])
 		button(actions(),"開始活動",func():act(e.start_campaign.bind(i)),park.sandbox or not e.campaign.is_empty() or e.cooldowns.get(i,0)>0 or park.cash<p.cost or not e.allows("marketing",p.cost))
@@ -245,7 +331,8 @@ func marketing():
 	for i in e.CONTRACTS.size():
 		var p:Dictionary=e.CONTRACTS[i]
 		var c:Dictionary=e.contracts.get(i,{})
-		row("%s｜獎勵%d｜期限%d期｜%s"%[p.name,p.reward,p.days,CONTRACT_TIPS[i]])
+		amount_line(p.name,"獎勵 %d"%p.reward,MINT,true)
+		row("期限%d期｜%s"%[p.days,CONTRACT_TIPS[i]])
 		row("條件已符合" if e.contract_condition(i) else "條件尚未符合")
 		if c.is_empty():button(actions(),"接受契約",func():act(e.accept_contract.bind(i)),park.sandbox)
 		else:row("狀態：%s｜期限第%d期"%[{"active":"進行中","paid":"已領取","expired":"已到期"}[c.state],c.deadline])

@@ -6,6 +6,15 @@ var filter := 0
 var tab := 0
 var filters := ["全部","恐龍","動物","低福利","患病","幼年"]
 var filter_button: Button
+const JOURNAL=preload("res://ParkTheme.gd")
+const CATALOG=preload("res://ParkSpecies.gd")
+const TABS=["動物","棲地","遊客","警告","員工","繁殖","族群","保育","氣候"]
+var pages:=GridContainer.new()
+var shortcuts:=HFlowContainer.new()
+var tools_button:Button
+var back_button:Button
+var scroll:=ScrollContainer.new()
+var heading:=Label.new()
 var heat := Node3D.new()
 var heat_on := false
 var heat_mode:=0
@@ -25,7 +34,11 @@ func _init(p: Node):
 func button(parent: Control, title: String, action: Callable) -> Button:
 	var b:=Button.new()
 	b.text=title
-	b.custom_minimum_size.y=44
+	if parent==listing:
+		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_color_override("font_disabled_color",Color("b5c9bf"))
+	b.custom_minimum_size=Vector2(44,44)
 	parent.add_child(b)
 	b.pressed.connect(action)
 	return b
@@ -42,30 +55,68 @@ func build_ui(parent: Control):
 	var col:=VBoxContainer.new()
 	panel.add_child(col)
 	var bar:=HBoxContainer.new()
-	park.ux.row_scroll(col,bar)
-	for i in 9:
-		button(bar,["動物","棲地","遊客","警告","員工","繁殖","族群","保育","氣候"][i],choose_tab.bind(i))
+	col.add_child(bar)
+	heading.text="園區管理"
+	heading.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	heading.add_theme_color_override("font_color",Color("f3d39a"))
+	heading.add_theme_font_size_override("font_size",20)
+	bar.add_child(heading)
 	filter_button=button(bar,"全部",cycle_filter)
-	button(bar,"熱區",toggle_heat)
-	button(bar,"交通運輸",func():close();park.transport.open())
-	button(bar,"區域",func():close();park.expansion.open())
-	button(bar,"百科",open_catalog)
-	button(bar,"園長學院",func():close();park.guide.open_academy())
-	button(bar,"返回",close)
-	var scroll:=ScrollContainer.new()
+	tools_button=button(bar,"工具",toggle_shortcuts)
+	back_button=button(bar,"返回",close)
+	col.add_child(shortcuts)
+	shortcuts.hide()
+	button(shortcuts,"熱區",toggle_heat)
+	button(shortcuts,"交通運輸",func():close();park.transport.open())
+	button(shortcuts,"區域",func():close();park.expansion.open())
+	button(shortcuts,"百科",open_catalog)
+	button(shortcuts,"園長學院",func():close();park.guide.open_academy())
+	col.add_child(pages)
+	for i in TABS.size():
+		var item:=button(pages,TABS[i],choose_tab.bind(i))
+		item.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		item.toggle_mode=true
+		item.add_theme_color_override("font_pressed_color",Color("ffe4a0"))
+		item.add_theme_stylebox_override("pressed",JOURNAL.style("325950","deb871"))
+		item.add_theme_stylebox_override("hover_pressed",JOURNAL.style("325950","deb871"))
+	pages.columns=3
+	panel.resized.connect(fit)
+	panel.theme_changed.connect(fit)
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone=10
+	listing.add_theme_constant_override("separation",9)
 	col.add_child(scroll)
 	scroll.add_child(listing)
 	listing.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	panel.hide()
+
+func fit():
+	if not panel.is_inside_tree():return
+	var width:=panel.size.x-18.
+	var large:bool=park.ui.theme.default_font_size>=20
+	pages.columns=9 if width>=(610 if large else 545) else 3
+	for i in TABS.size():
+		var item:Button=pages.get_child(i)
+		if width/pages.columns>=(91 if large else 81):
+			item.icon=park.ux.icon(["animal","ledger_habitat","ledger_guests","alert","staff","ledger_family","ledger_population","ledger_conserve","ledger_climate"][i])
+			item.add_theme_constant_override("icon_max_width",17)
+		else:item.icon=null
+	heading.text="園區管理" if width>=325 else "管理"
+
+func toggle_shortcuts():
+	shortcuts.visible=not shortcuts.visible
+	pages.visible=not shortcuts.visible
+	tools_button.text="分頁" if shortcuts.visible else "工具"
 
 func open():
 	if not park.guide.modal.is_empty(): return
 	park.guide.pause_for_modal()
 	park.guide.modal="management"
 	park.set_speed(0)
+	if shortcuts.visible:toggle_shortcuts()
 	panel.show()
+	fit()
 	rebuild()
 
 func close():
@@ -83,7 +134,9 @@ func choose_tab(i: int,learning:=true):
 	if i==7: park.guide.context("conservation","保育：真實繁殖、族群多樣及野放里程碑可領一次獎勵。")
 	if i==5:park.guide.context("birth","繁殖：選擇物種查看血統。")
 	if i==4:park.guide.context("logistics","後勤：選擇區域查看補給站。")
+	if shortcuts.visible:toggle_shortcuts()
 	tab=i
+	scroll.scroll_vertical=0
 	rebuild()
 	if learning and park.guide.modal=="management":
 		if i==4:park.guide.learning_event("staff","管理：員工工作量")
@@ -92,6 +145,7 @@ func choose_tab(i: int,learning:=true):
 		park.guide.update_guidance()
 
 func cycle_filter():
+	scroll.scroll_vertical=0
 	filter=(filter+1)%filters.size()
 	rebuild()
 
@@ -118,14 +172,58 @@ func row(value: String):
 	var label:=Label.new()
 	label.text=value
 	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_color_override("font_color",Color("d3e2d8"))
 	listing.add_child(label)
+
+func animal_card(i:int,key:String,score:int,state:String):
+	var card:=PanelContainer.new()
+	var skin:=JOURNAL.style("1b3939","40615a",10)
+	skin.content_margin_left=10
+	skin.content_margin_right=10
+	skin.content_margin_top=8
+	skin.content_margin_bottom=9
+	card.add_theme_stylebox_override("panel",skin)
+	listing.add_child(card)
+	var stack:=VBoxContainer.new()
+	card.add_child(stack)
+	var header:=HBoxContainer.new()
+	stack.add_child(header)
+	var open_animal:=button(header,park.animal_name(i),locate.bind(i))
+	open_animal.icon=CATALOG.thumbnail(key)
+	open_animal.expand_icon=true
+	open_animal.add_theme_constant_override("icon_max_width",44)
+	open_animal.custom_minimum_size.y=52
+	open_animal.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	open_animal.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	open_animal.clip_text=true
+	open_animal.name="LocateAnimal"+str(i)
+	open_animal.tooltip_text="定位 "+park.animal_name(i)
+	var welfare:=Label.new()
+	welfare.text="福利 %d%%"%score
+	var tint:=Color("93d9b0" if score>=70 else "f6ce80" if score>=40 else "ff9e88")
+	welfare.add_theme_color_override("font_color",tint)
+	header.add_child(welfare)
+	var meter:=ProgressBar.new()
+	meter.show_percentage=false
+	meter.value=score
+	meter.custom_minimum_size.y=5
+	meter.add_theme_stylebox_override("background",JOURNAL.style("0d2729","0d2729",2))
+	meter.add_theme_stylebox_override("fill",JOURNAL.style(tint.to_html(false),tint.to_html(false),2))
+	stack.add_child(meter)
+	for line in [park.population.description(i),"目前"+state+"　"+park.ecology.advice(i)]:
+		var detail:=Label.new()
+		detail.text=line
+		detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		detail.add_theme_color_override("font_color",Color("d3e2d8"))
+		stack.add_child(detail)
 
 func rebuild():
 	for n in listing.get_children():
 		listing.remove_child(n)
 		n.queue_free()
+	for i in pages.get_child_count():pages.get_child(i).set_pressed_no_signal(i==tab)
 	filter_button.visible=tab==0
-	filter_button.text=filters[filter]
+	filter_button.text=filters[filter]+" ↻"
 	match tab:
 		0:
 			for i in park.animals.size():
@@ -133,8 +231,7 @@ func rebuild():
 				var r: Dictionary=park.population.records[i]
 				var score: int=roundi(park.welfare.overall(park.welfare_scores(i)))
 				var state: String="逃脫" if park.crisis.escaped(i) else "患病" if park.crisis.ill(i) else park.actions[i]
-				button(listing,"%s｜%s｜福利 %d%%｜%s"%[park.animal_name(i),park.population.description(i),score,state],locate.bind(i))
-				row(park.ecology.advice(i))
+				animal_card(i,r.species,score,state)
 		1:
 			row("原棲地｜清潔 %d｜飼料 %d"%[roundi(park.staff.cleanliness_zone("starter")),park.stock])
 			for i in park.animals.size():
@@ -169,7 +266,7 @@ func rebuild():
 		6: population_page()
 		7: conservation_page()
 		8: climate_page()
-	if listing.get_child_count()==0: row("無資料")
+	if listing.get_child_count()==0: row("沒有符合篩選條件的動物" if tab==0 else "目前沒有警告" if tab==3 else "無資料")
 
 func climate_page():
 	var c=park.climate
@@ -233,6 +330,7 @@ func guest_page():
 		if kind=="education":
 			row(g.lesson_text(c)+"｜"+("活動開放" if g.lesson_available(c) else "等待下一場"))
 			var picker:=OptionButton.new()
+			picker.custom_minimum_size.y=44
 			for k in SPECIES:picker.add_item(SPECIES[k].name)
 			picker.select(SPECIES.keys().find(g.education.get(c,"capybara")))
 			picker.item_selected.connect(func(i):g.set_education(c,SPECIES.keys()[i]);park.persist();rebuild())
@@ -243,6 +341,7 @@ func guest_page():
 		row("導覽牌 "+str(c))
 		var targets:Dictionary=g.guide_options()
 		var picker:=OptionButton.new()
+		picker.custom_minimum_size.y=44
 		picker.add_item("未設定")
 		for k in targets:picker.add_item(targets[k])
 		picker.select(targets.keys().find(g.directions.get(c,""))+1)
@@ -560,7 +659,7 @@ func staff_page():
 		var spec: Dictionary=staff.ROLES[w.role]
 		row("#%d %s｜薪資 %d｜體力 %d｜%s %s｜欠薪 %d"%[w.id,spec.label,spec.wage,roundi(w.energy),park.STAFF_STATES.get(w.state,"待命"),staff.JOB_LABEL.get(w.job.get("kind"),""),w.debt])
 		if not w.get("cargo",{}).is_empty():row("已付費攜帶 "+str(w.cargo)+"｜須配送或入庫後才能解僱")
-		var bar:=HBoxContainer.new()
+		var bar:=HFlowContainer.new()
 		listing.add_child(bar)
 		button(bar,"定位",staff_action.bind("locate",i))
 		button(bar,"解僱",staff_action.bind("fire",i)).disabled=park.cash<w.debt or not w.get("cargo",{}).is_empty()

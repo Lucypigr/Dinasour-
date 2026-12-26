@@ -6,6 +6,7 @@
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
 ## V2.0 Remastered 開發中｜2026-12-26
+- c484d7a 後重排[管理、財務與研究](docs/remaster/office/README.md)。Web 直橫向可由名冊定位，預算重載通過原生測試。待財務、研究完整觸控流程與小螢幕實機。接續鳥園展翼，未發布。
 - 2026-12-26 由 763be79 接續[水槽效能](docs/remaster/tank-performance/README.md)。追蹤約 6.33 FPS，尚待改善與手機驗證。接續五種海洋哺乳類及上岸動作，保留交通與原容量，未發布。
 - b1bf07b 後接入[五種海洋哺乳類](docs/remaster/mammals/README.md)。下一批綠蠵龜與玳瑁。重跑上岸和手機驗收，保留舊存檔、交通及原容量，未發布。
 - 3137e5b 後完成[兩種海龜](docs/remaster/turtles/README.md)首輪上岸與游動，6 套 795 項通過，接續章魚、水母和三種海生爬行動物。

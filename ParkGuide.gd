@@ -865,7 +865,11 @@ func update_modal_course(key:String):
 		if course_note_parent!=host:
 			if course_modal_note.get_parent()!=null:course_modal_note.get_parent().remove_child(course_modal_note)
 			host.add_child(course_modal_note)
-			host.move_child(course_modal_note,mini(1,host.get_child_count()-1))
+			# Keep fixed navigation under the player's finger as hints appear.
+			var slot:=1
+			if modal=="management":slot=park.management.scroll.get_index()
+			elif modal=="finance":slot=park.finance.scroll.get_index()
+			host.move_child(course_modal_note,mini(slot,host.get_child_count()-1))
 			course_note_parent=host
 		course_modal_note.text="園長助理｜"+academy.COURSES[key][4]
 		course_modal_note.show()

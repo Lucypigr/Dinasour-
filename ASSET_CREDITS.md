@@ -267,3 +267,7 @@ Pond Journal originals in art/species/green_sea_turtle.glb and art/species/hawks
 ## Ocean invertebrates and prehistoric swimmers · V2 development · 2026-12-26
 
 Project originals by Pond Journal. art/species/giant_pacific_octopus.glb has eight articulated arms and pairs of suckers. moon_jelly.glb uses a translucent bell and pulsating rim. mosasaurus.glb, plesiosaurus.glb and ichthyosaurus.glb use individual body profiles, jaw pivots, fins and speculative pigments. These replace the corresponding earlier Blender assets. No new third-party material, paid service or runtime dependency. From the root run python tools/remaster_deep.py (NumPy), godot --headless --editor --import, godot -s tools/remaster_icons.gd -- --deep on a graphical display, then import again. Only slots 100–104 changed in the marine and reptile atlases. The source file inventory now covers all twenty marine animals. The older Animundo attribution entries remain for historical builds and comparisons.
+
+## Office navigation · 2026-12-26
+
+Six original SVG paths for habitat, visitors, breeding, population, conservation and weather in ParkUI.gd, rasterized at runtime by the existing icon loader. Pond Journal project artwork. No external assets. Management and research cards use the existing ParkSpecies thumbnail atlas.

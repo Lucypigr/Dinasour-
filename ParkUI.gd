@@ -2,6 +2,12 @@ extends Node
 ## Responsive presentation only: all purchases and placement remain in Park.
 const CATALOG=preload("res://ParkBuildCatalog.gd")
 const ICONS={
+"ledger_habitat":"<path fill='#7fb584' d='M2 52L20 14 36 38 45 21 62 52Z'/><path d='M11 54Q30 37 55 54' fill='none' stroke='#92d6de' stroke-width='7'/>",
+"ledger_guests":"<g fill='#9fccbc'><circle cx='20' cy='17' r='11'/><path d='M2 55V44Q20 20 38 44V55Z'/></g><g fill='#e1b47a'><circle cx='46' cy='26' r='9'/><path d='M33 56V47Q47 28 60 47V56Z'/></g>",
+"ledger_family":"<path d='M7 37Q7 24 23 6Q39 22 39 37Q39 56 23 56Q7 56 7 37Z' fill='#ebcb8e'/><path d='M32 43Q32 35 46 20Q59 35 59 44Q59 58 46 58Q32 58 32 43Z' fill='#98ceb3' stroke='#204346' stroke-width='3'/>",
+"ledger_population":"<path d='M10 39V28H53V39M32 15V42' stroke='#8ecab4' stroke-width='5' fill='none'/><g fill='#ecc584'><circle cx='32' cy='12' r='10'/><circle cx='10' cy='47' r='8'/><circle cx='32' cy='47' r='8'/><circle cx='53' cy='47' r='8'/></g>",
+"ledger_conserve":"<path d='M9 41Q3 15 57 5Q61 60 22 53Z' fill='#91d4a4'/><path d='M6 58L44 21' fill='none' stroke='#285d49' stroke-width='6'/>",
+"ledger_climate":"<circle cx='41' cy='21' r='17' fill='#f2c67b'/><path d='M12 53C-1 49 2 30 15 30C18 9 48 15 48 32C63 32 65 52 50 53Z' fill='#addae5'/>",
 "build":"<path d='M8 42L40 10 48 18 16 50Z' fill='#d3b27c'/><path d='M33 17L43 27M16 34L26 44' stroke='#473c35' stroke-width='3'/>",
 "habitat":"<path d='M7 29Q32 47 57 29L49 48H15Z' fill='#ad845c'/><ellipse cx='32' cy='29' rx='25' ry='8' fill='#a6be68'/>",
 "scenery":"<path d='M29 57V29H35V57' fill='#a77c50'/><path d='M32 4L9 39H55Z' fill='#82ad78'/>",
@@ -357,6 +363,13 @@ func resize():
 	if build_tabs.visible:
 		park.buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		scroll.custom_minimum_size.y=ceilf(60*unit)*3+10 if extent.x<600 else ceilf(60*unit)+7
+	elif park.research.active and extent.x<600:
+		# Leave the species list and progress visible above the scrollable actions.
+		scroll.custom_minimum_size.y=ceilf(48*unit)*(2 if portrait else 1)+6
+		if not portrait:
+			park.buttons.columns=99
+			scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO
+			scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	elif rail.vertical:
 		park.buttons.columns=2 if extent.x-safe.x-safe.z>=360 or scale_level==0 else 1
 		scroll.custom_minimum_size.y=ceilf(48*unit)*3+10
