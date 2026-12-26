@@ -20,17 +20,17 @@ func _ready():
 			var dir := Vector3(cos(angle),0,sin(angle))
 			var side := Vector3(-dir.z,0,dir.x)*h*.10
 			var foot := p+dir*.045
-			grass.set_color(col.darkened(.25))
+			grass.set_uv(Vector2.ZERO)
+			grass.set_color(col.darkened(.12))
 			grass.add_vertex(foot-side)
 			grass.add_vertex(foot+side)
-			grass.set_color(col.lightened(.18))
+			grass.set_uv(Vector2.ONE)
+			grass.set_color(col.lightened(.22))
 			grass.add_vertex(foot+Vector3.UP*h+dir*h*.32)
 	grass.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = grass.commit()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://art/marsh.gdshader")
 	mesh.material_override = mat
 	add_child(mesh)

@@ -184,6 +184,7 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 	setting_button=setting
 	setting.text="設定"
 	setting.icon=icon("settings")
+	setting.add_theme_constant_override("icon_max_width",20)
 	setting.custom_minimum_size=Vector2(78,44)
 	tools.add_child(setting)
 	setting.pressed.connect(func():settings_open=not settings_open; settings_scroll.visible=settings_open; resize())
@@ -206,8 +207,13 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 		migrate.pressed.connect(park.retry_entrance)
 	zoom_button.pressed.connect(func():set_scale((scale_level+1)%3))
 	categories=HBoxContainer.new()
-	cat_scroll=row_scroll(body,categories)
-	body.move_child(cat_scroll,body.get_child_count()-2)
+	# Keep supplies beside the category rail. Catalogs reclaim the full width.
+	var rail:=HBoxContainer.new()
+	body.add_child(rail)
+	cat_scroll=row_scroll(rail,categories,44)
+	cat_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.reparent(rail)
+	scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	for pair in [["建造","build"],["棲地","habitat"],["造景","scenery"],["遊客服務","guest"],["動物","animal"],["員工","staff"],["經營","manage"]]:
 		var b:=Button.new()
 		b.text=pair[0]
@@ -274,10 +280,13 @@ func active_mode()->bool:
 func resize():
 	if bottom==null:return
 	var extent:=get_viewport().get_visible_rect().size
-	park.buttons.columns=2 if extent.x<600 and scale_level<2 else 1 if extent.x<600 else 99
-	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if extent.x<600 else ScrollContainer.SCROLL_MODE_AUTO
-	scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO if extent.x<600 else ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y=220 if extent.x<600 and panel_state!="placement" else 64 if panel_state!="placement" else 48
+	var idle:=not active_mode() and category==""
+	park.buttons.columns=99 if idle else 2 if extent.x<600 and scale_level<2 else 1 if extent.x<600 else 99
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if extent.x<600 and not idle else ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO if extent.x<600 and not idle else ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal=Control.SIZE_FILL if idle else Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size.x=minf(extent.x*.34,140) if idle else 0.0
+	scroll.custom_minimum_size.y=52 if idle else 220 if extent.x<600 and panel_state!="placement" else 64 if panel_state!="placement" else 48
 	portrait=extent.x<extent.y
 	last_size=extent
 	var unit:=float([1.0,1.15,1.3][scale_level])
@@ -290,7 +299,7 @@ func resize():
 	if is_instance_valid(park.market.panel):park.market.adapt(extent)
 	if is_instance_valid(park.research.panel):park.research.adapt(extent)
 	for b in category_buttons.values():
-		b.custom_minimum_size=Vector2(96,48)*unit
+		b.custom_minimum_size=Vector2(84,44)*unit
 		b.add_theme_font_size_override("font_size",roundi(16*unit))
 	for b in park.buttons.get_children():
 		style_button(b)
@@ -375,6 +384,12 @@ func decorate(b:Button,title:String):
 func style_button(b:Button):
 	var unit:=float([1.0,1.15,1.3][scale_level])
 	var card:bool=not str(b.get_meta("description","")).is_empty()
+	if not active_mode() and category=="":
+		b.custom_minimum_size=Vector2(106,44)*unit
+		b.text=b.get_meta("base_title",b.text)
+		b.add_theme_constant_override("icon_max_width",20)
+		b.add_theme_font_size_override("font_size",roundi(14*unit))
+		return
 	b.custom_minimum_size=Vector2(150 if card else 66,(100 if portrait else 68) if card else 48)*unit
 	if portrait:
 		b.custom_minimum_size.x=minf(b.custom_minimum_size.x,(last_size.x-45)/float(park.buttons.columns))

@@ -21,7 +21,11 @@ class Marine(Animal):
   if self.key=='reef_manta' and n.startswith('wing'):
    sign=-1 if 'R' in n else 1;b.rotation_euler.x=sign*a*.46*sin(p-(.7 if 'tip' in n else 0))
   if self.key=='moon_jelly':
-   if n.startswith('bell'):b.scale=(1+.18*sin(p),1-.10*sin(p),1+.18*sin(p));b.rotation_euler.x=.17*sin(p)
+   if n.startswith('bell'):
+    # The local Y axis points radially outward. Local X differs per bone.
+    # Uniform radial contraction keeps the bell circular around the apex.
+    pulse=(.65 if clip=='drift' else 1.0)*sin(p)
+    b.scale=(1,1-.18*pulse,1)
    if n.startswith('tent'):b.rotation_euler.z=.22*sin(p+int(n[4:])*.45);b.rotation_euler.x=.16*cos(p)
   if self.key=='giant_pacific_octopus' and n.startswith('arm'):
    b.rotation_euler.x=a*.42*sin(p+int(n[3])*.7+(1 if 'end' in n else 0))
@@ -118,17 +122,59 @@ def cephalopod(key):
  jelly=key=='moon_jelly';a=base(key,'9fc5d9' if jelly else 'b76f4e','d4dfed' if jelly else 'd4a078','799ebf' if jelly else '864734')
  a.bone('body',(0,0,.6),(0,0,1.4));a.bone('head',(0,0,1.2),(.3,0,1.4),'body')
  if jelly:
-  rings=[(.08,1.60),(.39,1.57),(.70,1.38),(.98,1.10),(1.10,.85)]
-  center=(0,0,.85)
+  # Shared vertices around each ring prevent the bell splitting as it pulses.
+  # Each sector interpolates adjoining radial bones, including the 11 -> 0 seam.
   for j in range(12):
-   p=j*2*pi/12;q=(j+1)*2*pi/12;n='bell'+str(j);a.bone(n,(0,0,1.20),(.82*cos(p),.82*sin(p),1.03),'body')
-   for k in range(len(rings)-1):
-    r,h=rings[k];r2,h2=rings[k+1]
-    face(a,[(r*cos(p),r*sin(p),h),(r*cos(q),r*sin(q),h),(r2*cos(q),r2*sin(q),h2),(r2*cos(p),r2*sin(p),h2)],[n]*4,'skin')
-   t='tent'+str(j);a.bone(t,(cos(p),sin(p),.87),(.75*cos(p),.75*sin(p),.10),n)
-   a.loft([((cos(p),sin(p),.88),.05,.05,t),((.86*cos(p),.86*sin(p),.47),.035,.04,t),((.73*cos(p),.73*sin(p),.04),.009,.012,t)],'accent',6)
+   p=j*pi/6
+   a.bone('bell'+str(j),(0,0,1.2),(.82*cos(p),.82*sin(p),1.03),'body')
+  def weights(i,influence):
+   sector=(i//4)%12
+   t=(i%4)/4
+   return {'body':1-influence,'bell'+str(sector):influence*(1-t),'bell'+str((sector+1)%12):influence*t}
+  def point(i,r,z):
+   p=i*pi/24
+   return (r*cos(p),r*sin(p),z)
+  rings=[(.16,1.57),(.36,1.54),(.56,1.48),(.74,1.39),(.90,1.27),
+         (1.02,1.13),(1.078,1.01),(1.09,.947),(1.075,.92),(1.046,.95),(.99,1.07),(.8,1.25),(.52,1.36),(.23,1.4)]
+  a.v.append(coord((0,0,1.58)));a.weights.append({'body':1})
+  for k,(r,z) in enumerate(rings):
+   for i in range(48):
+    scallop=.019*cos(i*pi/3) if 6<=k<=9 else 0
+    a.v.append(coord(point(i,r,z+scallop)))
+    a.weights.append(weights(i,min(1,r*r)))
+   for i in range(48):
+    u=1+k*48+i;v=1+k*48+(i+1)%48
+    a.f.append((0,u,v) if k==0 else (u-48,u,v,v-48))
+    a.mi.append(a.colors.index('belly' if k in (7,8) else 'skin'))
+  a.v.append(coord((0,0,1.41)));a.weights.append({'body':1})
+  for i in range(48):
+   a.f.append((len(a.v)-1,1+k*48+(i+1)%48,1+k*48+i));a.mi.append(0)
+  # Fine marginal fringe, plus four folded oral arms under the bell.
+  for j in range(12):
+   p=j*pi/6
+   t='tent'+str(j)
+   a.bone(t,point(j*4,1.07,.94),point(j*4,.96,.6),'bell'+str(j))
+   for i in range(j*4,j*4+4):
+    prev=None
+    for k in range(5):
+     f=k/4;r=1.076-.08*f+.035*sin(i+5*f);z=.96-(.31+.04*cos(i*3))*f
+     pair=[point(i+d,r,z) for d in (-.095,.095)]
+     w=weights(i,1) if k==0 else t
+     if prev:face(a,prev+pair[::-1],[last,last,w,w],'belly')
+     prev=pair;last=w
   for j in range(4):
-   th=j*pi/2;a.pod((.32*cos(th),.32*sin(th),1.33),(.18,.18,.09),'body','belly',12)
+   t='tent'+str(j*3)
+   for k in range(14):
+    f=k/13
+    p=j*pi/2+f*.8
+    r=.15+.22*f
+    z=1.4-1.34*f
+    w={'body':1-f*.48,t:f*.48}
+    row=[((r+d)*cos(p+q),(r+d)*sin(p+q),z) for d,q in [(-.08,.19*cos(k*2)),(0,0),(.14+.045*sin(k*2),.33*sin(k*2))]]
+    if k:
+     for m in range(2):
+      face(a,prior[m:m+2]+row[m:m+2][::-1],[last,last,w,w],'belly' if m else 'accent')
+    prior=row;last=w
  else:
   a.pod((-.35,0,.88),(.68,.50,.65),'body','skin',16);a.pod((.30,0,.65),(.42,.37,.38),'head','skin',14);eyes(a,.45,.32,.87,.09)
   for j in range(8):

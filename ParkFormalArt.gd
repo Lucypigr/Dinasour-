@@ -87,7 +87,9 @@ static func terrain_material(key:String)->ShaderMaterial:
 	mat.shader=preload("res://art/formal_surface.gdshader")
 	mat.set_shader_parameter("surface_tex",texture(key))
 	mat.set_shader_parameter("tint",Color({"grass":"a4cc87","mud":"bba883","jungle":"87986e","desert":"e6cea0","alpine":"c4c8be","snow":"e9f2f7","leaf":"d6b18a","pavers":"e0d6c0","boardwalk":"dcba91","gravel":"d0cab8","concrete":"d4d6c9"}.get(key,"ffffff")))
-	mat.set_shader_parameter("repeat_scale",.36 if key in ["grass","mud","jungle","desert","alpine","snow","leaf"] else .52)
+	var organic:=key in ["grass","mud","jungle","desert","alpine","snow","leaf"]
+	mat.set_shader_parameter("organic",organic)
+	mat.set_shader_parameter("repeat_scale",.36 if organic else .52)
 	return mat
 
 static func thumbnail(key:String)->Texture2D:

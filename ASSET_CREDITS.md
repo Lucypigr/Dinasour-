@@ -191,3 +191,10 @@ Total: 21 unique GLBs, 2,360,980 bytes, 19,791 source triangles and 21 material 
 ## Phase 33 V1.6 public transport
 - Original low-poly Godot procedural models and UI icons in `ParkTransportArt.gd`: locomotive, passenger carriage, safari vehicle, gondola, boat, track/road/cable, stations and dock. Shared primitive meshes/materials; no commercial game assets or new downloaded model packs.
 - `ParkTransportFont.gd`: 13 missing Traditional Chinese glyphs from Noto Sans CJK TC, SIL OFL 1.1 (existing FontLicense.txt).
+
+## 2026-12-26｜V2.0 remaster 開發分支
+
+- 本專案原創 UI 九宮格 `art/formal/ui/journal_{panel,key,active,off}.svg` 及 `art/marsh.gdshader`、`art/ground_blend.gdshaderinc`。直接編寫 SVG 和 Godot shader，無外部圖像、付費工具或新字型。
+- `ParkTitleGrove.gd` 用固定種子組合既有 Kenney Nature Kit CC0，取自 [Kenney Nature Kit](https://kenney.nl/assets/nature-kit)，見 `art/world/LICENSE-nature.txt`。沿用 tree_oak、tree_detailed_dark、plant_bushDetailed、rock_largeB、grass_leafsLarge、flower_yellowA，僅在首頁局部調色與 MultiMesh 分組。
+- 海月水母沿用專案原創 Blender 骨架及動作。以 Blender 4.3.2 執行 `blender -b -t 2 --python-exit-code 1 --python tools/remaster_jelly.py`。修改傘體拓撲、權重、口腕、觸手及收縮，重建 moon_jelly.glb、海洋及爬蟲圖集中的對應索引、統計與 SHA256。來源為本庫 tools/generate_marine_animals.py、generate_species_models.py、generate_bird_animals.py。
+- `ParkRestMotion.gd` 以既有模型骨架在執行時增補頭、耳及尾部動作。原始模型、圖集與相應署名仍依上文逐項授權。交通站體與車輛合批沿用專案原創造型。

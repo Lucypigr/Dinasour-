@@ -169,13 +169,18 @@ func create_animal_visual(parent: Node3D,shade: float,species: String) -> Node3D
 				if mat is StandardMaterial3D and not mat.has_meta("pond_wetland_palette"):
 					mat.albedo_color=mat.albedo_color.srgb_to_linear()
 					mat.set_meta("pond_wetland_palette",true)
-	if species in ["blacktip_reef_shark","scalloped_hammerhead","bottlenose_dolphin","dugong","ringed_seal","green_sea_turtle","blue_tang","lionfish","threadfin_butterflyfish"]:
-		for piece:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-			for n in piece.mesh.get_surface_count():
-				var mat:Material=piece.get_active_material(n)
-				if mat is StandardMaterial3D:
-					mat.vertex_color_use_as_albedo=true
-					mat.vertex_color_is_srgb=true
+	# Some imported rigs store their entire coat in COLOR_0. Bind each colored
+	# surface independently so uncolored parts and the capybara shader stay intact.
+	for piece:MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+		if not piece.mesh is ArrayMesh:
+			continue
+		for n in piece.mesh.get_surface_count():
+			if not (piece.mesh.surface_get_format(n) & Mesh.ARRAY_FORMAT_COLOR):
+				continue
+			var mat := piece.get_active_material(n) as StandardMaterial3D
+			if mat != null and not mat.vertex_color_use_as_albedo:
+				mat.vertex_color_use_as_albedo = true
+				mat.vertex_color_is_srgb = true
 	body.set_meta("exhibit_animal",preload("res://ParkSpecies.gd").EXHIBIT.has(species))
 	model.set_meta("base_y",model.position.y)
 	model.set_meta("original_visual_scale",model.scale)

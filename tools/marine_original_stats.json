@@ -271,10 +271,10 @@
   },
   {
     "species": "moon_jelly",
-    "triangles": 944,
+    "triangles": 1936,
     "materials": 6,
     "bones": 26,
-    "bytes": 934296,
+    "bytes": 854824,
     "gltf_materials": 3,
     "animations": [
       "idle",

@@ -142,6 +142,7 @@ static func install(model: Node3D, player: AnimationPlayer, species: String):
 				lib.add_animation(key,anim)
 				cache[token]={"animation":anim,"source":"native gait variant"}
 			sources[key]="native gait variant"
+	preload("res://ParkRestMotion.gd").install(model,player,species,sources)
 	preload("res://ParkAnimalExpression.gd").install(model,player,species,sources)
 	model.set_meta("motion_sources",sources)
 

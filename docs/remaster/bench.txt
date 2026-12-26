@@ -1,0 +1,40 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+first park frame ms 3419.107
+{"animals":4,"draw_calls":987.0,"fps":6.31101768000048,"frame_p95_ms":273.32,"guests":1,"sim_p95_ms":5.931,"static_bytes":152182768}
+day active=true kind=clear light=1.0
+night active=true kind=clear light=0.28
+rain active=true kind=rain light=0.66
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+first park frame ms 3924.915
+{"animals":4,"draw_calls":556.0,"fps":6.58365627081738,"frame_p95_ms":272.875,"guests":1,"sim_p95_ms":6.027,"static_bytes":151144898}
+day active=true kind=clear light=1.0
+night active=true kind=clear light=0.28
+rain active=true kind=rain light=0.66
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+first park frame ms 3305.799
+{"animals":4,"draw_calls":556.0,"fps":6.14188742657374,"frame_p95_ms":248.054,"guests":1,"sim_p95_ms":6.254,"static_bytes":151144898}
+day active=true kind=clear light=1.0
+night active=true kind=clear light=0.28
+rain active=true kind=rain light=0.66
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+first park frame ms 3363.975
+{"animals":4,"draw_calls":987.0,"fps":5.58662078809528,"frame_p95_ms":295.732,"guests":1,"sim_p95_ms":7.139,"static_bytes":152182768}
+day active=true kind=clear light=1.0
+night active=true kind=clear light=0.28
+rain active=true kind=rain light=0.66

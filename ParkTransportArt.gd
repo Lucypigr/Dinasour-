@@ -1,5 +1,5 @@
 extends RefCounted
-## Original low-poly shared meshes. Forward +Z; wheels and body are separate.
+## Route geometry in park space, vehicle meshes in local space. Forward +Z.
 static var meshes:Dictionary={}
 static var mats:Dictionary={}
 static func mat(hex:String)->StandardMaterial3D:
@@ -20,10 +20,63 @@ static func beam(n:Node3D,a:Vector3,b:Vector3,w:float,color:String):
  if d.length()<.001:return
  var m:=BoxMesh.new();m.size=Vector3(w,w,d.length())
  var x:=mesh(n,"beam"+str([w,snappedf(d.length(),.001)]),m,(a+b)*.5,color)
- x.look_at(b,Vector3.UP if absf(d.normalized().y)<.98 else Vector3.FORWARD)
+ x.basis=Basis.looking_at(d,Vector3.UP if absf(d.normalized().y)<.98 else Vector3.FORWARD)
 static func wheels(n:Node3D,z:float,r:=.24):
  for x in [-.51,.51]:cyl(n,Vector3(x,r,z),r,.15,"2c3334",Vector3(0,0,PI/2));cyl(n,Vector3(x*1.12,r,z),r*.48,.05,"b3a89a",Vector3(0,0,PI/2))
+# Bake rigid components once. Keep moving vehicles independent from their route.
+static var fleet_meshes:Dictionary={}
+static var paint:StandardMaterial3D
+
+static func bake(parts:Node3D)->ArrayMesh:
+ var positions:=PackedVector3Array()
+ var normals:=PackedVector3Array()
+ var colors:=PackedColorArray()
+ var indices:=PackedInt32Array()
+ for child:MeshInstance3D in parts.get_children():
+  var arrays:=child.mesh.surface_get_arrays(0)
+  var offset:=positions.size()
+  var normal_basis:=child.transform.basis.inverse().transposed()
+  var color:Color=child.material_override.albedo_color
+  for v in arrays[Mesh.ARRAY_VERTEX]:positions.append(child.transform*v)
+  for i in arrays[Mesh.ARRAY_VERTEX].size():colors.append(color)
+  for normal in arrays[Mesh.ARRAY_NORMAL]:normals.append((normal_basis*normal).normalized())
+  for i in arrays[Mesh.ARRAY_INDEX]:indices.append(offset+i)
+  child.free()
+ var data:=[]
+ data.resize(Mesh.ARRAY_MAX)
+ data[Mesh.ARRAY_VERTEX]=positions
+ data[Mesh.ARRAY_NORMAL]=normals
+ data[Mesh.ARRAY_COLOR]=colors
+ data[Mesh.ARRAY_INDEX]=indices
+ var result:=ArrayMesh.new()
+ result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+ if paint==null:
+  paint=StandardMaterial3D.new()
+  paint.vertex_color_use_as_albedo=true
+  paint.vertex_color_is_srgb=true
+  paint.roughness=.85
+ result.surface_set_material(0,paint)
+ return result
+
 static func vehicle(n:Node3D,kind:String):
+ if not fleet_meshes.has(kind):
+  var parts:=Node3D.new()
+  assemble_vehicle(parts,kind)
+  fleet_meshes[kind]=bake(parts)
+  parts.free()
+ var vehicle_mesh:=MeshInstance3D.new()
+ vehicle_mesh.mesh=fleet_meshes[kind]
+ n.add_child(vehicle_mesh)
+
+static func route(parent:Node3D,t:Node3D,r:Dictionary):
+ var parts:=Node3D.new()
+ assemble_route(parts,t,r)
+ var track:=MeshInstance3D.new()
+ track.mesh=bake(parts)
+ parts.free()
+ parent.add_child(track)
+
+static func assemble_vehicle(n:Node3D,kind:String):
  match kind:
   "train":
    box(n,Vector3(0,.32,.14),Vector3(.97,.23,1.65),"344145")
@@ -70,7 +123,7 @@ static func vehicle(n:Node3D,kind:String):
     for z in [-.56,.52]:box(n,Vector3(x,.62,z),Vector3(.06,.80,.06),"385c72")
    box(n,Vector3(0,1.10,0),Vector3(1.07,.12,1.32),"e8e0c7")
    cyl(n,Vector3(0,.48,-.85),.17,.26,"344145")
-static func route(n:Node3D,t:Node3D,r:Dictionary):
+static func assemble_route(n:Node3D,t:Node3D,r:Dictionary):
  var kind:String=r.kind
  for i in r.nodes.size():
   var p:Vector3=t.world(r,float(i))
@@ -81,7 +134,15 @@ static func route(n:Node3D,t:Node3D,r:Dictionary):
    if kind=="train":
     for x in [-.34,.34]:beam(n,p+side*x+Vector3.DOWN*.09,q+side*x+Vector3.DOWN*.09,.065,"737b79")
     for k in [0.0,.5]:box(n,p.lerp(q,k)+Vector3.DOWN*.15,Vector3(.96,.09,.16),"8f785b",Vector3(0,atan2(d.x,d.z),0))
-   elif kind=="safari":beam(n,p+Vector3.DOWN*.12,q+Vector3.DOWN*.12,1.12,"a18f6c")
+   elif kind=="safari":
+    # Road surface follows the tire contact height, including on graded terrain.
+    var road:=BoxMesh.new()
+    road.size=Vector3(1.28,.12,p.distance_to(q)+.02)
+    var strip:=mesh(n,"road"+str(road.size),road,(p+q)*.5+Vector3.DOWN*.06,"a18f6c")
+    strip.basis=Basis.looking_at(q-p)
+    for side_offset in [-.43,.43]:
+     var shift:Vector3=side*side_offset+Vector3.DOWN*.018
+     beam(n,p+shift,q+shift,.045,"78664a")
    elif kind=="cable":beam(n,p+Vector3.UP*1.42,q+Vector3.UP*1.42,.035,"526568")
    else:
     if i%2==0:
@@ -108,7 +169,13 @@ static func route(n:Node3D,t:Node3D,r:Dictionary):
    var station:=a.lerp(plat,.43)
    for x in [-.47,.47]:
     for z in [-.45,.45]:box(n,station+Vector3(x,.69,z),Vector3(.09,1.38,.09),"806c51")
-   box(n,station+Vector3.UP*1.42,Vector3(1.17,.14,1.15),t.TYPES[kind].color)
+   # Cantilevered eaves and a ventilated timber soffit.
+   box(n,station+Vector3.UP*1.41,Vector3(1.58,.08,1.48),"243f3e")
+   for j in range(-5,6):
+    box(n,station+Vector3(j*.135,1.35,0),Vector3(.084,.05,1.32),"bd9667")
+   box(n,station+Vector3.UP*1.49,Vector3(1.60,.085,1.50),t.TYPES[kind].color)
+   for j in range(-3,4):
+    box(n,station+Vector3(j*.2,1.54,0),Vector3(.018,.025,1.47),"2c4545")
    box(n,station+Vector3.UP*1.03+Vector3(0,0,.46),Vector3(.70,.19,.07),"f0dfa8")
 
 static func icon(kind:String)->Texture2D:

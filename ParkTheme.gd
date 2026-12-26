@@ -1,9 +1,8 @@
 extends RefCounted
-## Kenney Adventure + UI Pack nine-slice skins. Color grading retains original
-## pixels, borders, and pressed states instead of replacing them with flat shapes.
+## Original journal controls with existing Kenney pictograms.
 const BASE="res://art/formal/ui/"
 static func tex(key:String)->Texture2D:
-	return load(BASE+key+".png")
+	return load(BASE+key+(".svg" if key.begins_with("journal_") else ".png"))
 
 static func skin(key:String,margin:float=8.0,tint:=Color.WHITE,padding:=Vector2(10,5))->StyleBoxTexture:
 	var s:=StyleBoxTexture.new()
@@ -25,16 +24,16 @@ static func style(bg:String,edge:String,radius:int=8)->StyleBoxFlat:
 	return s
 
 static func apply(theme:Theme):
-	var panel:=skin("panel_brown_dark_corners_a",12,Color.WHITE,Vector2(12,7))
+	var panel:=skin("journal_panel",11,Color.WHITE,Vector2(9,5))
 	var plain:=skin("panel_brown_dark",8,Color.WHITE,Vector2(10,6))
 	for key in ["PanelContainer","Panel","PopupPanel","PopupMenu","TabContainer"]:
 		theme.set_stylebox("panel",key,panel)
 	for key in ["Button","OptionButton","CheckButton","CheckBox","LinkButton","MenuButton"]:
-		theme.set_stylebox("normal",key,skin("button_rectangle_depth_border",9,Color.WHITE))
-		theme.set_stylebox("hover",key,skin("button_rectangle_depth_border",9,Color("dce9c6")))
-		theme.set_stylebox("pressed",key,skin("button_rectangle_border",9,Color("f7edab")))
-		theme.set_stylebox("hover_pressed",key,skin("button_rectangle_border",9,Color("f7edab")))
-		theme.set_stylebox("disabled",key,skin("button_rectangle_depth_line",9,Color("a9b0a0")))
+		theme.set_stylebox("normal",key,skin("journal_key",11,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("hover",key,skin("journal_key",11,Color(1.25,1.25,1.2),Vector2(7,4)))
+		theme.set_stylebox("pressed",key,skin("journal_active",11,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("hover_pressed",key,skin("journal_active",11,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("disabled",key,skin("journal_off",11,Color.WHITE,Vector2(7,4)))
 		var focus:=style("ffffff00","f2d38e",8)
 		focus.set_border_width_all(2)
 		theme.set_stylebox("focus",key,focus)
@@ -50,7 +49,7 @@ static func apply(theme:Theme):
 		theme.set_icon("off",key,tex("checkbox_beige_empty"))
 	theme.set_color("font_color","Label",Color("fff4df"))
 	theme.set_color("font_color","RichTextLabel",Color("fff4df"))
-	theme.set_stylebox("normal","LineEdit",skin("panel_brown_dark",8,Color("c2d0bb")))
+	theme.set_stylebox("normal","LineEdit",skin("journal_off",11))
 	theme.set_stylebox("focus","LineEdit",style("ffffff00","d8c584",5))
 	theme.set_color("font_color","LineEdit",Color("fff4df"))
 	theme.set_stylebox("background","ProgressBar",skin("progress_white_border",5,Color("526457"),Vector2.ZERO))
@@ -67,11 +66,11 @@ static func apply(theme:Theme):
 		theme.set_icon("grabber",k,tex("slide_hangle"))
 		theme.set_icon("grabber_highlight",k,tex("slide_hangle"))
 	for k in ["TabContainer","TabBar"]:
-		theme.set_stylebox("tab_selected",k,skin("button_rectangle_border",9,Color("f7edab")))
-		theme.set_stylebox("tab_unselected",k,skin("button_rectangle_depth_line",9,Color("bdc9b4")))
-		theme.set_stylebox("tab_hovered",k,skin("button_rectangle_depth_border",9,Color("dce9c6")))
+		theme.set_stylebox("tab_selected",k,skin("journal_active",11,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("tab_unselected",k,skin("journal_off",11,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("tab_hovered",k,skin("journal_key",11,Color.WHITE,Vector2(7,4)))
 		theme.set_color("font_selected_color",k,Color("fff4cf"))
-	theme.set_stylebox("hover","PopupMenu",skin("button_rectangle_border",8,Color("e8f4cf")))
+	theme.set_stylebox("hover","PopupMenu",skin("journal_active",11,Color.WHITE,Vector2(7,4)))
 	theme.set_icon("checked","PopupMenu",tex("icon_checkmark"))
 	theme.set_icon("unchecked","PopupMenu",tex("icon_cross"))
 	for k in ["HBoxContainer","VBoxContainer","GridContainer"]:
@@ -102,34 +101,6 @@ static func create_theme()->Theme:
 	font.fallbacks=[transit_font,extra_font,wetland_font,bird_font,marine_font,title_font,lesson_font,climate_font,build_font]
 	theme.default_font = font
 	theme.default_font_size = 16
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color("142a25ed")
-	panel.border_color=Color("52756b")
-	panel.set_border_width_all(1)
-	panel.shadow_color=Color(0,0,0,.22)
-	panel.shadow_size=3
-	panel.set_corner_radius_all(8)
-	panel.content_margin_left = 8
-	panel.content_margin_right = 8
-	panel.content_margin_top = 4
-	panel.content_margin_bottom = 4
-	theme.set_stylebox("panel","PanelContainer",panel)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color("31584e")
-	normal.border_color=Color("62877a")
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(5)
-	for state in ["normal","hover","pressed"]:
-		var style := normal.duplicate() as StyleBoxFlat
-		if state != "normal":
-			style.bg_color = Color("577d68")
-		theme.set_stylebox(state,"Button",style)
-	var disabled:=normal.duplicate() as StyleBoxFlat
-	disabled.bg_color=Color("203a33")
-	disabled.border_color=Color("354f46")
-	theme.set_stylebox("disabled","Button",disabled)
-	theme.set_color("font_color","Button",Color("ecf4e9"))
-	theme.set_color("font_disabled_color","Button",Color("8da29b"))
 	apply(theme)
 
 	return theme

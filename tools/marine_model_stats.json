@@ -605,11 +605,11 @@
   },
   {
     "species": "moon_jelly",
-    "triangles": 944,
+    "triangles": 1936,
     "materials": 3,
     "bones": 26,
-    "bytes": 934296,
-    "sha256": "7aacee95e507fddaef3c0cf91e4ff532833024bf2e2d50865d29264b0b78b77c",
+    "bytes": 854824,
+    "sha256": "8e8b3f29483e215b86f077d58e5cfe979976f6325550ff7aa326f2eff1f86e64",
     "animations": [
       "idle",
       "walk",
@@ -632,19 +632,19 @@
     "source": "Pond Journal original Blender",
     "url": null,
     "mesh_local_bounds_min": [
-      -1.100000023841858,
-      0.036527324467897415,
-      -1.100000023841858
+      -1.090000033378601,
+      0.05999999865889549,
+      -1.090000033378601
     ],
     "mesh_local_bounds_max": [
-      1.100000023841858,
-      1.600000023841858,
-      1.100000023841858
+      1.090000033378601,
+      1.5800000429153442,
+      1.0977036952972412
     ],
     "mesh_local_dimensions": [
-      2.2,
-      1.563473,
-      2.2
+      2.18,
+      1.52,
+      2.187704
     ]
   },
   {

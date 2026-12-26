@@ -29,8 +29,9 @@ func _ready():
  migration_errors=SLOTS.migrate()
  diorama=preload("res://Habitat.gd").new()
  add_child(diorama)
+ diorama.add_child(preload("res://ParkTitleGrove.gd").new())
  diorama.camera.size=13.0
- diorama.camera.position=Vector3(8,11,14)
+ diorama.camera.position=Vector3(4,6,14)
  diorama.camera.look_at(Vector3(0,0,0))
  for player in diorama.players:player.play("idle")
  var layer:=CanvasLayer.new()
@@ -38,16 +39,16 @@ func _ready():
  root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  root.theme=preload("res://ParkTheme.gd").create_theme()
  var dim:=ColorRect.new()
- dim.color=Color(0.04,0.12,0.09,.20)
+ dim.color=Color(0.04,0.12,0.09,.035)
  root.add_child(dim);dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);dim.mouse_filter=Control.MOUSE_FILTER_IGNORE
  var card:=StyleBoxFlat.new()
- card.bg_color=Color("102d26f5");card.border_color=Color("a6b99b");card.set_border_width_all(1);card.set_corner_radius_all(16)
+ card.bg_color=Color("0d2b2cf9");card.border_color=Color("54796f");card.set_border_width_all(1);card.set_corner_radius_all(16)
  card.set_content_margin_all(14);card.shadow_color=Color(0,0,0,.24);card.shadow_size=8
  panel.add_theme_stylebox_override("panel",card)
  root.add_child(panel);panel.add_child(body)
- body.add_theme_constant_override("separation",8)
- var brand:=Label.new();brand.text="POND JOURNAL  /  "+VERSION;brand.add_theme_color_override("font_color",Color("b9d0ad"));brand.add_theme_font_size_override("font_size",13);body.add_child(brand)
- header.add_theme_font_size_override("font_size",30);header.add_theme_color_override("font_color",Color("f6e2af"));body.add_child(header)
+ body.add_theme_constant_override("separation",4)
+ var brand:=Label.new();brand.text="POND  JOURNAL    /    "+VERSION;brand.add_theme_color_override("font_color",Color("91d4be"));brand.add_theme_font_size_override("font_size",13);body.add_child(brand)
+ header.add_theme_font_size_override("font_size",30);header.add_theme_color_override("font_color",Color("fff6da"));body.add_child(header)
  body.add_child(scroll);scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;scroll.scroll_deadzone=12;scroll.add_child(content);content.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  content.add_theme_constant_override("separation",6)
  status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;status.add_theme_color_override("font_color",Color("f1c585"));status.add_theme_font_size_override("font_size",13);body.add_child(status)
@@ -73,21 +74,22 @@ func adapt():
  var top:=maxf(8.0,safe.y+8.0)
  var right:=maxf(8.0,safe.z+8.0)
  var bottom:=maxf(8.0,safe.w+8.0)
- var width:=minf(430.0,extent.x*.53) if wide else extent.x-left-right
- var height:=extent.y-top-bottom if wide else minf(extent.y-top-bottom, maxf(350.0,extent.y*.63))
+ var width:=minf(406.0,extent.x*.46) if wide else extent.x-left-right
+ var height:=extent.y-top-bottom if wide else minf(extent.y-top-bottom, maxf(350.0,extent.y*.57))
  panel.position=Vector2(left,top if wide else extent.y-bottom-height)
  panel.size=Vector2(width,height)
- if is_instance_valid(home_grid):home_grid.columns=2 if wide else 1
+ if is_instance_valid(home_grid):home_grid.columns=2 if width>=315 else 1
  if is_instance_valid(diorama):
-  diorama.camera.position=Vector3(8,11,14)
-  diorama.camera.size=13.0 if wide else 15.5
+  diorama.camera.position=Vector3(3.8,7,14)
+  diorama.camera.size=7.0 if wide else 14.0
   diorama.camera.look_at(Vector3.ZERO)
   # Leave the actual pond and residents in the uncovered part of the title screen.
-  if wide:diorama.camera.position-=diorama.camera.global_transform.basis.x*5.0
-  else:diorama.camera.position-=diorama.camera.global_transform.basis.y*4.6
+  if wide:diorama.camera.position-=diorama.camera.global_transform.basis.x*(diorama.camera.size*width/extent.y*.5-.45)
+  else:diorama.camera.position-=diorama.camera.global_transform.basis.y*3.95
 
 func clear(title:String):
  home_grid=null
+ header.tooltip_text=""
  header.text=title
  for node in content.get_children():content.remove_child(node);node.queue_free()
  scroll.scroll_vertical=0
@@ -103,18 +105,18 @@ func button(text:String,action:Callable,parent:Control=null,primary:=false)->But
  if parent==null:parent=content
  var b:=Button.new();b.text=text;b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS;b.custom_minimum_size.y=45;b.size_flags_horizontal=Control.SIZE_EXPAND_FILL;parent.add_child(b);b.pressed.connect(action)
  if primary:
-  var style:=StyleBoxFlat.new();style.bg_color=Color("d8c78a");style.set_corner_radius_all(8)
+  var style:=StyleBoxFlat.new();style.bg_color=Color("f3cd85");style.set_corner_radius_all(8)
   b.add_theme_stylebox_override("normal",style);b.add_theme_color_override("font_color",Color("19392c"));b.add_theme_color_override("font_hover_color",Color.WHITE)
  return b
 
 func home():
  page="home";clear("池畔手記")
- label("經營你的動物園，照顧 115 種生物。")
+ header.tooltip_text="經營你的動物園，照顧 115 種生物。"
  var rows:=SLOTS.list_slots()
  button("繼續經營  ›",show_slots,content,true)
  home_grid=GridContainer.new();home_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  var extent:=get_viewport().get_visible_rect().size
- home_grid.columns=2 if extent.x>=extent.y and extent.x>=650 else 1
+ home_grid.columns=2 if panel.size.x>=315 else 1
  content.add_child(home_grid)
  button("新建動物園",create_page.bind("career"),home_grid)
  button("沙盒模式",create_page.bind("sandbox"),home_grid)
@@ -122,7 +124,7 @@ func home():
  button("園長生涯",career_page,home_grid)
  button("動物百科",encyclopedia,home_grid)
  button("遊戲設定",settings,home_grid)
- button("製作及素材授權名單",credits,home_grid)
+ button("製作及素材授權名單",credits)
  if not migration_errors.is_empty():status.text="部分舊存檔無法遷移，原檔仍保留。"
  elif rows.is_empty():status.text="建立第一座動物園，開始 17 步新手教學。"
 
