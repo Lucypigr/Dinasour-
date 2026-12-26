@@ -91,7 +91,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.6.2"
+const GAME_VERSION="1.6.3"
 var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
@@ -1708,7 +1708,7 @@ func refresh():
 	if is_instance_valid(guide) and is_instance_valid(guide.help_button):
 		guide.observe()
 		detail=guide.live_text(detail)
-	if climate.enabled:detail=climate.summary()+"｜"+detail
+	if climate.enabled and not (guide.step>=0 and guide.assistant_row.visible and guide.main_relevant()):detail=climate.summary()+"｜"+detail
 	if challenge.is_story():
 		detail="生涯｜"+challenge.CAREER.STORIES[challenge.id].name+"｜"+challenge.CAREER.MEDALS[challenge.medal]+"｜"+challenge.career.hud()+"｜"+detail
 	elif not challenge.id.is_empty():
@@ -2615,6 +2615,7 @@ func _notification(what):
 		set_speed(clock.speed)
 
 func tap(p: Vector2):
+	if is_instance_valid(guide):p=guide.marker_tap(p)
 	if is_instance_valid(transport) and transport.active:
 		transport.tap(camera_control.project_ground(p));return
 	if is_instance_valid(advanced_build) and advanced_build.active:

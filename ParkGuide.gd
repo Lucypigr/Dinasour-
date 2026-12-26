@@ -30,7 +30,7 @@ var assistant_row:HBoxContainer
 var assistant_section:Label
 var assistant_progress:ProgressBar
 var assistant_detail:Button
-var assistant_icon:TextureRect
+var mentor:RefCounted
 var last_instruction:=""
 
 var help_button: Button
@@ -92,7 +92,7 @@ func build_ui(header: HBoxContainer):
 	assistant_row=HBoxContainer.new()
 	assistant_section=Label.new()
 	assistant_progress=ProgressBar.new()
-	assistant_icon=TextureRect.new()
+	mentor=preload("res://ParkMentor.gd").new(self)
 	help_panel=PanelContainer.new()
 	lesson_title=Label.new()
 	lesson_text=Label.new()
@@ -100,24 +100,17 @@ func build_ui(header: HBoxContainer):
 	var hud:Node=park.banner.get_parent()
 	hud.add_child(assistant_row)
 	hud.move_child(assistant_row,park.banner.get_index())
-	assistant_icon.texture=park.ux.icon("staff")
-	assistant_icon.custom_minimum_size=Vector2(20,20)
-	assistant_icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	assistant_icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	assistant_row.add_child(assistant_icon)
 	assistant_section.add_theme_font_size_override("font_size",13)
 	assistant_section.add_theme_color_override("font_color",Color("edda9d"))
 	assistant_section.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	assistant_section.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	assistant_row.add_child(assistant_section)
 	assistant_progress.max_value=TUTORIAL.ORDER.size()
 	assistant_progress.show_percentage=false
 	assistant_progress.custom_minimum_size=Vector2(58,9)
 	assistant_progress.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-	assistant_row.add_child(assistant_progress)
 	assistant_detail=make_button(assistant_row,"詳情",open_assistant_detail,48)
 	assistant_detail.add_theme_font_size_override("font_size",13)
-	assistant_detail.custom_minimum_size.y=30
+	mentor.build()
 	assistant_row.hide()
 	park.ui.add_child(course_modal_note)
 	course_modal_note.hide()
@@ -136,30 +129,44 @@ func build_ui(header: HBoxContainer):
 	var col:=VBoxContainer.new()
 	col.custom_minimum_size=Vector2(0,0)
 	help_panel.add_child(col)
-	lesson_title.add_theme_font_size_override("font_size",20)
-	lesson_title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(lesson_title)
+	var speech_row:=HBoxContainer.new()
+	col.add_child(speech_row)
+	speech_row.add_child(mentor.portrait)
+	var message:=VBoxContainer.new()
+	message.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	message.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	speech_row.add_child(message)
+	lesson_title.add_theme_font_size_override("font_size",17)
+	lesson_title.add_theme_color_override("font_color",Color("ffda94"))
+	lesson_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	message.add_child(lesson_title)
 	lesson_text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	lesson_text.custom_minimum_size=Vector2(0,55)
+	lesson_text.custom_minimum_size=Vector2(0,54)
 	lesson_text.add_theme_font_size_override("font_size",16)
-	col.add_child(lesson_text)
+	message.add_child(lesson_text)
 	var row:=HBoxContainer.new()
 	row.alignment=BoxContainer.ALIGNMENT_CENTER
 	park.ux.row_scroll(col,row)
-	previous_button=make_button(row,"上一步",manual_step.bind(-1))
+	previous_button=make_button(row,"上一課",manual_step.bind(-1))
 	next_button=make_button(row,"下一步",manual_step.bind(1))
-	practice_button=make_button(row,"開始操作",practice,96)
+	practice_button=make_button(row,"開始操作",practice,92)
+	row.move_child(practice_button,0)
+	practice_button.add_theme_stylebox_override("normal",preload("res://ParkTheme.gd").surface("f4d08a","ffdf9c",10))
+	practice_button.add_theme_color_override("font_color",Color("18382d"))
+	practice_button.add_theme_font_size_override("font_size",16)
+	var skip:=make_button(row,"跳過",dismiss,60)
+	row.move_child(skip,1)
 	make_button(row,"暫停教學",pause_tutorial,96)
-	make_button(row,"略過教學",dismiss,96)
 	var bottom:=HBoxContainer.new()
 	park.ux.row_scroll(col,bottom)
-	make_button(bottom,"園長學院",open_academy,96)
-	make_button(bottom,"重新開始",restart,96)
+	make_button(bottom,"園長學院",open_academy,84)
+	make_button(bottom,"重播教學",restart,84)
 	catalog_button=make_button(bottom,"赤狐百科",catalog_from_help,96)
-	context_button=make_button(bottom,"情境提示 開",toggle_context,110)
+	context_button=make_button(bottom,"情境提示 開",toggle_context,102)
 	replan_button=make_button(bottom,"換建地",replan,80)
 	context_review=make_button(bottom,"情境回顧",review_context,96)
-	make_button(bottom,"返回",close_help,64)
+	make_button(bottom,"返回",close_help,54)
+	for b in bottom.get_children():b.add_theme_font_size_override("font_size",15)
 	help_panel.hide()
 	# Noninteractive outline above the HUD; never steals mouse/touch events.
 	park.ui.add_child(outline)
@@ -167,6 +174,8 @@ func build_ui(header: HBoxContainer):
 	outline.z_index=10
 	var border:=StyleBoxFlat.new()
 	border.bg_color=Color(1,.78,.2,.08)
+	border.shadow_color=Color("ffda8166")
+	border.shadow_size=5
 	border.border_color=Color("ffe07a")
 	border.set_border_width_all(3)
 	border.set_corner_radius_all(6)
@@ -365,22 +374,24 @@ func open_help():
 func update_lesson():
 	var completed:bool=tutorial.status=="completed"
 	var n:int=tutorial.ordinal(review_step)
-	lesson_title.text="恭喜成為動物園園長" if completed and review_step==TUTORIAL.ORDER.back() else "第%d章｜%s  %d/%d"%[tutorial.chapter_index(review_step)+1,tutorial.chapter(review_step),n+1,TUTORIAL.ORDER.size()]
-	if completed and review_step==TUTORIAL.ORDER.back():
-		lesson_text.text="新棲地：赤狐｜福利 %d%%｜已完成照護及遊客觀賞。自由經營開始！"%roundi(park.welfare.overall(park.welfare_scores(tutorial.uid_index()))) if tutorial.target_valid() else "已完成教學，可自由經營及回顧。"
+	var final_lesson:bool=completed and review_step==TUTORIAL.ORDER.back()
+	mentor.portrait.react("joy" if final_lesson or n==0 else "calm")
+	lesson_title.text="林伯 · 畢業啦！" if final_lesson else "林伯 · 第%d章  %d/17"%[tutorial.chapter_index(review_step)+1,n+1]
+	if final_lesson:
+		lesson_text.text="赤狐安家，遊客也看見牠了。園長，換你帶路啦！"
+	elif n==0:
+		lesson_text.text="我是林伯，陪你從水豚的第一餐開始。先滑動畫面找找牠吧！"
+		if tutorial.subsidy:lesson_text.text+="\n開園補助 600 元，限領一次。"
+		elif tutorial.status=="not_started":lesson_text.text+="\n保留原園區，不重發補助。"
 	else:
-		lesson_text.text=TUTORIAL.TITLES[review_step]+"｜"+TUTORIAL.LESSONS[review_step]+"
-"+TUTORIAL.WHY[review_step]
-		if tutorial.status=="active" and review_step==tutorial.step:lesson_text.text+="
-"+tutorial.micro_progress(review_step)
-	if tutorial.status=="not_started":lesson_text.text+="
-舊園區不重置，不另發補助。"
-	elif tutorial.subsidy and review_step==0:lesson_text.text+="
-一次教學補助 600。"
+		lesson_text.text=mentor.WHY[review_step]+"\n"+TUTORIAL.LESSONS[review_step]
+		if tutorial.status=="active" and review_step==step:lesson_text.text+="\n"+tutorial.micro_progress(step)
+	previous_button.visible=n>0
+	next_button.visible=n<(TUTORIAL.ORDER.size()-1 if completed else tutorial.ordinal(tutorial.step))
 	previous_button.disabled=n==0
 	next_button.disabled=n>=(TUTORIAL.ORDER.size()-1 if completed else tutorial.ordinal(tutorial.step))
 	next_button.text="回顧下一步"
-	practice_button.text="繼續操作" if tutorial.status in ["active","paused","skipped"] else "開始操作" if not completed else "返回園區"
+	practice_button.text="一起去" if n==0 and not completed else "繼續操作" if tutorial.status in ["active","paused","skipped"] else "開始操作" if not completed else "返回園區"
 	catalog_button.visible=review_step==4
 	replan_button.visible=not completed and tutorial.status!="not_started" and tutorial.target_uid<0 and tutorial.ordinal(tutorial.step)>=tutorial.ordinal(5)
 	context_review.visible=not tutorial.contexts.is_empty()
@@ -471,6 +482,7 @@ func observe():
 	if tutorial==null:return
 	var previous:int=tutorial.step
 	if modal.is_empty() and tutorial.evaluate():
+		mentor.finished(previous)
 		feedback_until=Time.get_ticks_msec()+2400
 		var previous_chapter:int=tutorial.chapter_index(previous)
 		if tutorial.status=="completed" or tutorial.chapter_index(tutorial.step)!=previous_chapter:
@@ -493,7 +505,9 @@ func show_success():
 	update_lesson()
 
 func context_check():
-	if is_instance_valid(academy):academy.observe()
+	if is_instance_valid(academy):
+		academy.observe()
+		mentor.check_needs()
 
 func context(key:String,message:String):
 	# Existing integrations retain their stored text, including older save keys.
@@ -514,6 +528,7 @@ func hint()->String:
 	if tutorial==null:return ""
 	var course:String=academy.primary() if is_instance_valid(academy) else ""
 	if not course.is_empty():
+		if course=="vet" and park.crisis.closed() and park.crisis.escape.get("repaired",false):return "門修好了。危機 → 捕捉，把動物帶回家。"
 		if course=="vet" and park.crisis.closed():return "緊急閉園：先修復破損大門，再捕捉逃脫動物。"
 		if course=="vet" and not park.crisis.sick.is_empty():return "患病 %d 隻：進入危機，選取病患並診療。"%park.crisis.sick.size()
 		return academy.COURSES[course][4]
@@ -533,13 +548,13 @@ func hint()->String:
 # while the player freely explores outside the current lesson.
 func main_relevant()->bool:
 	if park.crisis.active or park.research.active:return false
-	if park.habitat_art.active:return step==10
-	if park.market.active:return step==11
+	if park.habitat_art.active:return step in [10,4]
+	if park.market.active:return step in [11,12]
 	if park.guest_mode:return step==14
-	if park.staff_mode:return step in [12,14]
+	if park.staff_mode:return step in [12,13,14]
 	if park.account:return step==16
-	if not park.build_mode.is_empty():return step in [5,6,7]
-	if park.habitat_mode:return step in [8,9]
+	if not park.build_mode.is_empty():return step in [5,6,7,8]
+	if park.habitat_mode:return step in [8,9,10]
 	return true
 
 func live_text(detail:String)->String:
@@ -549,26 +564,21 @@ func live_text(detail:String)->String:
 	if not is_instance_valid(assistant_detail):return detail
 	assistant_row.visible=assist and modal.is_empty()
 	assistant_progress.visible=main
+	if modal.is_empty():
+		var instruction_text:String=mentor.present(course)
+		if main:assistant_progress.value=tutorial.ordinal(step)
+		if not instruction_text.is_empty():
+			if mentor.alert!="":return detail
+			return instruction_text
 	if main:
-		var chapter:int=tutorial.chapter_index(step)+1
-		var header:String="園長助理 %d/5｜%s %d/17"%[chapter,tutorial.chapter(step),tutorial.ordinal(step)+1]
-		if Time.get_ticks_msec()<feedback_until:header="✓ "+chapter_feedback+"｜"+str(tutorial.ordinal(step)+1)+"/17"
-		assistant_section.text=header
-		assistant_progress.value=tutorial.ordinal(step)
 		if not main_relevant():
 			assistant_section.text="下一步："+TUTORIAL.TITLES[step]
-			return detail
-		var text:String=hint()
-		# Preserve concrete build failure reasons without duplicating long simulation summaries.
-		var progress:String=tutorial.micro_progress(step)
-		var explanation:String=recovery(detail)
-		if not explanation.is_empty():progress=explanation
-		return text+"
-"+progress
+			mentor.speech.text="先忙你的，等會兒再一起做。"
+		return detail
 	if not course.is_empty():
-		assistant_section.text="園長助理｜"+academy.COURSES[course][1]
+		assistant_section.text="林伯 · "+academy.COURSES[course][1]
 		var urgent:bool=course=="vet" and (park.crisis.closed() or not park.crisis.sick.is_empty())
-		if urgent:assistant_section.text="園長助理｜緊急營運"
+		if urgent:assistant_section.text="林伯 · 緊急營運"
 		return hint()+"
 "+(park.crisis.details().split("
 ")[0] if urgent else academy.COURSES[course][5])
@@ -580,15 +590,16 @@ func live_text(detail:String)->String:
 
 func recovery(detail:String)->String:
 	if step in [5,6,7] and (park.build_end_selected or park.build_mode=="gate") and not park.build_plan.get("valid",false) and not park.build_plan.is_empty():
+		if step==6 and park.build_plan.get("items",[]).is_empty():return "這一段沒接起來。先點 1，再點 2。"
 		return "位置不合：保護區／地形／重疊；取消後依亮點重選。"
 	if step==8 and park.facility_mode and tutorial.in_home(park.habitat_target):
 		var k:String="food" if tutorial.facility("food")==null else "water" if tutorial.facility("water")==null else "rest"
-		if not park.facility_valid(k):
+		if not park.facility_valid(k) and not park.welfare.facilities.has(park.habitat_target):
 			return "空格或資金不足：選另一亮起空格，檢查剩餘現金。"
 	if step==10 and not park.habitat_art.pending.is_empty():
-		if not park.habitat_art.free_cell(park.habitat_art.target):return "位置衝突：選亮起空格或取消重選。"
+		if tutorial.in_home(park.habitat_art.target) and not park.habitat_art.free_cell(park.habitat_art.target):return "位置衝突：選亮起空格或取消重選。"
 		if park.cash<park.habitat_art.ITEMS[park.habitat_art.pending][1]:return "資金不足，等待收入後再確認。"
-	if step==11 and park.market.active and not park.market.status.is_empty():return park.market.status
+	if step==11 and park.market.active and not park.market.picking and not park.market.status.is_empty():return park.market.status
 	if step>=13 and step<=16 and tutorial.target_valid() and not tutorial.healthy():return tutorial.remaining_stable()
 	return ""
 
@@ -685,6 +696,10 @@ func locate():
 func fit_guidance_points():
 	if step<5 or not tutorial.planned or not modal.is_empty() or park.watching:return
 	var points:Array=expected_points()
+	# Fit all four sides, so the next pair stays reachable after confirming an edge.
+	if step in [6,7,8,9,10,11,12]:
+		for corner:Vector2i in tutorial.corners_at(tutorial.origin).slice(0,4):
+			points.append(park.construction.vertex_world(corner))
 	if points.is_empty():points=[park.construction.cell_world(tutorial.origin+Vector2i.ONE)]
 	var center:=Vector3.ZERO
 	for pt:Vector3 in points:center+=pt
@@ -692,8 +707,8 @@ func fit_guidance_points():
 	var extent:Vector2=park.get_viewport().get_visible_rect().size
 	var top:Control=park.ui.get_child(0)
 	var bottom:Control=park.ux.bottom
-	var min_y:float=top.get_global_rect().end.y+12
-	var max_y:float=bottom.get_global_rect().position.y-12
+	var min_y:float=top.get_global_rect().end.y+25
+	var max_y:float=bottom.get_global_rect().position.y-23
 	if max_y<=min_y:return
 	var camera_control:RefCounted=park.camera_control
 	camera_control.center=center
@@ -706,7 +721,7 @@ func fit_guidance_points():
 			var screen:Vector2=park.camera.unproject_position(pt+Vector3.UP*.3)
 			lo=lo.min(screen);hi=hi.max(screen)
 		var span:=hi-lo
-		var factor:=maxf(1.0,maxf(span.x/maxf(1.0,extent.x-36),span.y/maxf(1.0,max_y-min_y)))
+		var factor:=maxf(1.0,maxf(span.x/maxf(1.0,extent.x-92),span.y/maxf(1.0,max_y-min_y)))
 		if factor<=1.01:
 			camera_control.pan(Vector2(extent.x*.5,(min_y+max_y)*.5)-(lo+hi)*.5)
 			break
@@ -829,9 +844,26 @@ func find_button(node:Node,caption:String)->Button:
 		if found!=null:return found
 	return null
 
+# A tap on a floating flag targets its base on the ground.
+func marker_tap(pos:Vector2)->Vector2:
+	if step<5 or step>12 or not is_instance_valid(world_markers) or not world_markers.visible:return pos
+	if step<=7 and park.build_mode!=["path","fence","gate"][step-5]:return pos
+	if step in [8,9] and not park.habitat_mode:return pos
+	if step==10 and not park.habitat_art.active:return pos
+	if step==11 and not park.market.picking:return pos
+	if step==12 and not park.staff_mode:return pos
+	var best:=20.
+	var ground:=pos
+	for flag in world_markers.get_children():
+		var dist:float=park.camera.unproject_position(flag.position).distance_to(pos)
+		if dist<best:
+			ground=park.camera.unproject_position(flag.position-Vector3.UP*.3)
+			best=dist
+	return ground
+
 func update_guidance():
 	var course:String=academy.primary() if is_instance_valid(academy) else ""
-	var active:bool=step>=0 and modal.is_empty() and course.is_empty() and main_relevant()
+	var active:bool=step>=0 and modal.is_empty() and course.is_empty() and mentor.alert.is_empty() and main_relevant()
 	var modal_target:bool=course.is_empty() and (step==4 and modal in ["help","gallery"] or step==16 and modal=="management")
 	var course_target:bool=not course.is_empty() and modal not in ["academy","help"]
 	update_modal_course(course)
@@ -853,7 +885,9 @@ func update_guidance():
 			mark.font=park.ui.theme.default_font
 			mark.font_size=64
 			mark.pixel_size=.012
-			mark.modulate=Color("ffe07a")
+			mark.modulate=Color("ffdf81")
+			mark.outline_size=14
+			mark.outline_modulate=Color("184237")
 			mark.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			mark.no_depth_test=true
 			world_markers.add_child(mark)
@@ -862,15 +896,21 @@ func update_guidance():
 	if (active or (course_target and modal.is_empty())) and not caption.is_empty():park.ux.reveal(caption)
 	var scope:Node=park.ui if modal.is_empty() else modal_panel()
 	var b:Button=find_button(scope,caption) if scope!=null and not caption.is_empty() else null
+	if active and mentor.route.visible and mentor.route.text!="定位" and caption!="近側食槽":
+		b=mentor.route
 	if b==null and scope==park.ui and not caption.is_empty():
 		# Point at the tool entrance without opening a drawer over an unrelated task.
 		if caption=="3x":b=park.ux.pace_key
+		elif caption in ["旋轉","全園"]:
+			for tool in park.ux.tools_row.get_children():
+				if tool is Button and tool.tooltip_text==caption:b=tool
 		elif caption=="自由建造" and park.ux.cat_scroll.is_visible_in_tree():b=park.ux.category_buttons.build
 		else:
 			for tool in park.ux.drawer.get_children():
 				if tool is Button and tool.text.begins_with(caption):
 					b=park.ux.sections.get_child(park.ux.tool_section(tool)) if park.ux.settings_open else park.ux.setting_button
 					break
+	if active and b==null and mentor.route.visible and not caption.is_empty():b=mentor.route
 	if b==null:
 		outline.hide()
 		arrow.hide()
@@ -917,7 +957,7 @@ func update_modal_course(key:String):
 			elif modal=="finance":slot=park.finance.scroll.get_index()
 			host.move_child(course_modal_note,mini(slot,host.get_child_count()-1))
 			course_note_parent=host
-		course_modal_note.text="園長助理｜"+academy.COURSES[key][4]
+		course_modal_note.text="林伯 · "+academy.COURSES[key][4]
 		course_modal_note.show()
 	else:course_modal_note.hide()
 

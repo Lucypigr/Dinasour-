@@ -33,6 +33,7 @@ var search:=LineEdit.new()
 var group:=OptionButton.new()
 var detail:=VBoxContainer.new()
 var current:=""
+var emergency:=""
 var notice_key:=""
 var notice_until:=0
 var completion:=""
@@ -253,8 +254,7 @@ func trigger(key:String,urgent:=false):
 	# No routine reminder can displace the main story or a manually chosen lesson.
 	var relevant_modal:bool=(guide.modal=="management" and key in ["staff","logistics","crowd","birth","conservation"]) or (guide.modal=="finance" and key=="finance") or (guide.modal=="gallery" and key=="dinosaur") or (guide.modal=="build_tools" and key=="advanced")
 	if not urgent and (guide.step>=0 or t.course_manual or (not guide.modal.is_empty() and not relevant_modal)):return
-	if notice_key!="":
-		if not urgent or notice_key=="vet":return
+	if notice_key!="" and not urgent:return
 	t.course_notices[key]=true
 	notice_key=key
 	notice_until=Time.get_ticks_msec()+18000
@@ -278,9 +278,15 @@ func evidence(key:String,proof:String):
 	guide.update_guidance()
 
 func primary()->String:
-	if t.contextual_enabled and (park.crisis.closed() or not park.crisis.sick.is_empty()):return "vet"
+	var cause: String="escape" if park.crisis.closed() else "ill" if not park.crisis.sick.is_empty() else ""
+	if cause!=emergency:
+		emergency=cause
+		if notice_key=="vet":notice_key=""
+		if t.contextual_enabled and cause!="":
+			notice_key="vet"
+			notice_until=Time.get_ticks_msec()+18000
 	if Time.get_ticks_msec()>notice_until:notice_key=""
-	if notice_key=="vet":return notice_key
+	if notice_key=="vet" and t.contextual_enabled:return notice_key
 	if t.course_manual and COURSES.has(t.course_active):return t.course_active
 	if guide.step>=0:return ""
 	return notice_key

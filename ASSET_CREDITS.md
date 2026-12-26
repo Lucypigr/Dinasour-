@@ -332,3 +332,9 @@ Pond Journal / 池畔手記專案原創。綠森蚺、紅耳龜與北極熊的�
 
 - 本專案原創。ParkEcoStation.gateway 由木構支架、曲面屋頂、格柵與花台合批產生，ParkLandscape 套用於新舊入口。ParkGreenbelt 重用 ParkCanopy 和既有 forest_lod.png，依施工格網產生林帶及地表遮蔽貼圖。既有地表、站體、物種縮圖及材質授權沿用各原始條目。
 - 本專案原創。ParkUI.ICONS 內新增地圖、播放、暫停、葉片、手冊和旗幟向量圖示，Godot 直接解析。art/formal/ui/journal_{panel,key,active,off}.svg 為原創九宮格介面貼圖。art 下的 meadow、formal_surface、enclosure、trail 與 wave 為現有著色程式延伸。無新增外部模型、字型、付費素材或服務。
+
+## 林伯 / Original keeper portrait (V1.6.3, 2026-12-27)
+Original vector drawing and expression variants authored for Pond Journal in
+[ParkLin.gd](ParkLin.gd). Used in the tutorial and field guidance. Rendered
+locally by Godot with blink and nod animation. No third-party assets,
+remote service, additional attribution or paid dependencies.

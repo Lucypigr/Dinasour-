@@ -5,6 +5,10 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
+## V1.6.3 林伯陪伴教學｜2026-12-27
+- 基準 42b6f73。新建動物園 → 一起去。ParkGuide / ParkMentor / ParkLin 負責引導，進度沿用 ParkTutorial v2，沒有新經濟或存檔規則。
+- 在空白 XDG_DATA_HOME 執行 godot --headless -s tools/mentor_walk.gd -- /tmp/lin tall 或 wide。移除 --headless 並加 --fixed-fps 20 可留畫面。phase61 驗提醒和重播。待候選回歸、正式站與日誌核對，iPhone 實機未驗。僅限教學。
+
 ## V2.0 Remastered 開發中｜2026-12-26
 - [V1.6.2 自由觀賞與載入](docs/view/README.md) 已交付。程式 4925d50 已合併 main 並發布。園區點動物直接跟拍，首頁百科使用 ParkLibrary.tscn。重現用 tools/view_walk.gd 及 tools/view_bench.gd，須指定獨立 XDG_DATA_HOME。候選、main 各 59 組通過，已核對正式站封包及 Chromium 操作。iPhone 實機和大型存檔表現未驗。此範圍結束，舊待辦不自動接續。
 - 調整範圍。以 b20c7f6 為基準的 [V1.6.1 園區與操作介面](docs/remaster/park/README.md) 為本次唯一交付範圍。停下逐種建模，不接續早期手記列出的其餘 53 種。保留既有動物、存檔、經營與交通。4a8f949 已快轉合併 main，候選與 main 的 58 組 phase 皆通過，Pages 已發布並核對 1.6.1 封包及直橫向 Chromium 觸控。效能數據及重現方式見上方連結。iPhone 實機未驗。本次工作到此為止，以下舊待辦暫停。
