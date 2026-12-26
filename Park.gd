@@ -2192,7 +2192,11 @@ func step_animal(i: int,dt: float):
 	var visual:Node3D=animals[i].get_meta("motion_model")
 	var bathing:bool=active=="enrich" and habitat_art.items.get(brains[i].resource)=="wallow"
 	var hop:float=absf(sin(float(elapsed)*7.0))*.19 if population.records[i].species=="red_kangaroo" and players[i].current_animation in ["walk","run"] else 0.0
-	visual.position.y=move_toward(visual.position.y,float(visual.get_meta("base_y",0.0))-(.20 if bathing else 0.0)+hop+rainforest.pose(i,active,dt),dt*2.5)
+	var deck:=0.0
+	if animals[i].has_meta("deck_offset"):
+		deck=animals[i].get_meta("deck_offset")
+		animals[i].remove_meta("deck_offset")
+	visual.position.y=move_toward(visual.position.y,float(visual.get_meta("base_y",0.0))+deck-(.20 if bathing else 0.0)+hop+rainforest.pose(i,active,dt),dt*2.5)
 	var weather:Dictionary=climate.animal(i) if climate.active() else {}
 	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active in ["rest","tree_rest"],active in ["social","enrich","tree_rest","wet_activity","flight"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0))*float(weather.get("water",1.0)),float(weather.get("energy",1.0)),float(weather.get("damage",0.0)))
 	if brains[i].intent=="explore" and players[i].current_animation=="run":

@@ -57,6 +57,16 @@ func fabricate(kind:String)->ArrayMesh:
 		return st.commit()
 	begin(mesh("post").surface_get_material(0))
 	match kind:
+		"landing":
+			# Bevelled slats on a dark pontoon. Origin is the walking surface.
+			bar(-.146,.19,1.88,DEEP,2,false,.94)
+			for j in 12:
+				var z:float=(j-5.5)*.158
+				bar(-.034,.068,.153,["bb8556","bb9067","a7754b","b28151"][j%4],0,false,.954,z)
+				for x in [-.862,.862]:
+					beam(Vector3(x,-.009,z),Vector3(x,.002,z),.018,.018,ALLOY,2,false,.65)
+			for z in [-.945,.945]:
+				bar(-.114,.04,.026,COPPER,2,false,.9,z)
 		"rib","portal":
 			var entrance:=kind=="portal"
 			var w:=.135 if entrance else .046

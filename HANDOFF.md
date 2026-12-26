@@ -5,8 +5,9 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
-- 2026-12-26 由 763be79 接續[水槽效能](docs/remaster/tank-performance/README.md)。追蹤約 6.33 FPS，尚待改善與手機驗證。接續五種海洋哺乳類及上岸動作，保留交通與原容量，未發布。
 ## V2.0 Remastered 開發中｜2026-12-26
+- 2026-12-26 由 763be79 接續[水槽效能](docs/remaster/tank-performance/README.md)。追蹤約 6.33 FPS，尚待改善與手機驗證。接續五種海洋哺乳類及上岸動作，保留交通與原容量，未發布。
+- b1bf07b 後接入[五種海洋哺乳類](docs/remaster/mammals/README.md)。下一批綠蠵龜與玳瑁。重跑上岸和手機驗收，保留舊存檔、交通及原容量，未發布。
 - remaster-v2 自 Phase 33 1d89872 建立，main 2c41e0a 未變。保留 V1.6 標籤。強制 Instant 與省 Token 皆關閉，額外支出 NT$0。
 - [畫面、測量方法與交通證據](docs/remaster/README.md)，[逐項待驗收](docs/remaster/acceptance.md)。完成首次 115 種動作影格採樣與部分修復。尚非全遊戲半寫實成品。
 - 先執行 Godot 4.7.2 匯入。使用隔離 XDG_DATA_HOME 執行 godot --headless -s tests/remaster.gd、tests/phase*.gd 逐套及 Web 匯出。開發期間的回歸覆蓋不同修改時間點，發布前重跑最終版本。

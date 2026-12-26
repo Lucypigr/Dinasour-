@@ -246,3 +246,16 @@ Pond Journal original meshes, UVs, skin weights, pigment and motion curves. No e
 From the project root run python tools/remaster_pelagic.py (NumPy), godot --headless --editor --import, godot -s tools/remaster_icons.gd -- --pelagic in a graphical session, then reimport. This updates tools/marine_model_stats.json, tools/marine_original_stats.json and tiles 85–88 of art/{marine,reptile}_atlas.png. Run this after any regeneration of legacy Phase 24.5 content.
 
 The sightline material art/gallery_post.gdshader is an original runtime shader using the interleaved gradient noise dither described by Jorge Jimenez in “Next Generation Post Processing in Call of Duty: Advanced Warfare” (SIGGRAPH 2014, https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/). No third-party textures or source files imported for this shader.
+
+## Marine mammals and dry landing · V2 development · 2026-12-26
+
+Pond Journal project originals, authored for this repository. No third-party meshes, textures, recordings, paid services or runtime dependencies added. The three Animundo credits above for the former dolphin, dugong and ringed seal remain for historical builds and comparison recordings. These five new GLBs and their thumbnails supersede the earlier files.
+
+- art/species/bottlenose_dolphin.glb · arched forehead, slender rostrum, dorsal fin and horizontal flukes
+- art/species/dugong.glb · deflected muzzle, paired nostrils, bristles and flukes
+- art/species/california_sea_lion.glb · external ears, raised neck and long foreflippers
+- art/species/ringed_seal.glb · pale mottled rings, round head and lateral hind stroke
+- art/species/sea_otter.glb · pale mask, articulated paws, webbed feet and tail
+- ParkGallery.gd · original bevelled timber landing on pontoons with inset fasteners, using the existing enclosure finish
+
+Rebuild with NumPy using python tools/remaster_mammals.py, then godot --headless --editor --import, godot -s tools/remaster_icons.gd -- --mammals on a graphical display, then import again. Geometry, pigments, UVs, bindings and 17 clips per model use the project's savanna_rig, remaster_reef and remaster_pelagic helpers. The atlas update covers slots 89–93 in both marine and reptile sheets. See tools/marine_model_stats.json for per-file hashes and counts.

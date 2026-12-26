@@ -177,77 +177,99 @@
   },
   {
     "species": "bottlenose_dolphin",
-    "triangles": 900,
+    "triangles": 5892,
     "materials": 1,
-    "bones": 10,
-    "bytes": 83936,
-    "sha256": "ecc4aa8d51aa87757da6013923cffbce9840a254a809cf350b3d024eb6cd3ae7",
+    "bones": 9,
+    "bytes": 681316,
+    "sha256": "81733dfd98058d253bf7798c512982410929fe08ba65b48c09714c4c690ade75",
     "animations": [
-      "eat",
       "idle",
+      "walk",
       "run",
-      "sleep",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
       "swim",
-      "walk"
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
     ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/bottlenose_dolphin/",
+    "source": "Pond Journal original marine mammals",
+    "url": null,
     "mesh_local_bounds_min": [
-      -0.5572144389152527,
-      0.03936279937624931,
-      -1.4266633987426758
+      -0.21699999272823334,
+      -0.09099999815225601,
+      -0.5120000243186951
     ],
     "mesh_local_bounds_max": [
-      0.5572144389152527,
-      0.8983440399169922,
-      1.550686001777649
+      0.21699999272823334,
+      0.1770000010728836,
+      0.5
     ],
     "mesh_local_dimensions": [
-      1.114429,
-      0.858981,
-      2.977349
+      0.434,
+      0.268,
+      1.012
     ]
   },
   {
     "species": "dugong",
-    "triangles": 900,
+    "triangles": 5696,
     "materials": 1,
-    "bones": 10,
-    "bytes": 83556,
-    "sha256": "4c1e4cdf34e4d9e7130829d34c8397129cc6524919e17aa23a238308ef62de1b",
+    "bones": 9,
+    "bytes": 583368,
+    "sha256": "0ac28dd3d56fd4eb373fa528d3737b1996996b7e6b0bcefe0fd194b26fd67577",
     "animations": [
-      "eat",
       "idle",
+      "walk",
       "run",
-      "sleep",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
       "swim",
-      "walk"
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
     ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/dugong/",
+    "source": "Pond Journal original marine mammals",
+    "url": null,
     "mesh_local_bounds_min": [
-      -0.6367508769035339,
-      -0.139292374253273,
-      -1.483610987663269
+      -0.25,
+      -0.1350860893726349,
+      -0.5120000243186951
     ],
     "mesh_local_bounds_max": [
-      0.6373222470283508,
-      0.9589970111846924,
-      1.5055402517318726
+      0.25,
+      0.11999999731779099,
+      0.5
     ],
     "mesh_local_dimensions": [
-      1.274073,
-      1.098289,
-      2.989151
+      0.5,
+      0.255086,
+      1.012
     ]
   },
   {
     "species": "california_sea_lion",
-    "triangles": 1172,
-    "materials": 5,
-    "bones": 9,
-    "bytes": 332556,
-    "sha256": "a5900043e519a438105e2e85791c7bee1b97d82f48a8bf54e383075a3de2fd6f",
+    "triangles": 6508,
+    "materials": 1,
+    "bones": 11,
+    "bytes": 842172,
+    "sha256": "ab5a911bfec02183949200f07cfefc635d0d8792696eef32b943b320dd93d683",
     "animations": [
       "idle",
       "walk",
@@ -267,64 +289,31 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original marine mammals",
     "url": null,
     "mesh_local_bounds_min": [
-      -0.6660000085830688,
-      0.1392230987548828,
-      -1.9199999570846558
+      -0.3009999990463257,
+      -0.10000000149011612,
+      -0.4970000088214874
     ],
     "mesh_local_bounds_max": [
-      0.6660000085830688,
-      1.1779999732971191,
-      1.8300000429153442
+      0.3009999990463257,
+      0.1862500011920929,
+      0.499992311000824
     ],
     "mesh_local_dimensions": [
-      1.332,
-      1.038777,
-      3.75
+      0.602,
+      0.28625,
+      0.996992
     ]
   },
   {
     "species": "ringed_seal",
-    "triangles": 1500,
+    "triangles": 5924,
     "materials": 1,
-    "bones": 6,
-    "bytes": 91032,
-    "sha256": "d5acf3b060033b7c4d860c8b878f1f61b28c45b11c350f3e49493e0a10b30fa3",
-    "animations": [
-      "eat",
-      "idle",
-      "run",
-      "sleep",
-      "swim",
-      "walk"
-    ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/ringed_seal/",
-    "mesh_local_bounds_min": [
-      -0.5118091702461243,
-      -0.01292476151138544,
-      -0.7315962910652161
-    ],
-    "mesh_local_bounds_max": [
-      0.5115343332290649,
-      0.673746645450592,
-      0.7439071536064148
-    ],
-    "mesh_local_dimensions": [
-      1.023344,
-      0.686671,
-      1.475503
-    ]
-  },
-  {
-    "species": "sea_otter",
-    "triangles": 1172,
-    "materials": 5,
-    "bones": 9,
-    "bytes": 332480,
-    "sha256": "e06317ea08ebea9fe7aff844c987066253fdee5c4b71755e136865c166ffbfc9",
+    "bones": 11,
+    "bytes": 911584,
+    "sha256": "05ea890d455aec359e049a575a63d7c91a5d61cb24e87e0c4c8a9d4e04503c4e",
     "animations": [
       "idle",
       "walk",
@@ -344,22 +333,66 @@
       "bask",
       "drift"
     ],
-    "source": "Pond Journal original Blender",
+    "source": "Pond Journal original marine mammals",
     "url": null,
     "mesh_local_bounds_min": [
-      -0.593999981880188,
-      0.1376858651638031,
-      -1.940000057220459
+      -0.1940000057220459,
+      -0.10999999940395355,
+      -0.4970000088214874
     ],
     "mesh_local_bounds_max": [
-      0.593999981880188,
-      1.0699999332427979,
-      1.75
+      0.1940000057220459,
+      0.1274999976158142,
+      0.499992311000824
     ],
     "mesh_local_dimensions": [
-      1.188,
-      0.932314,
-      3.69
+      0.388,
+      0.2375,
+      0.996992
+    ]
+  },
+  {
+    "species": "sea_otter",
+    "triangles": 8220,
+    "materials": 1,
+    "bones": 13,
+    "bytes": 937148,
+    "sha256": "560fa41384cfc33630c2a280a37df63d10d520a51e5450d1f49d6178adc13c0f",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "drink",
+      "alert",
+      "social",
+      "forage",
+      "swim",
+      "swim_fast",
+      "dive",
+      "surface",
+      "water_forage",
+      "bottom_walk",
+      "bask",
+      "drift"
+    ],
+    "source": "Pond Journal original marine mammals",
+    "url": null,
+    "mesh_local_bounds_min": [
+      -0.11900000274181366,
+      -0.10598321259021759,
+      -0.5
+    ],
+    "mesh_local_bounds_max": [
+      0.11900000274181366,
+      0.13750000298023224,
+      0.499992311000824
+    ],
+    "mesh_local_dimensions": [
+      0.238,
+      0.243483,
+      0.999992
     ]
   },
   {

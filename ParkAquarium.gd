@@ -291,6 +291,12 @@ func route(cells:Dictionary,from:Vector2i,to:Vector2i)->Array:
    var n:=c+d
    if cells.has(n) and not prev.has(n):prev[n]=c;queue.append(n)
  return []
+func deck_height(c:Vector2i)->float:
+ var h:=depth(c)
+ if h<1:
+  for d:Vector2i in DIR:h=maxf(h,depth(c+d))
+ return h+.18
+
 func species_speed_for(key:String)->float:return minf(1.0,S.DATA[key].speed)
 func step_animal(i:int,dt:float)->Variant:
  var r:Dictionary=park.population.records[i];var key:String=r.species
@@ -307,9 +313,13 @@ func step_animal(i:int,dt:float)->Variant:
   var landing:Vector2i=previous.landing
   var shore_pos:Vector3=park.construction.cell_world(sp.shore);shore_pos.y=ceiling(landing)-.12
   var water_pos:Vector3=park.construction.cell_world(landing);water_pos.y=shore_pos.y
+  if previous.get("going_shore",false) or previous.get("returning",false):
+   var aim:Vector3=(shore_pos if previous.get("going_shore",false) else water_pos)-a.position
+   if Vector2(aim.x,aim.z).length()>.03:
+    a.rotation.y=rotate_toward(a.rotation.y,atan2(aim.x,aim.z),dt*6.0)
   if previous.get("going_shore",false):
    a.position=a.position.move_toward(shore_pos,dt*species_speed_for(key))
-   park.animate(i,"walk" if profile.style=="seal" else "bask")
+   park.animate(i,"walk")
    if a.position.distance_to(shore_pos)<.08:previous.going_shore=false;previous.onshore=true;previous.shore_time=0.0
   elif previous.get("returning",false):
    a.position=a.position.move_toward(water_pos,dt*species_speed_for(key))
@@ -319,6 +329,10 @@ func step_animal(i:int,dt:float)->Variant:
   else:
    previous.shore_time+=dt;park.animate(i,"bask")
    if previous.shore_time>=4.0 or park.hunger[i]<50:previous.returning=true
+  # Only raise the skinned visual. Keep the simulation path and save coordinates.
+  var distance:=Vector2(a.position.x-shore_pos.x,a.position.z-shore_pos.z).length()
+  var rise:=smoothstep(.10,.97,2.0-distance)
+  a.set_meta("deck_offset",rise*(deck_height(sp.shore)-a.position.y)/maxf(.01,a.scale.y))
   park.actions[i]="休息岸活動"
   return "rest"
  if not sp.cells.has(c):place_animal(i,id);c=park.construction.cell(a.position)
@@ -407,7 +421,7 @@ func step_animal(i:int,dt:float)->Variant:
  if Vector2(direction.x,direction.z).length()>.03:a.rotation.y=lerp_angle(a.rotation.y,atan2(direction.x,direction.z),minf(1,dt*4))
  a.position=a.position.move_toward(goal,dt*species_speed*(.45 if state=="rest" and cruising_rest else 1.4 if clip=="swim_fast" else 1.0))
  park.actions[i]="低速巡游休息" if cruising_rest and state=="rest" else {"surface":"水面換氣","water_forage":"水中覓食","bask":"休息岸邊","bottom_walk":"海底活動","drift":"浮游","swim_fast":"加速巡遊"}.get(clip,"水下巡遊")
- park.animate(i,clip)
+ park.animate(i,"swim" if clip=="bask" and st.has("landing") else clip)
  # Marine hydration is homeostatic, not terrestrial drinking.
  park.welfare.individuals[i].water=100.0
  return state
@@ -603,7 +617,8 @@ func draw():
     ART.add(root,"world/rock_largeA",p+Vector3.UP*.10,Vector3(.89,.31,.84))
    "seagrass":ART.add(root,"world/grass_leafs",p+Vector3.UP*.12,Vector3(1.25,.65,1.25))
    "cave","rock":ART.add(root,"world/rock_largeA",p+Vector3.UP*.1,Vector3(1.65,.85,1.65))
-   "shore","surface_view":
+   "shore":kit.put("landing",p+Vector3.UP*deck_height(c))
+   "surface_view":
     var h:=depth(c)
     if h<1:
      for d:Vector2i in DIR:h=maxf(h,depth(c+d))

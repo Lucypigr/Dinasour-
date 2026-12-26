@@ -185,10 +185,16 @@ def cephalopod(key):
     f=.26+k*.14;a.pod((f*cos(th),f*sin(th),.12),(.07,.07,.025),n if f<.8 else n+'end','belly',8)
  return a.finish()
 if __name__=='__main__':
- stats=[]
+ # Keep the V2 assets and their inventory rows when rebuilding legacy models.
+ manifest=os.path.join(ROOT,'tools','marine_original_stats.json')
+ with open(manifest) as f:stats=json.load(f)
+ with open(os.path.join(ROOT,'tools','marine_model_stats.json')) as f:
+  retained={r['species'] for r in json.load(f) if r['source'].startswith('Pond Journal original ') and r['source']!='Pond Journal original Blender'}
  for k in ['whale_shark','ocellaris_clownfish','ichthyosaurus','mosasaurus','plesiosaurus','california_sea_lion','sea_otter','hawksbill','reef_manta','giant_pacific_octopus','moon_jelly']:
+  if k in retained:continue
   import bpy
   bpy.ops.wm.read_factory_settings(use_empty=False)
   stat=cephalopod(k) if k in ('giant_pacific_octopus','moon_jelly') else manta() if k=='reef_manta' else standard(k)
+  stats=[r for r in stats if r['species']!=k]
   stats.append(stat);print('DONE',k,flush=True)
  with open(os.path.join(ROOT,'tools','marine_original_stats.json'),'w') as f:json.dump(stats,f,indent=2)

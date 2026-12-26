@@ -24,9 +24,11 @@ func run():
 	var factory:=preload("res://Habitat.gd").new()
 	var tiles:={}
 	var large:bool="--pelagic" in OS.get_cmdline_user_args()
-	var reef:bool="--reef" in OS.get_cmdline_user_args() or large
+	var mammals:bool="--mammals" in OS.get_cmdline_user_args()
+	var reef:bool=mammals or "--reef" in OS.get_cmdline_user_args() or large
 	var keys:Array=["blue_tang","ocellaris_clownfish","threadfin_butterflyfish","lionfish"] if reef else FRAMES.keys()
 	if large:keys=["whale_shark","blacktip_reef_shark","scalloped_hammerhead","reef_manta"]
+	if mammals:keys=["bottlenose_dolphin","dugong","california_sea_lion","ringed_seal","sea_otter"]
 	for key in keys:
 		var body:=factory.create_animal_visual(stage,1,key)
 		var player:AnimationPlayer=body.get_meta("animation_player")
