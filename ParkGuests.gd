@@ -304,6 +304,7 @@ func sign_at(p: Vector3,caption: String) -> Label3D:
 	return label
 
 func draw_facilities():
+	if is_instance_valid(park.landscape):park.landscape.woodland.schedule()
 	service_labels.clear()
 	platform_labels.clear()
 	for n in geometry.get_children():

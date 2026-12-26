@@ -1,5 +1,7 @@
 # 池畔手記 V2.0 開發中畫面與驗收
 
+[本次交付範圍｜1.6.1 行動介面與園區景觀](park/README.md)
+
 [六座生涯園區及挑戰入口](journeys/README.md)
 
 [斑鬣狗](hyena/README.md) · [灰狼、赤狐與澳洲野犬](canids/README.md)

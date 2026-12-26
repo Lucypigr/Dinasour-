@@ -46,19 +46,31 @@ func _ready():
 	var light := sun
 	add_child(light)
 	light.rotation_degrees = Vector3(-55,-30,0)
-	light.light_energy = .76
+	light.light_color=Color("fff1d6")
+	light.light_energy = .82
 	light.shadow_enabled = true
 	light.directional_shadow_max_distance = 40.0
 	var world := WorldEnvironment.new()
 	world.environment = Environment.new()
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	world.environment.ambient_light_color = Color("f7ecd1")
+	world.environment.ambient_light_color = Color("dae5ef")
 	world.environment.ambient_light_energy = 0.47
-	world.environment.background_mode=Environment.BG_COLOR
+	var sky:=Sky.new()
+	var haze:=ProceduralSkyMaterial.new()
+	haze.sky_top_color=Color("527e98")
+	haze.sky_horizon_color=Color("e8e0c3")
+	haze.ground_horizon_color=haze.sky_horizon_color
+	haze.ground_bottom_color=Color("485d49")
+	haze.sun_angle_max=9.0
+	sky.sky_material=haze
+	sky.radiance_size=Sky.RADIANCE_SIZE_64
+	world.environment.sky=sky
+	world.environment.background_mode=Environment.BG_SKY
+	world.environment.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	world.environment.background_color=Color("b2c8bb")
 	world.environment.fog_enabled=true
 	world.environment.fog_light_color=Color("b7c8ba")
-	world.environment.fog_density=.003
+	world.environment.fog_density=.0019
 	add_child(world)
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL

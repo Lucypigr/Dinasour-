@@ -63,6 +63,8 @@ func build_ui(parent: Control):
 	bar.add_child(heading)
 	filter_button=button(bar,"全部",cycle_filter)
 	tools_button=button(bar,"工具",toggle_shortcuts)
+	tools_button.icon=park.ux.icon("settings")
+	tools_button.add_theme_constant_override("icon_max_width",17)
 	back_button=button(bar,"返回",close)
 	col.add_child(shortcuts)
 	shortcuts.hide()
@@ -76,6 +78,7 @@ func build_ui(parent: Control):
 		var item:=button(pages,TABS[i],choose_tab.bind(i))
 		item.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		item.toggle_mode=true
+		item.add_theme_stylebox_override("normal",JOURNAL.surface("163734","00000000",10,4,4))
 		item.add_theme_color_override("font_pressed_color",Color("ffe4a0"))
 		item.add_theme_stylebox_override("pressed",JOURNAL.style("325950","deb871"))
 		item.add_theme_stylebox_override("hover_pressed",JOURNAL.style("325950","deb871"))

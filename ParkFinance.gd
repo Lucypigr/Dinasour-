@@ -90,6 +90,12 @@ func build_ui():
 
 func fit():
 	tabs.columns=6 if panel.size.x>=460 else 3
+	for i in tabs.get_child_count():
+		var b:Button=tabs.get_child(i)
+		b.icon=park.ux.icon(["manage","book","guest","ledger_population","map","flag"][i]) if panel.size.x/tabs.columns>94 else null
+		b.add_theme_constant_override("icon_max_width",19)
+		b.add_theme_stylebox_override("normal",JOURNAL.surface("163734","00000000",10,4,4))
+		b.add_theme_stylebox_override("disabled",JOURNAL.surface("315f4f","9ac397",10,4,4))
 
 func open():
 	if not park.guide.modal.is_empty():return

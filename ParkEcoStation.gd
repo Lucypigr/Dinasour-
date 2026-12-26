@@ -248,3 +248,47 @@ func station(key:String,tint:Color)->ArrayMesh:
 	mat.roughness=.73
 	detail.set_material(mat)
 	return detail.commit()
+
+# Splayed glue-laminated timber bents support a pair of curved green roofs.
+# Keep the central walk clear, including the legacy narrow entrance.
+func gateway(width:float,h:float)->ArrayMesh:
+	rng.seed=449
+	detail=begin()
+	for side in [-1.,1.]:
+		var z:float=side*width*.5
+		for x in [-.98,.98]:
+			box(x,.29,z,.46,.58,.48,STONE)
+			box(x,.607,z,.49,.068,.52,FRAME)
+			for s in [-1.,1.]:
+				var top:=Vector3(x*1.28,h-.13,z+s*minf(width*.21,1.2))
+				pole(Vector3(x,.62,z),top,.118,.087,CEDAR,true,8)
+				pole(top,top+Vector3.UP*.17,.116,.116,FRAME,false,8)
+		for j in 10:
+			var a:=j*.1
+			var b:=a+.1
+			var span:float=(width*.5+.89)*side
+			var p:=Vector3(-1.97,h+.58*cos(a*PI*.83)+.41,span*a)
+			var q:=Vector3(-1.97,h+.58*cos(b*PI*.83)+.41,span*b)
+			var along:=Vector3.RIGHT*3.94
+			var n:Vector3=along.cross(q-p).normalized()*-side
+			strip(detail,p,q,q+along,p+along,n,ROOF.darkened(.14),ROOF)
+			var under:=Vector3.DOWN*.15
+			strip(detail,p+under,q+under,q+along+under,p+along+under,-n,BARK,CEDAR)
+			pole(q,q+along,.022,.022,FRAME,false,6)
+			for end in [Vector3.ZERO,along]:
+				pole(p+end+under*.5,q+end+under*.5,.105,.105,COPPER,true,8)
+			for r in 5:
+				var beam:=Vector3(.31+r*.821,-.21,0)
+				pole(p+beam,q+beam,.071,.071,CEDAR,true,6)
+		for i in 7:
+			var x:float=(i-3)*.264
+			box(x,1.01,z,.104,1.84,.112,CEDAR.darkened(.19*rng.randf()))
+		planter(0,z+side*.34,1.62)
+	detail.index()
+	var mat:=StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo=true
+	mat.vertex_color_is_srgb=true
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	mat.roughness=.76
+	detail.set_material(mat)
+	return detail.commit()

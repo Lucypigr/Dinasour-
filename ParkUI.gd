@@ -2,6 +2,13 @@ extends Node
 ## Responsive presentation only: all purchases and placement remain in Park.
 const CATALOG=preload("res://ParkBuildCatalog.gd")
 const ICONS={
+"map":"<path d='M5 13L23 5 42 14 59 6V51L42 59 23 50 5 58Z' fill='#c7dfae'/><path d='M23 5V50M42 14V59' stroke='#396c57' stroke-width='4'/><path d='M8 31Q25 13 32 33T56 30' stroke='#6199ae' stroke-width='5' fill='none'/>",
+"pause":"<path d='M20 12V52M44 12V52' stroke='#ffe5aa' stroke-width='11' stroke-linecap='round'/>",
+"play":"<path d='M13 6L57 32 13 58Z' fill='#c3eca5'/>",
+"home_leaf":"<path fill='#b2d599' d='M11 41Q0 13 57 5Q61 56 19 50Z'/><path d='M8 56L45 19M24 40L24 27M31 33L44 33' stroke='#32604b' stroke-width='4' fill='none'/>",
+"book":"<path fill='#f1d29c' d='M4 12Q19 6 30 15V55Q18 47 4 52ZM60 12Q45 6 34 15V55Q46 47 60 52Z'/>",
+"flag":"<path d='M13 57V8' stroke='#d1e4bc' stroke-width='5'/><path fill='#efb77a' d='M16 9Q25 4 36 9T56 9L52 34Q44 39 34 34T16 34Z'/>",
+
 "ledger_habitat":"<path fill='#7fb584' d='M2 52L20 14 36 38 45 21 62 52Z'/><path d='M11 54Q30 37 55 54' fill='none' stroke='#92d6de' stroke-width='7'/>",
 "ledger_guests":"<g fill='#9fccbc'><circle cx='20' cy='17' r='11'/><path d='M2 55V44Q20 20 38 44V55Z'/></g><g fill='#e1b47a'><circle cx='46' cy='26' r='9'/><path d='M33 56V47Q47 28 60 47V56Z'/></g>",
 "ledger_family":"<path d='M7 37Q7 24 23 6Q39 22 39 37Q39 56 23 56Q7 56 7 37Z' fill='#ebcb8e'/><path d='M32 43Q32 35 46 20Q59 35 59 44Q59 58 46 58Q32 58 32 43Z' fill='#98ceb3' stroke='#204346' stroke-width='3'/>",
@@ -34,10 +41,16 @@ var category_back:Button
 var categories:GridContainer
 var cat_scroll:ScrollContainer
 var tools_row:HBoxContainer
+var pause_key:=Button.new()
+var pace_key:=Button.new()
+var resume_speed:=1
+var drawer:=GridContainer.new()
+var sections:=HBoxContainer.new()
+var section:=0
 var last_mode:=""
 var panel_state:="expanded"
 var scroll:ScrollContainer
-var settings_row:HBoxContainer
+var settings_row:GridContainer
 var category:=""
 var collapsed:=false
 var settings_open:=false
@@ -62,9 +75,15 @@ var build_more:=false
 const BUILD_LINKS=["水族館","雨林館","建造工具箱","自由建造","交通運輸"]
 var body:VBoxContainer
 var portrait:=false
+var single_line:=false
 
 func _init(p:Node):
 	park=p
+
+static func glyph(art:String)->Texture2D:
+	var img:=Image.new()
+	img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'>"+art+"</svg>")
+	return ImageTexture.create_from_image(img)
 
 func icon(key:String)->Texture2D:
 	if cache.has(key):return cache[key]
@@ -94,9 +113,7 @@ func icon(key:String)->Texture2D:
 	if key.begins_with("prop:"):
 		var kind:=key.trim_prefix("prop:")
 		art=prop_art(kind)
-	var img:=Image.new()
-	img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'>"+art+"</svg>")
-	var tex:=ImageTexture.create_from_image(img)
+	var tex:=glyph(art)
 	cache[key]=tex
 	return tex
 
@@ -193,8 +210,13 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 	tools_row=tools
 	scroll=items
 	# Time/overview remain directly reachable; rare controls are in a separate row.
-	settings_row=HBoxContainer.new()
-	var settings_scroll:=row_scroll(body,settings_row)
+	settings_row=drawer
+	var settings_scroll:=ScrollContainer.new()
+	settings_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	settings_scroll.scroll_deadzone=10
+	settings_scroll.add_child(settings_row)
+	settings_row.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	body.add_child(settings_scroll)
 	body.move_child(settings_scroll,1)
 	park.crisis_button.icon=preload("res://ParkTheme.gd").tex("minimap_icon_exclamation_yellow")
 	park.crisis_button.add_theme_constant_override("icon_max_width",18)
@@ -209,7 +231,18 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 	setting.add_theme_constant_override("icon_max_width",20)
 	setting.custom_minimum_size=Vector2(78,44)
 	tools.add_child(setting)
-	setting.pressed.connect(func():settings_open=not settings_open; settings_scroll.visible=settings_open; resize())
+	setting.pressed.connect(func():show_tools(not settings_open))
+	body.add_child(sections)
+	body.move_child(sections,0)
+	sections.hide()
+	for caption in ["園區","建造","速度","設定"]:
+		var tab:=Button.new()
+		tab.text=caption
+		tab.toggle_mode=true
+		tab.custom_minimum_size.y=44
+		tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		tab.pressed.connect(select_section.bind(sections.get_child_count()))
+		sections.add_child(tab)
 	zoom_button=Button.new()
 	zoom_button.text="介面 標準"
 	settings_row.add_child(zoom_button)
@@ -273,6 +306,50 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 	fold_button.pressed.connect(func():collapsed=not collapsed; sync())
 	# Place speed and fold before low-frequency entrances.
 	tools.move_child(fold_button,4)
+	tools.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	tools.alignment=BoxContainer.ALIGNMENT_CENTER
+	tools.add_child(pause_key)
+	tools.add_child(pace_key)
+	pause_key.pressed.connect(func():park.set_speed(resume_speed if park.clock.speed==0 else 0))
+	pace_key.pressed.connect(func():park.set_speed(park.clock.speed%3+1))
+	pace_key.tooltip_text="切換速度"
+	tools.move_child(pause_key,0)
+	tools.move_child(pace_key,1)
+	for b in tools.get_children():
+		if b in park.speed_buttons:
+			b.reparent(settings_row)
+		elif b in [pause_key,pace_key,setting]:
+			continue
+		elif b.text in ["全園","旋轉"]:
+			b.icon=icon("map" if b.text=="全園" else "rotate")
+		else:
+			b.reparent(settings_row)
+	for b in tools.get_children():
+		b.custom_minimum_size=Vector2(48,44)
+		b.add_theme_constant_override("icon_max_width",22)
+		b.add_theme_font_size_override("font_size",15)
+		b.expand_icon=true
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	for b in settings_row.get_children():
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		if b is Button:
+			b.custom_minimum_size=Vector2(48,44)
+			b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			b.add_theme_font_size_override("font_size",14)
+	tools.move_child(setting,tools.get_child_count()-1)
+	var holder:=tools.get_parent() as ScrollContainer
+	holder.reparent(hud_header)
+	holder.custom_minimum_size=Vector2(244,44)
+	for control:Button in tools.get_children():
+		if control!=pace_key:
+			control.tooltip_text=control.text
+			control.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+			control.text=""
+		control.custom_minimum_size=Vector2(44,44)
+		control.add_theme_stylebox_override("normal",preload("res://ParkTheme.gd").surface("294f44","ffffff00",22,4,3))
+	drawer.child_entered_tree.connect(func(b):format_tool.call_deferred(b))
+	for b in drawer.get_children():format_tool(b)
+	sync_clock()
 	if OS.has_feature("web"):
 		var dpr:Variant=JavaScriptBridge.eval("(function(){let c=document.querySelector('canvas');return c && c.getBoundingClientRect().width>0 ? Math.max(1,c.width/c.getBoundingClientRect().width) : 1})()")
 		if dpr is float or dpr is int:
@@ -306,6 +383,8 @@ func select_build_tab(key:String):
 		park.select_build_mode(key)
 
 func open_category(key:String):
+	settings_open=false
+	settings_row.get_parent().hide()
 	if active_mode() and category!=key:
 		if park.habitat_art.active:park.habitat_art.close()
 		if park.crisis.active:park.crisis.close()
@@ -335,9 +414,56 @@ func open_category(key:String):
 func active_mode()->bool:
 	return park.habitat_art.active or park.crisis.active or park.market.active or park.research.active or park.guest_mode or park.staff_mode or park.habitat_mode or park.account or not park.build_mode.is_empty()
 
+func tool_section(b:Control)->int:
+	if not b is Button:return 3
+	if b in park.speed_buttons or b==fold_button:return 2
+	if b in [zoom_button,park.audio_button,park.shadow_button]:return 3
+	if b.text in ["建造工具箱","自由建造","土地／園區","遷移入口","造景","交通運輸"]:return 1
+	if b.text.contains("畫質") or b.text in ["效能優先","效能測試","FPS／渲染","主選單"]:return 3
+	return 0
+
+func select_section(index:int):
+	section=index
+	for tab in sections.get_children():tab.set_pressed_no_signal(tab.get_index()==index)
+	for b in drawer.get_children():
+		if b!=park.guide.locate_button:b.visible=tool_section(b)==index
+	drawer.get_parent().scroll_vertical=0
+	resize()
+
+func show_tools(opened:bool):
+	settings_open=opened
+	sections.visible=opened
+	drawer.get_parent().visible=opened
+	rail.visible=not opened
+	if opened:select_section(0)
+	sync()
+
+func close_tools():
+	if settings_open and is_inside_tree():show_tools(false)
+
+func format_tool(b:Control):
+	if b is Button:
+		if not b.pressed.is_connected(close_tools) and b not in [zoom_button,park.audio_button,park.shadow_button]:
+			b.pressed.connect(close_tools,CONNECT_DEFERRED)
+		b.add_theme_constant_override("icon_max_width",19)
+		b.custom_minimum_size=Vector2(44,44)
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		b.add_theme_font_size_override("font_size",14)
+
+func sync_clock():
+	var paused:bool=park.clock.speed==0
+	if not paused:resume_speed=park.clock.speed
+	pause_key.icon=icon("play" if paused else "pause")
+	pause_key.tooltip_text="繼續" if paused else "暫停"
+	pace_key.text=str(resume_speed)+"x"
+
 func resize():
 	if bottom==null:return
 	var extent:=get_viewport().get_visible_rect().size
+	drawer.columns=3 if extent.x<600 else 5
+	drawer.get_parent().custom_minimum_size.y=minf(198 if extent.x<600 else 100,ceilf(float(drawer.get_children().filter(func(b):return b.visible).size())/drawer.columns)*50.)
+	setting_button.icon=icon("cancel" if settings_open else "settings")
 	var idle:=not active_mode() and category==""
 	park.buttons.columns=99 if idle else 2 if extent.x<600 and scale_level<2 else 1 if extent.x<600 else 99
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if extent.x<600 and not idle else ScrollContainer.SCROLL_MODE_AUTO
@@ -358,13 +484,19 @@ func resize():
 	# A fixed grid leaves every category visible on narrow screens, even when
 	# supplies take the right edge. Keep one row for low landscape viewports.
 	var stacked:=portrait and extent.x<600
-	hud_header.vertical=stacked
+	single_line=stacked and extent.x-safe.x-safe.z>=390 and scale_level==0 and park.site>=0
+	categories.add_theme_constant_override("h_separation",1 if single_line else 4)
+	if single_line and idle:scroll.custom_minimum_size.x=44
+	var reading:bool=(park.market.active and park.market.panel.visible) or (park.research.active and park.research.panel.visible)
+	tools_row.get_parent().visible=not reading
+	hud_header.vertical=stacked or not reading and (extent.x<810 or scale_level>0 and extent.x<950)
 	rail.vertical=stacked and category in ["animal","manage"] and not active_mode()
 	category_back.visible=rail.vertical and not collapsed
-	category_back.custom_minimum_size=Vector2(minf(extent.x*.29,140),ceilf(52*unit))
+	category_back.custom_minimum_size=Vector2(44 if single_line else minf(extent.x*.29,140),ceilf(52*unit))
+	category_back.add_theme_font_size_override("font_size",14 if single_line else 16)
 	category_back.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
 	cat_scroll.get_parent().visible=cat_scroll.visible
-	park.buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL if rail.vertical else Control.SIZE_SHRINK_BEGIN
+	park.buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL if rail.vertical or (stacked and not idle) else Control.SIZE_SHRINK_BEGIN
 	var usable_width:=extent.x-safe.x-safe.z-26
 	build_tabs.columns=6 if usable_width>=maxf(286,295*unit) else 3
 	for tab:Button in tab_buttons.values():
@@ -372,7 +504,7 @@ func resize():
 	if build_tabs.visible:
 		park.buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		scroll.custom_minimum_size.y=ceilf(60*unit)*3+10 if extent.x<600 else ceilf(60*unit)+7
-	elif park.research.active and extent.x<600:
+	elif (park.research.active or park.market.active) and extent.x<600:
 		# Leave the species list and progress visible above the scrollable actions.
 		scroll.custom_minimum_size.y=ceilf(48*unit)*(2 if portrait else 1)+6
 		if not portrait:
@@ -383,7 +515,7 @@ func resize():
 		park.buttons.columns=2 if extent.x-safe.x-safe.z>=360 or scale_level==0 else 1
 		scroll.custom_minimum_size.y=ceilf(48*unit)*3+10
 	elif idle:
-		scroll.custom_minimum_size.y=98 if stacked else 52
+		scroll.custom_minimum_size.y=54 if single_line else 98 if stacked else 52
 	elif panel_state=="placement":
 		if not park.build_mode.is_empty() and extent.x<600:
 			park.buttons.columns=3
@@ -393,17 +525,18 @@ func resize():
 		scroll.custom_minimum_size.y=220 if extent.x<600 else 64
 	var reserved:float=category_back.custom_minimum_size.x if category_back.visible or (scroll.visible and idle) else 0.0
 	var available:=extent.x-safe.x-safe.z-32.0-reserved
-	categories.columns=clampi(floori(available/(48.0 if scale_level==0 else 54.0)),3,4) if stacked else 7
+	categories.columns=7 if single_line else clampi(floori(available/(48.0 if scale_level==0 else 54.0)),3,4) if stacked else 7
 	cat_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if stacked else ScrollContainer.SCROLL_MODE_AUTO
 	for b:Button in category_buttons.values():
-		b.custom_minimum_size=Vector2(44,ceilf(52*unit)) if stacked else Vector2(84,44)*unit
+		b.custom_minimum_size=Vector2(44,ceilf(52*unit)) if stacked else Vector2(74,48)*unit
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		b.add_theme_stylebox_override("normal",preload("res://ParkTheme.gd").surface("336656" if b==category_buttons.get(category) else "00000000","00000000",11,3,3))
 		b.expand_icon=stacked
 		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if stacked else HORIZONTAL_ALIGNMENT_LEFT
 		b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP if stacked else VERTICAL_ALIGNMENT_CENTER
 		b.add_theme_constant_override("icon_max_width",20 if stacked else 25)
 		b.add_theme_font_size_override("font_size",roundi((14 if stacked else 16)*unit))
-	category_buttons.guest.text="服務" if stacked else "遊客服務"
+	category_buttons.guest.text="服務"
 	category_buttons.guest.tooltip_text="遊客服務"
 	for b in park.buttons.get_children():
 		style_button(b)
@@ -479,6 +612,9 @@ func decorate(b:Button,title:String):
 				key="service:"+service
 				if park.guests.SERVICE_CAPACITY.has(service):desc+="｜%d人"%park.guests.SERVICE_CAPACITY[service]
 				break
+	var actions:={"研究":"ledger_conserve","財務管理":"manage","管理中心":"ledger_population","目標":"flag","挑戰模式":"flag","市場":"guest","百科":"book","帳本":"book","近看動物":"animal","回到全園":"map","交通運輸":"road","切換":"rotate","全園":"map","工具":"settings","返回":"cancel","解僱":"cancel"}
+	if actions.has(title):key=actions[title]
+	if title.begins_with("聘僱"):key="staff"
 	if not key.is_empty():
 		if not (key.begins_with("prop:") and cache.has("render:"+key.trim_prefix("prop:"))):b.icon=icon(key)
 		b.add_theme_constant_override("icon_max_width",32)
@@ -509,6 +645,12 @@ func style_button(b:Button):
 		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if narrow else HORIZONTAL_ALIGNMENT_LEFT
 		b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP if narrow else VERTICAL_ALIGNMENT_CENTER
 		b.text=b.get_meta("base_title",b.text)
+		if b.text.begins_with("補料"):b.icon=icon("habitat")
+		if single_line and b.text.begins_with("補料"):
+			b.tooltip_text=b.text
+			b.text=b.text.replace(" ","\n")
+			b.icon=null
+			b.add_theme_stylebox_override("normal",preload("res://ParkTheme.gd").surface("376655","7fb085",12,2,2))
 		b.add_theme_constant_override("icon_max_width",20)
 		b.add_theme_font_size_override("font_size",roundi(14*unit))
 		return
@@ -546,7 +688,7 @@ func sync():
 	cat_scroll.visible=collapsed or not active
 	var building:bool=not park.build_mode.is_empty() and not park.habitat_art.active and not park.market.active and not park.crisis.active
 	if not building or placement:build_more=false
-	build_tabs.visible=building and not collapsed and not placement
+	build_tabs.visible=building and not collapsed and not placement and not settings_open
 	for id in tab_buttons:
 		var current:bool=building and id==("more" if build_more else park.build_mode)
 		tab_buttons[id].modulate=Color("ffda8a") if current else Color.WHITE
@@ -566,7 +708,7 @@ func sync():
 		if not active and category=="animal":
 			b.visible=title in ["市場","動物","百科","近看動物","回到全園"]
 		elif not active and category=="manage":
-			b.visible=title in ["帳本","財務管理","研究","管理中心","目標","挑戰模式"]
+			b.visible=title in ["帳本","財務管理","研究","管理中心","目標","挑戰模式","園長生涯"]
 	# Do not remove or synthesize any legacy gameplay actions.
 	resize()
 

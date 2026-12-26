@@ -20,6 +20,7 @@ func _ready():
 	for key in ["grass","jungle","desert","alpine","mud","snow","leaf"]:
 		materials[key]=preload("res://ParkFormalArt.gd").terrain_material(key)
 
+	materials.grass.set_shader_parameter("meadow",true)
 	var bed:=ShaderMaterial.new()
 	bed.shader=preload("res://art/riverbed.gdshader")
 	bed.set_shader_parameter("silt",preload("res://ParkFormalArt.gd").texture("desert"))

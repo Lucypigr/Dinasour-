@@ -197,6 +197,7 @@ func drop_node(c: Variant):
 	nodes.erase(c)
 
 func draw_item(c: Vector2i):
+	if is_instance_valid(park.landscape):park.landscape.woodland.schedule()
 	drop_node(c)
 	var n:=Node3D.new()
 	prop_root.add_child(n)
@@ -300,6 +301,7 @@ func model(n:Node3D,kind:String,style:String):
 		_: MODELS.draw(park,n,kind,style)
 
 func draw_terrain():
+	if is_instance_valid(park.landscape):park.landscape.woodland.schedule()
 	update_biome_mix()
 	for kind in groups:
 		var placements: Array=[]

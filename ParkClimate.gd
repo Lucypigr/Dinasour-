@@ -249,7 +249,26 @@ func restore(d:Variant):
  sample_clock=clampf(float(d.get("sample",0)),0,1)
  light_factor=clampf(float(d.get("light",1)),.1,1);effects=bool(d.get("effects",true))
  rebuild_influence()
+var sky_state:=Vector2i(-1,-1)
+func atmospheric_light(day:float,cloud:float):
+ if old_env==null or old_env.sky==null:return
+ # Bound cubemap rebuilds as the simulation clock advances.
+ var weather:=Vector2i(roundi(day*48.),roundi(cloud*16.))
+ if weather==sky_state:return
+ sky_state=weather
+ var sky:=old_env.sky.sky_material as ProceduralSkyMaterial
+ if sky==null:return
+ var light:=smoothstep(.24,.99,day)
+ var twilight:=sin(light*PI)*(1.-cloud)
+ var horizon:=Color("222f4d").lerp(Color("e8e0c3"),light).lerp(Color("efa46c"),twilight*.64)
+ sky.sky_top_color=Color("0d1832").lerp(Color("527e98"),light).lerp(Color("566772"),cloud*.6)
+ sky.sky_horizon_color=horizon.lerp(Color("8b9ea2"),cloud*.64)
+ sky.ground_horizon_color=sky.sky_horizon_color
+ old_env.fog_light_color=sky.sky_horizon_color
+ park.sun.light_color=Color("fff1d6").lerp(Color("ffba82"),twilight*.75)
+
 func reset_visual():
+ atmospheric_light(1.,0.)
  preload("res://ParkShore.gd").weather(0.)
  visual_enabled=false
  if lamp_mat!=null:lamp_mat.emission_enabled=false
@@ -293,6 +312,7 @@ func prepare_leaves():
      leaf_mats[m.get_instance_id()]={"mat":m,"color":m.albedo_color,"evergreen":"pine" in key}
     mesh_cache[id]=copy
    multi.mesh=mesh_cache[id]
+ park.landscape.woodland.apply_seasonal_meshes(mesh_cache)
  park.landscape.set_tree_distance(was_coarse)
 func visuals(dt:float):
  if not active():return
@@ -307,6 +327,7 @@ func visuals(dt:float):
  if lamp_mat!=null:
   lamp_mat.emission_enabled=daylight()<.45
   lamp_mat.emission_energy_multiplier=1.5*(1.0-daylight())
+ atmospheric_light(light_factor,wetness)
  park.sun.light_energy=park.crisis.sun_energy*light_factor
  park.sun.rotation_degrees=Vector3(lerpf(-15,-63,daylight()),original_sun.y,0)
  if old_env!=null:

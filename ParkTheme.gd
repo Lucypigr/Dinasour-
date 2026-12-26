@@ -23,17 +23,24 @@ static func style(bg:String,edge:String,radius:int=8)->StyleBoxFlat:
 	s.set_corner_radius_all(radius)
 	return s
 
+static func surface(fill:String,border:String,radius:int=12,px:int=7,py:int=4)->StyleBoxFlat:
+	var box:=style(fill,border,radius)
+	box.set_content_margin_all(px)
+	box.content_margin_top=py
+	box.content_margin_bottom=py
+	return box
+
 static func apply(theme:Theme):
-	var panel:=skin("journal_panel",11,Color.WHITE,Vector2(9,5))
+	var panel:=skin("journal_panel",17,Color.WHITE,Vector2(8,6))
 	var plain:=skin("panel_brown_dark",8,Color.WHITE,Vector2(10,6))
 	for key in ["PanelContainer","Panel","PopupPanel","PopupMenu","TabContainer"]:
 		theme.set_stylebox("panel",key,panel)
 	for key in ["Button","OptionButton","CheckButton","CheckBox","LinkButton","MenuButton"]:
-		theme.set_stylebox("normal",key,skin("journal_key",11,Color.WHITE,Vector2(7,4)))
-		theme.set_stylebox("hover",key,skin("journal_key",11,Color(1.25,1.25,1.2),Vector2(7,4)))
-		theme.set_stylebox("pressed",key,skin("journal_active",11,Color.WHITE,Vector2(7,4)))
-		theme.set_stylebox("hover_pressed",key,skin("journal_active",11,Color.WHITE,Vector2(7,4)))
-		theme.set_stylebox("disabled",key,skin("journal_off",11,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("normal",key,skin("journal_key",13,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("hover",key,surface("315d4f","88c79e"))
+		theme.set_stylebox("pressed",key,skin("journal_active",13,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("hover_pressed",key,skin("journal_active",13,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("disabled",key,surface("152f2e","54746c55"))
 		var focus:=style("ffffff00","f2d38e",8)
 		focus.set_border_width_all(2)
 		theme.set_stylebox("focus",key,focus)
@@ -49,8 +56,8 @@ static func apply(theme:Theme):
 		theme.set_icon("off",key,tex("checkbox_beige_empty"))
 	theme.set_color("font_color","Label",Color("fff4df"))
 	theme.set_color("font_color","RichTextLabel",Color("fff4df"))
-	theme.set_stylebox("normal","LineEdit",skin("journal_off",11))
-	theme.set_stylebox("focus","LineEdit",style("ffffff00","d8c584",5))
+	theme.set_stylebox("normal","LineEdit",skin("journal_off",13,Color.WHITE,Vector2(12,7)))
+	theme.set_stylebox("focus","LineEdit",surface("0a201f","d8c584",12,12,7))
 	theme.set_color("font_color","LineEdit",Color("fff4df"))
 	theme.set_stylebox("background","ProgressBar",skin("progress_white_border",5,Color("526457"),Vector2.ZERO))
 	theme.set_stylebox("fill","ProgressBar",skin("progress_green_border",5,Color.WHITE,Vector2.ZERO))
@@ -66,11 +73,11 @@ static func apply(theme:Theme):
 		theme.set_icon("grabber",k,tex("slide_hangle"))
 		theme.set_icon("grabber_highlight",k,tex("slide_hangle"))
 	for k in ["TabContainer","TabBar"]:
-		theme.set_stylebox("tab_selected",k,skin("journal_active",11,Color.WHITE,Vector2(7,4)))
-		theme.set_stylebox("tab_unselected",k,skin("journal_off",11,Color.WHITE,Vector2(7,4)))
-		theme.set_stylebox("tab_hovered",k,skin("journal_key",11,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("tab_selected",k,skin("journal_active",13,Color.WHITE,Vector2(7,4)))
+		theme.set_stylebox("tab_unselected",k,surface("152f2e","54746c55"))
+		theme.set_stylebox("tab_hovered",k,skin("journal_key",13,Color.WHITE,Vector2(7,4)))
 		theme.set_color("font_selected_color",k,Color("fff4cf"))
-	theme.set_stylebox("hover","PopupMenu",skin("journal_active",11,Color.WHITE,Vector2(7,4)))
+	theme.set_stylebox("hover","PopupMenu",skin("journal_active",13,Color.WHITE,Vector2(7,4)))
 	theme.set_icon("checked","PopupMenu",tex("icon_checkmark"))
 	theme.set_icon("unchecked","PopupMenu",tex("icon_cross"))
 	for k in ["HBoxContainer","VBoxContainer","GridContainer"]:

@@ -22,6 +22,7 @@ var preview_caption:=Label.new()
 var candidate_label:=Label.new()
 var candidate_epoch:=-1
 var category:=OptionButton.new()
+var empty_results:=Label.new()
 var search:=LineEdit.new()
 var catalog_scroll:=ScrollContainer.new()
 var responsive_grid:GridContainer
@@ -49,6 +50,7 @@ func build_ui():
 	layout.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var title:=Label.new()
 	title.text="物種交易所"
+	title.add_theme_font_size_override("font_size",18)
 	title.add_theme_color_override("font_color",Color("e8d0a2"))
 	var heading:=HBoxContainer.new()
 	layout.add_child(heading)
@@ -58,6 +60,10 @@ func build_ui():
 	candidate_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	heading.add_child(candidate_label)
 	var filters:=HBoxContainer.new()
+	search.clear_button_enabled=true
+	search.text_submitted.connect(func(_q):search.release_focus())
+	search.custom_minimum_size.y=44
+	category.custom_minimum_size.y=44
 	var filter_scroll:ScrollContainer=park.ux.row_scroll(layout,filters,42)
 	filters.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	filter_scroll.scroll_deadzone=8
@@ -79,6 +85,10 @@ func build_ui():
 	list.scroll_deadzone=9
 	list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	list.custom_minimum_size.y=58
+	empty_results.text="找不到符合條件的物種"
+	empty_results.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	empty_results.hide()
+	layout.add_child(empty_results)
 	layout.add_child(list)
 	list.add_child(grid)
 	for key in SPECIES:
@@ -87,6 +97,8 @@ func build_ui():
 		b.text="%s  %d"%[p.name,p.price]
 		b.add_theme_color_override("font_color",Color("ffd6a2") if key in park.research.DINOS else Color("ccebc9"))
 		b.custom_minimum_size=Vector2(108,56)
+		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		b.add_theme_font_size_override("font_size",14)
 		var selected:=StyleBoxFlat.new()
 		selected.bg_color=Color("22584d")
@@ -539,11 +551,15 @@ func update_candidate():
 
 func filter_cards():
 	var changed:=false
+	var count:=0
 	for k in cards:
 		var shown:bool=CATALOG.matches(k,category.selected,search.text,park.research.unlocked(k))
+		if shown:count+=1
 		if cards[k].visible!=shown:
 			changed=true
 			cards[k].visible=shown
+	empty_results.visible=count==0
+	catalog_scroll.visible=count>0
 	if changed:catalog_scroll.scroll_vertical=0
 
 func update():
@@ -566,13 +582,13 @@ func buttons():
 		park.button("購買市場",show_species)
 		park.button("返回",close)
 	else:
-		park.button("物種",show_species)
-		park.button("雌性" if sex=="F" else "雄性",switch_sex)
 		park.button("選棲地",choose_home)
-		park.button("快建 −%d"%cached_plan.cost if not cached_plan.is_empty() else "無建地",quick_build).disabled=cached_plan.is_empty()
 		park.button("購買 −%d"%SPECIES[species].price if park.research.unlocked(species) else "未解鎖",buy).disabled=not park.research.unlocked(species)
-		park.button("出售",sell_mode)
+		park.button("雌性" if sex=="F" else "雄性",switch_sex)
 		park.button("返回",close)
+		park.button("物種",show_species)
+		park.button("快建 −%d"%cached_plan.cost if not cached_plan.is_empty() else "無建地",quick_build).disabled=cached_plan.is_empty()
+		park.button("出售",sell_mode)
 
 func mixing_warning(key: String,id: int) -> String:
 	for i in park.animals.size():
@@ -610,5 +626,7 @@ func adapt(extent:Vector2):
 func fit_between(top:float,bottom:float):
 	if responsive_grid==null:return
 	var mid:float=park.get_viewport().get_visible_rect().size.y/2
+	# Keep a strip of the park visible for choosing the destination enclosure.
+	if not responsive_row.vertical and mid>=195.:bottom=minf(bottom,2*mid-106.)
 	panel.offset_top=top-mid
 	panel.offset_bottom=maxf(top+64,bottom)-mid

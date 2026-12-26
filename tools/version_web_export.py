@@ -3,6 +3,10 @@
 from hashlib import sha256
 from pathlib import Path
 import json, re, shutil, sys
+project = Path(__file__).resolve().parent.parent
+version = re.search(r'^const GAME_VERSION\s*=\s*"([0-9.]+)"', (project / 'Park.gd').read_text(), re.M)[1]
+if f'VERSION="V{version}"' not in (project / 'ParkTitle.gd').read_text():
+    raise RuntimeError("Title and park versions disagree")
 root = Path(sys.argv[1])
 html = root / "index.html"
 pck = root / "index.pck"
@@ -28,5 +32,5 @@ source = source.replace("</head>", f'<meta name="pond-build" content="{digest}">
 html.write_text(source)
 for ext in ("js", "wasm", "pck"):
     assert (root / f"{stem}.{ext}").stat().st_size == (root / f"index.{ext}").stat().st_size
-(root / "version.json").write_text(json.dumps({"phase": "33", "version": "1.6", "pck_sha256": digest, "asset_stem": stem, "bytes": pck.stat().st_size}, indent=2) + "\n")
+(root / "version.json").write_text(json.dumps({"phase": "33", "version": version, "pck_sha256": digest, "asset_stem": stem, "bytes": pck.stat().st_size}, indent=2) + "\n")
 print(stem, digest, pck.stat().st_size)

@@ -327,3 +327,8 @@ Pond Journal / 池畔手記專案原創。綠森蚺、紅耳龜與北極熊的�
 
 ### 2026-12-26 六座生涯園區照片
 - art/career/story_*.jpg 為本專案實際 Godot 4.7.2 場景輸出，攝影及選景腳本 tools/story_postcards.gd，使用劇情開局的水豚、鹿、長頸鹿、金剛鸚鵡、黑鰭礁鯊及研究建築。場景內現有模型、植栽、建材、字型授權及署名依本檔既有明細，未新增外部下載。照片只用於劇情選擇及對照。重現與限制見 docs/remaster/journeys/README.md。
+
+## 2026-12-26｜園區與行動介面 V1.6.1
+
+- 本專案原創。ParkEcoStation.gateway 由木構支架、曲面屋頂、格柵與花台合批產生，ParkLandscape 套用於新舊入口。ParkGreenbelt 重用 ParkCanopy 和既有 forest_lod.png，依施工格網產生林帶及地表遮蔽貼圖。既有地表、站體、物種縮圖及材質授權沿用各原始條目。
+- 本專案原創。ParkUI.ICONS 內新增地圖、播放、暫停、葉片、手冊和旗幟向量圖示，Godot 直接解析。art/formal/ui/journal_{panel,key,active,off}.svg 為原創九宮格介面貼圖。art 下的 meadow、formal_surface、enclosure、trail 與 wave 為現有著色程式延伸。無新增外部模型、字型、付費素材或服務。

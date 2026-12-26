@@ -173,7 +173,11 @@ static func assemble_route(n:Node3D,t:Node3D,r:Dictionary):
    box(n,station+Vector3.UP*1.41,Vector3(1.58,.08,1.48),"243f3e")
    for j in range(-5,6):
     box(n,station+Vector3(j*.135,1.35,0),Vector3(.084,.05,1.32),"bd9667")
-   box(n,station+Vector3.UP*1.49,Vector3(1.60,.085,1.50),t.TYPES[kind].color)
+   box(n,station+Vector3.UP*1.49,Vector3(1.60,.085,1.50),"365d57")
+   for sign_z in [-.75,.75]:
+    box(n,station+Vector3(0,1.435,sign_z),Vector3(1.60,.085,.046),t.TYPES[kind].color)
+    for s in [-1.,1.]:
+     beam(n,station+Vector3(s*.47,.96,sign_z*.6),station+Vector3(s*.74,1.35,sign_z*.78),.065,"986948")
    for j in range(-3,4):
     box(n,station+Vector3(j*.2,1.54,0),Vector3(.018,.025,1.47),"2c4545")
    box(n,station+Vector3.UP*1.03+Vector3(0,0,.46),Vector3(.70,.19,.07),"f0dfa8")

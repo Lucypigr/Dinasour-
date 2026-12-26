@@ -248,6 +248,7 @@ func formal_count(key:String)->int:
 	return formal_groups[key].multimesh.instance_count if formal_groups.has(key) else 0
 
 func refresh_landscape():
+	if is_instance_valid(get_parent().landscape):get_parent().landscape.woodland.schedule()
 	# Only visual floor and small boundary plants; never change collisions or pathfinding.
 	var tiles: Array=[]
 	var rocks: Array=[]

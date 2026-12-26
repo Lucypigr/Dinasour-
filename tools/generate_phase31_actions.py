@@ -11,10 +11,10 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 RIGS={
  "capybara":("head","","body","","leg_f_l","leg_f_r",""),
  "lion":("head","neck","body","tail_1","leg_f_l","leg_f_r",""),
- "tiger":("Head","Spine","Hips","Tail","LeftLegF","RightLegF","Mouth"),
+ "tiger":("head","neck","body","tail0","leg_f_l","leg_f_r",""),
  "elephant":("Head","Spine","Hips","Tail","LeftLegF","RightLegF","Mouth"),
- "wolf":("Head","Neck1","Torso","Tail1","FrontUpperLeg.L","FrontUpperLeg.R",""),
- "fox":("Head","Neck1","Torso","Tail1","FrontUpperLeg.L","FrontUpperLeg.R",""),
+ "wolf":("head","neck","body","tail0","leg_f_l","leg_f_r",""),
+ "fox":("head","neck","body","tail0","leg_f_l","leg_f_r",""),
  "giraffe":("head","neck","body","tail_1","leg_f_l","leg_f_r",""),
  "koala":("head","neck","body","","armfrontL","armfrontR","jaw"),
  "rockhopper":("head","","mantle","","flipperL","flipperR",""),

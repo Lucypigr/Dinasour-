@@ -8,6 +8,7 @@ var rng:=RandomNumberGenerator.new()
 var groups:Dictionary={}
 var sector_groups:Dictionary={}
 var instances:Dictionary={}
+var woodland:=preload("res://ParkGreenbelt.gd").new()
 var entry_root:Node3D
 var sign_font:FontFile
 var asset_count:=0
@@ -74,6 +75,7 @@ func _ready():
 	for i in 27:
 		park.shape(self,Vector3(55.7+extension+sin(i*.3)*1.1,.017,-49+i*3.9),Vector3(1.2,.035,4.1),"b4a98b")
 	flush()
+	add_child(woodland)
 	rebuild_entry()
 
 func batch(key:String,mesh:Mesh,t:Transform3D)->Dictionary:
@@ -222,11 +224,11 @@ func rebuild_entry():
 	# Stone base, exposed timbers, pitched roof and readable sign.
 	var width:=6.5 if park.entrance.start==park.entrance.EDGE else 2.2
 	var h:=3.8 if width>3 else 2.6
-	# The imported open-sided timber structure allows guests to visibly cross.
-	# No solid doorway mesh across the road.
-	ART.add(entry_root,"survival/structure-roof",p,Vector3(width+1.8,h+.45,2.75),PI/2)
+	var canopy:=MeshInstance3D.new()
+	canopy.mesh=preload("res://ParkEcoStation.gd").new().gateway(width,h)
+	canopy.position=p
+	entry_root.add_child(canopy)
 	for z in [-width*.5,width*.5]:
-		ART.add(entry_root,"building/column-wide",p+Vector3(0,0,z),Vector3(.72,1.20,.72))
 		ART.add(entry_root,"roads/light-curved",p+Vector3(-2,0,z+signf(z)*.6),Vector3(.7,2.6,.7),PI/2)
 	# Original park lettering on a timber sign above the clear opening.
 	for side in [-1.0,1.0]:

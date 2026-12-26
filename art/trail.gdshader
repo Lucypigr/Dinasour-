@@ -41,6 +41,11 @@ void fragment(){
 		float stripe=1.-smoothstep(.014,.017+aa,abs(rim-.104));
 		color=mix(color,vec3(.95,.71,.27),stripe);
 	}
+	// Bevel light and contact along the exposed verge, never across adjoining tiles.
+	float bevel=smoothstep(.001,.018+aa,rim);
+	float worn=smoothstep(.064,.21,rim);
+	color*=mix(.68,1.,bevel)*mix(.84,1.,worn);
+	color*=mix(vec3(.91,.88,.79),vec3(1.,.97,.94),.5+.5*sin(ground.y*.66+ground.x*.54));
 	ALBEDO=color;
 	ROUGHNESS=.89;
 }

@@ -283,6 +283,9 @@ func build_ui():
 	detail_scroll.add_child(detail_body)
 	detail_body.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	title.add_theme_color_override("font_color",Color("f5d399"))
+	title.add_theme_font_size_override("font_size",18)
+	progress.add_theme_stylebox_override("fill",preload("res://ParkTheme.gd").surface("91c98e","00000000",4,0,0))
+	progress.add_theme_stylebox_override("background",preload("res://ParkTheme.gd").surface("294a41","00000000",4,0,0))
 	title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	detail_body.add_child(title)
 	detail_body.add_child(progress)
@@ -310,7 +313,7 @@ func build_ui():
 		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		b.add_theme_color_override("font_disabled_color",Color("ffe4a0"))
-		b.add_theme_stylebox_override("disabled",preload("res://ParkTheme.gd").style("325950","dfb974"))
+		b.add_theme_stylebox_override("disabled",preload("res://ParkTheme.gd").surface("315f4f","dfb974",12,5,3))
 		b.pressed.connect(select_species.bind(k))
 		responsive_grid.add_child(b)
 		cards[k]=b
@@ -486,5 +489,6 @@ func adapt(extent:Vector2):
 func fit_between(top:float,bottom:float):
 	if responsive_grid==null:return
 	var mid:float=park.get_viewport().get_visible_rect().size.y/2
+	if not sheet.vertical and mid>=195.:bottom=minf(bottom,2*mid-106.)
 	panel.offset_top=top-mid
 	panel.offset_bottom=maxf(top+64,bottom)-mid

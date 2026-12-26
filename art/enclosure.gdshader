@@ -3,9 +3,11 @@ render_mode cull_disabled;
 uniform sampler2D timber : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D cement : source_color, filter_linear_mipmap, repeat_enable;
 varying float finish;
+varying float contact;
 varying vec3 tint;
 void vertex(){
 	finish=UV2.x;
+	contact=smoothstep(.0,.52,(MODEL_MATRIX*vec4(VERTEX,1.)).y-MODEL_MATRIX[3].y+.15);
 	// Compatibility evaluates spatial shading in sRGB. Mesh paint is linear.
 	tint=OUTPUT_IS_SRGB ? sqrt(COLOR.rgb) : COLOR.rgb;
 	// Palette code is per instance. Rail geometry remains shared across themes.
@@ -31,5 +33,5 @@ void fragment(){
 		METALLIC=.32;
 		ROUGHNESS=.38;
 	}
-	ALBEDO=tone;
+	ALBEDO=tone*mix(vec3(.73,.76,.71),vec3(1.),contact);
 }

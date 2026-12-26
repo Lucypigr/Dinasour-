@@ -21,8 +21,10 @@ vec3 waves(vec3 view,mat4 inverse_view,vec3 base,float time){
 	float sheen=pow(1.-clamp(abs(dot(n,eye)),0.,1.),3.);
 	float sky=smoothstep(.1,.95,rough.x*.36+rough.y*.4+b.y*.26);
 	float glint=pow(max(0.,dot(n,normalize(vec3(.055,1.,-.117)))),390.);
-	vec3 reflected=mix(vec3(.14,.28,.24),vec3(.61,.78,.84),sky);
-	vec3 col=mix(base,reflected,.082+sheen*.52)+vec3(.025,.038,.046)*sky+.097*glint;
+	vec2 ripple=p*.89+rough*.093;
+	float opening=smoothstep(-.6,.72,sin(ripple.x+sin(ripple.y*1.7))+.54*cos(ripple.y*.92));
+	vec3 reflected=mix(vec3(.057,.182,.136),vec3(.65,.83,.91),sky*.55+opening*.45);
+	vec3 col=mix(base,reflected,.13+sheen*.61)+vec3(.025,.038,.046)*sky+.097*glint;
 	if(rainfall>.01)col+=rainfall*.32*drop_ring(p*2.1,time*1.55);
 	return col;
 }

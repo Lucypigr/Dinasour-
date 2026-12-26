@@ -90,7 +90,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.6"
+const GAME_VERSION="1.6.1"
 var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
@@ -312,6 +312,7 @@ func build_ui():
 	summary.hide()
 	header.add_child(summary)
 	var hud:=HFlowContainer.new()
+	hud.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	hud.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	header.add_child(hud)
 	for pair in [["現金","manage"],["飼料","habitat"],["遊客","guest"],["動物","animal"]]:
@@ -1690,6 +1691,8 @@ func refresh():
 		detail="挑戰｜"+challenge.SCENARIOS[challenge.id].name+"｜"+("已完成" if challenge.status=="won" else "時間到" if challenge.status=="lost" else "剩餘 %d 秒"%ceili(challenge.SCENARIOS[challenge.id].limit-challenge.seconds))+"｜"+detail
 	if is_instance_valid(progress) and elapsed<progress.event_until and not ux.active_mode() and guide.modal.is_empty():detail=progress.event_text+"｜"+detail
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
+	# Keep actionable messages. The navigation hint returns in the tool drawer.
+	banner.visible=save_error or ux.settings_open or ux.active_mode() or selected>=0 or not info.begins_with("拖曳") or not challenge.id.is_empty() or guide.assistant_row.visible or elapsed<progress.event_until
 	if banner.text != message:
 		banner.text = message
 	if debug_stats.visible:
@@ -1697,6 +1700,7 @@ func refresh():
 
 func set_speed(value: int):
 	clock.set_speed(value)
+	if is_instance_valid(ux) and ux.pause_key.is_inside_tree():ux.sync_clock()
 	for i in speed_buttons.size():
 		speed_buttons[i].set_pressed_no_signal(i == clock.speed)
 	for i in players.size():

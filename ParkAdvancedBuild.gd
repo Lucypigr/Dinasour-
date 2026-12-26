@@ -440,6 +440,7 @@ func draw_network(n:Node3D,paths:Dictionary,decks:Dictionary,links:Array,preview
   var material:String=r[2] if decks.has(a) or decks.has(b) else paths.get(a,paths.get(b,["legacy",1.5]))[0]
   slab(n,p+Vector3.UP*.06,q+Vector3.UP*.06,float(r[1]),"94d8a4" if preview else C.ROADS[material][2],data().is_upper(a) or data().is_upper(b),r.size()>3 and r[3]=="stairs","" if preview else material)
 func rebuild():
+ if is_instance_valid(park.landscape):park.landscape.woodland.schedule()
  clear(geometry)
  var paths:Dictionary={}
  for c in data().shaped_paths:paths[c]=[data().path_styles.get(c,"legacy"),data().shaped_paths[c],data().curves.has(c)]

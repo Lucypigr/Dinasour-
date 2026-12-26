@@ -2,8 +2,9 @@ extends Node3D
 ## Lightweight actual 3D pond diorama. Park simulation and saves are never loaded behind the title.
 const SLOTS=preload("res://ParkSaveSlots.gd")
 const PARK=preload("res://Park.gd")
-const VERSION="V1.6"
+const VERSION="V1.6.1"
 const CAREER=preload("res://ParkCareer.gd")
+const Symbols=preload("res://ParkUI.gd")
 var diorama:Node3D
 var root:=Control.new()
 var panel:=PanelContainer.new()
@@ -50,12 +51,12 @@ func _ready():
  dim.color=Color(0.04,0.12,0.09,.035)
  root.add_child(dim);dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);dim.mouse_filter=Control.MOUSE_FILTER_IGNORE
  var card:=StyleBoxFlat.new()
- card.bg_color=Color("0d2b2cf9");card.border_color=Color("54796f");card.set_border_width_all(1);card.set_corner_radius_all(16)
+ card.bg_color=Color("102f2aed");card.border_color=Color("54796f");card.set_border_width_all(1);card.set_corner_radius_all(16)
  card.set_content_margin_all(14);card.shadow_color=Color(0,0,0,.24);card.shadow_size=8
  panel.add_theme_stylebox_override("panel",card)
  root.add_child(panel);panel.add_child(body)
  body.add_theme_constant_override("separation",4)
- var brand:=Label.new();brand.text="POND  JOURNAL    /    "+VERSION;brand.add_theme_color_override("font_color",Color("91d4be"));brand.add_theme_font_size_override("font_size",13);body.add_child(brand)
+ var brand:=Label.new();brand.text="P O N D    J O U R N A L      ·      "+VERSION;brand.add_theme_color_override("font_color",Color("91d4be"));brand.add_theme_font_size_override("font_size",13);body.add_child(brand)
  header.add_theme_font_size_override("font_size",30);header.add_theme_color_override("font_color",Color("fff6da"));body.add_child(header)
  var title_row:=HBoxContainer.new()
  body.add_child(title_row)
@@ -152,18 +153,28 @@ func home():
  page="home";clear("池畔手記")
  header.tooltip_text="經營你的動物園，照顧 115 種生物。"
  var rows:=SLOTS.list_slots()
- button("繼續經營  ›",show_slots,content,true)
+ var fresh:=rows.is_empty()
+ var primary:=button("新建動物園" if fresh else "繼續經營  ›",create_page.bind("career") if fresh else show_slots,content,true)
+ primary.custom_minimum_size.y=54
+ primary.add_theme_font_size_override("font_size",20)
  home_grid=GridContainer.new();home_grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
- var extent:=get_viewport().get_visible_rect().size
  home_grid.columns=2 if panel.size.x>=315 else 1
  content.add_child(home_grid)
- button("新建動物園",create_page.bind("career"),home_grid)
- button("沙盒模式",create_page.bind("sandbox"),home_grid)
- button("挑戰模式",challenges,home_grid)
- button("園長生涯",career_page,home_grid)
- button("動物百科",encyclopedia,home_grid)
- button("遊戲設定",settings,home_grid)
- button("製作及素材授權名單",credits)
+ var alternate:=button("繼續經營  ›" if fresh else "新建動物園",show_slots if fresh else create_page.bind("career"),home_grid)
+ var tiles:=[alternate,button("園長生涯",career_page,home_grid),button("沙盒模式",create_page.bind("sandbox"),home_grid),button("挑戰模式",challenges,home_grid),button("動物百科",encyclopedia,home_grid),button("遊戲設定",settings,home_grid)]
+ var keys:=["book" if fresh else "home_leaf","home_leaf","map","flag","animal","settings"]
+ for i in tiles.size():
+  var tile:Button=tiles[i]
+  tile.icon=Symbols.glyph(Symbols.ICONS[keys[i]])
+  tile.add_theme_constant_override("icon_max_width",23)
+  tile.add_theme_constant_override("h_separation",9)
+  tile.expand_icon=true
+  tile.custom_minimum_size.y=49
+  tile.add_theme_stylebox_override("normal",preload("res://ParkTheme.gd").surface("285244ae","a1d4aa24",14,11,4))
+ var credits_link:=button("製作及素材授權名單",credits)
+ credits_link.flat=true
+ credits_link.add_theme_color_override("font_color",Color("add3be"))
+ credits_link.add_theme_font_size_override("font_size",14)
  if not migration_errors.is_empty():status.text="部分舊存檔無法遷移，原檔仍保留。"
  elif rows.is_empty():status.text="建立第一座動物園，開始 17 步新手教學。"
 
@@ -410,14 +421,35 @@ func choose_file():
   native_picker.popup_centered_ratio(.9)
 
 func settings():
- clear("遊戲設定")
- for i in 3:
-  button("介面 "+["標準","大型","特大型"][i],func():
-   var prefs:=ConfigFile.new();prefs.load("user://park-ui.cfg");prefs.set_value("ui","scale",i);prefs.save("user://park-ui.cfg");root.theme.default_font_size=[16,18,20][i];status.text="已套用介面大小。")
- for i in 4:
-  button(["自動畫質","效能優先","平衡畫質","高畫質"][i],func():
-   var cfg:=ConfigFile.new();cfg.set_value("visual","quality",i);cfg.save("user://pond-quality.cfg");status.text="下次進入園區時套用畫質。")
+ page="settings";clear("遊戲設定")
+ var prefs:=ConfigFile.new()
+ prefs.load("user://park-ui.cfg")
+ var quality:=ConfigFile.new()
+ quality.load("user://pond-quality.cfg")
+ for kind in ["介面","畫質"]:
+  caption(content,kind,15,"ebcf96")
+  var grid:=GridContainer.new()
+  grid.columns=3 if kind=="介面" else 2
+  content.add_child(grid)
+  var choices:=["標準","大型","特大型"] if kind=="介面" else ["自動畫質","效能優先","平衡畫質","高畫質"]
+  var current:int=prefs.get_value("ui","scale",0) if kind=="介面" else quality.get_value("visual","quality",0)
+  for i in choices.size():
+   var option:=button(choices[i],apply_option.bind(kind,i),grid)
+   option.toggle_mode=true
+   option.set_pressed_no_signal(i==current)
  button("返回",home)
+
+func apply_option(kind:String,i:int):
+ var cfg:=ConfigFile.new()
+ var file:="user://park-ui.cfg" if kind=="介面" else "user://pond-quality.cfg"
+ cfg.load(file)
+ if kind=="介面":
+  cfg.set_value("ui","scale",i)
+  root.theme.default_font_size=[16,18,20][i]
+ else:cfg.set_value("visual","quality",i)
+ var saved:=cfg.save(file)
+ settings()
+ status.text=("已套用介面大小。" if kind=="介面" else "下次進入園區時套用畫質。") if saved==OK else "儲存失敗，請確認瀏覽器空間。"
 
 func credits():
  clear("製作及素材授權")

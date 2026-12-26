@@ -3,6 +3,7 @@ render_mode cull_back;
 #include "res://art/ground_blend.gdshaderinc"
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D mud_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D land_use : hint_default_black, filter_linear, repeat_disable;
 uniform vec3 season_tint = vec3(1.0);
 uniform float wetness = 0.0;
 uniform float snow_cover = 0.0;
@@ -25,7 +26,14 @@ void fragment(){
 	ALBEDO=mix(mix(mud,texture(mud_tex,ground*.48).rgb,.78),mix(grass,ground_blend(grass_tex,ground,.34),.67),smoothstep(.97,1.21,bank))*(.87+.13*speck);
 	float sun_patch=smoothstep(.21,.77,field*.65+patch*.35);
 	ALBEDO *= mix(vec3(.58,.77,.78),vec3(1.07,1.0,.84),sun_patch);
-	 ALBEDO *= season_tint * mix(1.0,.74,wetness);
+	vec2 cover=texture(land_use,((ground-vec2(0.,1.2))*.5+32.)/128.).rg;
+	float grove=smoothstep(.06,.93,cover.r+patch*.13);
+	float shoulder=smoothstep(.06,.55,cover.g+patch*.06);
+	float swale=smoothstep(.23,.73,field*.68+noise2(ground*.045)*.32);
+	ALBEDO*=mix(vec3(.48,.66,.73),vec3(.91,.94,.79),swale);
+	ALBEDO=mix(ALBEDO,vec3(.20,.28,.135)*(.68+.49*patch),grove*.86);
+	ALBEDO=mix(ALBEDO,mud*.71,shoulder*.82);
+	ALBEDO *= season_tint * mix(1.0,.74,wetness);
 	ALBEDO = mix(ALBEDO,vec3(.88,.92,.94),smoothstep(.1,.9,snow_cover)*smoothstep(.2,.6,patch));
 	ROUGHNESS=mix(1.,.56,wetness);
 }

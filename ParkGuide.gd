@@ -850,6 +850,15 @@ func update_guidance():
 	if (active or (course_target and modal.is_empty())) and not caption.is_empty():park.ux.reveal(caption)
 	var scope:Node=park.ui if modal.is_empty() else modal_panel()
 	var b:Button=find_button(scope,caption) if scope!=null and not caption.is_empty() else null
+	if b==null and scope==park.ui and not caption.is_empty():
+		# Point at the tool entrance without opening a drawer over an unrelated task.
+		if caption=="3x":b=park.ux.pace_key
+		elif caption=="自由建造" and park.ux.cat_scroll.is_visible_in_tree():b=park.ux.category_buttons.build
+		else:
+			for tool in park.ux.drawer.get_children():
+				if tool is Button and tool.text.begins_with(caption):
+					b=park.ux.sections.get_child(park.ux.tool_section(tool)) if park.ux.settings_open else park.ux.setting_button
+					break
 	if b==null:
 		outline.hide()
 		arrow.hide()
