@@ -4,7 +4,7 @@
     "triangles": 9644,
     "materials": 1,
     "bones": 14,
-    "bytes": 878832,
+    "bytes": 877308,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -24,7 +24,7 @@
       "land",
       "perch"
     ],
-    "sha256": "5dd38b6419555fde505cb6a55a2f0ce123bc956fcc8874aac46e6f5b30e2b7fa",
+    "sha256": "e1340936ad01cac37d2d6460802b0c4fe6f3f414981abd592dc37df8c2fdd25f",
     "bounds_m": [
       1.2819,
       0.4104,
@@ -40,7 +40,7 @@
     "triangles": 9644,
     "materials": 1,
     "bones": 14,
-    "bytes": 836592,
+    "bytes": 834780,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -60,7 +60,7 @@
       "land",
       "perch"
     ],
-    "sha256": "4abb70eabf77ba66d37e59fca5f808ed224a47dde779f74868d10d906fa9b5d3",
+    "sha256": "996cc69ed654e36e396435a25a1e40381caba029bf6aaf5215a0078d582a199e",
     "bounds_m": [
       1.2799,
       0.4104,
@@ -76,7 +76,7 @@
     "triangles": 10572,
     "materials": 1,
     "bones": 14,
-    "bytes": 870632,
+    "bytes": 868768,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -96,7 +96,7 @@
       "land",
       "perch"
     ],
-    "sha256": "00ca7f9da9278d3526d0ef75cd34a85efea50869a2dfce0a7d04642428209578",
+    "sha256": "30ce3e66c6923cbe10d7cf17703509d318c307a9336400a48f8c6bbb2b5e0802",
     "bounds_m": [
       1.4199,
       0.4361,
@@ -112,7 +112,7 @@
     "triangles": 9644,
     "materials": 1,
     "bones": 14,
-    "bytes": 825752,
+    "bytes": 824196,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -132,7 +132,7 @@
       "land",
       "perch"
     ],
-    "sha256": "e26de8c3b1f046be55d7bbabd8a49c610de8bbf1e19352752241ae231644d47d",
+    "sha256": "27e5b55f21d5facdd935e252e979b3e44c6134a38321ec558bbd4d7a9c6491b9",
     "bounds_m": [
       1.6118,
       0.4104,
@@ -148,7 +148,7 @@
     "triangles": 9284,
     "materials": 1,
     "bones": 14,
-    "bytes": 760584,
+    "bytes": 758720,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -168,7 +168,7 @@
       "land",
       "perch"
     ],
-    "sha256": "b58a80132e9492530c9f89c2ff73ddae8de7618cb9168cfc6fba06a288c53807",
+    "sha256": "f86fdc817585b72e4903e7786f8b71f65ae377a7301285f3bd74a73b8602f28b",
     "bounds_m": [
       0.8939,
       0.4104,
@@ -184,7 +184,7 @@
     "triangles": 20052,
     "materials": 1,
     "bones": 88,
-    "bytes": 2281068,
+    "bytes": 2279548,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -204,7 +204,7 @@
       "land",
       "perch"
     ],
-    "sha256": "71db9f013136d74d82e0904fe81caaa6fde69f1e4fd7ed34fef8628144cff95e",
+    "sha256": "fe2fdb08cb9044eeb4897d086dbb78b515cf51e03514af7f075dda39c441b3f9",
     "bounds_m": [
       1.2199,
       0.575,
@@ -220,7 +220,7 @@
     "triangles": 10056,
     "materials": 1,
     "bones": 14,
-    "bytes": 823460,
+    "bytes": 821860,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -240,7 +240,7 @@
       "land",
       "perch"
     ],
-    "sha256": "c67a5c95a8962484c41d9af033f64c27c9bbd97733822b5857fe93965788841f",
+    "sha256": "27935ad23cbbbc61c7935cf6ebbf5d5db373eaac9514efe0c9c2fe4350dce1fe",
     "bounds_m": [
       1.6918,
       0.418,
@@ -256,7 +256,7 @@
     "triangles": 9628,
     "materials": 1,
     "bones": 14,
-    "bytes": 898852,
+    "bytes": 897092,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -276,7 +276,7 @@
       "land",
       "perch"
     ],
-    "sha256": "be7fa3830214efd31bdb77459999ca20400063066ae9c18496461ca937612590",
+    "sha256": "56800ce8af917756548077aa0c89831d60dbbee41073fbd4c24b22ede95b2b9b",
     "bounds_m": [
       1.5678,
       0.455,
@@ -292,7 +292,7 @@
     "triangles": 9628,
     "materials": 1,
     "bones": 14,
-    "bytes": 966476,
+    "bytes": 964664,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -312,7 +312,7 @@
       "land",
       "perch"
     ],
-    "sha256": "6d829cf6998e8d94346727fe7fb89bb26be0693a5b06f5326c88d9bf5048d82b",
+    "sha256": "f4deb92d2e0e5d255a0d76a41743285a7410b54105e47f098b71eaaca5808426",
     "bounds_m": [
       1.5638,
       0.448,
@@ -328,7 +328,7 @@
     "triangles": 9180,
     "materials": 1,
     "bones": 15,
-    "bytes": 947900,
+    "bytes": 945716,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -354,7 +354,7 @@
       "water_forage",
       "bottom_walk"
     ],
-    "sha256": "609cd72922233c57f826754ceddf894dbc49e0fa0ef5e263e142b4c2c68046b4",
+    "sha256": "9c81d203d58852edc88cf0d831fec3e13a600b834b79e68be3d1bfda5a63d482",
     "bounds_m": [
       2.8986,
       0.8713,
@@ -370,7 +370,7 @@
     "triangles": 8708,
     "materials": 1,
     "bones": 15,
-    "bytes": 859696,
+    "bytes": 857568,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -396,7 +396,7 @@
       "water_forage",
       "bottom_walk"
     ],
-    "sha256": "d79fda2a26f99b89c4b853f131b919095d863bbcbf522fa174be619d527009c1",
+    "sha256": "ea3e64fedaf7414dd2ec29dbc08c7796173db11f37f17fe697650a0caee1c70f",
     "bounds_m": [
       1.999,
       1.0676,
@@ -412,7 +412,7 @@
     "triangles": 3560,
     "materials": 1,
     "bones": 11,
-    "bytes": 500832,
+    "bytes": 499308,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -427,7 +427,7 @@
       "court",
       "nest"
     ],
-    "sha256": "605b17d0a31baad3c54e4b1fcb53ab5ee82e90ce6756da03ae784656c1a7412b",
+    "sha256": "1c02f31ce6604e9893340d1a9bc0d4feb2a034bf85007fac147ffd9b94952435",
     "bounds_m": [
       0.196,
       0.3127,
@@ -443,7 +443,7 @@
     "triangles": 5236,
     "materials": 1,
     "bones": 31,
-    "bytes": 1193436,
+    "bytes": 1191908,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -463,7 +463,7 @@
       "land",
       "perch"
     ],
-    "sha256": "243b38c6fa5b1d338f3300e1c1faabb28c9dc4601299a0f2a95dc975a1124e66",
+    "sha256": "9ee6351088ead271102e037ab5b869fa44be04f75dd58ce1719d4cf03e9e3b00",
     "bounds_m": [
       2.0,
       0.493,
@@ -479,7 +479,7 @@
     "triangles": 5184,
     "materials": 1,
     "bones": 31,
-    "bytes": 1186180,
+    "bytes": 1184200,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -499,7 +499,7 @@
       "land",
       "perch"
     ],
-    "sha256": "646fc1f635a56ea130b3e080d0fb3cdf8c1f010aa8be92946df25d06fc2e52ec",
+    "sha256": "129b82c42abdbf4c44c801d285944aa26ff2fff296d4594263f95939875b9d61",
     "bounds_m": [
       2.0,
       0.6843,
@@ -515,7 +515,7 @@
     "triangles": 5512,
     "materials": 1,
     "bones": 31,
-    "bytes": 1205992,
+    "bytes": 1204444,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -535,7 +535,7 @@
       "land",
       "perch"
     ],
-    "sha256": "330e667af80c85a9e5d0f717a17309b6c79ff95d0d4e335bbc41eef2fb1cc43c",
+    "sha256": "8e2d829a589745f59fed22c8a4366a9a8aab8d4020d4c619f0a671eccddfad14",
     "bounds_m": [
       2.0,
       0.291,

@@ -310,3 +310,6 @@ Pond Journal / 池畔手記專案原創。綠森蚺、紅耳龜與北極熊的�
 
 ### 2026-12-26 · Felidae
 老虎、美洲豹、花豹、雪豹、獵豹及歐亞猞猁為池畔手記專案重新製作的動物模型。由 [remaster_cats.py](tools/remaster_cats.py) 呼叫專案既有 savanna_rig.py 與 remaster_savanna.py 生成網格、毛皮圖案、骨架與動作，並重繪市場及百科圖集。沿用專案權利，無新增外部資產或第三方署名義務。舊資產來源保留以追溯對照畫面。[統計](tools/felid_model_stats.json) 與[製作紀錄](docs/remaster/cats/README.md)。
+
+### 2026-12-26 · 圖集最佳化
+沿用 40 份專案原創 GLB 及雌孔雀圖案。由 tools/savanna_rig.py 與 tools/remaster_plumage.py 在產生資產時排除未用區，同步修正 UV。原作者及權利不變，無新增素材。[物種清單、重建與驗證](docs/remaster/atlas/README.md)。

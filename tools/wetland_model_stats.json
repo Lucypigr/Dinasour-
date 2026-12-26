@@ -4,8 +4,8 @@
     "triangles": 7388,
     "materials": 1,
     "bones": 9,
-    "bytes": 798584,
-    "sha256": "23453cec8e116d8c5a5e51181036af1eb60ebdb03f732ba684243f9100cb878a",
+    "bytes": 797060,
+    "sha256": "9ad898e28bec6e84e6045e7bc1f0d0dfa3d997419555b43c0ea4ed8125ed0c3a",
     "animations": [
       "idle",
       "walk",
@@ -31,8 +31,8 @@
     "triangles": 9188,
     "materials": 1,
     "bones": 29,
-    "bytes": 1043288,
-    "sha256": "d7b0dc620b649955b1b978005a983289cd3ee087bb69560919492b539d8a5c14",
+    "bytes": 1041412,
+    "sha256": "78bcb24c16ffb6f97bb3194270c6a48e80e2dc082280ee9a5961f0d5de09c172",
     "animations": [
       "idle",
       "walk",
@@ -220,8 +220,8 @@
     "triangles": 7432,
     "materials": 1,
     "bones": 17,
-    "bytes": 673880,
-    "sha256": "2d37968d0c7cb140987e1632d3eeb47cdcf6eeb473ca643b7ceeb042cf8f3332",
+    "bytes": 672356,
+    "sha256": "00354a87bed3db17cac0aef083f7871528ebbba4287c8f891d8eb707eb66c650",
     "animations": [
       "idle",
       "walk",
@@ -247,8 +247,8 @@
     "triangles": 8144,
     "materials": 1,
     "bones": 17,
-    "bytes": 728796,
-    "sha256": "05c100f9c5d5d04882c115cd77b18d50adb98d912f2f735fa3621911fa607e98",
+    "bytes": 727272,
+    "sha256": "97bed99de0ae428284e344adc70f909b8f7ae38d2dfd572b6d48141836831f22",
     "animations": [
       "idle",
       "walk",

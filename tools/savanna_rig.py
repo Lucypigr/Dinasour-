@@ -92,7 +92,18 @@ class Skin:
             rings.append((x,y+tilt*sin(a),z+d*sin(a),w*cos(a),h*cos(a),bone))
         self.loft(rings,n,color)
 
+    def sheet_height(self):
+        # Keep a power-of-two sheet and the island padding at every edge.
+        return 512 if self.top+self.row<=512 and np.max(np.asarray(self.uv)[:,1])<.5 else 1024
+
     def save(self,pose,clips=None,category="Savanna"):
+        # Keep mipmap alignment and pixels exact for tightly packed half-height sheets.
+        tex=self.tex
+        uv=np.asarray(self.uv)
+        if self.sheet_height()==512:
+            assert not self.tex[512:].any()
+            uv=uv*np.array([1.,2.])
+            tex=self.tex[:512]
         pts=np.array(self.xyz)
         tris=np.array(self.faces)
         a,b,c=pts[tris].transpose(1,0,2)
@@ -127,7 +138,7 @@ class Skin:
             if hasattr(self,'translucent'):
                 colors[ids<self.translucent,3]=.71
             attrs=dict(POSITION=attr(pts[ids],bounds=True),NORMAL=attr(normals[ids]),
-                       TEXCOORD_0=attr(np.asarray(self.uv)[ids],'VEC2'),
+                       TEXCOORD_0=attr(uv[ids],'VEC2'),
                        COLOR_0=attr(colors,'VEC4'),
                        JOINTS_0=attr(np.asarray(self.bind)[ids],'VEC4','u1'),
                        WEIGHTS_0=attr(np.asarray(self.weights)[ids],'VEC4'))
@@ -168,7 +179,7 @@ class Skin:
                 channels.append(dict(sampler=len(samplers),target=dict(node=index,path=path)))
                 samplers.append(dict(input=clock,output=sampler))
             animations.append(dict(name=clip,channels=channels,samplers=samplers))
-        image=dict(bufferView=store(png(self.tex)),mimeType="image/png")
+        image=dict(bufferView=store(png(tex)),mimeType="image/png")
         material=dict(name=self.name+'_coat',pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0,roughnessFactor=.9))
         if hasattr(self,'translucent'):
             material.update(alphaMode="BLEND")

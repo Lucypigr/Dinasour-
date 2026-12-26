@@ -4,7 +4,7 @@
     "triangles": 4940,
     "materials": 1,
     "bones": 7,
-    "bytes": 368220,
+    "bytes": 366656,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -58,7 +58,7 @@
     "triangles": 6520,
     "materials": 1,
     "bones": 12,
-    "bytes": 728672,
+    "bytes": 727136,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -85,7 +85,7 @@
     "triangles": 7560,
     "materials": 1,
     "bones": 12,
-    "bytes": 739988,
+    "bytes": 737872,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -112,7 +112,7 @@
     "triangles": 7536,
     "materials": 1,
     "bones": 12,
-    "bytes": 750400,
+    "bytes": 748876,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -220,7 +220,7 @@
     "triangles": 5772,
     "materials": 1,
     "bones": 12,
-    "bytes": 444288,
+    "bytes": 442616,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -247,7 +247,7 @@
     "triangles": 11596,
     "materials": 1,
     "bones": 26,
-    "bytes": 1234632,
+    "bytes": 1232844,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -274,7 +274,7 @@
     "triangles": 7676,
     "materials": 1,
     "bones": 6,
-    "bytes": 588208,
+    "bytes": 586276,
     "gltf_materials": 1,
     "animations": [
       "idle",
@@ -382,7 +382,7 @@
     "triangles": 4860,
     "materials": 1,
     "bones": 7,
-    "bytes": 337000,
+    "bytes": 335476,
     "animations": [
       "idle",
       "walk",
@@ -409,7 +409,7 @@
     "triangles": 5448,
     "materials": 1,
     "bones": 7,
-    "bytes": 372008,
+    "bytes": 370240,
     "animations": [
       "idle",
       "walk",

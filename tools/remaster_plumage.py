@@ -177,7 +177,7 @@ def build(k):
 
 
     if peacock:
-        tex=m.tex.astype(float)
+        tex=m.tex[:m.sheet_height()].astype(float)
         red,green,blue=tex.transpose(2,0,1)
         plumage=(blue>red*1.22)|(green>red*1.34)
         brown=mix(rgb('684c39'),rgb('cea876'),(green+blue)/450)
