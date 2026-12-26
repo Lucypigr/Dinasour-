@@ -301,6 +301,7 @@ func step(dt: float):
 			marks.erase(uid)
 			continue
 		var d: Dictionary=sick[uid]
+		if d.treatment<=0 and park.guide.first and park.guide.first.protected():continue
 		d.time+=dt
 		if d.treatment>0:
 			medic(i)
@@ -357,7 +358,7 @@ func step(dt: float):
 				if ill(j) and sick[id_at(j)].get("kind","infection")!="injury" and sick[id_at(j)].treatment<=0 and sick[id_at(j)].time>=16 and park.same_habitat(i,j):
 					contagious=true
 					break
-			if dirty or vulnerable or contagious: infect(i)
+			if (dirty or vulnerable or contagious) and not (park.guide.first and park.guide.first.protected()):infect(i)
 		if not closed() and capable(i):
 			var e: Variant=gate_for(i)
 			if e!=null:

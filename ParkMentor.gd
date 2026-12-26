@@ -34,6 +34,7 @@ var speech:Label
 var feedback:=""
 var until:=0
 var alert:=""
+var thirsty_uid:=-1
 var alert_until:=0
 var last_check:=-1.
 var job:=Callable()
@@ -95,11 +96,13 @@ func check_needs():
 	var reason:=""
 	if p.cash<30 and not t.contexts.has("lin_budget"):
 		reason="lin_budget"
+		thirsty_uid=-1
 		alert="錢快見底了。先停擴建，查收支，留錢買飼料。"
 	elif not t.contexts.has("lin_water"):
 		for i in p.welfare.individuals.size():
 			if p.welfare.individuals[i].water<30:
 				reason="lin_water"
+				thirsty_uid=p.crisis.id_at(i)
 				alert="動物渴了。棲地 → 設施 → 點水槽補水，檢查門是否可達。" if p.relocated[i] else "水豚渴了。看看通往池邊的路有沒有被擋住。"
 				break
 	if reason!="":
@@ -114,7 +117,7 @@ func present(course:String)->String:
 		face.react("concern" if course=="vet" else "calm")
 		speech.text=g.hint()
 		route.visible=course=="vet" and g.academy.notice_key=="vet"
-		if course=="vet" and g.academy.notice_key=="vet":set_action("知道了",acknowledge)
+		if course=="vet" and g.academy.notice_key=="vet":set_action("看病患",resolve_alert.bind(true))
 		return ""
 	if not t.contextual_enabled or now>=alert_until:alert=""
 	if alert!="":
@@ -122,7 +125,7 @@ func present(course:String)->String:
 		speech.text=alert
 		g.assistant_section.text="林伯 · 園區提醒"
 		g.assistant_row.show()
-		set_action("知道了",acknowledge)
+		set_action("找動物" if thirsty_uid>=0 else "查收支",resolve_alert.bind(false))
 		return alert
 	if g.step<0 or not g.main_relevant():
 		route.hide()
@@ -148,9 +151,12 @@ func set_action(label:String,action:Callable):
 	job=action
 	route.show()
 
-func acknowledge():
+func resolve_alert(vet:bool):
 	if g.academy.notice_key=="vet":g.academy.notice_key=""
 	alert=""
+	if vet:g.care.open_top()
+	elif thirsty_uid>=0:g.care.open("water",thirsty_uid)
+	else:g.care.open("finance",null)
 
 func focus():
 	if g.step==3:

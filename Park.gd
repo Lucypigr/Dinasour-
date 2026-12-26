@@ -84,14 +84,14 @@ var welfare_warning := Label.new()
 var welfare_labels: Array[Label] = []
 var welfare_bars: Array[ProgressBar] = []
 var welfare_next: Button
-var park_alert := Label.new()
+var park_alert := Button.new()
 const WELFARE_LABELS := ["飽足","水分","體力","健康","舒適","空間","社交"]
 var habitat_food: Dictionary = {}
 var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.6.4"
+const GAME_VERSION="1.6.5"
 var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
@@ -245,6 +245,10 @@ func _ready():
 	research.draw_buildings()
 	if first_game:
 		guide.tutorial.start(true)
+		if slot_mode=="career":
+			guide.tutorial.opening={"version":1}
+			welfare.individuals[0].water=46.
+			welfare.individuals[1].energy=42.
 		climate.set_enabled(true)
 	terrain_editor.rebuild()
 	construction_view.rebuild()
@@ -356,7 +360,10 @@ func build_ui():
 	clock_row.add_child(stats)
 	park_alert.add_theme_color_override("font_color",Color("ffcd84"))
 	clock_row.add_child(park_alert)
-	park_alert.autowrap_mode=TextServer.AUTOWRAP_OFF
+	park_alert.flat=true
+	park_alert.add_theme_font_size_override("font_size",14)
+	park_alert.custom_minimum_size=Vector2(48,44)
+	park_alert.pressed.connect(func():guide.care.open_top())
 	summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	banner.add_theme_font_size_override("font_size",15)
@@ -1510,6 +1517,8 @@ func update_welfare_ui():
 		if welfare_scores(i).min() < 40.0:
 			warnings += 1
 	park_alert.text = "緊急閉園" if crisis.closed() else ("患病 %d"%crisis.sick.size() if not crisis.sick.is_empty() else ("暴風雨" if crisis.storm_left>0 else ("福利警告 %d" % warnings if warnings > 0 else "")))
+	if guide.care:
+		park_alert.text=guide.care.top(park_alert.text)
 	park_alert.visible=not park_alert.text.is_empty()
 	if is_instance_valid(crisis_button):
 		crisis_button.text="危機 !" if crisis.closed() or not crisis.sick.is_empty() else "危機"
@@ -1664,6 +1673,7 @@ func refresh():
 		summary.text = headline
 	var seconds := floori(elapsed)
 	var time_text := "%02d:%02d  %s" % [seconds / 60, seconds % 60, "暫停" if clock.speed == 0 else str(clock.speed) + "x"]
+	if guide.first and guide.first.active() and not guide.first.running() and clock.speed>0:time_text="%02d:%02d 守護暫停"%[seconds/60,seconds%60]
 	if stats.text != time_text:
 		stats.text = time_text
 	for i in hud_values.size():
@@ -1709,12 +1719,12 @@ func refresh():
 	if is_instance_valid(guide) and is_instance_valid(guide.help_button):
 		guide.observe()
 		detail=guide.live_text(detail)
-	if climate.enabled and not (guide.step>=0 and guide.assistant_row.visible and guide.main_relevant()):detail=climate.summary()+"｜"+detail
+	if climate.enabled and not guide.care.showing and not (guide.step>=0 and guide.assistant_row.visible and guide.main_relevant()):detail=climate.summary()+"｜"+detail
 	if challenge.is_story():
 		detail="生涯｜"+challenge.CAREER.STORIES[challenge.id].name+"｜"+challenge.CAREER.MEDALS[challenge.medal]+"｜"+challenge.career.hud()+"｜"+detail
 	elif not challenge.id.is_empty():
 		detail="挑戰｜"+challenge.SCENARIOS[challenge.id].name+"｜"+("已完成" if challenge.status=="won" else "時間到" if challenge.status=="lost" else "剩餘 %d 秒"%ceili(challenge.SCENARIOS[challenge.id].limit-challenge.seconds))+"｜"+detail
-	if is_instance_valid(progress) and elapsed<progress.event_until and not ux.active_mode() and guide.modal.is_empty():detail=progress.event_text+"｜"+detail
+	if not guide.first.active() and not guide.care.showing and is_instance_valid(progress) and elapsed<progress.event_until and not ux.active_mode() and guide.modal.is_empty():detail=progress.event_text+"｜"+detail
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
 	# Keep actionable messages. The navigation hint returns in the tool drawer.
 	banner.visible=save_error or ux.settings_open or ux.active_mode() or selected>=0 or not info.begins_with("拖曳") or not challenge.id.is_empty() or guide.assistant_row.visible or elapsed<progress.event_until
@@ -1736,6 +1746,7 @@ func set_speed(value: int):
 	refresh()
 
 func simulate(dt: float):
+	if guide.first and not guide.first.running():return
 	elapsed += dt
 	climate.step(dt)
 	wetland.step(dt)
@@ -2239,6 +2250,7 @@ func step_animal(i: int,dt: float):
 	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active in ["rest","tree_rest"],active in ["social","enrich","tree_rest","wet_activity","flight"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0))*float(weather.get("water",1.0)),float(weather.get("energy",1.0)),float(weather.get("damage",0.0)))
 	if brains[i].intent=="explore" and players[i].current_animation=="run":
 		welfare.individuals[i].energy=maxf(0.0,welfare.individuals[i].energy-dt*.28)
+	if not relocated[i] and active in ["water","rest"] and not guide.tutorial.opening.is_empty():guide.tutorial.animal_event(i,active)
 	if relocated[i] and active in ["water","rest"] and brains[i].resource is Vector2i:
 		staff.wear(brains[i].resource,dt)
 		if active=="water": staff.use_water(brains[i].resource,dt)

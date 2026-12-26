@@ -5,6 +5,12 @@
 - Godot 4.7.2 / GDScript / Compatibility / single-threaded HTML5 / mobile portrait and landscape.
 - 開發方向：原創動物園＋史前動物經營模擬，參考同類型的玩法，不複製既有遊戲專屬素材。直接實作、測試、推送、確認 GitHub Pages，使用者無需貼 Prompt。
 
+## V1.6.5 開園與救援｜2026-12-27
+- 從 faf520d 接續。新建一般園區 → 一起去，依序照護水豚、救援、建道路圍欄和門、看遊客聘人查收支，最後備齊設施購買赤狐。原 17 課可在詳情查閱，更多展開進階工具。
+- ParkFirstDay 與 ParkTutorial 沿用 v2 存檔，只有新一般園區寫入 opening。閱讀時保護，巡診引發單例真感染，原獸醫診療 18 秒、清潔員實際清掃後才能確認。此後各步最多先跑 6 秒，跳過或完成回園後正常營運。ParkCare、ParkManagement 與 ParkMentor 將警告連至動物、設施、人力及財務。
+- Godot 4.7.2。基準新檔 120 秒兩隻患病。tests/phase64.gd 驗證兩段各 1,200 秒放置、進階回顧、患病重載、缺款貸款、診療與員工，phase61 改驗可操作的提醒。tools/mentor_walk.gd 從標題以觸控走完主線，觀察期間加速推進模擬。舊版 demo.pond 匯入重載保留 4 隻動物、3,068 元、6 份飼料。iPhone 實機未測。
+- 候選待核對 Actions、Pages 封包和正式入口。
+
 ## V1.6.4 觸控與繁中字型｜2026-12-27
 - 以 main 25f9555 接續。ParkInput 共用觸點與角度差，ParkCamera、Park、ParkGuide 套用到園區、動物和百科。轉向時放開原觸點再繼續。保留按鈕、存檔與教學。
 - 字型以 python3 tools/refresh_ui_font.py 增補，執行 tests/phase62.gd、tests/phase63.gd 與 tools/mentor_walk.gd 驗收。[驗收與操作](docs/touch/README.md) 完成，5f6378b 已合併 main，候選與 main 各 62 組通過，正式封包 pond-b47d6860a414 及 Chromium 觸控已核對。iPhone 實機未驗。只限觸控及字型，到此停止。

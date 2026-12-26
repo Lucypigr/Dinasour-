@@ -32,6 +32,8 @@ var assistant_row:HBoxContainer
 var assistant_section:Label
 var assistant_progress:ProgressBar
 var assistant_detail:Button
+var first:RefCounted
+var care:RefCounted
 var mentor:RefCounted
 var last_instruction:=""
 
@@ -113,6 +115,8 @@ func build_ui(header: HBoxContainer):
 	assistant_detail=make_button(assistant_row,"詳情",open_assistant_detail,48)
 	assistant_detail.add_theme_font_size_override("font_size",13)
 	mentor.build()
+	first=preload("res://ParkFirstDay.gd").new(self)
+	care=preload("res://ParkCare.gd").new(self)
 	assistant_row.hide()
 	park.ui.add_child(course_modal_note)
 	course_modal_note.hide()
@@ -162,7 +166,8 @@ func build_ui(header: HBoxContainer):
 	var bottom:=HBoxContainer.new()
 	park.ux.row_scroll(col,bottom)
 	make_button(bottom,"園長學院",open_academy,84)
-	make_button(bottom,"重播教學",restart,84)
+	if tutorial.opening.is_empty():make_button(bottom,"重播教學",restart,84)
+	if not tutorial.opening.is_empty():bottom.move_child(make_button(bottom,"進階 17 課",toggle_review,104),1)
 	catalog_button=make_button(bottom,"赤狐百科",catalog_from_help,96)
 	context_button=make_button(bottom,"情境提示 開",toggle_context,102)
 	replan_button=make_button(bottom,"換建地",replan,80)
@@ -348,7 +353,15 @@ func build_gallery():
 		b.set_meta("clip",pair[1]);flight_buttons.append(b);b.hide()
 	gallery.hide()
 
+func toggle_review():
+	first.reviewing=not first.reviewing
+	review_step=0 if first.reviewing else tutorial.step
+	update_lesson()
+
 func refresh_button():
+	if first and first.active() and is_instance_valid(help_button):
+		help_button.text="任務 %d/5"%(first.chapter(step)+1)
+		return
 	if is_instance_valid(help_button):
 		help_button.text="教學 %d/%d"%[tutorial.ordinal(step)+1,TUTORIAL.ORDER.size()] if step>=0 else "教學"
 
@@ -365,6 +378,7 @@ func resume_from_modal():
 	park.set_speed(saved_speed)
 
 func open_help():
+	if first:first.reviewing=false
 	if not modal.is_empty(): return
 	pause_for_modal()
 	modal="help"
@@ -397,13 +411,27 @@ func update_lesson():
 	practice_button.text="一起去" if n==0 and not completed else "繼續操作" if tutorial.status in ["active","paused","skipped"] else "開始操作" if not completed else "返回園區"
 	catalog_button.visible=review_step==4
 	replan_button.visible=not completed and tutorial.status!="not_started" and tutorial.target_uid<0 and tutorial.ordinal(tutorial.step)>=tutorial.ordinal(5)
+	if not tutorial.opening.is_empty():
+		if first.reviewing:
+			lesson_title.text="進階 · %d/17  "%(n+1)+TUTORIAL.TITLES[review_step]
+			lesson_text.text=mentor.WHY[review_step]+"\n"+TUTORIAL.LESSONS[review_step]
+			next_button.visible=n<16
+			next_button.disabled=n>=16
+			practice_button.text="回園區"
+		else:
+			var group:int=first.chapter(tutorial.step)
+			lesson_title.text="林伯 · %d/5 "%(group+1)+first.TITLES[group] if not completed else "林伯 · 開園成功！"
+			lesson_text.text=["先照顧水豚。讀提示時暫停，照護時才走。補助 600 元，跳過即正常營運。","救援練習會真的生病。先查看，再治療、清掃，最後確認康復。","先接路，再圍一圈、留扇門。此後每步先營運六秒再停。","門票是收入，薪水、飼料是支出。先看收支再買動物。","先備好肉、水和睡床，再買赤狐。"][group] if not completed else "赤狐安家了！回園區後恢復正常時間。點上方照護能找出問題。"
+			previous_button.hide()
+			next_button.hide()
+			practice_button.text="一起去" if tutorial.step==0 else "回園區" if completed else "繼續操作"
 	context_review.visible=not tutorial.contexts.is_empty()
 	context_button.text="情境提示 開" if tutorial.contextual_enabled else "情境提示 關"
 	refresh_button()
 
 func manual_step(direction: int):
 	if modal!="help":return
-	var max_pos:int=TUTORIAL.ORDER.size()-1 if tutorial.status=="completed" else tutorial.ordinal(tutorial.step)
+	var max_pos:int=TUTORIAL.ORDER.size()-1 if first.reviewing or tutorial.status=="completed" else tutorial.ordinal(tutorial.step)
 	review_step=TUTORIAL.ORDER[clampi(tutorial.ordinal(review_step)+direction,0,max_pos)]
 	update_lesson()
 
@@ -412,11 +440,20 @@ func open_academy(key:String=""):
 	if is_instance_valid(academy):academy.open(key)
 
 func open_assistant_detail():
+	if care.showing:
+		care.close()
+		return
+	if first.active():open_help();return
 	var key:String=academy.primary() if is_instance_valid(academy) else ""
 	if not key.is_empty():open_academy(key)
 	else:open_help()
 
 func restart():
+	if not tutorial.opening.is_empty():
+		first.reviewing=true
+		review_step=0
+		update_lesson()
+		return
 	if tutorial.status=="not_started":tutorial.start()
 	else:tutorial.restart()
 	review_step=maxi(0,tutorial.step)
@@ -424,6 +461,11 @@ func restart():
 	park.persist()
 
 func practice():
+	if first.reviewing:close_help();return
+	if modal=="help" and not tutorial.opening.is_empty() and tutorial.status=="completed" and park.market.active:
+		park.market.close()
+		first.center(park.population.index_of(tutorial.target_uid))
+	if first.active() and step==0:first.center(0)
 	if modal!="help": return
 	if tutorial.status!="completed":
 		tutorial.start()
@@ -483,8 +525,12 @@ func camera_action(kind:String="rotate"):
 
 func observe():
 	if tutorial==null:return
+	if first.active():
+		first.advance()
+		update_guidance()
+		return
 	var previous:int=tutorial.step
-	if modal.is_empty() and tutorial.evaluate():
+	if tutorial.opening.is_empty() and modal.is_empty() and tutorial.evaluate():
 		mentor.finished(previous)
 		feedback_until=Time.get_ticks_msec()+2400
 		var previous_chapter:int=tutorial.chapter_index(previous)
@@ -550,6 +596,7 @@ func hint()->String:
 # Do not replace the operational readout or auto-scroll a different tool
 # while the player freely explores outside the current lesson.
 func main_relevant()->bool:
+	if first.active():return true
 	if park.crisis.active or park.research.active:return false
 	if park.habitat_art.active:return step in [10,4]
 	if park.market.active:return step in [11,12]
@@ -561,6 +608,10 @@ func main_relevant()->bool:
 	return true
 
 func live_text(detail:String)->String:
+	if modal.is_empty() and (care.showing or first.active()):
+		return care.render()
+	assistant_progress.max_value=TUTORIAL.ORDER.size()
+	assistant_detail.text="詳情"
 	var course:String=academy.primary() if is_instance_valid(academy) else ""
 	var main:bool=step>=0 and course.is_empty()
 	var assist:bool=main or not course.is_empty()
@@ -731,6 +782,7 @@ func fit_guidance_points():
 		camera_control.overview_size=minf(60.0,camera_control.overview_size*factor*1.05)
 
 func expected_points()->Array:
+	if first.active() and step in [3,12]:return []
 	if step==3 and not park.animals.is_empty():
 		for i in park.animals.size():
 			if park.population.records[i].species=="capybara":return [park.animals[i].global_position+Vector3.UP*.6]
@@ -865,8 +917,10 @@ func marker_tap(pos:Vector2)->Vector2:
 	return ground
 
 func update_guidance():
+	if not first:return
 	var course:String=academy.primary() if is_instance_valid(academy) else ""
-	var active:bool=step>=0 and modal.is_empty() and course.is_empty() and mentor.alert.is_empty() and main_relevant()
+	if first.active() or care.showing:course=""
+	var active:bool=not care.showing and step>=0 and modal.is_empty() and course.is_empty() and mentor.alert.is_empty() and main_relevant()
 	var modal_target:bool=course.is_empty() and (step==4 and modal in ["help","gallery"] or step==16 and modal=="management")
 	var course_target:bool=not course.is_empty() and modal not in ["academy","help"]
 	update_modal_course(course)
@@ -896,10 +950,10 @@ func update_guidance():
 			world_markers.add_child(mark)
 			mark.position=points[j]+Vector3.UP*.3
 	var caption:String=academy.caption(course) if course_target else target_caption() if active else "赤狐百科" if modal=="help" else "返回園區" if modal=="gallery" else "返回" if tutorial.management_viewed else "棲地"
-	if (active or (course_target and modal.is_empty())) and not caption.is_empty():park.ux.reveal(caption)
+	if (active or (course_target and modal.is_empty())) and not first.active() and not caption.is_empty():park.ux.reveal(caption)
 	var scope:Node=park.ui if modal.is_empty() else modal_panel()
 	var b:Button=find_button(scope,caption) if scope!=null and not caption.is_empty() else null
-	if active and mentor.route.visible and mentor.route.text!="定位" and caption!="近側食槽":
+	if active and mentor.route.visible and mentor.route.text!="定位" and (first.active() or caption!="近側食槽"):
 		b=mentor.route
 	if b==null and scope==park.ui and not caption.is_empty():
 		# Point at the tool entrance without opening a drawer over an unrelated task.

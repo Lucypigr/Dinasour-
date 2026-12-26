@@ -26,6 +26,7 @@ const WHY=[
 	"短暫高分不夠；持續健康安全才算穩定。",
 	"收支及管理資料能幫你安排下一次擴建。"]
 const LESSONS=["拖曳、雙指縮放、旋轉、全園，四種操作都試一次。","選近側食槽並確認，花費 60。","補料 12 元，等水豚真正吃掉飼料。","點選水豚，查看七項福利數值。","百科選赤狐：獨居肉食，至少 20 平方公尺；推薦 36。","自由建造 → 步道，依亮點選起點與終點。","圍欄 → 原圍欄，沿亮點建造四邊。","大門 → 點亮起的圍欄，確認；必須連通公共道路。","棲地 → 設施，建大食槽、水槽、休息區各一。","補肉；水槽建成即滿，可補水。裝飾水景不能飲用。","造景：樹木、遮蔭棚、氣味木各一。","市場選赤狐，查看性別與遺傳，選新棲地並購買。","員工：聘僱飼養員、備料室與休息室，點新棲地派工。","保持供應，等赤狐實際進食、飲水、休息和員工完工。","至少一位遊客實際看見赤狐；保持步道及視線暢通。","福利至少 70%，無危急需求、疾病、逃脫，持續 30 秒。","查看帳本報表，管理中心選棲地或遊客，確認經營成果。"]
+var opening:Dictionary={}
 var park: Node
 var status:="not_started"
 var step:=-1
@@ -273,6 +274,7 @@ func camera_action(kind:String):
 func animal_event(i:int,kind:String):
 	if status not in ["active","paused","skipped"]:return
 	if kind=="food" and park.population.records[i].species=="capybara" and not park.relocated[i]:starter_ate=true
+	if not opening.is_empty() and not park.relocated[i] and kind in ["water","rest"]:opening[kind]=true
 	if park.population.records[i].id==target_uid and target_valid():evidence[kind]=true
 
 func purchase(uid:int):
@@ -287,6 +289,7 @@ func purchase(uid:int):
 		stable=0.0
 
 func staff_event(w:Dictionary,c:Vector2i,kind:String):
+	if opening.has("patient") and kind=="clean" and park.staff.starter_inside(c):opening.cleaned=true
 	if status not in ["active","paused","skipped"] or not target_valid():return
 	if w.role=="keeper" and in_home(c) and kind in ["feed","water","clean","repair"]:
 		care=true
@@ -349,10 +352,11 @@ func evaluate()->bool:
 	return step!=before
 
 func snapshot()->Dictionary:
-	return {"version":2,"status":status,"step":step,"origin":origin,"planned":planned,"baseline":baseline,"subsidy":subsidy,"initial_budget":initial_budget,"camera":camera_bits,"starter_ate":starter_ate,"inspected":inspected,"encyclopedia":encyclopedia,"uid":target_uid,"evidence":evidence.duplicate(),"care":care,"care_kind":care_kind,"seen":seen,"stable":stable,"ledger":ledger_viewed,"management":management_viewed,"contexts":contexts.duplicate(),"contextual":contextual_enabled,"courses":courses.duplicate(),"course_active":course_active,"course_manual":course_manual,"course_notices":course_notices.duplicate(),"course_evidence":course_evidence.duplicate(true),"chapter_seen":chapter_seen.duplicate()}
+	return {"version":2,"opening":opening.duplicate(),"status":status,"step":step,"origin":origin,"planned":planned,"baseline":baseline,"subsidy":subsidy,"initial_budget":initial_budget,"camera":camera_bits,"starter_ate":starter_ate,"inspected":inspected,"encyclopedia":encyclopedia,"uid":target_uid,"evidence":evidence.duplicate(),"care":care,"care_kind":care_kind,"seen":seen,"stable":stable,"ledger":ledger_viewed,"management":management_viewed,"contexts":contexts.duplicate(),"contextual":contextual_enabled,"courses":courses.duplicate(),"course_active":course_active,"course_manual":course_manual,"course_notices":course_notices.duplicate(),"course_evidence":course_evidence.duplicate(true),"chapter_seen":chapter_seen.duplicate()}
 
 func restore(d:Variant):
 	if not d is Dictionary or d.get("version")!=2:return
+	if d.get("opening") is Dictionary:opening=d.opening.duplicate()
 	status=d.get("status","not_started") if d.get("status") in ["not_started","active","paused","skipped","completed"] else "not_started"
 	step=clampi(int(d.get("step",0)),0,TITLES.size()-1) if status in ["active","paused","skipped"] else -1
 	origin=d.get("origin",Vector2i(6,2)) if d.get("origin") is Vector2i else Vector2i(6,2)

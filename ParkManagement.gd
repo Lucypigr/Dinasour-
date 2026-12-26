@@ -263,7 +263,9 @@ func rebuild():
 		2:
 			guest_page()
 		3:
-			for message in alerts(): row(message)
+			for message in alerts():
+				var item:Array=alert_targets[message]
+				button(listing,message+"  ›",park.guide.care.open.bind(item[0],item[1],message))
 		4: staff_page()
 		5: breeding_page()
 		6: population_page()
@@ -693,43 +695,51 @@ func staff_page():
 func select_staff_zone(n: int,i: int,zones: Array):
 	staff_action("zone",i,zones[n])
 
+var alert_targets:Dictionary={}
+func add_alert(out:Array[String],kind:String,key:Variant,text:String):
+	var label:=text
+	if alert_targets.has(label):label+=" #"+str(key)
+	out.append(label)
+	alert_targets[label]=[kind,key]
+
 func alerts() -> Array[String]:
 	var out: Array[String]=[]
+	alert_targets.clear()
 	if park.climate.active():
 		for c in park.climate.conditions:
-			if park.climate.service_target(c):out.append("氣候設備維修｜"+str(c))
+			if park.climate.service_target(c):add_alert(out,"equipment",c,"氣候設備維修｜"+str(c))
 		for i in park.animals.size():
-			if park.climate.animal(i).score<65:out.append(park.animal_name(i)+"｜氣候不適，建議設置冷暖設備或遮蔽")
+			if park.climate.animal(i).score<65:add_alert(out,"climate",park.crisis.id_at(i),park.animal_name(i)+"｜氣候不適，建議設置冷暖設備或遮蔽")
 	for i in park.animals.size():
 		var title: String=park.animal_name(i)
-		if park.crisis.escaped(i): out.append(title+"｜逃脫")
-		if park.crisis.ill(i): out.append(title+("｜受傷" if park.crisis.sick[park.population.records[i].id].get("kind")=="injury" else "｜患病"))
+		if park.crisis.escaped(i): add_alert(out,"escape",park.crisis.id_at(i),title+"｜逃脫")
+		if park.crisis.ill(i): add_alert(out,"ill",park.crisis.id_at(i),title+("｜受傷" if park.crisis.sick[park.population.records[i].id].get("kind")=="injury" else "｜患病"))
 		var eco: Dictionary=park.ecology.report(i)
-		if eco.score<65: out.append(title+"｜"+park.ecology.advice(i))
-		for reason in eco.advice: out.append(title+"｜混養："+reason)
-		if park.welfare_scores(i).min()<40: out.append(title+"｜福利警告")
-		if park.population.needs_keeper(i): out.append(title+"｜幼獸需要飼養員育幼")
-		if park.hunger[i]<58 and park.food_source(i)==null: out.append(title+"｜缺飼料")
-		if park.find_facility(i,"water")==null: out.append(title+"｜缺水槽或故障")
+		if eco.score<65: add_alert(out,"eco",park.crisis.id_at(i),title+"｜"+park.ecology.advice(i))
+		for reason in eco.advice: add_alert(out,"eco",park.crisis.id_at(i),title+"｜混養："+reason)
+		if park.welfare_scores(i).min()<40: add_alert(out,"animal",park.crisis.id_at(i),title+"｜福利警告")
+		if park.population.needs_keeper(i): add_alert(out,"nursery",park.crisis.id_at(i),title+"｜幼獸需要飼養員育幼")
+		if park.hunger[i]<58 and park.food_source(i)==null: add_alert(out,"food",park.crisis.id_at(i),title+"｜缺飼料")
+		if park.find_facility(i,"water")==null: add_alert(out,"water",park.crisis.id_at(i),title+"｜缺水槽或故障")
 	for c in park.welfare.facilities:
-		if not park.staff.serviceable(c): out.append("設備故障｜"+str(c))
-		elif park.welfare.facilities[c]=="water" and not park.staff.water_available(c): out.append("缺水｜"+str(c))
+		if not park.staff.serviceable(c): add_alert(out,"facility",c,"設備故障｜"+str(c))
+		elif park.welfare.facilities[c]=="water" and not park.staff.water_available(c): add_alert(out,"facility",c,"缺水｜"+str(c))
 	for e in park.crisis.gate_health:
-		if park.crisis.condition(e)<75 and park.construction.gates.has(e): out.append("大門維修｜"+str(e))
+		if park.crisis.condition(e)<75 and park.construction.gates.has(e): add_alert(out,"gate",e,"大門維修｜"+str(e))
 	for w in park.staff.workers:
-		if w.debt>0: out.append("員工欠薪｜#%d"%w.id)
-		if w.state=="blocked": out.append("道路不通｜#%d"%w.id)
-		if w.state=="tired": out.append("員工體力不足｜#%d"%w.id)
+		if w.debt>0: add_alert(out,"worker",w.id,"員工欠薪｜#%d"%w.id)
+		if w.state=="blocked": add_alert(out,"worker",w.id,"道路不通｜#%d"%w.id)
+		if w.state=="tired": add_alert(out,"worker",w.id,"員工體力不足｜#%d"%w.id)
 	var work:Dictionary=park.staff.workload()
-	if work.shortages>0:out.append("補給不足｜%d 項飼料或水槽待服務"%work.shortages)
+	if work.shortages>0:add_alert(out,"staff","keeper","補給不足｜%d 項飼料或水槽待服務"%work.shortages)
 	for role in work.roles:
 		var r:Dictionary=work.roles[role]
-		if r.uncovered>0 or r.pending>3*r.staff:out.append("人力不足｜"+park.staff.ROLES[role].label)
-		if r.overdue>0:out.append("工作積壓｜%s %d 項"%[park.staff.ROLES[role].label,r.overdue])
-	if not park.crisis.sick.is_empty() and not park.crisis.clinic:out.append("缺少獸醫中心")
-	if park.economy.upkeep_debt>0: out.append("營運欠款 %d"%park.economy.upkeep_debt)
-	if park.economy.arrears()>0:out.append("貸款逾期 %d"%park.economy.arrears())
-	if park.economy.health()>=2:out.append("財務警告｜請查看財務管理")
+		if r.uncovered>0 or r.pending>3*r.staff:add_alert(out,"staff",role,"人力不足｜"+park.staff.ROLES[role].label)
+		if r.overdue>0:add_alert(out,"staff",role,"工作積壓｜%s %d 項"%[park.staff.ROLES[role].label,r.overdue])
+	if not park.crisis.sick.is_empty() and not park.crisis.clinic:add_alert(out,"ill",park.crisis.sick.keys()[0],"缺少獸醫中心")
+	if park.economy.upkeep_debt>0: add_alert(out,"finance",null,"營運欠款 %d"%park.economy.upkeep_debt)
+	if park.economy.arrears()>0:add_alert(out,"finance",null,"貸款逾期 %d"%park.economy.arrears())
+	if park.economy.health()>=2:add_alert(out,"finance",null,"財務警告｜請查看財務管理")
 	return out
 
 func toggle_heat():

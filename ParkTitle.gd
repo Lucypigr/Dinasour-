@@ -2,7 +2,7 @@ extends Node3D
 ## Lightweight actual 3D pond diorama. Park simulation and saves are never loaded behind the title.
 const SLOTS=preload("res://ParkSaveSlots.gd")
 const PARK=preload("res://Park.gd")
-const VERSION="V1.6.4"
+const VERSION="V1.6.5"
 const CAREER=preload("res://ParkCareer.gd")
 const Symbols=preload("res://ParkUI.gd")
 var diorama:Node3D
@@ -176,7 +176,7 @@ func home():
  credits_link.add_theme_color_override("font_color",Color("add3be"))
  credits_link.add_theme_font_size_override("font_size",14)
  if not migration_errors.is_empty():status.text="部分舊存檔無法遷移，原檔仍保留。"
- elif rows.is_empty():status.text="建立第一座動物園，開始 17 步新手教學。"
+ elif rows.is_empty():status.text="建立第一座動物園，跟林伯完成五個開園任務。"
 
 func challenges():
  page="challenge";clear("挑戰模式")

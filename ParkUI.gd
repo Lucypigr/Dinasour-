@@ -39,6 +39,8 @@ var hud_header:BoxContainer
 var rail:BoxContainer
 var observation:GridContainer
 var category_back:Button
+var full_menu:=false
+var more_tools:=Button.new()
 var categories:GridContainer
 var cat_scroll:ScrollContainer
 var tools_row:HBoxContainer
@@ -312,6 +314,10 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 		categories.add_child(b)
 		category_buttons[pair[1]]=b
 		b.pressed.connect(open_category.bind(pair[1]))
+	more_tools.text="更多"
+	more_tools.custom_minimum_size=Vector2(52,48)
+	categories.add_child(more_tools)
+	more_tools.pressed.connect(func():full_menu=not full_menu;sync())
 	fold_button=Button.new()
 	fold_button.text="收合"
 	fold_button.custom_minimum_size=Vector2(64,48)
@@ -549,6 +555,14 @@ func resize():
 		b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP if stacked else VERTICAL_ALIGNMENT_CENTER
 		b.add_theme_constant_override("icon_max_width",20 if stacked else 25)
 		b.add_theme_font_size_override("font_size",roundi((14 if stacked else 16)*unit))
+	var guided:bool=is_instance_valid(park.guide) and park.guide.first!=null and park.guide.first.active() and idle
+	more_tools.visible=guided
+	more_tools.text="收合" if full_menu else "更多"
+	for key in category_buttons:
+		category_buttons[key].visible=not guided or full_menu or key in ["build","habitat","animal"]
+	if guided and not full_menu:
+		scroll.hide()
+		categories.columns=4
 	category_buttons.guest.text="服務"
 	category_buttons.guest.tooltip_text="遊客服務"
 	for b in park.buttons.get_children():
