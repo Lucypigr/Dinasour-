@@ -14,7 +14,10 @@ river="--river" in sys.argv[5:]
 crocs="--crocs" in sys.argv[5:]
 flood="--flood" in sys.argv[5:]
 forest="--forest" in sys.argv[5:]
-if forest:
+cats="--cats" in sys.argv[5:]
+if cats:
+    from remaster_cats import KEYS
+elif forest:
     from remaster_forest import KEYS
 elif flood:
     KEYS=("green_anaconda","red_ear_slider","polar_bear")
@@ -30,13 +33,13 @@ elif waders:
     from remaster_waders import KEYS
 elif plumage:
     from remaster_plumage import KEYS
-dest=Path("docs/remaster/forest" if forest else "docs/remaster/flood" if flood else "docs/remaster/crocs" if crocs else "docs/remaster/river" if river else 'docs/remaster/marsh' if marsh else 'docs/remaster/pterosaurs' if pterosaurs else 'docs/remaster/waders' if waders else 'docs/remaster/plumage' if plumage else 'docs/remaster/canopy')
+dest=Path("docs/remaster/cats" if cats else "docs/remaster/forest" if forest else "docs/remaster/flood" if flood else "docs/remaster/crocs" if crocs else "docs/remaster/river" if river else 'docs/remaster/marsh' if marsh else 'docs/remaster/pterosaurs' if pterosaurs else 'docs/remaster/waders' if waders else 'docs/remaster/plumage' if plumage else 'docs/remaster/canopy')
 dest.mkdir(exist_ok=True)
 font=ImageFont.truetype('DejaVuSans.ttf',15)
 groups=[
     ('ground',old,new,['idle','walk','eat','rest']),
     ('wings',baseline,flight,['perch','takeoff','flap','glide','land','court','nest'])]
-if forest:groups=groups[:1]
+if forest or cats:groups=groups[:1]
 if marsh or river or crocs or flood:
     groups[1]=('pond',baseline,flight,['swim','wade','water_forage','bask'])
 if waders:

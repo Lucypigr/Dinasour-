@@ -11,7 +11,7 @@ func run():
 	root.add_child(park)
 	park.set_process(false)
 	park.set_speed(1)
-	for specimen in [["lion","F"],["lion","M"],["giraffe","F"],["zebra","F"]]:
+	for specimen in [["lion","F"],["lion","M"],["giraffe","F"],["zebra","F"],["tiger","F"],["jaguar","F"],["leopard","F"],["cheetah","F"],["eurasian_lynx","F"],["snow_leopard","F"]]:
 		var key:String=specimen[0]
 		var record:Dictionary=park.population.founder(200+park.animals.size(),key,specimen[1],6,.5,key)
 		park.population.records.append(record)

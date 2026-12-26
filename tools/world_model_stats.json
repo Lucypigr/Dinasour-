@@ -43,23 +43,23 @@
   },
   {
     "species": "snow_leopard",
-    "triangles": 2478,
-    "materials": 5,
-    "bones": 18,
-    "bytes": 393600,
-    "sha256": "d526e741ab4dd5051c7a829d5dc294662511c7b9c5b2760aa5ea0a3c7e68cce8",
+    "triangles": 8836,
+    "materials": 1,
+    "bones": 35,
+    "bytes": 1138820,
+    "sha256": "8ac8b65bff2210bf161b72a2bfe846505912d7f50fa992b30952be8a4695355e",
     "animations": [
       "idle",
       "walk",
       "run",
       "eat",
       "rest",
-      "drink",
       "alert",
       "social",
+      "drink",
       "forage"
     ],
-    "source": "original Blender",
+    "source": "Pond Journal original, tools/remaster_cats.py",
     "url": null
   },
   {
@@ -249,20 +249,25 @@
   },
   {
     "species": "cheetah",
-    "triangles": 1499,
+    "triangles": 8836,
     "materials": 1,
-    "bones": 12,
-    "bytes": 111532,
-    "sha256": "b4dbde542491ac514ac3dd0e0a482b2a6a8f4943baf03184ab5fdc702a40fd3d",
+    "bones": 35,
+    "bytes": 1114668,
+    "sha256": "4deec320609d4d45e7d608fc2ef06f69a827b01162cac82f5af7bdc1dc6b2726",
     "animations": [
-      "eat",
       "idle",
+      "walk",
       "run",
-      "sleep",
-      "walk"
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage",
+      "sleep"
     ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/cheetah/"
+    "source": "Pond Journal original, tools/remaster_cats.py",
+    "url": null
   },
   {
     "species": "cape_buffalo",
@@ -342,20 +347,25 @@
   },
   {
     "species": "eurasian_lynx",
-    "triangles": 1499,
+    "triangles": 9060,
     "materials": 1,
-    "bones": 12,
-    "bytes": 106712,
-    "sha256": "d12c9462d94ab869cad1d6b0e85a0e37b28fddb4b51ea8ea8e881f4dc276f041",
+    "bones": 35,
+    "bytes": 1117968,
+    "sha256": "b0372e35f9346f7094448bab663f698cdd31c4498cf79cc728964822803b3bb6",
     "animations": [
-      "eat",
       "idle",
+      "walk",
       "run",
-      "sleep",
-      "walk"
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage",
+      "sleep"
     ],
-    "source": "Animundo CC BY 4.0",
-    "url": "https://animundo.app/animals/lynx/"
+    "source": "Pond Journal original, tools/remaster_cats.py",
+    "url": null
   },
   {
     "species": "cassowary",

@@ -307,3 +307,6 @@ Pond Journal / 池畔手記專案原創。綠森蚺、紅耳龜與北極熊的�
 
 ### 2026-12-26 · Bamboo forest
 大熊貓、小熊貓、馬來熊的表皮、造型、骨架與動作由池畔手記專案原創 [remaster_forest.py](tools/remaster_forest.py) 生成。吊掛式餵食器由 [ParkCanopyRack.gd](ParkCanopyRack.gd) 以專案木材、接頭與框架網格工具構建。沿用專案權利，無新增外部素材、付費或第三方署名要求。[重建與驗收](docs/remaster/forest/README.md)，摘要見 tools/world_model_stats.json。
+
+### 2026-12-26 · Felidae
+老虎、美洲豹、花豹、雪豹、獵豹及歐亞猞猁為池畔手記專案重新製作的動物模型。由 [remaster_cats.py](tools/remaster_cats.py) 呼叫專案既有 savanna_rig.py 與 remaster_savanna.py 生成網格、毛皮圖案、骨架與動作，並重繪市場及百科圖集。沿用專案權利，無新增外部資產或第三方署名義務。舊資產來源保留以追溯對照畫面。[統計](tools/felid_model_stats.json) 與[製作紀錄](docs/remaster/cats/README.md)。

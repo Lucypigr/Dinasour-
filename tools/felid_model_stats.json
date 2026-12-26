@@ -1,0 +1,134 @@
+[
+  {
+    "species": "tiger",
+    "triangles": 8836,
+    "materials": 1,
+    "bones": 35,
+    "bytes": 1158820,
+    "sha256": "c6e94daa0b1076f95379bc1b3105ffa5a7f8bbbd8d3dd2b22acff43d9466e296",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage",
+      "attack",
+      "dead"
+    ],
+    "source": "Pond Journal original, tools/remaster_cats.py",
+    "url": null
+  },
+  {
+    "species": "jaguar",
+    "triangles": 8836,
+    "materials": 1,
+    "bones": 35,
+    "bytes": 1183072,
+    "sha256": "f8491214b37f4584f990c98fae0e9a967c81f48b35bc94634f7f38c97b5ca57d",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage",
+      "sleep"
+    ],
+    "source": "Pond Journal original, tools/remaster_cats.py",
+    "url": null
+  },
+  {
+    "species": "leopard",
+    "triangles": 8836,
+    "materials": 1,
+    "bones": 35,
+    "bytes": 1187860,
+    "sha256": "0e97e09df54026d7138eb27fda5860560cc23fb90f8a1e803f47f5df481f7321",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage",
+      "sleep"
+    ],
+    "source": "Pond Journal original, tools/remaster_cats.py",
+    "url": null
+  },
+  {
+    "species": "snow_leopard",
+    "triangles": 8836,
+    "materials": 1,
+    "bones": 35,
+    "bytes": 1138820,
+    "sha256": "8ac8b65bff2210bf161b72a2bfe846505912d7f50fa992b30952be8a4695355e",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage"
+    ],
+    "source": "Pond Journal original, tools/remaster_cats.py",
+    "url": null
+  },
+  {
+    "species": "cheetah",
+    "triangles": 8836,
+    "materials": 1,
+    "bones": 35,
+    "bytes": 1114668,
+    "sha256": "4deec320609d4d45e7d608fc2ef06f69a827b01162cac82f5af7bdc1dc6b2726",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage",
+      "sleep"
+    ],
+    "source": "Pond Journal original, tools/remaster_cats.py",
+    "url": null
+  },
+  {
+    "species": "eurasian_lynx",
+    "triangles": 9060,
+    "materials": 1,
+    "bones": 35,
+    "bytes": 1117968,
+    "sha256": "b0372e35f9346f7094448bab663f698cdd31c4498cf79cc728964822803b3bb6",
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "eat",
+      "rest",
+      "alert",
+      "social",
+      "drink",
+      "forage",
+      "sleep"
+    ],
+    "source": "Pond Journal original, tools/remaster_cats.py",
+    "url": null
+  }
+]

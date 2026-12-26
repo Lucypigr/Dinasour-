@@ -20,6 +20,7 @@ parser.add_argument("--mammals", action="store_true", help="search for the remas
 parser.add_argument("--catalog",action="store_true",help="open the encyclopedia and display the peacock train")
 parser.add_argument("--pteranodon", action="store_true", help="open Pteranodon in the encyclopedia and glide")
 parser.add_argument("--beaver", action="store_true", help="inspect the new beaver and select swimming")
+parser.add_argument("--tiger", action="store_true", help="inspect the tiger in the encyclopedia")
 parser.add_argument("--forest", action="store_true", help="inspect the red panda drinking")
 parser.add_argument("--polar", action="store_true", help="inspect the polar bear and select swimming")
 parser.add_argument("--office", action="store_true", help="management pages, tools and animal location")
@@ -72,8 +73,8 @@ with sync_playwright() as playwright:
     page.wait_for_timeout(1900)
     tap(39, 808, "animal", 5000)
     capture("animal_settled", 2600)
-    if args.forest or args.catalog or args.pteranodon or args.beaver or args.polar:
-        species = "red_panda" if args.forest else "polar" if args.polar else "beaver" if args.beaver else "pteranodon" if args.pteranodon else "peafowl"
+    if args.tiger or args.forest or args.catalog or args.pteranodon or args.beaver or args.polar:
+        species = next((name for active,name in [(args.tiger,"tiger"), (args.forest,"red_panda"), (args.polar,"polar"), (args.beaver,"beaver"), (args.pteranodon,"pteranodon")] if active), "peafowl")
         tap(96,754,"book",2500)
         page.touchscreen.tap(300,83)
         page.wait_for_timeout(800)
@@ -82,7 +83,8 @@ with sync_playwright() as playwright:
         tap(112,83,"choice",2000)
         tap(120,142,species,2200)
         tap(48,804,"actions",2200)
-        tap(46,686 if args.beaver or args.polar else 714 if args.pteranodon or args.forest else 795,"display",2200)
+        row = 742 if args.tiger else 686 if args.beaver or args.polar else 714 if args.pteranodon or args.forest else 795
+        tap(46,row,"display",2200)
         page.set_viewport_size(dict(width=844,height=390))
         capture("wide",2400)
         tap(153,349,"turn",2200)

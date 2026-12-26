@@ -46,7 +46,7 @@ red_ear_slider,172,48,12,12,12,12,rebuilt - flood/README.md,shore and swim sampl
 polar_bear,176,41,12,12,12,12,rebuilt - flood/README.md,shore and swim sampled - group motion pending
 giant_panda,180,48,12,12,12,12,rebuilt - forest/README.md,land poses sampled - group review pending
 red_panda,184,48,12,12,12,12,rebuilt - forest/README.md,land poses sampled - group review pending
-snow_leopard,188,42,12,12,12,12,needs redesign,pending
+snow_leopard,188,42,12,12,12,12,rebuilt - cats/README.md,stance and arrival sampled - group review pending
 sun_bear,192,44,12,12,12,12,rebuilt - forest/README.md,land poses sampled - group review pending
 japanese_macaque,196,48,12,12,12,12,needs redesign,pending
 bactrian_camel,200,12,12,12,12,12,needs redesign,pending
@@ -56,12 +56,12 @@ orangutan,212,16,12,12,12,12,needs redesign,pending
 ring_tailed_lemur,216,48,12,12,12,12,needs redesign,pending
 proboscis_monkey,220,47,12,12,12,12,needs redesign,pending
 tufted_capuchin,224,48,12,12,12,12,needs redesign,pending
-cheetah,228,48,12,12,12,11,needs redesign,pending
+cheetah,228,48,12,12,12,11,rebuilt - cats/README.md,stance and arrival sampled - group review pending
 cape_buffalo,232,48,12,12,12,11,needs redesign,pending
 meerkat,236,48,12,12,12,12,needs redesign,pending
 red_kangaroo,240,48,12,12,12,12,needs redesign,pending
 tree_kangaroo,244,48,12,12,12,11,needs redesign,pending
-eurasian_lynx,248,48,12,12,12,11,needs redesign,pending
+eurasian_lynx,248,48,12,12,12,11,rebuilt - cats/README.md,stance and arrival sampled - group review pending
 cassowary,252,48,12,12,12,11,needs redesign,pending
 thomson_gazelle,256,48,12,12,12,11,needs redesign,pending
 hippo,260,48,12,12,12,11,needs redesign,pending
@@ -70,7 +70,7 @@ wolf,268,1,12,12,12,12,needs redesign,pending
 deer,272,0,12,12,12,12,needs redesign,pending
 fox,276,1,12,12,12,12,needs redesign,pending
 lion,280,48,12,12,12,11,rebuilt - savanna/README.md,stance sampled - field review pending
-tiger,284,0,12,12,12,12,needs redesign,pending
+tiger,284,0,12,12,12,12,rebuilt - cats/README.md,stance and arrival sampled - group review pending
 elephant,288,0,12,12,12,12,needs redesign,pending
 giraffe,292,48,12,12,12,11,rebuilt - savanna/README.md,stance sampled - field review pending
 zebra,296,48,12,12,12,11,rebuilt - savanna/README.md,stance sampled - field review pending
@@ -83,13 +83,13 @@ raptor,320,0,12,12,12,12,needs redesign,pending
 parasaurolophus,324,0,12,12,12,12,needs redesign,pending
 spinosaurus,328,0,12,12,12,12,needs redesign,pending
 rhino,332,0,12,12,12,12,needs redesign,pending
-jaguar,336,48,12,12,12,11,needs redesign,pending
+jaguar,336,48,12,12,12,11,rebuilt - cats/README.md,stance and arrival sampled - group review pending
 tapir,340,48,12,12,12,11,needs redesign,pending
 moose,344,48,12,12,12,11,needs redesign,pending
 wildebeest,348,48,12,12,12,11,needs redesign,pending
 impala,352,48,12,12,12,11,needs redesign,pending
 warthog,356,48,12,12,12,11,needs redesign,pending
-leopard,360,48,12,12,12,11,needs redesign,pending
+leopard,360,48,12,12,12,11,rebuilt - cats/README.md,stance and arrival sampled - group review pending
 hyena,364,48,12,12,12,11,needs redesign,pending
 ostrich,368,48,12,12,12,11,needs redesign,pending
 dingo,372,0,12,12,12,12,needs redesign,pending

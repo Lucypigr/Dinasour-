@@ -30,7 +30,8 @@ func run():
 	var waders:bool="--waders" in OS.get_cmdline_user_args()
 	var plumage:bool="--plumage" in OS.get_cmdline_user_args()
 	var pterosaur:bool="--pterosaurs" in OS.get_cmdline_user_args()
-	var forest:bool="--forest" in OS.get_cmdline_user_args()
+	var cats:bool="--cats" in OS.get_cmdline_user_args()
+	var forest:bool=cats or "--forest" in OS.get_cmdline_user_args()
 	var flood:bool="--flood" in OS.get_cmdline_user_args()
 	var crocs:bool="--crocs" in OS.get_cmdline_user_args()
 	var river:bool="--river" in OS.get_cmdline_user_args()
@@ -45,6 +46,7 @@ func run():
 	if canopy:keys=Species.PHASE244.slice(5,9) if plumage else Species.PHASE244.slice(0,5)
 	if marsh:keys=["rockhopper","flamingo"]
 	if forest:keys=["giant_panda","sun_bear","red_panda"]
+	if cats:keys=["tiger","jaguar","leopard","snow_leopard","cheetah","eurasian_lynx"]
 	if flood:keys=["green_anaconda","red_ear_slider","polar_bear"]
 	if crocs:keys=["nile_crocodile","american_alligator"]
 	if river:keys=["eurasian_otter","beaver","platypus"]
@@ -65,6 +67,10 @@ func run():
 		cam.look_at(focus)
 		cam.size=Species.DATA[key].length*1.14 if reef else FRAMES[key].y
 		if canopy:cam.size=Species.DATA[key].length*1.31
+		if cats:
+			cam.position=focus+Vector3(5,1,6)
+			cam.look_at(focus)
+			cam.size=Species.DATA[key].length*1.16
 		if crocs:cam.size=Species.DATA[key].length*1.12
 		if marsh:cam.size=1.88 if key=="flamingo" else .81
 		await RenderingServer.frame_post_draw
