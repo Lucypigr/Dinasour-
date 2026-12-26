@@ -40,6 +40,40 @@ func run():
 		var visible_height:float = park.ux.bottom.get_global_rect().position.y-park.ui.get_child(0).get_global_rect().end.y
 		check(visible_height>size.y*.45,"clear idle viewport "+str(size))
 		check(park.ux.scroll.get_global_rect().position.x>=park.ux.cat_scroll.get_global_rect().end.x,"supplies beside categories "+str(size))
+	for size in [Vector2i(390,844),Vector2i(320,640),Vector2i(430,932)]:
+		root.size=size
+		for scale in 3:
+			park.ux.set_scale(scale)
+			for i in 8:
+				await process_frame
+			var bounds:Rect2=park.ux.cat_scroll.get_global_rect()
+			var fits:bool=bounds.end.x<=size.x and park.ux.scroll.get_global_rect().end.x<=size.x
+			for item in park.ux.category_buttons.values():
+				fits= fits and bounds.encloses(item.get_global_rect()) and item.size.y>=44
+			check(fits,"all categories visible "+str(size)+" scale "+str(scale))
+	park.ux.set_scale(0)
+	root.size=Vector2i(390,844)
+	for i in 8:
+		await process_frame
+	var initial_x:float=park.ux.category_buttons.manage.get_global_rect().get_center().x
+	for menu in ["animal","manage"]:
+		park.ux.open_category(menu)
+		for i in 8:
+			await process_frame
+		var target:Rect2=park.ux.category_buttons.manage.get_global_rect()
+		check(absf(target.get_center().x-initial_x)<2,"stable category column "+menu)
+		var catalog:Rect2=park.ux.scroll.get_global_rect()
+		var count:=0
+		var enclosed:=catalog.end.x<=root.size.x and catalog.end.y<=root.size.y
+		for item in park.buttons.get_children():
+			if item.visible:
+				count+=1
+				enclosed=enclosed and catalog.encloses(item.get_global_rect())
+		check(enclosed and count>=4,"visible subcategory "+menu+" "+str(count))
+	park.ux.category_back.pressed.emit()
+	for i in 6:
+		await process_frame
+	check(park.ux.category=="" and not park.ux.category_back.visible,"return to supplies")
 	var stage:=Node3D.new()
 	root.add_child(stage)
 	for key in preload("res://ParkSpecies.gd").DATA:

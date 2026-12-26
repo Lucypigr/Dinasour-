@@ -46,6 +46,10 @@ func run():
 	p.camera_control.apply_overview()
 	await RenderingServer.frame_post_draw
 	print("first park frame ms ",(Time.get_ticks_usec()-start)*.001)
+	if "hud" in OS.get_cmdline_user_args():
+		var success:bool=await capture_hud(p)
+		quit(0 if success else 4)
+		return
 	await capture("park")
 	p.set_view(true)
 	await capture("resident")
@@ -85,3 +89,30 @@ func run():
 		print(sample[0]," active=",p.climate.active()," kind=",p.climate.kind," light=",p.climate.light_factor)
 		await capture(sample[0])
 	quit()
+
+
+func capture_hud(park:Node)->bool:
+	for size in [Vector2i(320,640),Vector2i(390,844),Vector2i(844,390)]:
+		root.size=size
+		for level in [0,2]:
+			park.ux.set_scale(level)
+			for i in 6:
+				await process_frame
+			await capture("grid-%d-%d"%[size.x,level])
+	root.size=Vector2i(390,844)
+	park.ux.set_scale(0)
+	await capture("idle")
+	for menu in ["animal","manage"]:
+		var button:Button=park.ux.category_buttons[menu]
+		for down in [true,false]:
+			var tap:=InputEventScreenTouch.new()
+			tap.index=0
+			tap.position=button.get_global_rect().get_center()
+			tap.pressed=down
+			Input.parse_input_event(tap)
+			await process_frame
+		await capture(menu)
+		if park.ux.category!=menu:
+			push_error("Touch did not open "+menu)
+			return false
+	return true

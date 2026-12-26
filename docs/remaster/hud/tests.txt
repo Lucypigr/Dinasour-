@@ -1,0 +1,3 @@
+remaster rc=0 pass=60 errors=0
+phase27 rc=0 pass=294 errors=0
+phase47 rc=0 pass=154 errors=0

@@ -303,7 +303,8 @@ func build_ui():
 	top.offset_bottom = 8
 	var lines := VBoxContainer.new()
 	top.add_child(lines)
-	var header := HBoxContainer.new()
+	var header := BoxContainer.new()
+	ux.hud_header=header
 	lines.add_child(header)
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	summary.add_theme_color_override("font_color",Color("e9d7a3"))
@@ -326,9 +327,11 @@ func build_ui():
 		chip.add_child(value)
 		hud.add_child(chip)
 		hud_values.append(value)
-	header.add_child(stats)
+	var clock_row:=HBoxContainer.new()
+	header.add_child(clock_row)
+	clock_row.add_child(stats)
 	park_alert.add_theme_color_override("font_color",Color("ffcd84"))
-	header.add_child(park_alert)
+	clock_row.add_child(park_alert)
 	park_alert.autowrap_mode=TextServer.AUTOWRAP_OFF
 	summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

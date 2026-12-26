@@ -22,7 +22,10 @@ const ICONS={
 const PROP_DESC={"climate_heater":"半徑2格局部升溫，需要付費維護","climate_cooler":"半徑2格局部降溫，需要付費維護","rain_shelter":"局部防雨與遮蔭","climate_rest":"保暖與實際休息","climate_lamp":"夜間道路照明，無即時光源","rope_high":"高處繩索攀爬","tree_bridge":"相鄰平台安全跨越","climb_tower":"多層攀爬與休息","hanging_feeder":"樹棲專用食物","primate_nest":"高架巢台休息","puzzle_feeder":"互動覓食減壓","cool_zone":"局部降溫，持續營運費","warm_zone":"局部升溫，持續營運費","wallow":"動物浸水休息，非飲用水","ball":"球類豐容","log":"嗅聞豐容","feeder":"枝葉覓食豐容","tree":"植被與景觀","rock":"岩石地景","pond":"裝飾水景，非飲水","shelter":"遮蔽與舒適","grass_tuft":"低矮植被","bush":"灌木植被","flowers":"花卉植被","oak":"闊葉植被","pine":"針葉植被","palm":"熱帶植被","bamboo":"竹類植被","fern":"林下植被","cactus":"乾旱植被","reeds":"水邊植被","pebbles":"小型岩石","boulder":"大型岩石","pillar":"直立岩石","rockery":"岩石地景","cave":"提供遮蔽","lily_pool":"裝飾水景，非飲水","spring":"裝飾水景，非飲水","fountain":"裝飾水景，非飲水","seat":"純裝飾座椅","lamp":"公共裝飾","planter":"植被與景觀","sign":"設定園區導覽","flag":"公共裝飾","statue":"公共裝飾","arch":"公共裝飾","lantern":"公共裝飾","urn":"公共裝飾","fallen_tree":"探索豐容","climber":"攀爬豐容","stumps":"探索豐容","canopy":"提供遮蔽","indoor":"提供遮蔽","puzzle":"益智豐容","meat_rack":"覓食豐容","hanging":"玩耍豐容","scratch":"磨蹭豐容","nest":"提供遮蔽","sandpit":"探索豐容","tunnel":"探索豐容"}
 var park:Node
 var bottom:PanelContainer
-var categories:HBoxContainer
+var hud_header:BoxContainer
+var rail:BoxContainer
+var category_back:Button
+var categories:GridContainer
 var cat_scroll:ScrollContainer
 var tools_row:HBoxContainer
 var last_mode:=""
@@ -206,11 +209,20 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 		settings_row.add_child(migrate)
 		migrate.pressed.connect(park.retry_entrance)
 	zoom_button.pressed.connect(func():set_scale((scale_level+1)%3))
-	categories=HBoxContainer.new()
+	categories=GridContainer.new()
+	categories.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	# Keep supplies beside the category rail. Catalogs reclaim the full width.
-	var rail:=HBoxContainer.new()
+	rail=BoxContainer.new()
 	body.add_child(rail)
-	cat_scroll=row_scroll(rail,categories,44)
+	var choices:=HBoxContainer.new()
+	choices.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	rail.add_child(choices)
+	cat_scroll=row_scroll(choices,categories,44)
+	category_back=Button.new()
+	category_back.text="返回"
+	category_back.hide()
+	category_back.pressed.connect(func():category="";park.draw_buttons();sync())
+	choices.add_child(category_back)
 	cat_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.reparent(rail)
 	scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -285,8 +297,7 @@ func resize():
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if extent.x<600 and not idle else ScrollContainer.SCROLL_MODE_AUTO
 	scroll.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_AUTO if extent.x<600 and not idle else ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal=Control.SIZE_FILL if idle else Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size.x=minf(extent.x*.34,140) if idle else 0.0
-	scroll.custom_minimum_size.y=52 if idle else 220 if extent.x<600 and panel_state!="placement" else 64 if panel_state!="placement" else 48
+	scroll.custom_minimum_size.x=minf(extent.x*.29,140) if idle else 0.0
 	portrait=extent.x<extent.y
 	last_size=extent
 	var unit:=float([1.0,1.15,1.3][scale_level])
@@ -298,9 +309,39 @@ func resize():
 		park.guide.help_panel.offset_bottom=minf(120,extent.y/2-6)
 	if is_instance_valid(park.market.panel):park.market.adapt(extent)
 	if is_instance_valid(park.research.panel):park.research.adapt(extent)
-	for b in category_buttons.values():
-		b.custom_minimum_size=Vector2(84,44)*unit
-		b.add_theme_font_size_override("font_size",roundi(16*unit))
+	# A fixed grid leaves every category visible on narrow screens, even when
+	# supplies take the right edge. Keep one row for low landscape viewports.
+	var stacked:=portrait and extent.x<600
+	hud_header.vertical=stacked
+	rail.vertical=stacked and category in ["animal","manage"] and not active_mode()
+	category_back.visible=rail.vertical and not collapsed
+	category_back.custom_minimum_size=Vector2(minf(extent.x*.29,140),ceilf(52*unit))
+	category_back.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
+	cat_scroll.get_parent().visible=cat_scroll.visible
+	park.buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL if rail.vertical else Control.SIZE_SHRINK_BEGIN
+	if rail.vertical:
+		park.buttons.columns=2 if extent.x-safe.x-safe.z>=360 or scale_level==0 else 1
+		scroll.custom_minimum_size.y=ceilf(48*unit)*3+10
+	elif idle:
+		scroll.custom_minimum_size.y=98 if stacked else 52
+	elif panel_state=="placement":
+		scroll.custom_minimum_size.y=48
+	else:
+		scroll.custom_minimum_size.y=220 if extent.x<600 else 64
+	var reserved:float=category_back.custom_minimum_size.x if category_back.visible or (scroll.visible and idle) else 0.0
+	var available:=extent.x-safe.x-safe.z-32.0-reserved
+	categories.columns=clampi(floori(available/(48.0 if scale_level==0 else 54.0)),3,4) if stacked else 7
+	cat_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if stacked else ScrollContainer.SCROLL_MODE_AUTO
+	for b:Button in category_buttons.values():
+		b.custom_minimum_size=Vector2(44,ceilf(52*unit)) if stacked else Vector2(84,44)*unit
+		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		b.expand_icon=stacked
+		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if stacked else HORIZONTAL_ALIGNMENT_LEFT
+		b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP if stacked else VERTICAL_ALIGNMENT_CENTER
+		b.add_theme_constant_override("icon_max_width",20 if stacked else 25)
+		b.add_theme_font_size_override("font_size",roundi((14 if stacked else 16)*unit))
+	category_buttons.guest.text="服務" if stacked else "遊客服務"
+	category_buttons.guest.tooltip_text="遊客服務"
 	for b in park.buttons.get_children():
 		style_button(b)
 	bottom.offset_left=4+safe.x
@@ -333,6 +374,7 @@ func settle():
 	if not is_inside_tree() or not park.is_inside_tree():return
 	if is_instance_valid(bottom):
 		bottom.offset_top=-bottom.get_combined_minimum_size().y-4-safe.w
+		bottom.offset_bottom=-4-safe.w
 		var top:Control=park.ui.get_child(0)
 		park.welfare_panel.offset_top=top.get_global_rect().end.y+4
 		park.welfare_panel.offset_bottom=maxf(park.welfare_panel.offset_top+54,bottom.get_global_rect().position.y-4)
@@ -385,17 +427,27 @@ func style_button(b:Button):
 	var unit:=float([1.0,1.15,1.3][scale_level])
 	var card:bool=not str(b.get_meta("description","")).is_empty()
 	if not active_mode() and category=="":
-		b.custom_minimum_size=Vector2(106,44)*unit
+		var narrow:=portrait and last_size.x<600
+		b.custom_minimum_size=Vector2(scroll.custom_minimum_size.x,ceilf(52*unit)) if narrow else Vector2(106,44)*unit
+		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART if narrow else TextServer.AUTOWRAP_OFF
+		b.expand_icon=narrow
+		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if narrow else HORIZONTAL_ALIGNMENT_LEFT
+		b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP if narrow else VERTICAL_ALIGNMENT_CENTER
 		b.text=b.get_meta("base_title",b.text)
 		b.add_theme_constant_override("icon_max_width",20)
 		b.add_theme_font_size_override("font_size",roundi(14*unit))
 		return
+	b.expand_icon=false
+	b.autowrap_mode=TextServer.AUTOWRAP_OFF
 	b.custom_minimum_size=Vector2(150 if card else 66,(100 if portrait else 68) if card else 48)*unit
 	if portrait:
 		b.custom_minimum_size.x=minf(b.custom_minimum_size.x,(last_size.x-45)/float(park.buttons.columns))
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size",roundi((14 if card else 16)*unit))
 	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_SHRINK_CENTER
+	if rail.vertical and not card:
+		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.x=72
 	if card:
 		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER if portrait else HORIZONTAL_ALIGNMENT_LEFT
 		b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP if portrait else VERTICAL_ALIGNMENT_CENTER
@@ -445,6 +497,7 @@ func reveal(caption:String):
 			break
 	if caption=="造景" and not park.habitat_art.active:
 		category_buttons["scenery"].show()
+		cat_scroll.get_parent().show()
 		cat_scroll.show()
 
 func queue_preview(kind:String,b:Button):
