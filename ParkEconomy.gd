@@ -252,6 +252,17 @@ func restore(data: Variant):
 				classify(report)
 				history.append(report)
 
+func leading_cost(report:Dictionary)->String:
+	var label:="暫無營業支出"
+	var peak:=0
+	var names:={"wages":"人事","feed":"飼料","repairs":"維修","goods":"進貨","upkeep":"維護","crisis":"危機","marketing":"行銷"}
+	for key in names:
+		var amount:=int(report.get(key,0))-(int(report.get("clinic_build",0)) if key=="crisis" else 0)
+		if amount>peak:
+			peak=amount
+			label="%s %d"%[names[key],peak]
+	return label
+
 func classify(r:Dictionary):
 	r["operating_income"]=int(r.get("tickets",0))+int(r.get("donations",0))+int(r.get("shops",0))
 	r["operating_expense"]=int(r.get("feed",0))+int(r.get("wages",0))+int(r.get("repairs",0))+int(r.get("goods",0))+int(r.get("upkeep",0))+int(r.get("crisis",0))-int(r.get("clinic_build",0))+int(r.get("marketing",0))

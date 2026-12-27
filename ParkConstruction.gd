@@ -284,10 +284,12 @@ func route(a: Vector2i,b: Vector2i) -> Array[Vector2i]:
 func path_preview(a: Vector2i,b: Vector2i,style: String="legacy",theme: String="forest",replace:=false) -> Dictionary:
 	var cells := route(a,b)
 	var items: Array = []
+	var reason:="請選兩個不同端點"
 	var valid := not cells.is_empty()
 	for c in cells:
 		if not within_cell(c) or protected_path(c) or not flat_cell(c) or reserved(c) and not replace:
 			valid = false
+			reason="超出可建範圍" if not within_cell(c) else "請避開保護區" if protected_path(c) else "步道需要平地" if not flat_cell(c) else "這格已保留，請繞道"
 		# Never create a new road connection through an existing fence.
 		for e: Vector3i in [Vector3i(c.x,c.y,0), Vector3i(c.x,c.y+1,0),Vector3i(c.x,c.y,1),Vector3i(c.x+1,c.y,1)]:
 			if fences.has(e):
@@ -295,14 +297,18 @@ func path_preview(a: Vector2i,b: Vector2i,style: String="legacy",theme: String="
 				var other := pair[1] if pair[0] == c else pair[0]
 				if paths.has(other) or cells.has(other):
 					valid = false
+					reason="圍欄擋住路線，請繞道或先拆除"
 		if paths.has(c)==replace and (not replace or path_styles.get(c,"legacy")!=style or path_themes.get(c,"forest")!=theme):
 			items.append(c)
-		elif replace and not paths.has(c): valid=false
-	return styled("replace_path" if replace else "path",items,valid and (replace or paths.size()+items.size() <= object_limit()),style,theme,CATALOG.ROADS)
+		elif replace and not paths.has(c): valid=false;reason="升級只能選既有路段或圍欄"
+	var plan:=styled("replace_path" if replace else "path",items,valid and (replace or paths.size()+items.size() <= object_limit()),style,theme,CATALOG.ROADS)
+	if not plan.valid:plan.reason=reason if not valid else "沒有可變更的路段或圍欄" if items.is_empty() else "請檢查建造上限及樣式"
+	return plan
 
 func fence_preview(a: Vector2i,b: Vector2i,style: String="legacy",theme: String="forest",replace:=false) -> Dictionary:
 	var points := route(a,b)
 	var items: Array = []
+	var reason:="請選兩個不同端點"
 	var valid := points.size() >= 2
 	for i in range(1,points.size()):
 		var p := points[i-1]
@@ -311,10 +317,13 @@ func fence_preview(a: Vector2i,b: Vector2i,style: String="legacy",theme: String=
 		var pair := adjacent_cells(e)
 		if not valid_edge(e) or (paths.has(pair[0]) and paths.has(pair[1])):
 			valid = false
+			reason="請選可建造的邊界" if not valid_edge(e) else "圍欄不能切斷步道"
 		if fences.has(e)==replace and (not replace or fence_styles.get(e,"legacy")!=style or fence_themes.get(e,"forest")!=theme):
 			items.append(e)
-		elif replace and not fences.has(e): valid=false
-	return styled("replace_fence" if replace else "fence",items,valid and (replace or fences.size()+items.size() <= object_limit()),style,theme,CATALOG.FENCES)
+		elif replace and not fences.has(e): valid=false;reason="升級只能選既有路段或圍欄"
+	var plan:=styled("replace_fence" if replace else "fence",items,valid and (replace or fences.size()+items.size() <= object_limit()),style,theme,CATALOG.FENCES)
+	if not plan.valid:plan.reason=reason if not valid else "沒有可變更的路段或圍欄" if items.is_empty() else "請檢查建造上限及樣式"
+	return plan
 
 func styled(kind:String,items:Array,valid:bool,style:String,theme:String,table:Dictionary)->Dictionary:
 	var p:=result(kind,items,valid and table.has(style) and CATALOG.THEMES.has(theme),int(table.get(style,["",0])[1]))

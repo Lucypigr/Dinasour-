@@ -66,7 +66,7 @@ func run():
 	p.refresh()
 	check(p.banner.text.contains("80") and p.economy.loan.is_empty(),"shortfall does not borrow")
 	if p.crisis.active:act("返回")
-	if p.ux.more_tools.visible:act("更多")
+	check(p.ux.category_buttons.staff.is_visible_in_tree(),"staff stays directly reachable during instruction")
 	act("經營")
 	act("財務管理")
 	act("貸款")

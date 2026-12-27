@@ -422,7 +422,7 @@ func update_lesson():
 		else:
 			var group:int=first.chapter(tutorial.step)
 			lesson_title.text="林伯 · %d/5 "%(group+1)+first.TITLES[group] if not completed else "林伯 · 赤狐搬來了"
-			lesson_text.text=["我林伯啦。先陪我餵水豚，別急著蓋房子。\n讀提示時暫停，照護時走。跳過即正常營運。","看病不能拖，掃地也不能省。\n點患病 → 獸醫中心 → 診療。康復後請清潔員。","別把飼養員也擋在外頭啦。\n建造 → 步道、圍欄、大門。每步先走六秒再停。","忙了一天，有沒有剩得翻帳本才曉得。\n經營 → 帳本 → 報表。","要接狐狸，總得先替牠鋪床吧。\n棲地 → 設施，備妥後到動物 → 市場。"][group] if not completed else "瞧，狐狸搬來了。水豚那頭的草也別忘了。\n原區用底部補料。新家從棲地補肉。回園恢復正常時間。"
+			lesson_text.text=["我林伯啦。先陪我餵水豚，別急著蓋房子。\n讀提示時暫停，照護時走。跳過即正常營運。","看病不能拖，掃地也不能省。\n點患病 → 獸醫中心 → 診療。康復後請清潔員。","別把飼養員也擋在外頭啦。\n建造 → 道路圍欄 → 步道、圍欄、大門。每步先走六秒再停。","忙了一天，有沒有剩得翻帳本才曉得。\n經營 → 帳本 → 報表。","要接狐狸，總得先替牠鋪床吧。\n棲地 → 設施，備妥後到動物 → 市場。"][group] if not completed else "瞧，狐狸搬來了。水豚那頭的草也別忘了。\n原區用底部補料。新家從棲地補肉。回園恢復正常時間。"
 			previous_button.hide()
 			next_button.hide()
 			practice_button.text="一起去" if tutorial.step==0 else "回園區" if completed else "繼續操作"
@@ -1118,9 +1118,16 @@ func update_catalog(key: String):
 	text+="價格 %d｜面積 %d｜建議空間 %d｜%s\n"%[SPECIES[key].price,SPECIES[key].area,SPECIES[key].space,"已解鎖" if catalog_unlocked(key) else "未解鎖"]
 	var index: int=-1 if park.preview_session else park.population.index_of(encyclopedia_uid)
 	if index>=0 and park.population.records[index].species==key:
-		text+="\n目前個體｜"+park.ecology.advice(index)+"\n"+park.population.genetic_text(index)+"\n"
+		text+="\n目前個體｜"+park.population.description(index)+"・"+park.brains[index].personality+"\n"
+		var log:Array=park.animals[index].get_meta("behavior_log",[])
+		var recent:PackedStringArray=[]
+		for event in log.slice(maxi(0,log.size()-3)):
+			var label:String=preload("res://ParkAnimalExpression.gd").LABELS.get(str(event.clip).trim_prefix("p31_"),"")
+			recent.append(str(event.label) if label.is_empty() else label)
+		if not recent.is_empty():text+=" → ".join(recent)+"\n"
+		text+=park.ecology.advice(index)+"\n"+park.population.genetic_text(index)+"\n"
 		var family: Dictionary=park.population.family(encyclopedia_uid)
-		text+="父母："+("血統未知" if family.parents.is_empty() else "、".join(family.parents.map(func(uid):return str(uid))))+"｜管理→繁殖 查看完整血統\n"
+		text+="父母："+("血統未知" if family.parents.is_empty() else "、".join(family.parents.map(func(uid):return str(uid))))+"｜動物→繁殖 查看完整血統\n"
 		for reason in park.ecology.report(index).advice: text+=reason+"\n"
 	text+="\n混養建議（遊戲規則）\n"
 	for k in SPECIES:

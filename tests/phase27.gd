@@ -26,7 +26,7 @@ func run():
 		check(contained(p.ui.get_child(0).get_global_rect(),extent),"HUD fits "+str(extent))
 		check(contained(p.ui.get_child(1).get_global_rect(),extent),"bottom fits "+str(extent))
 		check(contained(ux.cat_scroll.get_global_rect(),extent),"category scroll fits "+str(extent))
-		check(ux.category_buttons.size()==7,"seven entrances "+str(extent))
+		check(ux.category_buttons.keys()==["build","animal","staff","manage","book"],"five stable entrances "+str(extent))
 		ux.setting_button.pressed.emit()
 		await frames()
 		check(ux.settings_row.is_visible_in_tree() and p.guide.dino_button.is_visible_in_tree(),"secondary settings and observation "+str(extent))

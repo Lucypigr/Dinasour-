@@ -72,17 +72,22 @@ func remove(c:Vector2i)->bool:
  return true
 func eligible(c:Vector2i,kind:String,target:Vector2i)->bool:
  return sites.has(c) and sites[c].kind==kind and staff.same_zone(target,sites[c].zone)
-func best(kind:String,from:Vector2i,target:Vector2i,legacy:Variant=null)->Variant:
+func best(kind:String,from:Vector2i,target:Vector2i,legacy:Variant=null,diet:String="")->Variant:
  var pick:Variant=null
  var score:=INF
  var options:Array=sites.keys()
  if legacy!=null:options.append(legacy)
  for c in options:
   if c!=legacy and not eligible(c,kind,target):continue
+  var stocked:=false
+  if kind=="prep" and not diet.is_empty():
+   var stock:Dictionary={} if c==legacy else sites[c].stock
+   stocked=int(stock.get(diet,0))>0
+   if not stocked and (park.cash<park.feed_cost(diet) or stock.values().reduce(func(a,b):return a+int(b),0)>=12):continue
   var first:Array=staff.route(from,c)
   var last:Array=staff.route(c,target) if kind!="rest" else [c]
   if first.is_empty() or last.is_empty():continue
-  var distance:float=first.size()+last.size()
+  var distance:float=first.size()+last.size()-(4 if stocked else 0)
   if distance<score:score=distance;pick=c
  return pick
 func restock(c:Vector2i,diet:String,packs:int)->int:

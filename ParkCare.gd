@@ -45,6 +45,9 @@ func open_top():
 	if not p.crisis.sick.is_empty():
 		open("ill",p.crisis.sick.keys()[0]);return
 	if p.crisis.storm_left>0:open("storm",null);return
+	if p.park_alert.text=="髒污易病":
+		open("staff","cleaner","棲地髒污、健康下降，請優先清掃。")
+		return
 	if not g.mentor.alert.is_empty():
 		var animal:int=g.mentor.thirsty_uid
 		g.mentor.alert=""

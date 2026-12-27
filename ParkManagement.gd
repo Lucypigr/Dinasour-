@@ -731,12 +731,25 @@ func alerts() -> Array[String]:
 		if w.state=="blocked": add_alert(out,"worker",w.id,"道路不通｜#%d"%w.id)
 		if w.state=="tired": add_alert(out,"worker",w.id,"員工體力不足｜#%d"%w.id)
 	var work:Dictionary=park.staff.workload()
-	if work.shortages>0:add_alert(out,"staff","keeper","補給不足｜%d 項飼料或水槽待服務"%work.shortages)
+	if work.shortages>0:
+		var note:="查看派工管理"
+		for i in park.animals.size():
+			if park.crisis.escaped(i):continue
+			if not park.relocated[i] and park.site>=0 and park.stock<=park.staff.starter_threshold():
+				note="原區・"+park.staff.feed_note(i)
+				break
+			if park.relocated[i]:
+				var id:int=park.habitats.region_at(park.staff.animal_cell(i))
+				var supply:Dictionary=park.staff.habitat_supply(id,park.feed_kind(i))
+				if supply.total<=supply.threshold:
+					note="棲地 %d・"%(id+1)+park.staff.feed_note(i)
+					break
+		add_alert(out,"staff","keeper","補給不足｜%d 項待服務｜"%work.shortages+note)
 	for role in work.roles:
 		var r:Dictionary=work.roles[role]
 		if r.uncovered>0 or r.pending>3*r.staff:add_alert(out,"staff",role,"人力不足｜"+park.staff.ROLES[role].label)
 		if r.overdue>0:add_alert(out,"staff",role,"工作積壓｜%s %d 項"%[park.staff.ROLES[role].label,r.overdue])
-	if not park.crisis.sick.is_empty() and not park.crisis.clinic:add_alert(out,"ill",park.crisis.sick.keys()[0],"缺少獸醫中心")
+	if not park.crisis.sick.is_empty() and not park.crisis.clinic and not park.staff.logistics.has_kind("clinic"):add_alert(out,"ill",park.crisis.sick.keys()[0],"缺少獸醫中心")
 	if park.economy.upkeep_debt>0: add_alert(out,"finance",null,"營運欠款 %d"%park.economy.upkeep_debt)
 	if park.economy.arrears()>0:add_alert(out,"finance",null,"貸款逾期 %d"%park.economy.arrears())
 	if park.economy.health()>=2:add_alert(out,"finance",null,"財務警告｜請查看財務管理")

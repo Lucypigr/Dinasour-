@@ -377,6 +377,7 @@ func goal(g: Dictionary,c: Vector2i,state: String) -> bool:
 		return false
 	g.path=p
 	g.erase("bend_node");g.erase("bend_queue");g.erase("bend_previous")
+	g.erase("view_slot")
 	g.destination=c
 	g.state=state
 	g.wait=0.0
@@ -942,11 +943,20 @@ func step(dt: float):
 				g.node.queue_free()
 				park.visitors.remove_at(j)
 			"view":
-				if park.construction.is_upper(g.destination) or platforms.has(g.destination) or park.aviary!=null and park.aviary.props.get(g.destination)=="high_walk":
-					var center: Vector3=park.construction.walk_world(g.destination)
-					if park.aviary!=null and park.aviary.props.get(g.destination)=="high_walk":center.y=1.45
-					var offset:=Vector3(float(g.id%3-1)*.48,0,float(floori(float(g.id)/3.0)%3-1)*.42)
-					g.node.position=g.node.position.move_toward(center+offset,dt*1.4)
+				if not g.has("view_slot"):
+					var used:Dictionary={}
+					for other in park.visitors:
+						if other.state=="view" and other.destination==g.destination and other.has("view_slot"):used[other.view_slot]=true
+					g.view_slot=g.id%9
+					for seat in 9:
+						var slot:int=(g.id+seat)%9
+						if not used.has(slot):
+							g.view_slot=slot
+							break
+				var center:Vector3=park.construction.walk_world(g.destination)
+				if park.aviary!=null and park.aviary.props.get(g.destination)=="high_walk":center.y=1.45
+				var offset:=Vector3(float(g.view_slot%3-1)*.48,0,float(floori(float(g.view_slot)/3.0)-1)*.42)
+				g.node.position=g.node.position.move_toward(center+offset,dt*1.4)
 				var quality:=visible_quality(g)
 				if quality>=0 and park.climate.active():quality=maxf(0.0,quality-exposure*12.0)
 				if quality>=0:

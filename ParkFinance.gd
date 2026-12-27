@@ -214,6 +214,8 @@ func overview():
 	var d:Dictionary=e.daily()
 	section("第 %d 期　每 120 模擬秒結算"%e.day)
 	amount_line("目前現金",str(park.cash),"f2d19a",true)
+	row("在園 %d 人｜門票 %d・捐款 %d・消費 %d"%[park.visitors.size(),d.tickets,d.donations,d.shops])
+	row("最大支出：%s｜員工 %d 人・維護 %d"%[e.leading_cost(d),park.staff.workers.size(),d.upkeep])
 	amount_line("營業收入","+%d"%d.operating_income,MINT)
 	amount_line("營業支出","−%d"%d.operating_expense,PEACH)
 	amount_line("營業淨利",str(d.operating_profit),MINT if d.operating_profit>=0 else PEACH,true)

@@ -117,7 +117,6 @@ func back()->Array:
 
 func menu(key:String,line:String,path:String)->Array:
 	if p.ux.active_mode():return back()
-	if not p.ux.category_buttons[key].visible:return [line,"更多 → "+path,p.ux.more_tools]
 	return [line,path,p.ux.category_buttons[key]]
 
 func wait_for(line:String,tip:String)->Array:
@@ -177,7 +176,9 @@ func lesson()->Array:
 		return wait_for("他得走進去掃，咱們等他一下。","清潔 %d。等清掃完成。"%p.staff.cleanliness(i))
 	if not t.planned:return ["這塊地不好蓋，換個地方。","詳情 → 換建地",g.assistant_detail]
 	if s in [5,6,7]:
-		if p.build_mode=="":return menu("build","這裡掃乾淨了。換咱們替新家鋪路。","建造 → 步道，沿地上旗號接路。")
+		if p.build_mode=="":
+			if u.category=="projects":return ["先把路鋪到門口，往後送草才方便。","道路圍欄 → 步道","道路圍欄"]
+			return menu("build","這裡掃乾淨了。換咱們替新家鋪路。","建造 → 道路圍欄 → 步道。")
 		var key:String=["path","fence","gate"][s-5]
 		var tab:Button=u.tab_buttons[key]
 		if s==6 and p.build_mode=="fence" and not p.build_anchored:
@@ -216,12 +217,17 @@ func lesson()->Array:
 		if day.worker("keeper")<0:return ["請個飼養員，輪著巡食槽。","聘僱飼養員 −30，每分鐘薪水 12 元。","聘僱飼養員"]
 		return ["他得有地方備料，才有東西能送。","員工 → 備料室 −45","備料室"]
 	if s in [8,9]:
-		if not p.habitat_mode:return menu("habitat","等狐狸來才張羅飯菜，那就晚啦。","棲地 → 點旗號選新家。")
+		if not p.habitat_mode:
+			if u.category=="projects":return ["替狐狸挑個吃飯的地方吧。","棲地 → 點旗號選新家。","棲地"]
+			return menu("build","等狐狸來才張羅飯菜，那就晚啦。","建造 → 棲地。")
 		if not t.in_home(p.habitat_target):return ["別放到水豚家去，牠們吃的不一樣。","拖曳地圖，點新圍欄內的旗號。"]
 		if s==8:
 			if not p.facility_mode:return ["趁屋裡還空，先把吃喝睡的地方挑好。","棲地 → 設施","設施"]
 			var k:String="food" if t.facility("food")==null else "water" if t.facility("water")==null else "rest"
 			var label:String={"food":"大食槽","water":"水槽","rest":"休息區"}[k]
+			if not p.pending_facility.is_empty():
+				if p.pending_facility!=k or not p.facility_valid(k):return ["這兒先別動，咱們換個位置。","取消後再選"+label,"取消"]
+				return ["就擺在亮起來的地方，好嗎？","確認%s，花 %d 元。"%[label,p.facility_cost(k)],"確認"]
 			if not p.facility_valid(k):return ["食槽有了。水槽擺旁邊就好。" if k=="water" else "水也備好了，給牠留塊乾地睡。" if k=="rest" else "門口得留給人走，挑個空位吧。","點旗號空格，再選"+label+"。"]
 			return [{"food":"肉放槽裡，別往泥地上擱。","water":"這兒可沒有水豚那口池子。","rest":"留塊地方給牠蜷著睡。"}[k],"設施 → "+label,label]
 		if p.habitat_meat.get(t.facility("food"),0)<=0:

@@ -496,7 +496,7 @@ func preview_prop():
 			m.albedo_color=Color(.35,1,.5,.55) if ok else Color(1,.25,.22,.6)
 			m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 			child.material_override=m
-	status="%s｜%s｜%s"%[ITEMS[pending][0],"純裝飾" if CATALOG.group(pending)=="decor" else "棲地景物","可確認" if ok else ("資金不足" if moving==null and park.cash<ITEMS[pending][1] else "格子須平坦、空置且符合棲地")]
+	status="%s %d 元・%d°｜%s｜%s"%[ITEMS[pending][0],0 if moving!=null else ITEMS[pending][1],rotation_step*90,"純裝飾" if CATALOG.group(pending)=="decor" else "棲地景物","可確認" if ok else ("資金不足" if moving==null and park.cash<ITEMS[pending][1] else "格子須平坦、空置且符合棲地")]
 
 func select_prop(kind:String):
 	pending=kind

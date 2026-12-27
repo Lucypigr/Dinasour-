@@ -39,8 +39,6 @@ var hud_header:BoxContainer
 var rail:BoxContainer
 var observation:GridContainer
 var category_back:Button
-var full_menu:=false
-var more_tools:=Button.new()
 var categories:GridContainer
 var cat_scroll:ScrollContainer
 var tools_row:HBoxContainer
@@ -304,7 +302,7 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 	cat_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	scroll.reparent(rail)
 	scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	for pair in [["建造","build"],["棲地","habitat"],["造景","scenery"],["遊客服務","guest"],["動物","animal"],["員工","staff"],["經營","manage"]]:
+	for pair in [["建造","build"],["動物","animal"],["員工","staff"],["經營","manage"],["百科","book"]]:
 		var b:=Button.new()
 		b.text=pair[0]
 		b.icon=icon(pair[1])
@@ -313,11 +311,7 @@ func setup(panel:PanelContainer,box:VBoxContainer,tools:HBoxContainer,items:Scro
 		b.add_theme_constant_override("icon_max_width",25)
 		categories.add_child(b)
 		category_buttons[pair[1]]=b
-		b.pressed.connect(open_category.bind(pair[1]))
-	more_tools.text="更多"
-	more_tools.custom_minimum_size=Vector2(52,48)
-	categories.add_child(more_tools)
-	more_tools.pressed.connect(func():full_menu=not full_menu;sync())
+		b.pressed.connect(open_category.bind("projects" if pair[1]=="build" else pair[1]))
 	fold_button=Button.new()
 	fold_button.text="收合"
 	fold_button.custom_minimum_size=Vector2(64,48)
@@ -416,6 +410,12 @@ func open_category(key:String):
 		if not park.build_mode.is_empty():park.exit_construction()
 	category=key
 	collapsed=false
+	if key=="book":
+		category=""
+		if park.selected>=0:park.guide.open_encyclopedia(park.population.records[park.selected].species,park.selected)
+		else:park.guide.open_encyclopedia()
+		sync()
+		return
 	match key:
 		"build":
 			if park.build_mode.is_empty():park.enter_construction()
@@ -509,14 +509,22 @@ func resize():
 	var reading:bool=(park.market.active and park.market.panel.visible) or (park.research.active and park.research.panel.visible)
 	tools_row.get_parent().visible=not reading
 	hud_header.vertical=stacked or not reading and (extent.x<810 or scale_level>0 and extent.x<950)
-	rail.vertical=stacked and category in ["animal","manage"] and not active_mode()
-	category_back.visible=category in ["animal","manage"] and not active_mode() and not collapsed
-	category_back.custom_minimum_size=Vector2(44 if single_line else minf(extent.x*.29,140),ceilf(52*unit))
+	rail.vertical=stacked and category in ["animal","manage","projects"] and not active_mode()
+	category_back.visible=category in ["animal","manage","projects"] and not active_mode() and not collapsed
+	category_back.custom_minimum_size=Vector2(52 if not stacked else 44 if single_line else minf(extent.x*.29,140),ceilf(52*unit))
 	category_back.add_theme_font_size_override("font_size",14 if single_line else 16)
 	category_back.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
 	cat_scroll.get_parent().visible=cat_scroll.visible
 	park.buttons.size_flags_horizontal=Control.SIZE_EXPAND_FILL if rail.vertical or (stacked and not idle) else Control.SIZE_SHRINK_BEGIN
 	var usable_width:=extent.x-safe.x-safe.z-26
+	# Keep each landscape destination at the same x while the right pane changes.
+	var choices:Control=cat_scroll.get_parent()
+	choices.size_flags_horizontal=Control.SIZE_EXPAND_FILL if stacked or idle else Control.SIZE_FILL
+	cat_scroll.size_flags_horizontal=Control.SIZE_EXPAND_FILL if stacked else Control.SIZE_FILL
+	if idle and not stacked and park.site<0:scroll.custom_minimum_size.x=minf(usable_width-400,254) if usable_width>540 else 140
+	cat_scroll.custom_minimum_size.x=0 if stacked else minf(usable_width-132,390*unit)
+	if not stacked and category_back.visible and usable_width>=792*unit:
+		park.buttons.columns=3
 	build_tabs.columns=6 if usable_width>=maxf(286,295*unit) else 3
 	for tab:Button in tab_buttons.values():
 		tab.add_theme_font_size_override("font_size",roundi(14*unit))
@@ -533,6 +541,8 @@ func resize():
 	elif rail.vertical:
 		park.buttons.columns=2 if extent.x-safe.x-safe.z>=360 or scale_level==0 else 1
 		scroll.custom_minimum_size.y=ceilf(48*unit)*3+10
+	elif not stacked and category_back.visible and park.buttons.columns==3:
+		scroll.custom_minimum_size.y=104*unit
 	elif idle:
 		scroll.custom_minimum_size.y=54 if single_line else 98 if stacked else 52
 	elif panel_state=="placement":
@@ -544,7 +554,7 @@ func resize():
 		scroll.custom_minimum_size.y=220 if extent.x<600 else 64
 	var reserved:float=category_back.custom_minimum_size.x if category_back.visible or (scroll.visible and idle) else 0.0
 	var available:=extent.x-safe.x-safe.z-32.0-reserved
-	categories.columns=7 if single_line else clampi(floori(available/(48.0 if scale_level==0 else 54.0)),3,4) if stacked else 7
+	categories.columns=5 if not stacked or single_line or available>=240*unit else 3 if available>=148*unit else 2
 	cat_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED if stacked else ScrollContainer.SCROLL_MODE_AUTO
 	for b:Button in category_buttons.values():
 		b.custom_minimum_size=Vector2(44,ceilf(52*unit)) if stacked else Vector2(74,48)*unit
@@ -555,15 +565,6 @@ func resize():
 		b.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP if stacked else VERTICAL_ALIGNMENT_CENTER
 		b.add_theme_constant_override("icon_max_width",20 if stacked else 25)
 		b.add_theme_font_size_override("font_size",roundi((14 if stacked else 16)*unit))
-	var guided:bool=is_instance_valid(park.guide) and park.guide.first!=null and park.guide.first.active() and idle
-	more_tools.visible=guided and not full_menu
-	more_tools.text="收合" if full_menu else "更多"
-	for key in category_buttons:
-		category_buttons[key].visible=not guided or full_menu or key in ["build","habitat","animal"]
-	if guided and not full_menu:
-		categories.columns=4
-	category_buttons.guest.text="服務"
-	category_buttons.guest.tooltip_text="遊客服務"
 	for b in park.buttons.get_children():
 		style_button(b)
 	bottom.offset_left=4+safe.x
@@ -688,6 +689,11 @@ func style_button(b:Button):
 		b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	b.add_theme_font_size_override("font_size",roundi((14 if card else 16)*unit))
 	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL if portrait else Control.SIZE_SHRINK_CENTER
+	if not portrait and category_back.visible and park.buttons.columns==3:
+		b.add_theme_font_size_override("font_size",14)
+		b.custom_minimum_size.x=102
+		b.expand_icon=true
+		b.add_theme_constant_override("icon_max_width",18)
 	if rail.vertical and not card:
 		b.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size.x=72
@@ -713,8 +719,8 @@ func sync():
 	if bottom==null:return
 	sync_view()
 	var active:=active_mode()
-	if not active and category not in ["animal","manage"]:category=""
-	for key in category_buttons:category_buttons[key].modulate=Color("efd58b") if category==key else Color.WHITE
+	if not active and category not in ["animal","manage","projects"]:category=""
+	for key in category_buttons:category_buttons[key].modulate=Color("efd58b") if category==key or key=="build" and category=="projects" else Color.WHITE
 	var placement:bool=(park.habitat_art.active and not park.habitat_art.pending.is_empty()) or (not park.build_mode.is_empty() and (park.build_anchored or not park.build_plan.is_empty())) or (park.guest_mode and not park.guest_build.is_empty())
 	panel_state="collapsed" if collapsed else "placement" if placement else "expanded"
 	cat_scroll.visible=collapsed or not active
@@ -737,8 +743,10 @@ func sync():
 			b.visible=(title in BUILD_LINKS or b.has_meta("build_option")) if build_more else b.has_meta("building_material")
 		if not active and category=="":
 			b.visible=title.begins_with("近側食槽") or title.begins_with("遠側食槽") or title.begins_with("補料") or title.begins_with("確認") or title=="取消"
-		if not active and category=="animal":
-			b.visible=title in ["市場","動物","查看個體","獸醫","百科","近看動物","回到全園"]
+		if not active and category=="projects":
+			b.visible=title in ["道路圍欄","棲地","造景","遊客服務","自由建造","交通運輸"]
+		elif not active and category=="animal":
+			b.visible=title in ["市場","動物","查看個體","獸醫","繁殖","族群","近看動物","回到全園"]
 		elif not active and category=="manage":
 			b.visible=title in ["帳本","財務管理","研究","管理中心","目標","挑戰模式","園長生涯"]
 	# Do not remove or synthesize any legacy gameplay actions.
@@ -761,7 +769,7 @@ func reveal(caption:String):
 			b.show()
 			break
 	if caption=="造景" and not park.habitat_art.active:
-		category_buttons["scenery"].show()
+		category_buttons["build"].show()
 		cat_scroll.get_parent().show()
 		cat_scroll.show()
 

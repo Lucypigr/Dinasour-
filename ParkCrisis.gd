@@ -289,6 +289,9 @@ func climate_storm():
 		if not closed() or escape.gate!=e:gate_health[e]=maxf(0,condition(e)-30)
 	if not park.construction.gates.is_empty():status="暴風雨造成大門耗損"
 
+func spread_delay(i:int)->int:
+	return 24 if park.challenge.id.is_empty() and not park.sandbox and park.welfare.individuals[i].health>=40 else 16
+
 func step(dt: float):
 	for uid in immunity.keys():
 		immunity[uid]-=dt
@@ -355,7 +358,7 @@ func step(dt: float):
 			var vulnerable: bool=park.welfare.individuals[i].health<lerpf(40.0,24.0,float(park.population.records[i].genes.get("resistance",.5)))
 			var contagious:=false
 			for j in park.animals.size():
-				if ill(j) and sick[id_at(j)].get("kind","infection")!="injury" and sick[id_at(j)].treatment<=0 and sick[id_at(j)].time>=16 and park.same_habitat(i,j):
+				if ill(j) and sick[id_at(j)].get("kind","infection")!="injury" and sick[id_at(j)].treatment<=0 and sick[id_at(j)].time>=spread_delay(j) and park.same_habitat(i,j):
 					contagious=true
 					break
 			if (dirty or vulnerable or contagious) and not (park.guide.first and park.guide.first.protected()):infect(i)
@@ -440,7 +443,9 @@ func details() -> String:
 	var animal: String=park.animal_name(i) if i>=0 else "無動物"
 	if i>=0 and ill(i):
 		var d: Dictionary=sick[id_at(i)]
-		animal+="｜感染 %.0f%%"%d.severity if d.treatment<=0 else "｜治療 %d 秒"%ceili(d.treatment)
+		if d.treatment>0:animal+="｜治療 %d 秒"%ceili(d.treatment)
+		elif d.get("kind","infection")=="injury":animal+="｜受傷 %.0f%%"%d.severity
+		else:animal+="｜感染 %.0f%%・傳染風險倒數 %d 秒"%[d.severity,maxi(0,spread_delay(i)-floori(d.time))]
 	if closed(): animal+="｜捕捉 %d 秒"%ceili(escape.capture) if escape.capture>0 else "｜已逃脫："+park.population.records[park.population.index_of(escape.id)].name if park.population.index_of(escape.id)>=0 else ""
 	return "%s｜患病 %d｜已治癒 %d｜捕捉 %d\n%s｜大門 %s｜%s"%[state,sick.size(),treatments,rescues,animal,"無" if gate==null else "%d%%"%roundi(condition(gate)),status]
 

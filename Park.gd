@@ -68,6 +68,7 @@ var relocated := [false,false]
 var welfare := preload("res://ParkWelfare.gd").new()
 var brains := [preload("res://ParkAnimalBrain.gd").new(0),preload("res://ParkAnimalBrain.gd").new(1)]
 var facility_mode := false
+var pending_facility:=""
 var staff: Node3D
 var staff_mode := false
 var guests: Node3D
@@ -91,7 +92,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.6.6"
+const GAME_VERSION="1.6.7"
 var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
@@ -709,6 +710,9 @@ func draw_buttons():
 	if staff_mode:
 		button("聘僱飼養員 −30",hire_staff)
 		button("聘清潔員 −22",hire_staff.bind("cleaner"))
+		for role in ["vet","mechanic"]:
+			button("聘%s −%d"%[staff.ROLES[role].label,staff.ROLES[role].hire],hire_staff.bind(role))
+		button("派工管理",open_management_tab.bind(4))
 		button("解僱",dismiss_staff).disabled = staff.workers.is_empty()
 		button("切換",cycle_staff).disabled = staff.workers.size()<2
 		button("備料室 −45" if not staff.prep_built else "備料室已建",build_staff_room.bind("prep")).disabled = staff.prep_built
@@ -720,10 +724,14 @@ func draw_buttons():
 		return
 	if habitat_mode:
 		if facility_mode:
-			button("水槽 −24",place_facility.bind("water")).disabled = not facility_valid("water")
-			button("休息區 −20",place_facility.bind("rest")).disabled = not facility_valid("rest")
-			button("大水槽 −48",place_facility.bind("large_water")).disabled=not facility_valid("large_water")
-			button("大食槽 −40",place_facility.bind("food")).disabled=not facility_valid("food")
+			if not pending_facility.is_empty():
+				button("確認 −%d"%facility_cost(pending_facility),confirm_facility).disabled=not facility_valid(pending_facility)
+				button("取消",preview_facility.bind(""))
+				return
+			button("水槽 −24",preview_facility.bind("water")).disabled = not facility_valid("water")
+			button("休息區 −20",preview_facility.bind("rest")).disabled = not facility_valid("rest")
+			button("大水槽 −48",preview_facility.bind("large_water")).disabled=not facility_valid("large_water")
+			button("大食槽 −40",preview_facility.bind("food")).disabled=not facility_valid("food")
 			button("補水",refill_water).disabled = welfare.facilities.get(habitat_target)!="water" or not staff.serviceable(habitat_target) or staff.water_stock.get(habitat_target,welfare.water_capacity(habitat_target))>=welfare.water_capacity(habitat_target)
 			button("移除設施",remove_facility).disabled = not welfare.facilities.has(habitat_target)
 			button("返回棲地",toggle_facilities)
@@ -772,15 +780,19 @@ func draw_buttons():
 			button("取消",choose.bind(-1))
 	else:
 		button("補料 −12",feed).tooltip_text="原區草料，每次 3 份"
-	button("自由建造",enter_construction)
-	button("棲地",enter_habitat)
-	button("員工",enter_staff)
-	button("遊客",enter_guests)
+	button("道路圍欄",ux.open_category.bind("build"))
+	button("棲地",ux.open_category.bind("habitat"))
+	button("造景",ux.open_category.bind("scenery"))
+	button("遊客服務",ux.open_category.bind("guest"))
+	button("自由建造",advanced_build.open)
+	button("交通運輸",transport.open)
 	button("市場",market.open)
 	button("研究",research.open)
 	if not animals.is_empty():
 		button("查看個體",select_animal.bind(0))
 		button("獸醫",crisis.open)
+	button("繁殖",open_management_tab.bind(5))
+	button("族群",open_management_tab.bind(6))
 	button("帳本",show_book)
 	button("財務管理",func(): finance.open())
 	button("百科",func(): guide.open_encyclopedia())
@@ -788,6 +800,10 @@ func draw_buttons():
 	button("目標",func(): progress.open())
 	button("園長生涯" if challenge.is_story() else "挑戰模式",challenge.open)
 	button("回到全園" if watching else "近看動物",toggle_view).disabled=animals.is_empty()
+
+func open_management_tab(tab:int):
+	management.open()
+	management.choose_tab(tab)
 
 func enter_guests():
 	if watching:
@@ -916,7 +932,7 @@ func hire_staff(role:String="keeper"):
 		info="已聘僱"+str(staff.ROLES[role].label)+"。"
 		persist()
 	else:
-		info="資金不足或員工已達上限。"
+		info="員工已達上限，請擴建。" if staff.workers.size()>=capacity.staff_limit() else "聘用還差 %d 元。"%(staff.ROLES[role].hire-cash)
 	draw_buttons()
 	refresh()
 
@@ -979,7 +995,7 @@ func staff_details() -> String:
 	var w: Dictionary=staff.workers[staff_selected]
 	var zone: String="全園" if w.zone==null else "原棲地" if w.zone is String and w.zone=="starter" else "公共步道" if w.zone is String and w.zone=="public" else "棲地 %d"%(habitats.region_at(w.zone)+1) if habitats.usable(habitats.region_at(w.zone)) else "區域失效"
 	var task: String=staff.JOB_LABEL.get(w.job.get("kind",""),"")
-	return "員工 #%d（%d/%d）｜%s%s｜體力 %d｜%s｜欠薪 %d｜%s"%[w.id,staff_selected+1,staff.workers.size(),STAFF_STATES.get(w.state,"待命"),task,roundi(w.energy),zone,w.debt,info]
+	return str(staff.ROLES[w.role].label)+" #%d（%d/%d）｜%s%s｜體力 %d｜%s｜欠薪 %d｜%s"%[w.id,staff_selected+1,staff.workers.size(),STAFF_STATES.get(w.state,"待命"),task,roundi(w.energy),zone,w.debt,info]
 
 func enter_construction():
 	if watching:
@@ -1057,19 +1073,34 @@ func construction_tap(p: Vector3):
 		build_plan = construction.path_preview(build_anchor,point,build_style,build_theme,build_replace) if build_mode == "path" else construction.fence_preview(build_anchor,point,build_style,build_theme,build_replace)
 	if build_plan.get("kind","")=="path" and build_plan.items.any(func(c):return habitat_art.items.has(c) or wetland.props.has(c) or aviary.props.has(c) or aquarium.occupied(c) or guests.facilities.has(c) or welfare.facilities.has(c) or staff.logistics.sites.has(c)):
 		build_plan.valid=false
+		build_plan.reason="路線有設備或造景，請移開或繞道"
 	var anchor: Vector3 = construction.cell_world(build_anchor) if build_mode == "path" else construction.vertex_world(build_anchor)
 	var price: int = build_plan.get("price",0)
 	construction_view.preview(build_plan,anchor,build_anchored,cash >= price)
 	if build_mode == "fence" and not build_end_selected:
 		info = "已選起點，請選圍欄終點。"
 	elif not build_plan.get("valid",false):
-		info = "此處不可建造或拆除（保護區、地形、重疊或超出範圍）。"
+		info = str(build_plan.get("reason","請點圍欄邊緣，避開既有大門" if build_mode=="gate" else "請點要拆的路面或圍欄"))
 	elif cash < price:
 		info = "資金不足：需要 %d 元。" % price
 	elif build_mode == "remove":
 		info = "確認拆除 1 個設施，不退費。"
 	else:
 		info = "預覽 %d 格／段，共 %d 元。確認後扣款。" % [build_plan.items.size(),price]
+		if build_mode=="gate":
+			var adjacent:=construction.adjacent_cells(build_plan.items[0])
+			var outside:Variant=null
+			for c in adjacent:
+				if habitats.region_at(c)<0 and construction.paths.has(c):outside=c
+			var hint:="先圍合棲地，門外鋪步道，門內留空"
+			if outside!=null and adjacent.any(func(c):return habitats.region_at(c)>=0):
+				if staff.route(staff.SPAWN,outside).is_empty():hint="請將門外步道接回員工區"
+				elif not guests.reachable.has(outside):hint="員工可達，遊客步道尚未接入口"
+				else:hint="員工可達，遊客可走到門外"
+			info="大門 %d 元｜"%price+hint
+		elif build_mode=="path" and not build_replace:
+			var linked:bool=build_plan.items.any(func(c):return [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT].any(func(d):return guests.reachable.has(c+d)))
+			if not linked:info="步道 %d 元｜尚未接上入口路網，遊客無法抵達"%price
 	draw_buttons()
 	refresh()
 
@@ -1214,6 +1245,7 @@ func open_aquarium():
 
 func exit_habitat():
 	habitat_mode = false
+	pending_facility=""
 	facility_mode = false
 	habitat_target = null
 	habitat_starter = false
@@ -1259,7 +1291,12 @@ func habitat_details():
 		if not existing.is_empty():
 			description += "｜設備狀態 %d"%roundi(staff.condition.get(habitat_target,100.0))
 			if existing=="water": description += "｜水量 %d"%roundi(staff.water_stock.get(habitat_target,welfare.water_capacity(habitat_target)))
-		info = "選擇棲地內非出入口格子。選中：%s" % description
+		var issue:=facility_issue()
+		if habitat_target is Vector2i:construction_view.highlight_habitat([habitat_target])
+		info=description+"｜"+("選設施預覽，確認後扣款" if issue.is_empty() else issue)
+		if not pending_facility.is_empty():
+			var label:String={"water":"水槽","large_water":"大水槽","food":"大食槽","rest":"休息區"}[pending_facility]
+			info="%s %d 元｜"%[label,facility_cost(pending_facility)]+("點地換位置，確認後扣款" if issue.is_empty() else issue)
 		draw_buttons()
 		refresh()
 		return
@@ -1279,8 +1316,12 @@ func habitat_details():
 		for i in animals.size():
 			if relocated[i] and habitats.region_at(construction.cell(animals[i].position)) == id:
 				count += 1
-		var reason := "可入住" if habitats.usable(id) else "需至少 16 平方公尺、無步道及連接外側步道的大門"
-		info = "選擇 %s｜棲地 %d｜面積 %d 平方公尺｜動物 %d｜清潔 %d｜%s" % [animal_name(habitat_animal),id+1,int(r.area),count,roundi(staff.cleanliness_zone(habitat_target)),reason]
+		var reason := "可入住"
+		if r.conflict:reason="請移除圍欄內的步道"
+		elif r.cells.size()<habitats.MIN_CELLS:reason="請擴至 16 平方公尺"
+		elif r.entries.is_empty():reason="請設大門，從外側鋪路至入口"
+		elif not r.entries.any(func(c):return not staff.route(staff.SPAWN,c).is_empty()):reason="門外步道未接員工區，無法送餐"
+		info = "%s｜棲地 %d・%d 平方公尺｜動物 %d・清潔 %d｜選擇 %s" % [reason,id+1,int(r.area),count,roundi(staff.cleanliness_zone(habitat_target)),animal_name(habitat_animal)]
 		if habitats.usable(id):
 			var bowl:Variant=feed_target(id)
 			if bowl!=null:
@@ -1422,7 +1463,29 @@ func feed_habitat(kind: String="plant"):
 	info = "%s已添加 3 份%s。"%["大食槽" if welfare.facilities.get(c)=="food" else "供餐點",FOOD_LABELS.get(kind,kind)]
 	refresh()
 
+func preview_facility(kind:String):
+	pending_facility=kind
+	habitat_details()
+
+func confirm_facility():
+	if not facility_valid(pending_facility):
+		habitat_details()
+		return
+	var kind:=pending_facility
+	pending_facility=""
+	place_facility(kind)
+
+func facility_issue()->String:
+	if habitat_starter or destination_id()<0:return "請先點選新圍欄內的格子"
+	if not habitats.usable(destination_id()):return "圍滿 16 平方公尺，步道留在門外並接通入口"
+	if habitats.regions[destination_id()].entries.has(habitat_target):return "這是出入口，請留給員工通行"
+	if not construction.flat_cell(habitat_target):return "請另選平地"
+	if not pending_facility.is_empty() and cash<facility_cost(pending_facility):return "還差 %d 元"%(facility_cost(pending_facility)-cash)
+	if not facility_valid("rest"):return "不足 20 元" if cash<20 else "這格已有設施或飼料，請換空位"
+	return ""
+
 func toggle_facilities():
+	pending_facility=""
 	facility_mode = not facility_mode
 	habitat_details()
 
@@ -1522,12 +1585,46 @@ func welfare_scores(i: int) -> Array[float]:
 	var needs := habitat_needs(i)
 	return welfare.scores(i,hunger[i],needs.x,needs.y)
 
+func care_advice(i:int)->String:
+	if crisis.escaped(i):return "已逃脫，請從危機修門並捕捉"
+	if crisis.ill(i):
+		var uid:int=crisis.id_at(i)
+		var illness:Dictionary=crisis.sick[uid]
+		if illness.treatment>0:return "治療中，剩 %d 秒"%ceili(illness.treatment)
+		var risk:="受傷" if illness.get("kind","infection")=="injury" else "患病，%d 秒後有傳染風險"%maxi(0,crisis.spread_delay(i)-floori(illness.time))
+		return risk+"｜"+staff.service_note({"kind":"vet","target":staff.vet_target(i),"uid":uid})
+	var scores:=welfare_scores(i)
+	if scores[1]<55 and find_facility(i,"water")==null:
+		var c:Variant=find_facility(i,"water",true)
+		if c==null:return "缺水槽｜建造 → 棲地 → 設施"
+		if not staff.serviceable(c):return "水槽故障｜"+staff.service_note({"kind":"repair","target":c})
+		return "水槽空了｜"+staff.service_note({"kind":"water","target":c})
+	if scores[0]<65 and food_source(i)==null and arboreal.source(i,true)==null:
+		return ("缺"+str(FOOD_LABELS.get(feed_kind(i),"飼料")) if relocated[i] else "原區按補料")+"｜"+staff.feed_note(i)
+	if staff.cleanliness(i)<45:return "髒污有染病風險｜員工 → 派工管理"
+	if scores[2]<50 and find_facility(i,"rest")==null:return "缺可用休息區｜建造 → 棲地 → 設施"
+	if scores[3]<65:return "健康偏低，先查飲食和清潔｜動物 → 獸醫"
+	if scores[4]<60 or scores[5]<50 or scores[6]<50:return ecology.advice(i)
+	return "適合度 %d%%｜點百科看個體與血統"%roundi(ecology.report(i).score)
+
+func operations_summary()->String:
+	var d:Dictionary=economy.daily()
+	var alert:="" if park_alert.text=="照護" else park_alert.text
+	if economy.wage_debt()>0:alert="欠薪 %d"%economy.wage_debt()
+	elif economy.arrears()>0:alert="貸款逾期"
+	elif economy.upkeep_debt>0:alert="欠款 %d"%economy.upkeep_debt
+	elif alert.is_empty():alert="門票 %d"%d.tickets
+	return "現金 %d｜營收 %d・支出 %d・盈虧 %+d\n最大成本 %s｜%s"%[cash,d.operating_income,d.operating_expense,d.operating_profit,economy.leading_cost(d),alert]
+
 func update_welfare_ui():
 	var warnings := 0
+	var at_risk:=false
 	for i in animals.size():
+		if welfare.individuals[i].health<90 and staff.cleanliness(i)<45:at_risk=true
 		if welfare_scores(i).min() < 40.0:
 			warnings += 1
 	park_alert.text = "緊急閉園" if crisis.closed() else ("患病 %d"%crisis.sick.size() if not crisis.sick.is_empty() else ("暴風雨" if crisis.storm_left>0 else ("福利警告 %d" % warnings if warnings > 0 else "")))
+	if at_risk and crisis.sick.is_empty() and not crisis.closed() and crisis.storm_left<=0 and not guide.first.active():park_alert.text="髒污易病"
 	if guide.care:
 		park_alert.text=guide.care.top(park_alert.text)
 	park_alert.visible=not park_alert.text.is_empty()
@@ -1550,13 +1647,14 @@ func update_welfare_ui():
 	welfare_warning.text = "需改善："+"、".join(weak) if not weak.is_empty() else "福利穩定"
 	if relocated[selected] and (values[1]<55 or values[2]<50):
 		if values[1]<55 and find_facility(selected,"water") == null:
-			welfare_warning.text += "｜水槽故障" if find_facility(selected,"water",true)!=null else "｜缺水槽"
+			var source:Variant=find_facility(selected,"water",true)
+			welfare_warning.text += "｜缺水槽" if source==null else "｜水槽故障" if not staff.serviceable(source) else "｜水槽缺水"
 		if values[2]<50 and find_facility(selected,"rest") == null:
 			welfare_warning.text += "｜休息區故障" if find_facility(selected,"rest",true)!=null else "｜缺休息區"
 	if staff.cleanliness(selected)<70:
 		welfare_warning.text += "｜清潔 %d"%roundi(staff.cleanliness(selected))
 	welfare_name.tooltip_text=ecology.advice(selected)
-	if weak.is_empty() and staff.cleanliness(selected)>=70: welfare_warning.text="適合度 %d%%｜百科查看改善"%roundi(ecology.report(selected).score)
+	if welfare_warning.text=="福利穩定": welfare_warning.text="適合度 %d%%｜百科查看改善"%roundi(ecology.report(selected).score)
 
 func find_facility(i: int,kind: String,allow_broken:=false) -> Variant:
 	if not relocated[i]:
@@ -1707,14 +1805,8 @@ func refresh():
 	elif account:
 		detail = economy_details()
 	elif selected >= 0:
-		detail = "%s｜%s｜%s｜%s｜%s" % [animal_name(selected),population.description(selected),brains[selected].personality,"新棲地" if relocated[selected] else "原棲地",actions[selected]]+"\n"+population.genetic_text(selected)
-		var log:Array=animals[selected].get_meta("behavior_log",[])
-		if not log.is_empty():
-			var recent:PackedStringArray=[]
-			for event in log.slice(maxi(0,log.size()-3)):
-				var motion_label:String=preload("res://ParkAnimalExpression.gd").LABELS.get(str(event.clip).trim_prefix("p31_"),"")
-				recent.append(str(event.label) if motion_label.is_empty() else motion_label)
-			detail+="\n"+ " → ".join(recent)
+		var home:="棲地 %d"%(habitats.region_at(staff.animal_cell(selected))+1) if relocated[selected] else "原區"
+		detail="%s・%s｜%s\n%s"%[animal_name(selected),home,actions[selected],care_advice(selected)]
 	elif not habitat_mode and build_mode.is_empty():
 		if not population.last_event.is_empty():
 			detail += "｜"+population.last_event
@@ -1731,17 +1823,22 @@ func refresh():
 	if is_instance_valid(guide) and is_instance_valid(guide.help_button):
 		guide.observe()
 		detail=guide.live_text(detail)
-	if climate.enabled and not guide.care.showing and not (guide.step>=0 and guide.assistant_row.visible and guide.main_relevant()):detail=climate.summary()+"｜"+detail
+	if not ux.active_mode() and not guide.assistant_row.visible:
+		if ux.category=="manage":detail=operations_summary()
+		elif ux.category=="projects":detail="道路圍欄可設大門｜棲地可放置食槽、水槽與休息區"
+		elif ux.category=="animal" and selected<0:detail="點動物看近況｜血統與配對請看繁殖"
+	if climate.enabled and selected<0 and ux.category.is_empty() and not ux.active_mode() and not guide.care.showing and not (guide.step>=0 and guide.assistant_row.visible and guide.main_relevant()):detail=climate.summary()+"｜"+detail
 	if challenge.is_story():
 		detail="生涯｜"+challenge.CAREER.STORIES[challenge.id].name+"｜"+challenge.CAREER.MEDALS[challenge.medal]+"｜"+challenge.career.hud()+"｜"+detail
 	elif not challenge.id.is_empty():
 		detail="挑戰｜"+challenge.SCENARIOS[challenge.id].name+"｜"+("已完成" if challenge.status=="won" else "時間到" if challenge.status=="lost" else "剩餘 %d 秒"%ceili(challenge.SCENARIOS[challenge.id].limit-challenge.seconds))+"｜"+detail
-	if not guide.first.active() and not guide.care.showing and is_instance_valid(progress) and elapsed<progress.event_until and not ux.active_mode() and guide.modal.is_empty():detail=progress.event_text+"｜"+detail
+	if selected<0 and ux.category=="" and not guide.first.active() and not guide.care.showing and is_instance_valid(progress) and elapsed<progress.event_until and not ux.active_mode() and guide.modal.is_empty():detail=progress.event_text+"｜"+detail
 	var message := "儲存失敗，請確認瀏覽器空間。" if save_error else detail
 	# Keep actionable messages. The navigation hint returns in the tool drawer.
-	banner.visible=save_error or ux.settings_open or ux.active_mode() or selected>=0 or not info.begins_with("拖曳") or not challenge.id.is_empty() or guide.assistant_row.visible or elapsed<progress.event_until
+	banner.visible=ux.category in ["manage","projects","animal"] or save_error or ux.settings_open or ux.active_mode() or selected>=0 or not info.begins_with("拖曳") or not challenge.id.is_empty() or guide.assistant_row.visible or elapsed<progress.event_until
 	if watching and not inspecting and not save_error and not ux.settings_open and not ux.active_mode() and not guide.assistant_row.visible and subject<animals.size():
-		message=animal_name(subject)+" · "+actions[subject]+"   拖曳環繞 · 雙指縮放"
+		var v:=welfare_scores(subject)
+		message="%s・%s｜健%d 飽%d 水%d 眠%d 舒%d\n%s"%[animal_name(subject),actions[subject],roundi(v[3]),roundi(v[0]),roundi(v[1]),roundi(v[2]),roundi(v[4]),care_advice(subject)]
 		banner.visible=true
 	if banner.text != message:
 		banner.text = message
@@ -1853,7 +1950,7 @@ func food_source(i: int) -> Variant:
 	if diet(i)=="mixed":
 		for f in habitat_meat: supply[f]=int(supply.get(f,0))+int(habitat_meat[f])
 	for f in supply:
-		if supply[f] > 0 and habitats.region_at(f) == id and id >= 0 and habitat_art.items.get(f)!="hanging_feeder" and (not aviary.props.has(f) or float(aviary.PROPS[aviary.props[f]][2])<.65 or not aviary.eligible(i)):
+		if supply[f] > 0 and staff.serviceable(f) and habitats.region_at(f) == id and id >= 0 and habitat_art.items.get(f)!="hanging_feeder" and (not aviary.props.has(f) or float(aviary.PROPS[aviary.props[f]][2])<.65 or not aviary.eligible(i)):
 			var d: int = absi(c.x-f.x)+absi(c.y-f.y)
 			if d < dist:
 				dist = d
@@ -1867,13 +1964,13 @@ func valid_goal(i: int) -> bool:
 			return habitat_art.valid_goal(i,b.resource)
 		"food":
 			if relocated[i]:
-				return food_supply(food_at(i,b.resource)).get(b.resource,0)>0 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
+				return staff.serviceable(b.resource) and food_supply(food_at(i,b.resource)).get(b.resource,0)>0 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
 			return stock>0 and site>=0 and diet(i)=="plant"
 		"water","rest":
 			if b.intent=="water" and population.records[i].species in preload("res://ParkSpecies.gd").BIRDS_244 and aviary.props.get(b.resource)=="bird_bath":
 				return staff.serviceable(b.resource) and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
 			if b.intent=="rest" and climate.active() and habitat_art.items.get(b.resource)=="climate_rest":return float(climate.conditions.get(b.resource,100.0))>=20 and habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position))
-			return not relocated[i] or (welfare.facilities.get(b.resource,"")==b.intent and staff.serviceable(b.resource) and (b.intent!="water" or staff.water_available(b.resource)))
+			return not relocated[i] or (habitats.region_at(b.resource)==habitats.region_at(construction.cell(animals[i].position)) and welfare.facilities.get(b.resource,"")==b.intent and staff.serviceable(b.resource) and (b.intent!="water" or staff.water_available(b.resource)))
 		"social","herd":
 			return b.companion>=0 and same_habitat(i,b.companion) and population.records[i].species==population.records[b.companion].species
 	return true
@@ -2236,7 +2333,8 @@ func step_animal(i: int,dt: float):
 		wetland.release(population.records[i].id)
 		crisis.move_escaped(i,dt)
 		return
-	hunger[i] = maxf(0,hunger[i]-dt*population.profile(population.records[i]).rate)
+	var pace:=.85 if challenge.id.is_empty() and not sandbox else 1.0
+	hunger[i] = maxf(0,hunger[i]-dt*pace*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
 	var marine:Variant=aquarium.step_animal(i,dt)
 	var flying:Variant=aviary.step_animal(i,dt) if marine==null else null
@@ -2259,7 +2357,7 @@ func step_animal(i: int,dt: float):
 		animals[i].remove_meta("deck_offset")
 	visual.position.y=move_toward(visual.position.y,float(visual.get_meta("base_y",0.0))+deck-(.20 if bathing else 0.0)+hop+rainforest.pose(i,active,dt),dt*2.5)
 	var weather:Dictionary=climate.animal(i) if climate.active() else {}
-	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active in ["rest","tree_rest"],active in ["social","enrich","tree_rest","wet_activity","flight"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0))*float(weather.get("water",1.0)),float(weather.get("energy",1.0)),float(weather.get("damage",0.0)))
+	welfare.advance(i,dt,hunger[i],needs.x,needs.y,active=="water",active in ["rest","tree_rest"],active in ["social","enrich","tree_rest","wet_activity","flight"],staff.cleanliness(i),ecology.report(i).score,float(population.records[i].genes.get("adaptation",.5)),population.care_stress(i),float(population.profile(population.records[i]).get("water_rate",1.0))*float(weather.get("water",1.0))*pace,float(weather.get("energy",1.0))*pace,float(weather.get("damage",0.0)))
 	if brains[i].intent=="explore" and players[i].current_animation=="run":
 		welfare.individuals[i].energy=maxf(0.0,welfare.individuals[i].energy-dt*.28)
 	if not relocated[i] and active in ["water","rest"] and not guide.tutorial.opening.is_empty():guide.tutorial.animal_event(i,active)

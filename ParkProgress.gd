@@ -344,6 +344,19 @@ func feedback_text() -> String:
 	elif report.low[worst]>0: advice="改善需求：增加%s或調整定價。"%park.guests.LABEL[worst]
 	return text+"建議："+advice
 
+func mentor_goal()->String:
+	if not park.crisis.sick.is_empty():return "林伯：有人病了，咱們先到動物那頁找獸醫。"
+	if park.site<0:return "林伯：給水豚挑一頭放食槽，放好了記得補草。"
+	if park.stock==0 and park.relocated.has(false):return "林伯：原區的草見底了，回園按補料吧。"
+	if not park.staff.workers.any(func(w):return w.role=="keeper"):return "林伯：想空出手來逛逛？去員工那兒請個飼養員吧。"
+	if not park.staff.prep_built and not park.staff.logistics.has_kind("prep"):return "林伯：師傅有了，還得在員工那頁建間備料室。"
+	if not good_welfare():return "林伯：先到管理中心看看警告，照料好這幾隻再添新夥伴。"
+	if park.economy.wage_debt()>0 or park.cash<100:return "林伯：手頭有點緊，先翻翻財務管理，看看哪筆花得最多。"
+	if not park.relocated.has(true):return "林伯：從建造鋪條路、圍個新家，再去動物市場走走。"
+	if not park.research.lab_built:return "林伯：園裡安頓好了，去經營那頁看看研究室吧。"
+	if last_births==0:return "林伯：到動物那頁看繁殖，替牠們挑對象前，先查查血統。"
+	return "林伯：小傢伙長大了，去管理中心看看保育的進度吧。"
+
 func refresh_panel():
 	if not is_instance_valid(open_button) or not panel.visible: return
 	var values:=evaluate()
@@ -367,4 +380,4 @@ func refresh_panel():
 			bars[i].value=current
 			claim_buttons[i].disabled=claimed.has(id) or not completed.has(id)
 			claim_buttons[i].text="已領取" if claimed.has(id) else ("領取 +%d"%item[4] if not park.sandbox else "達成")
-	footer.text=status if not status.is_empty() else ("沙盒目標供測試，無補助。" if park.sandbox else "里程碑完成後可領一次補助，不影響原有研究解鎖。")
+	footer.text=status if not status.is_empty() else ("沙盒目標供測試，無補助。" if park.sandbox else mentor_goal())

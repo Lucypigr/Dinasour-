@@ -61,6 +61,12 @@ func invalidate_board():
 	board_due=0.0
 	task_board.clear()
 
+func starter_threshold()->int:
+	var count:=0
+	for i in park.animals.size():
+		if not park.relocated[i] and not park.crisis.escaped(i):count+=1
+	return mini(6,count+1) if count>0 else -1
+
 func habitat_supply(id:int,kind:String)->Dictionary:
 	var count:=0
 	var lowest:=100.0
@@ -72,10 +78,10 @@ func habitat_supply(id:int,kind:String)->Dictionary:
 	var supply:Dictionary=park.food_supply(kind)
 	for c in supply:
 		if park.habitats.region_at(c)==id:total+=int(supply[c])
-	return {"count":count,"lowest":lowest,"total":total,"threshold":1 if count<=2 else mini(8,count*2-1)}
+	return {"count":count,"lowest":lowest,"total":total,"threshold":count+1 if count<=2 else mini(8,count*2-1)}
 
 func feed_priority(amount:int,lowest:float)->int:
-	return 118 if lowest<25 or amount==0 else 94 if lowest<45 else 80
+	return 118 if lowest<25 or amount==0 else 104 if amount<=1 or lowest<45 else 80
 
 func refresh_board():
 	task_board=collect_jobs()
@@ -95,7 +101,7 @@ func workload()->Dictionary:
 		if not w.job.is_empty():out[w.role].active+=1
 	var shortages:=0
 	var supplies:Dictionary={}
-	if park.site>=0 and park.stock<=1: supplies["starter"]=true
+	if park.site>=0 and park.stock<=starter_threshold(): supplies["starter"]=true
 	for i in park.animals.size():
 		if not park.relocated[i] or park.crisis.escaped(i):continue
 		var id:int=park.habitats.region_at(animal_cell(i))
@@ -404,7 +410,7 @@ func collect_jobs() -> Array[Dictionary]:
 	if is_instance_valid(park.transport):result.append_array(park.transport.repair_jobs())
 	var zone:Variant=null
 	if prep_built or logistics.has_kind("prep") or workers.any(func(w):return not w.get("cargo",{}).is_empty()):
-		if park.site>=0 and park.stock<=1:
+		if park.site>=0 and park.stock<=starter_threshold():
 			var c: Vector2i=park.construction.cell(park.SITES[park.site])
 			var lowest:=100.0
 			var count:=0
@@ -512,6 +518,48 @@ func job_candidates(w:Dictionary)->Array[Dictionary]:
 	result.sort_custom(func(a,b): return task_score(w,a,from)>task_score(w,b,from))
 	return result
 
+# Use dispatch rules for the selected animal, without reserving a job.
+func service_note(job:Dictionary)->String:
+	var role:=job_role(job)
+	if job.kind=="feed":
+		if not can_supply(job.diet):return "備料不足，需 %d 元"%park.feed_cost(job.diet)
+		if not prep_built and not logistics.has_kind("prep") and not workers.any(func(w):return feed_prepared(w,job)):return "員工 → 建備料室"
+	if job.kind=="vet" and not park.crisis.clinic and not logistics.has_kind("clinic"):return "動物 → 獸醫 → 建獸醫中心"
+	var reason:="員工 → 聘"+str(ROLES[role].label)
+	var stage:=0
+	for w in workers:
+		if not w.job.is_empty() and job_key(w.job)==job_key(job):return "%s #%d 處理中"%[ROLES[w.role].label,w.id]
+		if not supports(w,job):continue
+		if not same_zone(job.target,w.zone):
+			if stage<1:reason="員工 → 指派至此區";stage=1
+			continue
+		if w.debt>0:
+			if stage<2:reason="欠薪 %d，請補足現金"%w.debt;stage=2
+			continue
+		var origin:Vector2i=park.construction.walk_cell(w.node.position)
+		var stop:Variant=prep_site(w,job,origin)
+		if stop==null:
+			if stage<3:reason="查補給站庫存、分區與道路";stage=3
+			continue
+		if route(origin,stop).is_empty() or route(stop,job.target).is_empty():
+			if stage<4:reason="建造 → 接通步道和大門";stage=4
+			continue
+		if stage<5:reason="待派工，查員工 → 派工管理";stage=5
+	return reason
+
+func feed_note(i:int)->String:
+	var kind:String=park.feed_kind(i)
+	var target:Variant
+	if park.relocated[i]:
+		var id:int=park.habitats.region_at(animal_cell(i))
+		if not park.habitats.usable(id):return "建造 → 查棲地大門與步道"
+		target=park.feed_target(id,kind)
+		if target==null:return "建造 → 棲地，查供餐設備"
+	else:
+		if park.site<0:return "請先建原區食槽"
+		target=park.construction.cell(park.SITES[park.site])
+	return service_note({"kind":"feed","target":target,"diet":kind,"starter":not park.relocated[i]})
+
 func can_supply(diet:String)->bool:
 	if park.cash>=park.feed_cost(diet):return true
 	for w in workers:
@@ -527,7 +575,7 @@ func feed_prepared(w:Dictionary,job:Dictionary)->bool:
 func prep_site(w:Dictionary,job:Dictionary,from:Vector2i)->Variant:
 	if job.kind=="feed" and not feed_prepared(w,job):
 		# Paid cargo must be delivered before collecting another diet.
-		return logistics.best("prep",from,job.target,PREP if prep_built else null)
+		return logistics.best("prep",from,job.target,PREP if prep_built else null,job.get("diet","plant"))
 	if job.kind=="vet" and int(w.get("medical_kits",0))<=0 and logistics.has_kind("clinic"):
 		var site:Variant=logistics.best("clinic",from,job.target)
 		if not park.crisis.clinic:return site
@@ -658,7 +706,7 @@ func job_valid(job: Dictionary) -> bool:
 			if not prep_built and not logistics.has_kind("prep") and not workers.any(func(w):return int(w.get("cargo",{}).get(job.get("diet","plant"),0))>0):
 				return false
 			if job.starter:
-				if park.site<0 or park.stock>1:
+				if park.site<0 or park.stock>starter_threshold():
 					return false
 				for i in park.animals.size():
 					if not park.relocated[i]:
@@ -896,7 +944,7 @@ func step(dt: float):
 		if not w.job.is_empty() and w.state!="work" and patrol_clock>=w.dispatch_due:
 			w.dispatch_due=patrol_clock+2.0+(float(w.id%8)*.03 if park.capacity.tier()>0 else 0.0)
 			for urgent in job_candidates(w):
-				if urgent.priority>=110 and urgent.priority>int(w.job.priority)+30 and not task_reserved(urgent,w.id) and job_valid(urgent) and patrol_clock>=float(w.get("preempt_due",0)):
+				if (w.job.kind=="patrol" and urgent.kind!="patrol" or urgent.priority>=110 and urgent.priority>int(w.job.priority)+30) and not task_reserved(urgent,w.id) and job_valid(urgent) and patrol_clock>=float(w.get("preempt_due",0)):
 					var start:Variant=prep_site(w,urgent,park.construction.walk_cell(w.node.position))
 					if start!=null and not route(park.construction.walk_cell(w.node.position),start).is_empty() and not route(start,urgent.target).is_empty():
 						preemptions+=1
