@@ -1,0 +1,338 @@
+== ship67p ==
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+PASS new slot
+PASS intro
+PASS live
+PASS 近側 feeder fully visible
+PASS 遠側 feeder fully visible
+PASS basic pan accepted
+PASS choose
+ACTION 1 近側食槽 −60 飯放靠路這頭，遊客也看得見牠吃。 / 底部 → 近側食槽，先看位置。
+PASS regular control 近側
+ACTION 1 確認 −60 這頭離路近，送草省腳程。 / 確認 −60 建空槽，或取消重選。
+PASS regular control 確認
+PASS empty feeder is not a meal
+PASS empty
+ACTION 2 返回 這兒的補草是給新家的。水豚那槽在外頭。 / 點返回，再按底部補料。
+PASS regular control 返回
+ACTION 2 補料 −12 槽子擺好了。裡頭空空，牠吃什麼呀？ / 原區草料 0 份。底部「補料」12 元買 3 份。
+PASS regular control 補料
+PASS purchase three grass for twelve, no eating credit
+PASS grass
+PASS real meal, water, rest
+ACTION 2 動物 草有吃，水有喝，也歇過了。咱們來巡診。 / 動物 → 查看個體。
+PASS regular control 動物
+PASS welfare
+ACTION 2 查看個體 看那孩子，吃得下也得留意身體。 / 點「查看個體」巡診，會遇到一例感染。
+PASS regular control 查看個體
+PASS patient
+ACTION 3 患病 1 這隻病了。糞便堆著，住一塊兒的也容易染上。 / 點上方「患病」查看病患。
+PASS regular control 患病
+ACTION 3 獸醫中心 −80 光掃乾淨還不成，得找獸醫看病。 / 獸醫中心 −80。以後從動物 → 獸醫進來。
+PASS regular control 獸醫中心
+ACTION 3 診療 −18 醫生來了。病的是眼前這隻，別認錯囉。 / 診療 −18，療程 18 秒。
+PASS regular control 診療
+PASS treatment is not immediate
+PASS doctor
+PASS cure alone not enough
+ACTION 3 返回 病好了。瞧地上，這些不清可不行。 / 返回 → 員工 → 聘清潔員
+PASS regular control 返回
+ACTION 3 員工 糞便留著招病，得請人天天巡。 / 員工 → 聘清潔員
+PASS regular control 員工
+ACTION 3 聘清潔員 −22 找清潔員來，飼養員忙的是送飯。 / 聘清潔員 −22，每分鐘薪水 8 元。
+PASS regular control 聘清潔員
+PASS actual worker cleaned starter
+PASS clean
+ACTION 3 返回 這下乾淨了，牠可以放心打滾啦。 / 清潔 92。返回園區，逐步恢復營運。
+PASS regular control 返回
+PASS confirmed recovery
+ACTION 5 建造 這裡掃乾淨了。換咱們替新家鋪路。 / 建造 → 道路圍欄 → 步道。
+PASS regular control 建造
+ACTION 5 道路圍欄 先把路鋪到門口，往後送草才方便。 / 道路圍欄 → 步道
+PASS regular control 道路
+PASS road
+ACTION 5 確認 12 路從這兒接出去，腳就不用踩泥巴了。 / 確認 12 元，或取消重選。
+PASS regular control 確認
+ACTION 6 圍欄 圍欄要連成一圈，少一段狐狸就溜走啦。 / 建造 → 圍欄
+PASS regular control 圍欄
+PASS retry
+ACTION 6 取消 這段接不上，錢還在口袋裡。 / 取消，再按旗號重選。
+PASS regular control 取消
+PASS invalid side reset without charge
+ACTION 6 確認 18 先立這面。圍欄得繞一圈才管用。 / 確認 18 元，或取消重選。
+PASS regular control 確認
+ACTION 6 確認 18 和剛才那面接緊，別留縫。 / 確認 18 元，或取消重選。
+PASS regular control 確認
+ACTION 6 確認 18 轉過來，這邊也得攔住。 / 確認 18 元，或取消重選。
+PASS regular control 確認
+ACTION 6 確認 18 再圍這一面，看看有沒有缺口。 / 確認 18 元，或取消重選。
+PASS regular control 確認
+ACTION 7 大門 沒有門，飼養員只能隔著圍欄乾瞪眼。 / 建造 → 大門
+PASS regular control 大門
+ACTION 7 確認 8 有這扇門，人才進得去。 / 確認 8 元，或取消重選。
+PASS regular control 確認
+PASS road, perimeter and entrance
+ACTION 12 返回 這兒先擱著，回去看園子吧。 / 建造 → 返回
+PASS regular control 返回
+ACTION 12 經營 有人來看水豚了。票錢收了多少呢？ / 經營 → 帳本
+PASS regular control 經營
+ACTION 12 帳本 翻開帳本就知道了。 / 經營 → 帳本
+PASS regular control 帳本
+ACTION 12 返回 這就是遊客付的票錢。咱們請個幫手吧。 / 門票收入 48 元。返回 → 員工。
+PASS regular control 返回
+ACTION 12 員工 忙起來會忘了添草，我也犯過。 / 員工 → 聘僱飼養員
+PASS regular control 員工
+ACTION 12 聘僱飼養員 −30 請個飼養員，輪著巡食槽。 / 聘僱飼養員 −30，每分鐘薪水 12 元。
+PASS regular control 聘僱
+ACTION 12 備料室 −45 他得有地方備料，才有東西能送。 / 員工 → 備料室 −45
+PASS regular control 備料室
+ACTION 16 返回 飼養員有地方備料了。咱們去算算帳。 / 返回 → 經營 → 帳本
+PASS regular control 返回
+ACTION 16 經營 人請了，薪水也得算進去。 / 經營 → 帳本
+PASS regular control 經營
+ACTION 16 帳本 翻開帳本就知道了。 / 經營 → 帳本
+PASS regular control 帳本
+ACTION 16 報表 收進來的門票，還得拿去發薪水呢。 / 帳本 → 報表，核對收支。
+PASS regular control 報表
+PASS ledger
+ACTION 16 返回 還有剩，別一口氣花光啊。 / 收入 146、支出 82、淨利 64。點返回。
+PASS regular control 返回
+PASS admission, keeper, report before adoption
+ACTION 8 建造 等狐狸來才張羅飯菜，那就晚啦。 / 建造 → 棲地。
+PASS regular control 建造
+ACTION 8 棲地 替狐狸挑個吃飯的地方吧。 / 棲地 → 點旗號選新家。
+PASS regular control 棲地
+ACTION 8 設施 趁屋裡還空，先把吃喝睡的地方挑好。 / 棲地 → 設施
+PASS regular control 設施
+ACTION 8 大食槽 −40 肉放槽裡，別往泥地上擱。 / 設施 → 大食槽
+PASS regular control 大食槽
+PASS facility preview charges nothing
+PASS compact placement keeps map visible
+PASS fixture
+ACTION 8 確認 −40 就擺在亮起來的地方，好嗎？ / 確認大食槽，花 40 元。
+PASS regular control 確認
+PASS facility paid exactly once
+PASS water
+ACTION 8 水槽 −24 這兒可沒有水豚那口池子。 / 設施 → 水槽
+PASS regular control 水槽
+ACTION 8 確認 −24 就擺在亮起來的地方，好嗎？ / 確認水槽，花 24 元。
+PASS regular control 確認
+ACTION 8 休息區 −20 留塊地方給牠蜷著睡。 / 設施 → 休息區
+PASS regular control 休息區
+ACTION 8 確認 −20 就擺在亮起來的地方，好嗎？ / 確認休息區，花 20 元。
+PASS regular control 確認
+ACTION 9 返回棲地 槽是空的，得回棲地那頁拿肉。 / 返回棲地 → 補肉
+PASS regular control 返回棲地
+ACTION 9 補肉 −18 狐狸可不吃那把草。這槽得添肉。 / 補肉 −18 買 3 份。補草是給草食動物的。
+PASS regular control 補肉
+ACTION 11 返回 肉也放進去了，這才好去接狐狸。 / 返回 → 動物 → 市場
+PASS regular control 返回
+ACTION 11 動物 肉、水、睡窩都有了。去看看狐狸吧。 / 動物 → 市場
+PASS regular control 動物
+ACTION 11 市場 挑赤狐。咱們備的是牠的飯。 / 動物 → 市場
+PASS regular control 市場
+PASS market
+ACTION 11 赤狐 50
+PASS regular control 赤狐
+ACTION 11 選棲地 帶牠回剛才圍好的那個家。 / 選棲地 → 點旗號
+PASS regular control 選棲地
+ACTION 11 購買 −50 地方選對了。買下來，就得天天照看囉。 / 購買 −50，安置赤狐。
+PASS regular control 購買
+PASS paid adoption last, one grant
+PASS finish
+PASS normal simulation and full controls after graduation
+PASS normal
+PASS no teaching hints
+PASS unguided grass purchase
+PASS repeat_feed
+PASS unguided path construction
+PASS repeat_build
+PASS second case fixture
+PASS unguided vet treatment starts
+PASS repeat_vet
+PASS unguided recovery
+PASS repeat_cure
+PASS live operating profit
+PASS overview
+PASS finance page
+PASS finance
+PASS projects
+PASS back to park without firing build
+PASS tap actual animal shows live care
+PASS animal
+PASS individual need bars
+PASS health
+PASS individual genealogy
+PASS family
+PASS team
+END 100 touches 0 failures
+== ship67w ==
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+PASS new slot
+PASS intro
+PASS live
+PASS 近側 feeder fully visible
+PASS 遠側 feeder fully visible
+PASS basic pan accepted
+PASS choose
+ACTION 1 近側食槽 −60 飯放靠路這頭，遊客也看得見牠吃。 / 底部 → 近側食槽，先看位置。
+PASS regular control 近側
+ACTION 1 確認 −60 這頭離路近，送草省腳程。 / 確認 −60 建空槽，或取消重選。
+PASS regular control 確認
+PASS empty feeder is not a meal
+PASS empty
+ACTION 2 返回 這兒的補草是給新家的。水豚那槽在外頭。 / 點返回，再按底部補料。
+PASS regular control 返回
+ACTION 2 補料 −12 槽子擺好了。裡頭空空，牠吃什麼呀？ / 原區草料 0 份。底部「補料」12 元買 3 份。
+PASS regular control 補料
+PASS purchase three grass for twelve, no eating credit
+PASS grass
+PASS real meal, water, rest
+ACTION 2 動物 草有吃，水有喝，也歇過了。咱們來巡診。 / 動物 → 查看個體。
+PASS regular control 動物
+PASS welfare
+ACTION 2 查看個體 看那孩子，吃得下也得留意身體。 / 點「查看個體」巡診，會遇到一例感染。
+PASS regular control 查看個體
+PASS patient
+ACTION 3 患病 1 這隻病了。糞便堆著，住一塊兒的也容易染上。 / 點上方「患病」查看病患。
+PASS regular control 患病
+ACTION 3 獸醫中心 −80 光掃乾淨還不成，得找獸醫看病。 / 獸醫中心 −80。以後從動物 → 獸醫進來。
+PASS regular control 獸醫中心
+ACTION 3 診療 −18 醫生來了。病的是眼前這隻，別認錯囉。 / 診療 −18，療程 18 秒。
+PASS regular control 診療
+PASS treatment is not immediate
+PASS doctor
+PASS cure alone not enough
+ACTION 3 返回 病好了。瞧地上，這些不清可不行。 / 返回 → 員工 → 聘清潔員
+PASS regular control 返回
+ACTION 3 員工 糞便留著招病，得請人天天巡。 / 員工 → 聘清潔員
+PASS regular control 員工
+ACTION 3 聘清潔員 −22 找清潔員來，飼養員忙的是送飯。 / 聘清潔員 −22，每分鐘薪水 8 元。
+PASS regular control 聘清潔員
+PASS actual worker cleaned starter
+PASS clean
+ACTION 3 返回 這下乾淨了，牠可以放心打滾啦。 / 清潔 92。返回園區，逐步恢復營運。
+PASS regular control 返回
+PASS confirmed recovery
+ACTION 5 建造 這裡掃乾淨了。換咱們替新家鋪路。 / 建造 → 道路圍欄 → 步道。
+PASS regular control 建造
+ACTION 5 道路圍欄 先把路鋪到門口，往後送草才方便。 / 道路圍欄 → 步道
+PASS regular control 道路
+PASS road
+ACTION 5 確認 12 路從這兒接出去，腳就不用踩泥巴了。 / 確認 12 元，或取消重選。
+PASS regular control 確認
+ACTION 6 圍欄 圍欄要連成一圈，少一段狐狸就溜走啦。 / 建造 → 圍欄
+PASS regular control 圍欄
+PASS retry
+ACTION 6 取消 這段接不上，錢還在口袋裡。 / 取消，再按旗號重選。
+PASS regular control 取消
+PASS invalid side reset without charge
+ACTION 6 確認 18 先立這面。圍欄得繞一圈才管用。 / 確認 18 元，或取消重選。
+PASS regular control 確認
+ACTION 6 確認 18 和剛才那面接緊，別留縫。 / 確認 18 元，或取消重選。
+PASS regular control 確認
+ACTION 6 確認 18 轉過來，這邊也得攔住。 / 確認 18 元，或取消重選。
+PASS regular control 確認
+ACTION 6 確認 18 再圍這一面，看看有沒有缺口。 / 確認 18 元，或取消重選。
+PASS regular control 確認
+ACTION 7 大門 沒有門，飼養員只能隔著圍欄乾瞪眼。 / 建造 → 大門
+PASS regular control 大門
+ACTION 7 確認 8 有這扇門，人才進得去。 / 確認 8 元，或取消重選。
+PASS regular control 確認
+PASS road, perimeter and entrance
+ACTION 12 返回 這兒先擱著，回去看園子吧。 / 建造 → 返回
+PASS regular control 返回
+ACTION 12 經營 有人來看水豚了。票錢收了多少呢？ / 經營 → 帳本
+PASS regular control 經營
+ACTION 12 帳本 翻開帳本就知道了。 / 經營 → 帳本
+PASS regular control 帳本
+ACTION 12 返回 這就是遊客付的票錢。咱們請個幫手吧。 / 門票收入 48 元。返回 → 員工。
+PASS regular control 返回
+ACTION 12 員工 忙起來會忘了添草，我也犯過。 / 員工 → 聘僱飼養員
+PASS regular control 員工
+ACTION 12 聘僱飼養員 −30 請個飼養員，輪著巡食槽。 / 聘僱飼養員 −30，每分鐘薪水 12 元。
+PASS regular control 聘僱
+ACTION 12 備料室 −45 他得有地方備料，才有東西能送。 / 員工 → 備料室 −45
+PASS regular control 備料室
+ACTION 16 返回 飼養員有地方備料了。咱們去算算帳。 / 返回 → 經營 → 帳本
+PASS regular control 返回
+ACTION 16 經營 人請了，薪水也得算進去。 / 經營 → 帳本
+PASS regular control 經營
+ACTION 16 帳本 翻開帳本就知道了。 / 經營 → 帳本
+PASS regular control 帳本
+ACTION 16 報表 收進來的門票，還得拿去發薪水呢。 / 帳本 → 報表，核對收支。
+PASS regular control 報表
+PASS ledger
+ACTION 16 返回 還有剩，別一口氣花光啊。 / 收入 146、支出 82、淨利 64。點返回。
+PASS regular control 返回
+PASS admission, keeper, report before adoption
+ACTION 8 建造 等狐狸來才張羅飯菜，那就晚啦。 / 建造 → 棲地。
+PASS regular control 建造
+ACTION 8 棲地 替狐狸挑個吃飯的地方吧。 / 棲地 → 點旗號選新家。
+PASS regular control 棲地
+ACTION 8 設施 趁屋裡還空，先把吃喝睡的地方挑好。 / 棲地 → 設施
+PASS regular control 設施
+ACTION 8 大食槽 −40 肉放槽裡，別往泥地上擱。 / 設施 → 大食槽
+PASS regular control 大食槽
+PASS facility preview charges nothing
+PASS compact placement keeps map visible
+PASS fixture
+ACTION 8 確認 −40 就擺在亮起來的地方，好嗎？ / 確認大食槽，花 40 元。
+PASS regular control 確認
+PASS facility paid exactly once
+PASS water
+ACTION 8 水槽 −24 這兒可沒有水豚那口池子。 / 設施 → 水槽
+PASS regular control 水槽
+ACTION 8 確認 −24 就擺在亮起來的地方，好嗎？ / 確認水槽，花 24 元。
+PASS regular control 確認
+ACTION 8 休息區 −20 留塊地方給牠蜷著睡。 / 設施 → 休息區
+PASS regular control 休息區
+ACTION 8 確認 −20 就擺在亮起來的地方，好嗎？ / 確認休息區，花 20 元。
+PASS regular control 確認
+ACTION 9 返回棲地 槽是空的，得回棲地那頁拿肉。 / 返回棲地 → 補肉
+PASS regular control 返回棲地
+ACTION 9 補肉 −18 狐狸可不吃那把草。這槽得添肉。 / 補肉 −18 買 3 份。補草是給草食動物的。
+PASS regular control 補肉
+ACTION 11 返回 肉也放進去了，這才好去接狐狸。 / 返回 → 動物 → 市場
+PASS regular control 返回
+ACTION 11 動物 肉、水、睡窩都有了。去看看狐狸吧。 / 動物 → 市場
+PASS regular control 動物
+ACTION 11 市場 挑赤狐。咱們備的是牠的飯。 / 動物 → 市場
+PASS regular control 市場
+PASS market
+ACTION 11 赤狐 50
+PASS regular control 赤狐
+ACTION 11 選棲地 帶牠回剛才圍好的那個家。 / 選棲地 → 點旗號
+PASS regular control 選棲地
+ACTION 11 購買 −50 地方選對了。買下來，就得天天照看囉。 / 購買 −50，安置赤狐。
+PASS regular control 購買
+PASS paid adoption last, one grant
+PASS finish
+PASS normal simulation and full controls after graduation
+PASS normal
+PASS no teaching hints
+PASS unguided grass purchase
+PASS repeat_feed
+PASS unguided path construction
+PASS repeat_build
+PASS second case fixture
+PASS unguided vet treatment starts
+PASS repeat_vet
+PASS unguided recovery
+PASS repeat_cure
+PASS live operating profit
+PASS overview
+PASS finance page
+PASS finance
+PASS projects
+PASS back to park without firing build
+PASS tap actual animal shows live care
+PASS animal
+PASS individual need bars
+PASS health
+PASS individual genealogy
+PASS family
+PASS team
+END 100 touches 0 failures

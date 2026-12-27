@@ -1,0 +1,122 @@
+== before ==
+START manual 688 2 0
+DAY manual 120 cash 892 op 204 welfare 76.0 sick 0 clean 20.0 jobs {  }
+DAY manual 240 cash 1047 op 155 welfare 45.0 sick 2 clean 0.0 jobs {  }
+RESULT manual net 359 ledger 359 first_sick 162 max 2 starter_empty_s 208 hunger_low_s 146 view_overlap 0/45 served 0 departed 33 deaths 0 p95_us 1298
+START small 398 2 4
+DAY small 120 cash 473 op 75 welfare 86.6 sick 0 clean 84.0 jobs { "litter": 10, "patrol": 6, "clean": 6, "feed": 1 }
+DAY small 240 cash 541 op 68 welfare 88.1 sick 0 clean 68.0 jobs { "litter": 21, "patrol": 14, "clean": 14, "feed": 2 }
+RESULT small net 143 ledger 143 first_sick -1 max 0 starter_empty_s 15 hunger_low_s 0 view_overlap 0/51 served 0 departed 33 deaths 0 p95_us 1545
+START large 7594 20 14
+DAY large 120 cash 7890 op 296 welfare 80.5 sick 0 clean 68.0 jobs { "litter": 27, "patrol": 8, "clean": 43 }
+DAY large 240 cash 8138 op 248 welfare 84.9 sick 0 clean 84.0 jobs { "litter": 72, "patrol": 17, "clean": 114, "feed": 6 }
+DAY large 360 cash 8181 op 43 welfare 83.7 sick 0 clean 60.0 jobs { "litter": 109, "patrol": 23, "clean": 184, "feed": 12, "gate": 6 }
+DAY large 480 cash 8443 op 262 welfare 89.6 sick 0 clean 52.0 jobs { "litter": 166, "patrol": 32, "clean": 272, "feed": 18, "gate": 6 }
+RESULT large net 849 ledger 849 first_sick -1 max 0 starter_empty_s 121 hunger_low_s 0 view_overlap 30/523 served 592 departed 115 deaths 0 p95_us 31697
+== after ==
+START manual 688 2 0
+DAY manual 120 cash 937 op 249 welfare 78.9 sick 0 clean 20.0 jobs {  }
+DAY manual 240 cash 1102 op 165 welfare 47.0 sick 2 clean 0.0 jobs {  }
+RESULT manual net 414 ledger 414 first_sick 162 max 2 starter_empty_s 206 hunger_low_s 87 view_overlap 0/44 served 0 departed 32 deaths 0 p95_us 1400
+START small 398 2 4
+DAY small 120 cash 515 op 117 welfare 86.5 sick 0 clean 68.0 jobs { "feed": 2, "litter": 8, "patrol": 6, "clean": 6 }
+DAY small 240 cash 570 op 55 welfare 85.6 sick 0 clean 84.0 jobs { "feed": 3, "litter": 16, "patrol": 13, "clean": 17 }
+RESULT small net 172 ledger 172 first_sick -1 max 0 starter_empty_s 0 hunger_low_s 0 view_overlap 0/46 served 0 departed 32 deaths 0 p95_us 1946
+START large 7594 20 14
+DAY large 120 cash 7965 op 371 welfare 81.2 sick 0 clean 52.0 jobs { "litter": 28, "patrol": 8, "clean": 49 }
+DAY large 240 cash 8209 op 244 welfare 88.9 sick 0 clean 84.0 jobs { "litter": 68, "patrol": 15, "clean": 116, "feed": 6 }
+DAY large 360 cash 8452 op 243 welfare 87.9 sick 0 clean 36.0 jobs { "litter": 113, "patrol": 19, "clean": 184, "feed": 9, "gate": 6 }
+DAY large 480 cash 8593 op 141 welfare 82.2 sick 0 clean 76.0 jobs { "litter": 160, "patrol": 26, "clean": 265, "feed": 16, "gate": 6 }
+RESULT large net 999 ledger 999 first_sick -1 max 0 starter_empty_s 0 hunger_low_s 0 view_overlap 9/577 served 580 departed 117 deaths 0 p95_us 34365
+fps67before
+RENDER 20 11 FPS 6.15567265240856 p95 186.899
+fps67after
+RENDER 20 11 FPS 5.49679985473791 p95 234.987
+p67old1
+RENDER 20 11 FPS 5.72534435322168 p95 239.847
+p67new1
+RENDER 20 11 FPS 5.64572882265947 p95 206.423
+p67new2
+RENDER 20 11 FPS 5.97486553316165 p95 193.715
+p67old2
+RENDER 20 11 FPS 5.40131451791423 p95 286.871
+== old67 ==
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+1.6.6 [7755, [152, 9, 6570, 252], 7, 20, 14, 8, 6, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], "skipped", 56.2249153837877, 0]
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+1.6.7 [7755, [152, 9, 6570, 252], 7, 20, 14, 8, 6, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], "skipped", 56.2249153837877, 0]
+PASS identities, balances, gates, staff, logistics, tutorial
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+1.6.7 [7755, [152, 9, 6570, 252], 7, 20, 14, 8, 6, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], "skipped", 56.2249153837877, 0]
+PASS identities, balances, gates, staff, logistics, tutorial
+== demo67 ==
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+0 四線觀光示範園區（匯入） 3068 6 4 skipped 0
+1 四線觀光示範園區（匯入） 3068 6 4 skipped 0
+PASS demo import save and reload
+0
+== growth67 ==
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+PASS large migrated park
+PASS personal recommendation 林伯：園裡安頓好了，去經營那頁看看研究室吧。
+PASS feeder grant exactly once
+PASS large migrated park
+PASS personal recommendation 林伯：園裡安頓好了，去經營那頁看看研究室吧。
+PASS no repeated grant after reload
+growth taps 5 failures 0
+0
+== advanced67 ==
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+PASS (390, 844)交通運輸
+PASS (390, 844)自由建造
+PASS (390, 844)遊客服務
+PASS (390, 844)造景
+PASS (390, 844)研究
+林伯：園裡安頓好了，去經營那頁看看研究室吧。
+PASS (390, 844)目標
+PASS (390, 844)動物 20
+PASS (390, 844)棲地 33
+PASS (390, 844)遊客 50
+PASS (390, 844)警告 1
+PASS (390, 844)員工 57
+PASS (390, 844)繁殖 19
+PASS (390, 844)族群 13
+PASS (390, 844)保育 12
+PASS (390, 844)氣候 30
+PASS (390, 844)管理中心
+PASS (844, 390)交通運輸
+PASS (844, 390)自由建造
+PASS (844, 390)遊客服務
+PASS (844, 390)造景
+PASS (844, 390)研究
+林伯：園裡安頓好了，去經營那頁看看研究室吧。
+PASS (844, 390)目標
+PASS (844, 390)動物 20
+PASS (844, 390)棲地 33
+PASS (844, 390)遊客 50
+PASS (844, 390)警告 1
+PASS (844, 390)員工 57
+PASS (844, 390)繁殖 19
+PASS (844, 390)族群 13
+PASS (844, 390)保育 12
+PASS (844, 390)氣候 30
+PASS (844, 390)管理中心
+PASS no transaction on visit
+0
+== balance67 ==
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+START 7755 161 1 30.0000000000002 staff 14
+DAY 1 net 262 cash 7856 total 262 animals 20 sick 0 depart 0 jobs { "clean": 50, "litter": 22, "vet": 1, "patrol": 9 }
+DAY 2 net 159 cash 8015 total 421 animals 20 sick 0 depart 42 jobs { "clean": 118, "litter": 75, "vet": 1, "patrol": 13, "feed": 6 }
+DAY 3 net 210 cash 8225 total 631 animals 22 sick 0 depart 78 jobs { "clean": 187, "litter": 129, "vet": 1, "patrol": 15, "feed": 8, "gate": 6 }
+DAY 4 net 183 cash 8408 total 814 animals 23 sick 0 depart 114 jobs { "clean": 267, "litter": 182, "vet": 1, "patrol": 21, "feed": 16, "gate": 6 }
+DAY 5 net 105 cash 8513 total 919 animals 24 sick 0 depart 146 jobs { "clean": 343, "litter": 237, "vet": 1, "patrol": 23, "feed": 23, "gate": 12 }
+DAY 6 net 280 cash 8793 total 1199 animals 24 sick 0 depart 181 jobs { "clean": 433, "litter": 283, "vet": 1, "patrol": 33, "feed": 29, "gate": 12 }
+DAY 7 net 30 cash 8823 total 1229 animals 25 sick 0 depart 220 jobs { "clean": 516, "litter": 329, "vet": 1, "patrol": 36, "feed": 39, "gate": 18 }
+DAY 8 net 312 cash 9135 total 1541 animals 26 sick 0 depart 257 jobs { "clean": 606, "litter": 377, "vet": 1, "patrol": 43, "feed": 44, "gate": 18, "repair": 1 }
+END recovered 33.4s clinic 1 empty 0 low 0 deaths 0 cash delta 1413 ledger 1413 debt 0 overdue { "keeper": { "staff": 4, "active": 4, "pending": 0, "overdue": 0, "uncovered": 0 }, "vet": { "staff": 1, "active": 1, "pending": 0, "overdue": 0, "uncovered": 0 }, "cleaner": { "staff": 8, "active": 8, "pending": 28, "overdue": 5, "uncovered": 0 }, "mechanic": { "staff": 1, "active": 1, "pending": 4, "overdue": 0, "uncovered": 0 } }
+aging { "litter:(19, 1):plant": 900.800000000136, "litter:(8, 12):plant": 900.800000000136, "litter:(13, 12):plant": 918.20000000014, "litter:(16, 12):plant": 918.20000000014, "litter:(20, 1):plant": 918.20000000014 }
+cleared 5 after 86.0s
+unresolved {  } cleaning completions { "clean": 698, "litter": 433, "vet": 1, "patrol": 45, "feed": 53, "gate": 24, "repair": 1 }
+final change 1715 ledger 1715
+0
