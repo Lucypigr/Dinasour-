@@ -1585,6 +1585,13 @@ func welfare_scores(i: int) -> Array[float]:
 	var needs := habitat_needs(i)
 	return welfare.scores(i,hunger[i],needs.x,needs.y)
 
+func individual_state(i:int)->String:
+	var r:Dictionary=population.records[i]
+	if not r.pregnancy.is_empty():
+		var stage:="懷孕" if population.profile(r).mode=="live" else "待產蛋"
+		return "%s %d 秒・遺傳生育 %d"%[stage,ceili(maxf(0,r.pregnancy.remaining)),roundi(r.genes.fertility*100)]
+	return "求偶中" if r.court>0 else ""
+
 func care_advice(i:int)->String:
 	if crisis.escaped(i):return "已逃脫，請從危機修門並捕捉"
 	if crisis.ill(i):
@@ -1806,7 +1813,10 @@ func refresh():
 		detail = economy_details()
 	elif selected >= 0:
 		var home:="棲地 %d"%(habitats.region_at(staff.animal_cell(selected))+1) if relocated[selected] else "原區"
-		detail="%s・%s｜%s\n%s"%[animal_name(selected),home,actions[selected],care_advice(selected)]
+		var state:=individual_state(selected)
+		detail="%s・%s・%s｜%s"%[animal_name(selected),brains[selected].personality,home,actions[selected]]
+		if not state.is_empty():detail+="｜"+state
+		detail+="\n"+care_advice(selected)
 	elif not habitat_mode and build_mode.is_empty():
 		if not population.last_event.is_empty():
 			detail += "｜"+population.last_event
