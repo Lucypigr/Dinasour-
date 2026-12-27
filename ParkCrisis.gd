@@ -405,6 +405,7 @@ func chosen() -> int:
 
 func open():
 	active=true
+	if park.guide.first.active() and park.guide.step==3 and park.guide.first.patient()>=0:park.guide.first.d.checked=true
 	park.selected=-1
 	park.set_view(false)
 	selected_id=escape.id if closed() else (sick.keys()[0] if not sick.is_empty() else id_at(0))

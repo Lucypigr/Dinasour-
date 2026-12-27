@@ -61,29 +61,40 @@ func button_under(node:Node,caption:String)->Button:
 	return null
 
 func action(expect:String):
-	if g.first.active() and t.step>=5:
-		tick(7)
-		await settle()
-	print("ACTION ",t.step," ",m.route.text," ",p.banner.text)
-	if not m.route.text.begins_with(expect) or not m.route.is_visible_in_tree():
-		check(false,"wanted "+expect+" / "+m.speech.text+" / "+str(g.modal))
+	if g.first.active() and t.step>=5 and g.first.running():tick(7)
+	p.refresh()
+	await settle(4)
+	var b:Button=g.highlighted if g.outline.visible else null
+	var title:String=str(b.get_meta("base_title",b.text)) if is_instance_valid(b) else "-"
+	print("ACTION ",t.step," ",title," ",m.speech.text," / ",p.banner.text)
+	if not title.begins_with(expect) or not b or g.assistant_row.is_ancestor_of(b):
+		if is_instance_valid(g.highlighted):print("last ",g.highlighted.text,g.highlighted.get_global_rect(),p.ux.scroll.get_global_rect(),p.ux.scroll.scroll_vertical,g.last_highlight)
+		check(false,"wanted "+expect+" got "+title+" / "+str(g.modal)+" / "+str(p.ux.category))
 		await shot("failure")
 		quit(1);await process_frame;return
-	await settle(2)
-	if g.outline.visible and g.highlighted==m.route:
-		check(g.outline.get_global_rect().is_equal_approx(m.route.get_global_rect()),"highlight follows "+expect)
-	await press(m.route)
+	check(g.outline.get_global_rect().intersects(b.get_global_rect()),"regular control "+expect)
+	await press(b)
 
-func pin(i:=0):
-	var points:Array=g.expected_points()
-	if i>=points.size():
-		check(false,"missing marker "+str(t.step));quit(1);await process_frame;return
-	var pos:Vector2=p.camera.unproject_position(g.world_markers.get_child(i).position if t.step>=5 else points[i])
+func world(at:Vector3):
+	var pos:Vector2=p.camera.unproject_position(at)
+	for attempt in 16:
+		var top:float=p.ui.get_child(0).get_global_rect().end.y+12
+		var bottom:float=p.ux.bottom.get_global_rect().position.y-12
+		var mid:=Vector2(root.size.x*.5,(top+bottom)*.5)
+		if pos.y>=top and pos.y<=bottom and pos.x>=16 and pos.x<=root.size.x-16 and not p.ui_has_point(pos):break
+		var delta:Vector2=(mid-pos).clamp(Vector2(-mid.x*.7,-(bottom-top)*.65),Vector2(mid.x*.7,(bottom-top)*.65))
+		await event(0,mid-delta*.5,true)
+		await drag(0,mid+delta*.5,delta)
+		await event(0,mid+delta*.5,false)
+		pos=p.camera.unproject_position(at)
 	if p.ui_has_point(pos) or not Rect2(Vector2.ZERO,Vector2(root.size)).has_point(pos):
 		check(false,"covered marker "+str(t.step)+" "+str(pos))
-		await shot("covered")
-		quit(1);await process_frame;return
+		await shot("covered");quit(1);await process_frame;return
 	await tap(pos)
+
+func pin(i:=0):
+	await settle()
+	await world(g.world_markers.get_child(i).position)
 
 func tick(seconds:int):
 	for i in seconds*10:
@@ -123,54 +134,84 @@ func run():
 	await event(1,at+Vector2(96,0),false);await event(0,at,false)
 	p.refresh();await settle()
 	check(t.step==1,"basic pan accepted")
-	await action("近側");await action("建造");await action("補料")
-	check(t.step==2,"stock is not evidence of eating")
+	await shot("choose")
+	await action("近側");await action("確認")
+	check(p.site==0 and p.stock==0 and not t.starter_ate,"empty feeder is not a meal")
+	await shot("empty")
+	await press(p.ux.category_buttons.habitat)
+	await action("返回")
+	await action("補料")
+	check(t.step==2 and p.stock==3 and p.cash==688 and not t.starter_ate,"purchase three grass for twelve, no eating credit")
+	await shot("grass")
 	tick(90);await settle()
-	print("NEEDS ",p.hunger,t.opening,p.elapsed)
-	check(t.step==2 and g.first.fed(),"food, pond and bedding actually used")
-	await action("看池塘");await shot("welfare");await action("看草床")
-	await action("巡診")
+	check(t.step==2 and g.first.fed(),"real meal, water, rest")
+	await action("動物");await shot("welfare");await action("查看個體")
 	await shot("patient")
-	await action("查看");await action("建院");await action("治療")
+	await action("患病");await action("獸醫中心");await action("診療")
 	tick(10);await settle()
 	check(not p.crisis.sick.is_empty() and not g.first.recovered(),"treatment is not immediate")
 	await shot("doctor")
 	tick(10);await settle()
 	check(g.first.recovered() and not g.first.clean(),"cure alone not enough")
-	await action("清潔")
+	await action("返回");await action("更多");await action("員工");await action("聘清潔員")
 	tick(46);await settle()
-	print("CLEAN ",p.staff.cleanliness(0),p.staff.completed_jobs,t.opening)
 	check(g.first.clean(),"actual worker cleaned starter")
 	await shot("clean")
-	await action("確認康復")
+	await action("返回")
 	check(t.step==5,"confirmed recovery")
 	await action("建造")
-	await shot("road")
-	await pin();await pin(1);await action("確認")
+	await pin();await shot("road");await pin(1);await action("確認")
 	await action("圍欄")
 	var balance:int=p.cash
-	await pin();await pin();await shot("retry");await action("重選")
+	await pin();await pin();await shot("retry");await action("取消")
 	check(p.cash==balance and not p.build_anchored and t.step==6,"invalid side reset without charge")
 	for j in 4:
 		await pin();await pin(1);await action("確認")
 	await action("大門");await pin();await action("確認")
 	check(t.step==12,"road, perimeter and entrance")
-	await action("看遊客");await action("聘僱");await action("備料")
-	await action("帳本");await action("報表");await shot("ledger");await action("備新家")
+	await action("返回");await action("經營");await action("帳本");await action("返回")
+	await action("員工");await action("聘僱");await action("備料室");await action("返回")
+	await action("經營");await action("帳本");await action("報表");await shot("ledger");await action("返回")
 	check(t.step==8 and p.ledger[0]>0 and t.ledger_viewed,"admission, keeper, report before adoption")
 	await action("棲地");await pin();await action("設施")
-	await action("食槽");await pin();await shot("water")
+	await action("大食槽");await pin();await shot("water")
 	await action("水槽");await pin();await action("休息區")
-	await action("返回");await action("補肉")
-	await action("市場");await shot("market")
+	await action("返回棲地");await action("補肉")
+	await action("返回");await action("動物");await action("市場");await shot("market");await action("赤狐")
 	await action("選棲地");await pin();await action("購買")
 	await settle()
 	check(t.status=="completed" and t.target_valid() and p.economy.grants==600,"paid adoption last, one grant")
 	await shot("finish")
+	if t.contextual_enabled:await press(g.context_button)
 	await press(g.practice_button)
 	var before:float=p.elapsed
 	tick(10);await settle()
 	check(p.elapsed>before+9 and not p.market.active and p.ux.category_buttons.staff.visible,"normal simulation and full controls after graduation")
 	await shot("normal")
+	check(not t.contextual_enabled and not g.assistant_row.visible,"no teaching hints")
+	if p.ux.category_back.is_visible_in_tree():await press(p.ux.category_back)
+	var stock:int=p.stock
+	balance=p.cash
+	await press(button_under(p.buttons,"補料"))
+	check(p.stock==stock+3 and p.cash==balance-12,"unguided grass purchase")
+	await shot("repeat_feed")
+	await press(p.ux.category_buttons.build)
+	var c:Vector2i=t.origin+Vector2i(3,-1)
+	await world(p.construction.cell_world(c))
+	await world(p.construction.cell_world(c+Vector2i.RIGHT))
+	await press(p.confirm_build)
+	check(p.construction.paths.has(c) and p.cash<balance-12,"unguided path construction")
+	await shot("repeat_build")
+	await press(p.ux.tab_buttons.exit)
+	check(p.crisis.infect(1),"second case fixture")
+	p.refresh()
+	await press(p.ux.category_buttons.animal)
+	await press(button_under(p.buttons,"獸醫"))
+	await press(button_under(p.buttons,"診療"))
+	check(p.crisis.ill(1) and p.crisis.sick[p.crisis.id_at(1)].treatment>0,"unguided vet treatment starts")
+	await shot("repeat_vet")
+	tick(20)
+	check(not p.crisis.ill(1) and p.crisis.treatments==2,"unguided recovery")
+	await shot("repeat_cure")
 	print("END ",taps," touches ",failures," failures")
 	quit(1 if failures else 0)

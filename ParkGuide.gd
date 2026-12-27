@@ -420,8 +420,8 @@ func update_lesson():
 			practice_button.text="回園區"
 		else:
 			var group:int=first.chapter(tutorial.step)
-			lesson_title.text="林伯 · %d/5 "%(group+1)+first.TITLES[group] if not completed else "林伯 · 開園成功！"
-			lesson_text.text=["先照顧水豚。讀提示時暫停，照護時才走。補助 600 元，跳過即正常營運。","救援練習會真的生病。先查看，再治療、清掃，最後確認康復。","先接路，再圍一圈、留扇門。此後每步先營運六秒再停。","門票是收入，薪水、飼料是支出。先看收支再買動物。","先備好肉、水和睡床，再買赤狐。"][group] if not completed else "赤狐安家了！回園區後恢復正常時間。點上方照護能找出問題。"
+			lesson_title.text="林伯 · %d/5 "%(group+1)+first.TITLES[group] if not completed else "林伯 · 赤狐搬來了"
+			lesson_text.text=["我林伯啦。先陪我餵水豚，別急著蓋房子。\n讀提示時暫停，照護時走。跳過即正常營運。","看病不能拖，掃地也不能省。\n點患病 → 獸醫中心 → 診療。康復後請清潔員。","別把飼養員也擋在外頭啦。\n建造 → 步道、圍欄、大門。每步先走六秒再停。","忙了一天，有沒有剩得翻帳本才曉得。\n經營 → 帳本 → 報表。","要接狐狸，總得先替牠鋪床吧。\n棲地 → 設施，備妥後到動物 → 市場。"][group] if not completed else "瞧，狐狸搬來了。水豚那頭的草也別忘了。\n原區用底部補料。新家從棲地補肉。回園恢復正常時間。"
 			previous_button.hide()
 			next_button.hide()
 			practice_button.text="一起去" if tutorial.step==0 else "回園區" if completed else "繼續操作"
@@ -464,8 +464,7 @@ func practice():
 	if first.reviewing:close_help();return
 	if modal=="help" and not tutorial.opening.is_empty() and tutorial.status=="completed" and park.market.active:
 		park.market.close()
-		first.center(park.population.index_of(tutorial.target_uid))
-	if first.active() and step==0:first.center(0)
+
 	if modal!="help": return
 	if tutorial.status!="completed":
 		tutorial.start()
@@ -531,7 +530,6 @@ func observe():
 		return
 	var previous:int=tutorial.step
 	if tutorial.opening.is_empty() and modal.is_empty() and tutorial.evaluate():
-		mentor.finished(previous)
 		feedback_until=Time.get_ticks_msec()+2400
 		var previous_chapter:int=tutorial.chapter_index(previous)
 		if tutorial.status=="completed" or tutorial.chapter_index(tutorial.step)!=previous_chapter:
@@ -610,6 +608,7 @@ func main_relevant()->bool:
 func live_text(detail:String)->String:
 	if modal.is_empty() and (care.showing or first.active()):
 		return care.render()
+	care.action.hide()
 	assistant_progress.max_value=TUTORIAL.ORDER.size()
 	assistant_detail.text="詳情"
 	var course:String=academy.primary() if is_instance_valid(academy) else ""
@@ -881,7 +880,7 @@ func target_caption()->String:
 	match step:
 		1:return "近側食槽" if park.preview<0 else "確認 −60"
 		2:return "補料" if park.stock<=0 else "3x" if park.clock.speed<3 else ""
-		3:return "動物"
+		3:return "查看個體"
 		4:return "詳情"
 		5,6,7:return "自由建造"
 		8,9:return "棲地"
@@ -921,13 +920,15 @@ func update_guidance():
 	var course:String=academy.primary() if is_instance_valid(academy) else ""
 	if first.active() or care.showing:course=""
 	var active:bool=not care.showing and step>=0 and modal.is_empty() and course.is_empty() and mentor.alert.is_empty() and main_relevant()
-	var modal_target:bool=course.is_empty() and (step==4 and modal in ["help","gallery"] or step==16 and modal=="management")
+	var bank:bool=first.active() and modal=="finance" and park.cash<first.cost() and park.economy.eligible(0)
+	var modal_target:bool=bank or not first.active() and course.is_empty() and (step==4 and modal in ["help","gallery"] or step==16 and modal=="management")
 	var course_target:bool=not course.is_empty() and modal not in ["academy","help"]
 	update_modal_course(course)
-	locate_button.visible=active and step>=5 and step<=15 and tutorial.planned
+	locate_button.hide()
 	for b in park.speed_buttons:b.custom_minimum_size.x=48
 	world_markers.visible=active
 	if not active and not modal_target and not course_target:
+		last_highlight=""
 		outline.hide()
 		arrow.hide()
 		return
@@ -949,12 +950,22 @@ func update_guidance():
 			mark.no_depth_test=true
 			world_markers.add_child(mark)
 			mark.position=points[j]+Vector3.UP*.3
-	var caption:String=academy.caption(course) if course_target else target_caption() if active else "赤狐百科" if modal=="help" else "返回園區" if modal=="gallery" else "返回" if tutorial.management_viewed else "棲地"
+	var caption:String="" if first.active() else academy.caption(course) if course_target else target_caption() if active else "赤狐百科" if modal=="help" else "返回園區" if modal=="gallery" else "返回" if tutorial.management_viewed else "棲地"
 	if (active or (course_target and modal.is_empty())) and not first.active() and not caption.is_empty():park.ux.reveal(caption)
 	var scope:Node=park.ui if modal.is_empty() else modal_panel()
 	var b:Button=find_button(scope,caption) if scope!=null and not caption.is_empty() else null
-	if active and mentor.route.visible and mentor.route.text!="定位" and (first.active() or caption!="近側食槽"):
-		b=mentor.route
+	if bank:b=park.finance.tabs.get_child(4) if park.finance.tab!=4 else find_button(park.finance.listing,"申請")
+	if active and first.active():
+		var a:Array=mentor.lesson()
+		var target:Variant=a[2] if a.size()>2 else null
+		caption=""
+		b=null
+		if target is Button:b=target
+		elif target is String and target!="":
+			for item in park.buttons.get_children():
+				if item is Button and item.is_visible_in_tree() and not item.disabled and str(item.get_meta("base_title",item.text)).begins_with(target):
+					b=item
+					break
 	if b==null and scope==park.ui and not caption.is_empty():
 		# Point at the tool entrance without opening a drawer over an unrelated task.
 		if caption=="3x":b=park.ux.pace_key
@@ -967,7 +978,6 @@ func update_guidance():
 				if tool is Button and tool.text.begins_with(caption):
 					b=park.ux.sections.get_child(park.ux.tool_section(tool)) if park.ux.settings_open else park.ux.setting_button
 					break
-	if active and b==null and mentor.route.visible and not caption.is_empty():b=mentor.route
 	if b==null:
 		outline.hide()
 		arrow.hide()
@@ -1032,7 +1042,11 @@ func update_modal_course(key:String):
 	else:course_modal_note.hide()
 
 func ensure_visible(scroll:ScrollContainer,b:Button):
-	if is_instance_valid(scroll) and is_instance_valid(b) and scroll.is_ancestor_of(b):scroll.ensure_control_visible(b)
+	await get_tree().process_frame
+	if is_instance_valid(scroll) and is_instance_valid(b) and scroll.is_ancestor_of(b) and highlighted==b and last_highlight!="":
+		scroll.ensure_control_visible(b)
+		await get_tree().process_frame
+		if highlighted==b and last_highlight!="":align_highlight()
 
 func set_catalog_mode(value: bool):
 	encyclopedia_mode=value

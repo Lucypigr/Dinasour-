@@ -4,6 +4,8 @@ var g:Node
 var p:Node
 var day:RefCounted
 var showing:=false
+var action:=Button.new()
+var command:=Callable()
 var uid:=-1
 var kind:=""
 var target:Variant
@@ -14,9 +16,19 @@ func _init(guide:Node):
 	g=guide
 	p=g.park
 	day=g.first
+	action.hide()
+	action.custom_minimum_size.y=44
+	action.pressed.connect(func():
+		if showing and not day.active() and command.is_valid():
+			var request:=command
+			command=Callable()
+			request.call()
+			p.refresh())
+	p.park_alert.get_parent().add_child(action)
 
 func top(text:String)->String:
 	if day.protected() and text.begins_with("福利"):return "餓了 · 照護" if p.hunger[0]<40 else "照護提醒"
+	if not g.mentor.alert.is_empty() and (text=="" or text.begins_with("福利")):return "缺水" if g.mentor.thirsty_uid>=0 else "收支警告"
 	if text!="":return text
 	for c in p.welfare.facilities:
 		if not p.staff.serviceable(c):return "設備故障"
@@ -25,14 +37,20 @@ func top(text:String)->String:
 
 func open_top():
 	if not g.modal.is_empty():return
+	if day.active() and g.step==3 and day.patient()>=0 and p.crisis.ill(day.patient()):
+		showing=false
+		focus_crisis(day.patient())
+		return
 	if p.crisis.closed():open("escape",p.crisis.escape.id);return
 	if not p.crisis.sick.is_empty():
-		if day.active() and g.step==3 and day.patient()>=0:
-			close()
-			day.inspect()
-			return
 		open("ill",p.crisis.sick.keys()[0]);return
 	if p.crisis.storm_left>0:open("storm",null);return
+	if not g.mentor.alert.is_empty():
+		var animal:int=g.mentor.thirsty_uid
+		g.mentor.alert=""
+		if animal>=0:open("water",animal)
+		else:open("finance",null)
+		return
 	for i in p.animals.size():
 		if p.welfare_scores(i).min()<40:
 			open("animal",p.crisis.id_at(i));return
@@ -44,7 +62,9 @@ func open_top():
 	p.management.choose_tab(3)
 
 func close():
-	if showing and kind in ["ill","escape"] and p.crisis.active:p.crisis.close()
+	if showing and kind in ["ill","escape"]:
+		if g.academy.notice_key=="vet":g.academy.notice_key=""
+		if p.crisis.active:p.crisis.close()
 	showing=false
 	p.refresh()
 
@@ -89,16 +109,8 @@ func finance():
 	tool("")
 	p.finance.open()
 
-func borrow():
-	if p.economy.borrow(0):p.persist()
-
 func money(cost:int)->Array:
-	var reason:="還差 %d 元。先停擴建，留錢照顧動物。"%(cost-p.cash)
-	if day.active():
-		if p.economy.eligible(0):
-			return [reason,"借款自願，借 150 元，三天還 162 元。","借款 150",borrow]
-		return [reason,"先營運 15 秒收門票，再試一次。","收門票",day.earn]
-	return [reason,"查看貸款與欠款，或等待遊客買票。","看財務",finance]
+	return ["還差 %d 元，先留點飯錢。"%(cost-p.cash),"經營 → 財務管理，查貸款或等門票。","看財務",finance]
 
 func habitat(c:Vector2i,facility:bool):
 	tool("habitat")
@@ -195,23 +207,27 @@ func warnings():
 
 func render()->String:
 	var m:RefCounted=g.mentor
-	var a:Array=advice() if showing else day.prompt()
-	if a.size()>4 and p.cash<a[4]:
-		var action:String=a[2].get_slice(" ",0)
+	var a:Array=advice() if showing else m.lesson()
+	if showing and a.size()>4 and p.cash<a[4]:
+		var purchase:String=a[2].get_slice(" ",0)
 		var shortage:int=a[4]-p.cash
 		a=money(a[4])
-		a[0]=action+"還差 %d 元。先停擴建。"%shortage
+		a[0]=purchase+"還差 %d 元。先停擴建。"%shortage
 	var group:int=day.chapter(g.step)
-	var happy:bool=not showing and Time.get_ticks_msec()<day.until and day.praise!=""
+	var happy:bool=not showing and Time.get_ticks_msec()<day.until
 	g.assistant_row.show()
 	g.assistant_progress.visible=not showing
 	g.assistant_progress.max_value=5
 	g.assistant_progress.value=group+1
 	g.assistant_detail.text="返回" if showing else "詳情"
-	g.assistant_section.text=("緊急處理" if urgent else "照護建議") if showing else day.praise if happy else "林伯 %d/5 · "%(group+1)+day.TITLES[group]
+	g.assistant_section.text=("緊急處理" if urgent else "照護建議") if showing else "林伯 %d/5 · "%(group+1)+day.TITLES[group]
 	m.face.react("concern" if showing or g.step==3 and not day.recovered() else "joy" if happy else "calm")
 	m.speech.text=a[0]
-	m.route.visible=a.size()>2
-	m.job=Callable()
-	if a.size()>2:m.set_action(a[2],a[3])
+	command=Callable()
+	if showing and not day.active() and a.size()>3:
+		action.text=a[2]
+		command=a[3]
+		action.show()
+	else:action.hide()
+	if not showing and a.size()==2 and g.step>=5 and g.step<=11:return m.flag_hint(a[1])
 	return a[1]

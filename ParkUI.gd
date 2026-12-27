@@ -510,7 +510,7 @@ func resize():
 	tools_row.get_parent().visible=not reading
 	hud_header.vertical=stacked or not reading and (extent.x<810 or scale_level>0 and extent.x<950)
 	rail.vertical=stacked and category in ["animal","manage"] and not active_mode()
-	category_back.visible=rail.vertical and not collapsed
+	category_back.visible=category in ["animal","manage"] and not active_mode() and not collapsed
 	category_back.custom_minimum_size=Vector2(44 if single_line else minf(extent.x*.29,140),ceilf(52*unit))
 	category_back.add_theme_font_size_override("font_size",14 if single_line else 16)
 	category_back.size_flags_vertical=Control.SIZE_SHRINK_BEGIN
@@ -556,12 +556,11 @@ func resize():
 		b.add_theme_constant_override("icon_max_width",20 if stacked else 25)
 		b.add_theme_font_size_override("font_size",roundi((14 if stacked else 16)*unit))
 	var guided:bool=is_instance_valid(park.guide) and park.guide.first!=null and park.guide.first.active() and idle
-	more_tools.visible=guided
+	more_tools.visible=guided and not full_menu
 	more_tools.text="收合" if full_menu else "更多"
 	for key in category_buttons:
 		category_buttons[key].visible=not guided or full_menu or key in ["build","habitat","animal"]
 	if guided and not full_menu:
-		scroll.hide()
 		categories.columns=4
 	category_buttons.guest.text="服務"
 	category_buttons.guest.tooltip_text="遊客服務"
@@ -739,7 +738,7 @@ func sync():
 		if not active and category=="":
 			b.visible=title.begins_with("近側食槽") or title.begins_with("遠側食槽") or title.begins_with("補料") or title.begins_with("確認") or title=="取消"
 		if not active and category=="animal":
-			b.visible=title in ["市場","動物","百科","近看動物","回到全園"]
+			b.visible=title in ["市場","動物","查看個體","獸醫","百科","近看動物","回到全園"]
 		elif not active and category=="manage":
 			b.visible=title in ["帳本","財務管理","研究","管理中心","目標","挑戰模式","園長生涯"]
 	# Do not remove or synthesize any legacy gameplay actions.

@@ -91,7 +91,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.6.5"
+const GAME_VERSION="1.6.6"
 var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
@@ -274,7 +274,11 @@ func _ready():
 	performance_mode.build_ui()
 	set_view(false)
 	if save_path in [SAVE,SANDBOX_SAVE] or not slot_mode.is_empty() or not challenge.id.is_empty():
-		if entrance.start==entrance.EDGE:
+		# New career parks start with the pond in frame. Lessons never move the camera.
+		if first_game and slot_mode=="career":
+			camera_control.overview_size=23.0 if get_viewport().get_visible_rect().size.aspect()<1.0 else 16.0
+			camera_control.apply_overview()
+		elif entrance.start==entrance.EDGE:
 			camera_control.center=Vector3(-26,0,4.2)
 			camera_control.overview_size=45.0
 			camera_control.apply_overview()
@@ -640,6 +644,7 @@ func select_animal(i: int):
 	var changed: bool=subject!=i
 	selected = i
 	subject = i
+	if guide.first and guide.first.active() and guide.step==2 and guide.first.fed() and not relocated[i]:guide.first.d.exam=true
 	if watching and changed: frame_subject()
 	account = false
 	refresh()
@@ -702,7 +707,8 @@ func draw_buttons():
 		button("返回",exit_guests)
 		return
 	if staff_mode:
-		button("聘僱 −30",hire_staff)
+		button("聘僱飼養員 −30",hire_staff)
+		button("聘清潔員 −22",hire_staff.bind("cleaner"))
 		button("解僱",dismiss_staff).disabled = staff.workers.is_empty()
 		button("切換",cycle_staff).disabled = staff.workers.size()<2
 		button("備料室 −45" if not staff.prep_built else "備料室已建",build_staff_room.bind("prep")).disabled = staff.prep_built
@@ -765,7 +771,7 @@ func draw_buttons():
 			button("確認 −60",build)
 			button("取消",choose.bind(-1))
 	else:
-		button("補料 −12",feed)
+		button("補料 −12",feed).tooltip_text="原區草料，每次 3 份"
 	button("自由建造",enter_construction)
 	button("棲地",enter_habitat)
 	button("員工",enter_staff)
@@ -773,7 +779,8 @@ func draw_buttons():
 	button("市場",market.open)
 	button("研究",research.open)
 	if not animals.is_empty():
-		button("動物",select_animal.bind(0))
+		button("查看個體",select_animal.bind(0))
+		button("獸醫",crisis.open)
 	button("帳本",show_book)
 	button("財務管理",func(): finance.open())
 	button("百科",func(): guide.open_encyclopedia())
@@ -903,10 +910,10 @@ func exit_staff():
 	draw_buttons()
 	refresh()
 
-func hire_staff():
-	if staff.hire():
+func hire_staff(role:String="keeper"):
+	if staff.hire(role):
 		staff_selected=staff.workers.size()-1
-		info="已聘僱飼養員。"
+		info="已聘僱"+str(staff.ROLES[role].label)+"。"
 		persist()
 	else:
 		info="資金不足或員工已達上限。"
@@ -1263,7 +1270,7 @@ func habitat_details():
 		return
 	var home := "新棲地" if relocated[habitat_animal] else "原棲地"
 	if habitat_starter:
-		info = "%s目前住在%s。原棲地可轉入｜清潔 %d" % [animal_name(habitat_animal),home,roundi(staff.cleanliness_zone("starter"))]
+		info = "原區草料 %d 份，返回後按補料。補草、補肉只供新棲地。清潔 %d"%[stock,roundi(staff.cleanliness_zone("starter"))]
 	elif id < 0:
 		info = "%s目前住在%s。點選封閉圍欄內部。" % [animal_name(habitat_animal),home]
 	else:
@@ -1274,6 +1281,10 @@ func habitat_details():
 				count += 1
 		var reason := "可入住" if habitats.usable(id) else "需至少 16 平方公尺、無步道及連接外側步道的大門"
 		info = "選擇 %s｜棲地 %d｜面積 %d 平方公尺｜動物 %d｜清潔 %d｜%s" % [animal_name(habitat_animal),id+1,int(r.area),count,roundi(staff.cleanliness_zone(habitat_target)),reason]
+		if habitats.usable(id):
+			var bowl:Variant=feed_target(id)
+			if bowl!=null:
+				info=("大食槽" if welfare.facilities.get(bowl)=="food" else "供餐點")+" 草 %d、肉 %d 份｜"%[habitat_food.get(bowl,0),habitat_meat.get(bowl,0)]+info
 		if diet(habitat_animal) in specialist_food:
 			for food in food_options(habitat_animal):
 				var total:=0
@@ -1388,7 +1399,7 @@ func feed_target(id:int,kind:String="plant")->Variant:
 func feed_habitat(kind: String="plant"):
 	var id := destination_id()
 	if habitat_starter or not habitats.usable(id) or cash < feed_cost(kind):
-		info = "棲地不可補料或資金不足。"
+		info = "原區請返回底部按補料。" if habitat_starter else "先點有門、通路的封閉棲地。" if not habitats.usable(id) else "還差 %d 元，可等門票收入。"%(feed_cost(kind)-cash)
 		refresh()
 		return
 	var target:Variant=feed_target(id,kind)
@@ -1408,7 +1419,7 @@ func feed_habitat(kind: String="plant"):
 		if relocated[i] and habitats.region_at(construction.cell(animals[i].position)) == id:
 			brains[i].reconsider = 0.0
 	persist()
-	info = "已添加 3 份%s。" % FOOD_LABELS.get(kind,kind)
+	info = "%s已添加 3 份%s。"%["大食槽" if welfare.facilities.get(c)=="food" else "供餐點",FOOD_LABELS.get(kind,kind)]
 	refresh()
 
 func toggle_facilities():
@@ -1607,10 +1618,10 @@ func feed():
 		stock += 3
 		for brain in brains:
 			brain.reconsider = 0.0
-		info = "已添加 3 份飼料。"
+		info = "已補 3 份草料。上方飼料是全園合計。"
 		persist()
 	else:
-		info = "資金不足或尚未建造食槽。"
+		info = "原區還沒有食槽，先選近側或遠側。" if site<0 else "補料還差 %d 元，可等門票收入或查經營 → 財務管理。"%(12-cash)
 	sync_bowl()
 	refresh()
 
@@ -1630,6 +1641,7 @@ func show_view():
 
 func show_book():
 	account = not account
+	if account and guide.first.active() and guide.step==12 and ledger[0]>0:guide.first.d.visitors=true
 	selected = -1
 	report_index=0
 	draw_buttons()
@@ -1678,7 +1690,7 @@ func refresh():
 		stats.text = time_text
 	for i in hud_values.size():
 		hud_values[i].text="%s %d"%[["現金","飼料","遊客","動物"][i],[cash,total_stock,visitors.size(),animals.size()][i]]
-	var detail := info
+	var detail := "原區草料 %d 份｜"%stock+info if site>=0 and not habitat_mode and not ux.active_mode() else info
 	if habitat_art.active:
 		detail=habitat_art.details()
 	elif crisis.active:
