@@ -15,6 +15,7 @@ var arrow:Label
 var world_markers:Node3D
 var mark_key:=""
 var last_highlight:=""
+var layout_frames:=0
 var highlighted:Button
 var highlight_scroll:ScrollContainer
 var feedback_until:=0
@@ -986,7 +987,7 @@ func update_guidance():
 	var scroll:Node=b.get_parent()
 	while scroll!=null and not scroll is ScrollContainer:scroll=scroll.get_parent()
 	var token:=str(b.get_instance_id())
-	if scroll is ScrollContainer and last_highlight!=token:ensure_visible.call_deferred(scroll,b)
+	if last_highlight!=token:layout_frames=2
 	last_highlight=token
 	highlighted=b
 	highlight_scroll=scroll
@@ -994,7 +995,14 @@ func update_guidance():
 
 # A parent container can move the target without resizing the button.
 func _process(_delta:float):
-	if is_instance_valid(outline) and outline.visible:align_highlight()
+	# Wait for layout inside this node's lifetime. No coroutine survives a park change.
+	if not is_instance_valid(outline):return
+	if layout_frames>0 and last_highlight!="" and is_instance_valid(highlighted):
+		layout_frames-=1
+		if is_instance_valid(highlight_scroll) and highlight_scroll.is_ancestor_of(highlighted):
+			highlight_scroll.ensure_control_visible(highlighted)
+		align_highlight()
+	elif outline.visible:align_highlight()
 
 func align_highlight():
 	if not is_instance_valid(highlighted) or not highlighted.is_visible_in_tree():
@@ -1040,13 +1048,6 @@ func update_modal_course(key:String):
 		course_modal_note.text="林伯 · "+academy.COURSES[key][4]
 		course_modal_note.show()
 	else:course_modal_note.hide()
-
-func ensure_visible(scroll:ScrollContainer,b:Button):
-	await get_tree().process_frame
-	if is_instance_valid(scroll) and is_instance_valid(b) and scroll.is_ancestor_of(b) and highlighted==b and last_highlight!="":
-		scroll.ensure_control_visible(b)
-		await get_tree().process_frame
-		if highlighted==b and last_highlight!="":align_highlight()
 
 func set_catalog_mode(value: bool):
 	encyclopedia_mode=value

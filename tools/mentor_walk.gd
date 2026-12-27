@@ -21,6 +21,8 @@ func settle(n:=3):
 
 func shot(key:String):
 	if not graphics:return
+	p.refresh()
+	await settle(3)
 	await RenderingServer.frame_post_draw
 	check(root.get_texture().get_image().save_png(out.path_join(key+".png"))==OK,key)
 
