@@ -127,6 +127,9 @@ func run():
 	await shot("intro")
 	await press(g.practice_button)
 	await shot("live")
+	for side in ["近側","遠側"]:
+		var bowl:=button_under(p.buttons,side)
+		check(bowl!=null and p.ux.scroll.get_global_rect().grow(1).encloses(bowl.get_global_rect()),side+" feeder fully visible")
 	var at:=Vector2(root.size)*.5
 	await event(0,at,true)
 	await drag(0,at+Vector2(32,0),Vector2(32,0))
@@ -180,6 +183,7 @@ func run():
 	var before_preview:int=p.cash
 	await action("大食槽")
 	check(p.cash==before_preview and p.pending_facility=="food","facility preview charges nothing")
+	check(p.ux.scroll.size.y<=65,"compact placement keeps map visible")
 	await shot("fixture")
 	await action("確認")
 	check(p.cash==before_preview-40 and p.pending_facility.is_empty(),"facility paid exactly once");await pin();await shot("water")

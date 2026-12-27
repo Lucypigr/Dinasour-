@@ -506,6 +506,7 @@ func resize():
 	single_line=stacked and extent.x-safe.x-safe.z>=390 and scale_level==0 and park.site>=0
 	categories.add_theme_constant_override("h_separation",1 if single_line else 4)
 	if single_line and idle:scroll.custom_minimum_size.x=44
+	if stacked and idle and park.site<0:park.buttons.columns=1
 	var reading:bool=(park.market.active and park.market.panel.visible) or (park.research.active and park.research.panel.visible)
 	tools_row.get_parent().visible=not reading
 	hud_header.vertical=stacked or not reading and (extent.x<810 or scale_level>0 and extent.x<950)
@@ -544,7 +545,7 @@ func resize():
 	elif not stacked and category_back.visible and park.buttons.columns==3:
 		scroll.custom_minimum_size.y=104*unit
 	elif idle:
-		scroll.custom_minimum_size.y=54 if single_line else 98 if stacked else 52
+		scroll.custom_minimum_size.y=54 if single_line else ceilf(52*unit)*2+6 if stacked and park.site<0 else 98 if stacked else 52
 	elif panel_state=="placement":
 		if not park.build_mode.is_empty() and extent.x<600:
 			park.buttons.columns=3
@@ -721,7 +722,7 @@ func sync():
 	var active:=active_mode()
 	if not active and category not in ["animal","manage","projects"]:category=""
 	for key in category_buttons:category_buttons[key].modulate=Color("efd58b") if category==key or key=="build" and category=="projects" else Color.WHITE
-	var placement:bool=(park.habitat_art.active and not park.habitat_art.pending.is_empty()) or (not park.build_mode.is_empty() and (park.build_anchored or not park.build_plan.is_empty())) or (park.guest_mode and not park.guest_build.is_empty())
+	var placement:bool=(park.habitat_mode and park.facility_mode and not park.pending_facility.is_empty()) or (park.habitat_art.active and not park.habitat_art.pending.is_empty()) or (not park.build_mode.is_empty() and (park.build_anchored or not park.build_plan.is_empty())) or (park.guest_mode and not park.guest_build.is_empty())
 	panel_state="collapsed" if collapsed else "placement" if placement else "expanded"
 	cat_scroll.visible=collapsed or not active
 	var building:bool=not park.build_mode.is_empty() and not park.habitat_art.active and not park.market.active and not park.crisis.active
