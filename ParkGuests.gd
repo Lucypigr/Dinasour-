@@ -965,7 +965,10 @@ func step(dt: float):
 				var center:Vector3=park.construction.walk_world(g.destination)
 				if park.aviary!=null and park.aviary.props.get(g.destination)=="high_walk":center.y=1.45
 				var offset:=Vector3(float(g.view_slot%3-1)*.48,0,float(floori(float(g.view_slot)/3.0)-1)*.42)
-				if not approach_slot(g,center+offset,dt):
+				# Visibility is sampled at the actual viewing tile. Visitors can
+				# already see its animals while taking the last step to their spot.
+				var settled:=approach_slot(g,center+offset,dt)
+				if park.construction.walk_cell(g.node.position)!=g.destination:
 					g.wait=maxf(0,g.wait-dt)
 					continue
 				var quality:=visible_quality(g)
@@ -981,7 +984,7 @@ func step(dt: float):
 						park.cash+=donation
 						park.ledger[1]+=donation
 						e.spend+=donation
-				face_view(g)
+				if settled:face_view(g)
 				if g.wait>=6.0+minf(4.0,maxf(0.0,quality-65)*.1):
 					if g.seen<1.2:
 						if observation(g).blocked:e.blocked+=1
