@@ -811,6 +811,15 @@ func pose(g: Dictionary,dt: float,moving: bool,direction:=Vector3.ZERO,velocity:
 			g.node.rotation.y=atan2(-direction.x,-direction.z)
 	preload("res://ParkPeople.gd").step(g.node,g.walk_phase,moving,floor_height)
 
+func approach_slot(g:Dictionary,point:Vector3,dt:float)->bool:
+	var delta:Vector3=point-g.node.position
+	var distance:=delta.length()
+	if distance<.01:return true
+	var stride:=minf(distance,dt*1.4)
+	pose(g,stride/1.4,true,delta,1.4)
+	g.node.position=g.node.position.move_toward(point,stride)
+	return distance<=stride+.01
+
 func walk_route(g:Dictionary,dt:float):
 	var remaining:=dt
 	var lane:=float(g.id%3-1)*.22
@@ -956,7 +965,9 @@ func step(dt: float):
 				var center:Vector3=park.construction.walk_world(g.destination)
 				if park.aviary!=null and park.aviary.props.get(g.destination)=="high_walk":center.y=1.45
 				var offset:=Vector3(float(g.view_slot%3-1)*.48,0,float(floori(float(g.view_slot)/3.0)-1)*.42)
-				g.node.position=g.node.position.move_toward(center+offset,dt*1.4)
+				if not approach_slot(g,center+offset,dt):
+					g.wait=maxf(0,g.wait-dt)
+					continue
 				var quality:=visible_quality(g)
 				if quality>=0 and park.climate.active():quality=maxf(0.0,quality-exposure*12.0)
 				if quality>=0:
@@ -999,7 +1010,7 @@ func step(dt: float):
 				var side:=Vector3(-forward.z,0,forward.x)
 				var slot:=mini(rank,8)
 				var offset:=forward*(.60-.58*floorf(float(slot)/3.0))+side*(float(slot%3-1)*.48)
-				g.node.position=g.node.position.move_toward(center+offset,dt*1.4)
+				if not approach_slot(g,center+offset,dt):continue
 				g.node.rotation.y=atan2(-forward.x,-forward.z)
 				var education_job:bool=facilities[g.target]=="education"
 				if rank<capacity and (not education_job or not g.get("lesson","").is_empty() or lesson_available(g.target)):

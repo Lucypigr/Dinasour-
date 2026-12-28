@@ -75,7 +75,7 @@ func focus_crisis(i:int):
 	p.ux.open_category("")
 	p.crisis.open()
 	p.crisis.selected_id=p.crisis.id_at(i)
-	day.center(i)
+	p.crisis.focus()
 	p.crisis.update()
 
 func focus_point(at:Vector3):

@@ -163,8 +163,8 @@ func lesson()->Array:
 			if p.crisis.chosen()!=i:return ["這隻沒病，找頭上有記號的那隻。","下一隻 → 找到病患","下一隻"]
 			if not p.crisis.clinic:return ["光掃乾淨還不成，得找獸醫看病。","獸醫中心 −80。以後從動物 → 獸醫進來。","獸醫中心"]
 			var seconds:float=p.crisis.sick[day.d.patient].treatment
-			if seconds<=0:return ["醫生來了。病的是眼前這隻，別認錯囉。","診療 −18，療程 18 秒。","診療"]
-			return wait_for("醫生在忙，咱們別擋路。","診療還有 %d 秒，等獸醫確認。"%ceili(seconds))
+			if seconds<=0:return ["認準眼前這隻，請獸醫過來瞧瞧。","診療 −18，療程 18 秒。","診療"]
+			return wait_for("瞧，牠停下來等醫生了。" if p.crisis.phase(i)=="獸醫前往中" else "咱們留點空間，讓醫生仔細瞧。",p.crisis.phase(i)+"・還有 %d 秒。"%ceili(seconds))
 		if p.crisis.active:return ["病好了。瞧地上，這些不清可不行。","返回 → 員工 → 聘清潔員","返回"]
 		if day.clean():return ["這下乾淨了，牠可以放心打滾啦。","清潔 %d。返回園區，逐步恢復營運。"%p.staff.cleanliness(i),"返回"]
 		if not p.staff_mode:return menu("staff","糞便留著招病，得請人天天巡。","員工 → 聘清潔員")

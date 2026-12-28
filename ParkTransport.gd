@@ -188,6 +188,7 @@ func disembark(g:Dictionary,r:Dictionary,idx:int,complete:bool):
  var a:Vector2i=r.stations[idx]
  if not park.guests.reachable.has(a):a=park.guests.START
  g.node.position=m().walk_world(a)
+ park.guests.pose(g,0.,false)
  release_guest(g)
  if complete:r.delivered+=1;rides+=1;g["transport_done"]=true
 func guest(id:int)->Dictionary:
@@ -254,8 +255,7 @@ func step_guest(g:Dictionary,dt:float)->bool:
   var a:Vector2i=r.stations[tr.from]
   var crowd:=queue_count(r.id,tr.from)
   var offset:=Vector3(float(g.id%3-1)*.32,0,float(g.id%4)*.25-.4)
-  g.node.position=g.node.position.move_toward(m().walk_world(a)+offset,dt*1.6)
-  park.guests.pose(g,dt,false)
+  if park.guests.approach_slot(g,m().walk_world(a)+offset,dt):park.guests.pose(g,dt,false)
   if g.queue_wait>maxf(15.0,route_time(r,tr.from,tr.to)+8.0) or crowd>24:
    g.abandons+=1;release_guest(g)
  return true
@@ -367,14 +367,22 @@ func step(dt:float):
    for uid in v.riders.keys():
     var g:=guest(uid)
     if g.is_empty():v.riders.erase(uid);continue
-    var side:=Vector3(-d.z,0,d.x)
-    g.node.position=pos+Vector3.UP*.58+side*(float(seat%2)*.45-.22)-d*(float(seat/2)*.42-.2)
-    if d.length()>.01:g.node.rotation.y=atan2(-d.x,-d.z)
+    seat_guest(r,v,g,seat)
     seat+=1
    r.load_sum+=v.riders.size()*dt;r.load_time+=TYPES[r.kind].cap*dt
    if sample:observe(r,v)
   if r.remove and empty_fleet(r):routes.erase(id);changed=true
  if changed:reserve();rebuild()
+func seat_guest(r:Dictionary,v:Dictionary,g:Dictionary,seat:int):
+ var pos:=world(r,v.pos)
+ var d:=direction(r,v)
+ var mount:=ART.seat(r.kind,seat)
+ mount.y-=(.901-.334)*g.node.scale.y
+ var yaw:=atan2(d.x,d.z)
+ g.node.position=pos+mount.rotated(Vector3.UP,yaw)
+ g.node.rotation.y=yaw+PI
+ park.guests.pose(g,0.,false,Vector3.ZERO,1.7,0.)
+ park.guests.service_pose(g,"bench",true)
 func if_direction(node:Node3D,d:Vector3):
  if d.length()>.001:node.rotation.y=atan2(d.x,d.z)
 func repair_jobs()->Array[Dictionary]:
@@ -434,7 +442,7 @@ func restore(data:Variant):
   var r:Dictionary=routes[tr.route]
   if g.state=="transport_ride" and r.vehicles.any(func(v):return v.riders.has(g.id)):
    for v in r.vehicles:
-    if v.riders.has(g.id):g.node.position=world(r,v.pos)+Vector3.UP*.58;break
+    if v.riders.has(g.id):seat_guest(r,v,g,v.riders.keys().find(g.id));break
    continue
   if r.stations.has(tr.from) and r.stations.has(tr.to) and r.enabled and g.state in ["transport_queue","transport_walk"]:
    var anchor:Vector2i=r.stations[tr.from]

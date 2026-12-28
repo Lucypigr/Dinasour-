@@ -147,7 +147,7 @@ static func derive(model: Node3D, base: Animation, key: String) -> Animation:
 	var result: Animation=base.duplicate()
 	var duration:=maxf(base.length,.1)
 	var pitch: float={"eat":.28,"drink":.40,"rest":.13,"alert":-.12,"social":.04,"forage":.22}.get(key,.08)
-	var sway: float={"eat":.07,"drink":.04,"rest":.02,"alert":.30,"social":.18,"forage":.19}.get(key,.06)
+	var sway: float={"eat":.07,"drink":.04,"rest":.10,"alert":.30,"social":.18,"forage":.19}.get(key,.06)
 	var rigs:=model.find_children("*","Skeleton3D",true,false)
 	if rigs.is_empty(): return result
 	var skeleton: Skeleton3D=rigs[0]
@@ -174,6 +174,7 @@ static func derive(model: Node3D, base: Animation, key: String) -> Animation:
 			var phase:=TAU*float(k)/12.0
 			var original: Quaternion=base.rotation_track_interpolate(i,minf(t,duration-.00001))
 			var dip:=pitch*(.82+.18*cos(phase*2.0))*ratio
+			if key=="rest":dip+=.055*sin(phase)*ratio
 			var turn:=sway*sin(phase)*ratio
 			result.rotation_track_insert_key(i,t,(original*Quaternion(pitch_axis,dip)*Quaternion(yaw_axis,turn)).normalized())
 	return result

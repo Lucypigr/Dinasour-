@@ -65,7 +65,7 @@ func run():
 		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		var height := float(body.get_meta("focus_height",.48))
 		var length: float = Species.DATA[key].length
-		cam.size = maxf(length*.95,height*3.1)
+		cam.size = maxf(length*.95,height*3.1) * (1.25 if key=="dyeing_dart_frog" else 1.)
 		if grounded:
 			height={"lion":.88,"giraffe":2.24,"zebra":1.05}.get(key,height)
 			cam.size={"lion":3.2,"giraffe":5.25,"zebra":2.75}.get(key,cam.size)

@@ -78,10 +78,10 @@ func distant(park:Node,person:Node3D)->bool:
 func update(park:Node):
  far_count=0
  for g in park.visitors:
-  var far:bool=distant(park,g.node) and not park.guest_mode
+  var far:bool=distant(park,g.node) and not park.guest_mode and g.get("state")!="transport_ride"
   set_far(g.node,"guest:"+str(g.get("type",0)),far)
   if far:far_count+=1
  for w in park.staff.workers:
-  var far:bool=distant(park,w.node) and not park.staff_mode
+  var far:bool=distant(park,w.node) and not park.staff_mode and not w.node.has_meta("patient")
   set_far(w.node,"staff:"+w.role,far)
   if far:far_count+=1

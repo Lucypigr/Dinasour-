@@ -578,6 +578,8 @@ func hint()->String:
 	if not course.is_empty():
 		if course=="vet" and park.crisis.closed() and park.crisis.escape.get("repaired",false):return "門修好了。危機 → 捕捉，把動物帶回家。"
 		if course=="vet" and park.crisis.closed():return "緊急閉園：先修復破損大門，再捕捉逃脫動物。"
+		if course=="vet" and not park.crisis.visits.is_empty() and park.crisis.visits.size()==park.crisis.sick.size():
+			return park.crisis.phase(park.population.index_of(park.crisis.visits.keys()[0]))+"，請留意動物恢復情況。"
 		if course=="vet" and not park.crisis.sick.is_empty():return "患病 %d 隻：進入危機，選取病患並診療。"%park.crisis.sick.size()
 		return academy.COURSES[course][4]
 	if step<0:

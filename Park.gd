@@ -92,7 +92,7 @@ var habitat_meat: Dictionary = {}
 var habitat_eucalyptus:Dictionary={}
 var specialist_food:Dictionary={"bamboo":{},"fruit":{},"primate":{},"fish":{},"aquatic":{},"seed":{},"insect":{},"algae":{},"seagrass":{},"plankton":{},"rodent":{}}
 const FOOD_LABELS={"plant":"草料","meat":"肉類","eucalyptus":"桉葉","bamboo":"竹葉","fruit":"新鮮蔬果","primate":"靈長混合飼料","fish":"魚類飼料","aquatic":"水生無脊椎飼料","seed":"種子飼料","insect":"昆蟲飼料","algae":"藻類","seagrass":"海草","plankton":"浮游生物","rodent":"囓齒類獵物配方"}
-const GAME_VERSION="1.6.7"
+const GAME_VERSION="2.0.0"
 var climate:Node3D
 const SAVE_SLOTS=preload("res://ParkSaveSlots.gd")
 static var session_slot:Dictionary={}
@@ -942,7 +942,7 @@ func dismiss_staff():
 		info="已解僱員工。"
 		persist()
 	else:
-		info="無員工或欠薪尚未結清。"
+		info="獸醫正在診療，請稍後再解僱。" if staff_selected>=0 and staff_selected<staff.workers.size() and staff.workers[staff_selected].node.has_meta("patient") else "無員工或欠薪尚未結清。"
 	draw_buttons()
 	refresh()
 
@@ -995,6 +995,7 @@ func staff_details() -> String:
 	var w: Dictionary=staff.workers[staff_selected]
 	var zone: String="全園" if w.zone==null else "原棲地" if w.zone is String and w.zone=="starter" else "公共步道" if w.zone is String and w.zone=="public" else "棲地 %d"%(habitats.region_at(w.zone)+1) if habitats.usable(habitats.region_at(w.zone)) else "區域失效"
 	var task: String=staff.JOB_LABEL.get(w.job.get("kind",""),"")
+	if w.node.has_meta("patient"):task=" · "+crisis.phase(population.index_of(w.node.get_meta("patient")))
 	return str(staff.ROLES[w.role].label)+" #%d（%d/%d）｜%s%s｜體力 %d｜%s｜欠薪 %d｜%s"%[w.id,staff_selected+1,staff.workers.size(),STAFF_STATES.get(w.state,"待命"),task,roundi(w.energy),zone,w.debt,info]
 
 func enter_construction():
@@ -1516,6 +1517,7 @@ func place_facility(kind: String):
 func refill_water():
 	if not facility_mode or welfare.facilities.get(habitat_target)!="water" or not staff.serviceable(habitat_target): return
 	staff.water_stock[habitat_target]=welfare.water_capacity(habitat_target)
+	construction_view.show_facilities(welfare.facilities)
 	ecology.invalidate()
 	for b in brains: b.reconsider=0.0
 	persist()
@@ -1597,7 +1599,7 @@ func care_advice(i:int)->String:
 	if crisis.ill(i):
 		var uid:int=crisis.id_at(i)
 		var illness:Dictionary=crisis.sick[uid]
-		if illness.treatment>0:return "治療中，剩 %d 秒"%ceili(illness.treatment)
+		if illness.treatment>0:return crisis.phase(i)+"・%d 秒"%ceili(illness.treatment)
 		var risk:="受傷" if illness.get("kind","infection")=="injury" else "患病，%d 秒後有傳染風險"%maxi(0,crisis.spread_delay(i)-floori(illness.time))
 		return risk+"｜"+staff.service_note({"kind":"vet","target":staff.vet_target(i),"uid":uid})
 	var scores:=welfare_scores(i)
@@ -1736,6 +1738,7 @@ func sync_bowl():
 	if bowl.visible:
 		bowl.position = SITES[index]
 	meal.visible = stock > 0
+	meal.position.y=.265+.04*minf(3.,stock)
 
 func show_view():
 	marker.visible = not marker.visible
@@ -1782,6 +1785,7 @@ func economy_details() -> String:
 
 
 func refresh():
+	construction_view.facility_preview(pending_facility,habitat_target,habitat_target is Vector2i and not pending_facility.is_empty() and facility_valid(pending_facility))
 	var total_stock := stock
 	for amount in habitat_food.values()+habitat_meat.values()+habitat_eucalyptus.values()+specialist_food.values().reduce(func(a,b):return a+b.values(),[]):
 		total_stock += int(amount)
@@ -2157,6 +2161,12 @@ func move_animal(i: int,target: Vector3,dt: float) -> bool:
 				continue
 			var old := start.distance_to(animals[j].position)
 			var distance := candidate.distance_to(animals[j].position)
+			if not crisis.visits.is_empty() and crisis.treating(j):
+				var visit:Dictionary=crisis.visits[crisis.id_at(j)]
+				var spot:Vector3=visit.get("endpoint",animals[j].position)
+				if (distance<1.65 and distance<old-.0001) or (candidate.distance_to(spot)<1.2 and candidate.distance_to(spot)<start.distance_to(spot)-.0001):
+					acceptable=false
+					break
 			if distance < 0.62 and distance < old-0.0001:
 				acceptable = false
 				break
@@ -2346,13 +2356,17 @@ func step_animal(i: int,dt: float):
 	var pace:=.85 if challenge.id.is_empty() and not sandbox else 1.0
 	hunger[i] = maxf(0,hunger[i]-dt*pace*population.profile(population.records[i]).rate)
 	var needs := habitat_needs(i)
-	var marine:Variant=aquarium.step_animal(i,dt)
+	var care:bool=crisis.treating(i)
+	var marine:Variant="medical" if care else aquarium.step_animal(i,dt)
 	var flying:Variant=aviary.step_animal(i,dt) if marine==null else null
 	var aquatic:Variant=wetland.step_animal(i,dt) if marine==null and flying==null else null
 	var tree:Variant=arboreal.step(i,dt) if marine==null and aquatic==null and flying==null else null
 	var active:String=str(marine) if marine!=null else str(flying) if flying!=null else str(aquatic) if aquatic!=null else behavior_tick(i,dt) if tree==null else str(tree)
 	var record:Dictionary=population.records[i]
-	if flying==null and record.species in preload("res://ParkSpecies.gd").PHASE244:
+	if care:
+		actions[i]=crisis.phase(i)
+		animate(i,"idle")
+	elif flying==null and record.species in preload("res://ParkSpecies.gd").PHASE244:
 		if aviary.use_bath(i,dt):active="water"
 		var night:bool=economy.day_time>economy.DAY_SECONDS*.65
 		if record.species=="indian_peafowl" and record.sex=="M" and population.records.any(func(r):return r.mate==record.id and r.court>0):animate(i,"court")
@@ -2708,6 +2722,7 @@ func restore():
 		entrance.additional_blocked.clear()
 	if saved_construction is Dictionary:construction.restore_advanced(saved_construction.get("advanced",{}));staff.route_cache.clear();guests.rebuild_network()
 	staff.restore(file.get_value("park","staff",{}))
+	crisis.restore_visits()
 	var saved_rng = file.get_value("park","animal_rng",[])
 	if saved_rng is Array and saved_rng.size()==brains.size():
 		for i in brains.size():

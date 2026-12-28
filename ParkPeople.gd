@@ -273,6 +273,13 @@ static func step(node:Node3D,phase:float,moving:bool,floor_height:=DECK):
 		var stride:=Vector2(cos(phase)*.291,sin(phase)*.111) if moving else Vector2.ZERO
 		proxy_node.material_override.set_shader_parameter("stride",stride)
 		return
+	if node.get_meta("working",false):
+		node.set_meta("working",false)
+		node.get_node("Body").rotation.x=0.
+		node.get_node("Body").position.z=0.
+		node.get_node("Tool").rotation=Vector3.ZERO
+		node.get_node("Tool").position=Vector3(.354,.79,-.044)
+		for side in ["L","R"]:node.get_node("Arm"+side).position.z=0.
 	var carrying:bool=node.get_meta("profile",0)>=6
 	var deck:=floor_height/node.scale.y
 	# The root remains the simulation point, including at child scale.
@@ -305,6 +312,38 @@ static func step(node:Node3D,phase:float,moving:bool,floor_height:=DECK):
 		fore.rotation.x=.085 if holding else .245+maxf(0,-offset)*.6
 	if carrying:node.get_node("Tool").position.y=deck+.79
 	if node.has_node("GuestCamera"):node.get_node("GuestCamera").position=Vector3(0,deck+1.164,-.184)
+
+# Hips descend as both knees flex. Pivot the torso about the hips and
+# carry the implement at the end of the forearm instead of spinning it in place.
+static func work(node:Node3D,kind:String,time:float,weight:=1.):
+	var crouch:=kind in ["vet","repair","clean","litter","filter","nursery"]
+	var pulse:=.5+.5*sin(time*(3.2 if kind=="vet" else 5.))
+	var strength:=clampf(weight,0.,1.)
+	var bend:float=(.86 if crouch else .32)*strength
+	var deck:=DECK/node.scale.y
+	var lower:float=(THIGH+SHIN)*(1.-cos(bend))
+	var lean:float=(.28+.12*pulse if crouch else .14)*strength
+	step(node,0.,false)
+	node.set_meta("working",true)
+	var body:Node3D=node.get_node("Body")
+	body.rotation.x=-lean
+	body.position=Vector3(0,deck-lower+HIP*(1.-cos(lean)),HIP*sin(lean))
+	for side in ["L","R"]:
+		var leg:Node3D=node.get_node("Leg"+side)
+		leg.position.y=deck+HIP-lower
+		leg.rotation.x=bend
+		leg.get_child(0).rotation.x=-2.*bend
+		leg.get_child(0).get_child(0).rotation.x=bend
+		var arm:Node3D=node.get_node("Arm"+side)
+		arm.position.y=deck+HIP-lower+(SHOULDER-HIP)*cos(lean)
+		arm.position.z=-(SHOULDER-HIP)*sin(lean)
+		var swing:=pulse if side=="R" else 1.-pulse
+		arm.rotation.x=(.24+.65*swing)*strength
+		arm.get_child(0).rotation.x=.16+.42*strength
+		if side=="R":
+			var tool:Node3D=node.get_node("Tool")
+			tool.position=arm.transform*arm.get_child(0).transform*Vector3.DOWN*.284
+			tool.rotation.x=(.22 if crouch else .95)*swing*strength
 
 # Distant proxy is generated in its neutral pose. Avoid freezing a raised knee
 # or a camera gesture in the cache when the first visitor leaves the near field.

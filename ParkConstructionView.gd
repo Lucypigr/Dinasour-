@@ -2,6 +2,7 @@ extends Node3D
 ## Batched geometry: a constant number of draw groups, rebuilt only on edits.
 var data: RefCounted
 var grid: MeshInstance3D
+var facility_ghost:=MeshInstance3D.new()
 var paving:Dictionary={}
 var formal_groups:Dictionary={}
 const ART=preload("res://ParkFormalArt.gd")
@@ -42,6 +43,9 @@ func _ready():
 	meat_group = batch(Color("a64e45"))
 	water_group = batch(Color("529da7"))
 	trough_group = batch(Color("897b66"))
+	for kind in ["grass","meat","water","trough"]:
+		var group:MultiMeshInstance3D={"grass":food_group,"meat":meat_group,"water":water_group,"trough":trough_group}[kind]
+		group.multimesh.mesh=preload("res://ParkFeedArt.gd").mesh(kind)
 	landscape_tiles=batch(Color("8a9a59"))
 	landscape_tiles.multimesh.mesh.material=ART.terrain_material("grass")
 	landscape_rocks=batch(Color("999387"))
@@ -55,6 +59,9 @@ func _ready():
 	mesh.size = Vector3(0.32,0.22,0.32)
 	mesh.material = material(Color("8ae093"),true)
 	cursor.mesh = mesh
+	add_child(facility_ghost)
+	facility_ghost.hide()
+	facility_ghost.transparency=.38
 	add_child(cursor)
 	cursor.hide()
 	rebuild()
@@ -300,35 +307,55 @@ func highlight_habitat(cells: Array):
 	update_group(habitat_group,tiles)
 
 func show_food(food: Dictionary,meat: Dictionary={}):
-	var piles: Array = []
-	for c in food:
-		if food[c] > 0:
-			piles.append(transform_at(data.grounded(data.cell_world(c))+Vector3.UP*0.12,Vector3(0.58,0.24,0.58)))
-	update_group(food_group,piles)
-	piles=[]
-	for c in meat:
-		if meat[c]>0:
-			piles.append(transform_at(data.grounded(data.cell_world(c)+Vector3(0.35,0,0))+Vector3.UP*.12,Vector3(0.58,0.24,0.58)))
-	update_group(meat_group,piles)
+	var plants:Array=[]
+	var portions:Array=[]
+	for c in food.keys()+meat.keys().filter(func(k):return not food.has(k)):
+		var raised:bool=get_parent().welfare.facilities.get(c)=="food"
+		var p:Vector3=data.grounded(data.cell_world(c))
+		var both:bool=food.get(c,0)>0 and meat.get(c,0)>0
+		for greens in [true,false]:
+			var count:int=(food if greens else meat).get(c,0)
+			if count<=0:continue
+			var x:=(-.35 if greens else .35) if both else 0.
+			var y:=.29+.018*mini(5,count) if raised else .11
+			var width:=1.48 if raised and not both else .86
+			var group:=plants if greens else portions
+			group.append(transform_at(p+Vector3(x,y,0),Vector3(width,1.,.88)))
+	update_group(food_group,plants)
+	update_group(meat_group,portions)
+
+func water_level(c:Vector2i)->int:
+	var p:=get_parent()
+	if not p.staff.serviceable(c):return 0
+	var cap:float=p.welfare.water_capacity(c)
+	return ceili(8.*p.staff.water_stock.get(c,cap)/cap)
 
 func show_facilities(facilities: Dictionary):
-	var water: Array = []
-	var trough: Array = []
-	var rest: Array = []
+	var water:Array=[]
+	var trough:Array=[]
+	var rest:Array=[]
 	for c in facilities:
-		var p: Vector3 = data.cell_world(c)
-		var scale_factor:float=1.65 if get_parent().welfare.facility_sizes.get(c)=="large" else 1.0
-		if facilities[c] == "water":
-			trough.append(transform_at(p+Vector3.UP*0.14,Vector3(0.86*scale_factor,0.28,0.86)))
-			water.append(transform_at(p+Vector3.UP*0.29,Vector3(0.68*scale_factor,0.05,0.68)))
-		elif facilities[c] == "food":
-			trough.append(transform_at(p+Vector3.UP*.14,Vector3(1.68,.28,.91)))
-			for x in [-.72,.72]: trough.append(transform_at(p+Vector3(x,.31,0),Vector3(.12,.34,.91)))
-		elif facilities[c] == "rest":
-			rest.append(transform_at(p+Vector3.UP*0.07,Vector3(1.25,0.14,1.15)))
+		var p:Vector3=data.grounded(data.cell_world(c))
+		var width:=1.42 if get_parent().welfare.facility_sizes.get(c)=="large" else .86
+		if facilities[c]=="water":
+			trough.append(transform_at(p,Vector3(width,1.,.86)))
+			var level:=water_level(c)
+			if level>0:water.append(transform_at(p+Vector3.UP*(.155+.025*level),Vector3(width,1.,.86)))
+		elif facilities[c]=="food":
+			trough.append(transform_at(p,Vector3(1.68,1.,.91)))
+		elif facilities[c]=="rest":
+			rest.append(transform_at(p+Vector3.UP*.07,Vector3(1.25,.14,1.15)))
 	update_group(water_group,water)
 	update_group(trough_group,trough)
 	update_group(rest_group,rest)
+
+func facility_preview(kind:String,target:Variant,allowed:bool):
+	facility_ghost.visible=allowed and target is Vector2i and not kind.is_empty()
+	if not facility_ghost.visible:return
+	var bed:=kind=="rest"
+	facility_ghost.mesh=rest_group.multimesh.mesh if bed else trough_group.multimesh.mesh
+	facility_ghost.position=data.grounded(data.cell_world(target))+Vector3.UP*(.07 if bed else 0.)
+	facility_ghost.scale={"rest":Vector3(1.25,.14,1.15),"water":Vector3(.86,1,.86),"large_water":Vector3(1.42,1,.86),"food":Vector3(1.68,1,.91)}[kind]
 
 func show_grid(value: bool):
 	grid.visible = value

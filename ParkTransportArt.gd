@@ -88,41 +88,41 @@ static func assemble_vehicle(n:Node3D,kind:String):
    for x in [-.47,.47]:box(n,Vector3(x,1.03,-.41),Vector3(.025,.36,.37),"9ac9cb")
    cyl(n,Vector3(0,.77,1.07),.18,.07,"f6daa1",Vector3(PI/2,0,0))
    wheels(n,.72);wheels(n,-.55)
-   # Towed compact carriage with seat rows, canopy and bogie.
-   box(n,Vector3(0,.35,-1.53),Vector3(.99,.23,1.37),"b65c42")
-   for z in [-1.08,-1.93]:
-    wheels(n,z,.19)
-    box(n,Vector3(0,.59,z),Vector3(.78,.13,.33),"c9a675")
-    for x in [-.43,.43]:box(n,Vector3(x,.92,z),Vector3(.08,.73,.08),"d6b58b")
-   box(n,Vector3(0,1.3,-1.53),Vector3(1.07,.12,1.5),"ede1bd")
+   box(n,Vector3(0,.35,-2.15),Vector3(1.36,.23,2.8),"b65c42")
+   for z in [-1.08,-3.22]:wheels(n,z,.19)
   "safari":
-   box(n,Vector3(0,.43,0),Vector3(1.01,.32,1.68),"77734c")
-   box(n,Vector3(0,.72,.57),Vector3(.98,.33,.56),"b3a05b")
-   box(n,Vector3(0,1.05,.21),Vector3(.89,.39,.045),"9fc5c3",Vector3(-.22,0,0))
-   for z in [-.67,.65]:wheels(n,z,.27)
-   for z in [-.53,.12]:
-    box(n,Vector3(0,.68,z),Vector3(.86,.18,.34),"d7c6a4")
-    for x in [-.46,.46]:box(n,Vector3(x,1.05,z),Vector3(.07,.79,.07),"656449")
-   box(n,Vector3(0,1.47,-.25),Vector3(1.08,.10,1.12),"d8c78e")
-   for x in [-.32,.32]:box(n,Vector3(x,.72,.88),Vector3(.21,.15,.05),"e7d39b")
+   box(n,Vector3(0,.43,-.41),Vector3(1.36,.32,2.55),"77734c")
+   box(n,Vector3(0,.72,.57),Vector3(1.28,.33,.56),"b3a05b")
+   box(n,Vector3(0,1.07,.31),Vector3(1.2,.4,.045),"9fc5c3",Vector3(-.22,0,0))
+   for z in [-1.32,.65]:wheels(n,z,.27)
+   for x in [-.42,.42]:box(n,Vector3(x,.72,.88),Vector3(.21,.15,.05),"e7d39b")
   "cable":
-   box(n,Vector3(0,.12,0),Vector3(1.06,.17,1.12),"4a9baf")
-   box(n,Vector3(0,.92,0),Vector3(1.12,.14,1.15),"4a9baf")
-   for x in [-.49,.49]:
-    for z in [-.50,.50]:box(n,Vector3(x,.53,z),Vector3(.10,.76,.10),"315b67")
-    box(n,Vector3(x,.47,0),Vector3(.035,.38,.82),"9acbd2")
-   for z in [-.51,.51]:box(n,Vector3(0,.49,z),Vector3(.83,.41,.035),"a8d3d0")
-   box(n,Vector3(0,1.16,0),Vector3(.13,.40,.13),"42575c")
-   cyl(n,Vector3(0,1.42,0),.15,.23,"42575c",Vector3(0,0,PI/2))
+   box(n,Vector3(0,.12,0),Vector3(1.36,.17,1.5),"4a9baf")
+   for x in [-.65,.65]:box(n,Vector3(x,.47,0),Vector3(.035,.57,1.45),"9acbd2")
+   for z in [-.71,.71]:box(n,Vector3(0,.49,z),Vector3(1.3,.58,.035),"a8d3d0")
+   box(n,Vector3(0,2.,0),Vector3(.13,.40,.13),"42575c")
+   cyl(n,Vector3(0,2.23,0),.15,.23,"42575c",Vector3(0,0,PI/2))
   "boat":
-   var hull:=CylinderMesh.new();hull.top_radius=.67;hull.bottom_radius=.43;hull.radial_segments=8;hull.height=.31
+   var hull:=CylinderMesh.new();hull.top_radius=.87;hull.bottom_radius=.54;hull.radial_segments=8;hull.height=.31
    var h:=mesh(n,"boat_hull",hull,Vector3(0,.03,0),"477b9e");h.scale.z=1.65
-   box(n,Vector3(0,.22,0),Vector3(.88,.12,1.5),"d6b98b")
-   for z in [-.5,.15,.6]:box(n,Vector3(0,.43,z),Vector3(.82,.14,.29),"e6ddc4")
-   for x in [-.48,.48]:
-    for z in [-.56,.52]:box(n,Vector3(x,.62,z),Vector3(.06,.80,.06),"385c72")
-   box(n,Vector3(0,1.10,0),Vector3(1.07,.12,1.32),"e8e0c7")
-   cyl(n,Vector3(0,.48,-.85),.17,.26,"344145")
+   box(n,Vector3(0,.22,0),Vector3(1.3,.12,2.03),"d6b98b")
+ var rows:int=ROWS[kind].size()
+ var start:=seat(kind,0)
+ var end:=seat(kind,2*rows-2)
+ var roof:=start.y+1.21
+ for i in rows:
+  var at:=seat(kind,2*i)
+  box(n,Vector3(0,at.y-.065,at.z),Vector3(1.21,.13,.4),"ce9e66")
+  box(n,Vector3(0,at.y+.13,at.z-.21),Vector3(1.21,.28,.06),"ac7449")
+ for z in [start.z+.29,end.z-.24]:
+  for x in [-.65,.65]:box(n,Vector3(x,(roof+.22)*.5,z),Vector3(.06,roof-.22,.06),"44605a")
+ box(n,Vector3(0,roof,(start.z+end.z)*.5),Vector3(1.44,.11,start.z-end.z+.75),"4796a6" if kind=="cable" else "f5deae")
+
+const ROWS={"train":[-1.29,-1.95,-2.61,-3.27],"safari":[-.11,-.77,-1.43],"boat":[.64,0.,-.64],"cable":[.29,-.37]}
+static func seat(kind:String,index:int)->Vector3:
+ var x:=0. if kind=="safari" and index==4 else -.305 if index%2==0 else .305
+ return Vector3(x,{"train":.87,"safari":.98,"boat":.69,"cable":.61}[kind],ROWS[kind][index/2])
+
 static func assemble_route(n:Node3D,t:Node3D,r:Dictionary):
  var kind:String=r.kind
  for i in r.nodes.size():

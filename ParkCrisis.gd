@@ -64,6 +64,7 @@ func mark(i: int,label: String):
 		icon.position=Vector3(0,2.4,0)
 		animal.add_child(icon)
 		marks[uid]=icon
+	icon.modulate=Color("8ae3c2") if label=="+" else Color("ff986c")
 	icon.text=label
 	icon.visible=not label.is_empty()
 
@@ -106,6 +107,8 @@ func infect(i: int) -> bool:
 	var uid:=id_at(i)
 	if uid<0 or sick.has(uid) or immunity.has(uid) or escaped(i): return false
 	if park.aviary!=null:park.aviary.release(uid)
+	if park.arboreal!=null:park.arboreal.release(uid)
+	if park.wetland!=null:park.wetland.release(uid)
 	sick[uid]={"severity":12.0,"time":0.0,"treatment":0.0,"kind":"infection"}
 	mark(i,"+")
 	status=park.animal_name(i)+" 出現感染"
@@ -115,38 +118,184 @@ func injure(i: int,severity: float) -> bool:
 	var uid:=id_at(i)
 	if uid<0 or sick.has(uid) or escaped(i): return false
 	if park.aviary!=null:park.aviary.release(uid)
+	if park.arboreal!=null:park.arboreal.release(uid)
+	if park.wetland!=null:park.wetland.release(uid)
 	sick[uid]={"severity":clampf(severity,12,100),"time":0.0,"treatment":0.0,"kind":"injury"}
 	mark(i,"!")
 	status=park.animal_name(i)+" 受傷，須診療"
 	return true
 
-func medic(i: int):
-	var uid:=id_at(i)
-	var n: Node3D=medics.get(uid)
-	if not is_instance_valid(n):
-		n=Node3D.new()
-		add_child(n)
-		park.shape(n,Vector3(0,.48,0),Vector3(.36,.74,.36),"deeee8",true)
-		park.shape(n,Vector3(0,.97,0),Vector3.ONE*.33,"b98564",true)
-		park.shape(n,Vector3(0,1.1,0),Vector3(.4,.12,.4),"75b6a6")
-		park.shape(n,Vector3(.28,.43,0),Vector3(.23,.36,.26),"b6564b")
-		medics[uid]=n
-	n.position=park.animals[i].position+Vector3(.65,0,.4)
+# Manual clinic calls use the same articulated wardrobe and walk graph as staff.
+# An employed vet keeps ownership of its existing node for the entire visit.
+const PEOPLE=preload("res://ParkPeople.gd")
+const FRONT=Vector2i(-5,1)
+var visits:Dictionary={}
+var returning:Array[Dictionary]=[]
 
-func clear_medic(uid: int):
-	var n: Node3D=medics.get(uid)
-	if is_instance_valid(n): n.queue_free()
+func travelers()->Array[Dictionary]:
+	var list:Array[Dictionary]=returning.duplicate()
+	for v in visits.values():list.append(v)
+	return list
+
+func treating(i:int)->bool:
+	var uid:=id_at(i)
+	return sick.has(uid) and sick[uid].treatment>0
+
+func phase(i:int)->String:
+	var uid:=id_at(i)
+	if not visits.has(uid):return "準備出診"
+	var v:Dictionary=visits[uid]
+	if v.blocked:return "通路受阻，請接通步道與大門"
+	if not v.path.is_empty():return "獸醫前往中"
+	return "檢查傷勢" if v.contact<2. else "觀察恢復" if sick[uid].treatment<3. else "接受診療"
+
+func plan_visit(i:int,v:Dictionary)->bool:
+	var s:Node=park.staff
+	var origin:Vector2i=park.construction.walk_cell(v.node.position)
+	var target:Vector3=park.animals[i].position
+	var site:Vector2i=s.animal_cell(i)
+	var best:=INF
+	v.path=[]
+	v.erase("phase32_origin")
+	v.erase("bend_node")
+	v.erase("bend_queue")
+	# Stand alongside the animal, never inside it. Wet exhibits are serviced from shore.
+	var radius:=clampf(float(park.animals[i].get_meta("focus_height",.5))*.62+.62,.91,1.8)
+	for n in 48:
+		if n==24 and best<INF:break
+		var angle:=TAU*n/24.
+		var direction:=Vector3(cos(angle),0,sin(angle))
+		var alignment:float=absf(direction.dot(park.animals[i].basis.x.normalized()))
+		var length:float=park.population.profile(park.population.records[i]).length
+		var reach:=maxf(radius,.64+minf(length,5.)*(.21+.29*alignment))
+		if n>=24:reach+=.36
+		var spot:Vector3=park.construction.grounded(target+direction*reach)
+		var c:Vector2i=park.construction.cell(spot)
+		if not park.relocated[i] and not s.starter_inside(c):continue
+		if park.relocated[i] and park.habitats.region_at(c)!=park.habitats.region_at(site):continue
+		if not s.walkable(c) or park.habitat_art.items.has(c):continue
+		if park.welfare.facilities.has(c):
+			var gap:Vector3=(spot-park.construction.cell_world(c)).abs()
+			if gap.z<.81 and gap.x<(.78 if park.welfare.facilities[c]=="water" and park.welfare.facility_sizes.get(c)!="large" else 1.2):continue
+		var path:Array=s.route(origin,c)
+		if path.is_empty():continue
+		var score:float=path.size()+v.node.position.distance_to(spot)*.2+alignment*1.4
+		for j in park.animals.size():
+			if j!=i and park.animals[j].position.distance_to(spot)<.85:score+=10.
+		if score>=best:continue
+		best=score
+		v.path=path
+		v.endpoint=spot
+	if v.path.is_empty() and (park.aquarium.water(site) or park.construction.wet_cells.has(site)):
+		var access:Vector2i=s.vet_target(i)
+		v.path=s.route(origin,access)
+		v.endpoint=s.cell_world(access)
+	v.blocked=v.path.is_empty()
+	return not v.blocked
+
+func medic(i:int,employee:Dictionary={},saved:Dictionary={}):
+	var uid:=id_at(i)
+	var actor:Node3D
+	if employee.is_empty():
+		actor=Node3D.new()
+		add_child(actor)
+		PEOPLE.dress(actor,7)
+		actor.position=park.staff.cell_world(FRONT)
+		var pos:Variant=saved.get("position")
+		if pos is Vector3 and pos.is_finite() and park.staff.walkable(park.construction.walk_cell(pos)):actor.position=pos
+	else:
+		actor=employee.node
+	actor.set_meta("patient",uid)
+	var v:Dictionary={"node":actor,"role":"vet","state":"visit","job":{},"employee":employee,"contact":0.,"blocked":false,"retry":0.,"visit_speed":3.55}
+	visits[uid]=v
+	medics[uid]=actor
+	plan_visit(i,v)
+	var spot:Variant=saved.get("endpoint")
+	if spot is Vector3 and spot.is_finite() and actor.position.distance_to(spot)<.04 and not v.blocked:
+		v.path.clear()
+		v.endpoint=spot
+		v.contact=clampf(park.staff.numeric(saved.get("contact"),0.),0.,18.)
+
+func settle_patient(i:int):
+	park.brains[i].reset()
+	park.eating[i]=0.
+
+func clear_medic(uid:int):
+	if visits.has(uid):
+		var v:Dictionary=visits[uid]
+		v.node.remove_meta("patient")
+		PEOPLE.step(v.node,0.,false)
+		if not v.employee.is_empty():
+			park.staff.release(v.employee)
+		else:
+			v.erase("endpoint")
+			v.erase("phase32_origin")
+			v.path=park.staff.route(park.construction.walk_cell(v.node.position),FRONT)
+			v.state="return"
+			returning.append(v)
+	visits.erase(uid)
 	medics.erase(uid)
 
-func treat(i: int,local_kit:=false) -> bool:
+func advance_visit(i:int,d:Dictionary,dt:float):
+	var v:Dictionary=visits[id_at(i)]
+	var remaining:=dt
+	var scheduled:float=d.treatment-dt
+	var delayed:=false
+	while remaining>.000001 and d.treatment>0.:
+		var tick:=minf(remaining,.2)
+		remaining-=tick
+		if v.blocked:
+			v.retry-=tick
+			if v.retry<=0:
+				v.retry=1.
+				plan_visit(i,v)
+			if v.blocked:
+				delayed=true
+				continue
+		if not v.path.is_empty():
+			var arrived:bool=park.staff.walk(v,tick)
+			if not arrived:
+				if v.path.is_empty():v.blocked=true
+				if d.treatment-tick<6.:delayed=true
+				d.treatment=maxf(minf(6.,d.treatment),d.treatment-tick)
+				continue
+		var delta:Vector3=park.animals[i].position-v.node.position
+		v.node.rotation.y=atan2(-delta.x,-delta.z)
+		v.contact+=tick
+		var weight:=smoothstep(0.,.65,v.contact)*smoothstep(0.,.8,d.treatment)
+		PEOPLE.work(v.node,"vet",v.contact,weight)
+		d.treatment-=tick
+	if not delayed:d.treatment=scheduled
+	if d.treatment<.00001:d.treatment=0.
+
+func treat(i:int,local_kit:=false,employee:Dictionary={})->bool:
 	var uid:=id_at(i)
 	if (not clinic and not (local_kit and park.staff.logistics.has_kind("clinic"))) or not sick.has(uid) or sick[uid].treatment>0 or escaped(i):
 		return fail("需要獸醫中心及尚未治療的患病動物")
-	if not pay(TREAT_COST,true,"treatment"): return false
+	medic(i,employee)
+	if visits[uid].blocked:
+		clear_medic(uid)
+		return fail("獸醫無法抵達，請接通大門與步道。未扣款。")
+	if not pay(TREAT_COST,true,"treatment"):
+		clear_medic(uid)
+		return false
+	settle_patient(i)
 	sick[uid].treatment=18.0
-	medic(i)
 	mark(i,"+")
-	return done("已開始診療，18 秒後康復")
+	if active and chosen()==i:focus()
+	return done("已派診，抵達後才可完成療程")
+
+func restore_visits():
+	for uid in sick:
+		if sick[uid].treatment<=0:continue
+		var saved:Dictionary=sick[uid].get("visit",{})
+		var employee:Dictionary={}
+		for w in park.staff.workers:
+			if w.id==saved.get("worker",-1) and w.role=="vet" and not w.node.has_meta("patient"):employee=w;break
+		medic(park.population.index_of(uid),employee,saved)
+		settle_patient(park.population.index_of(uid))
+		sick[uid].erase("visit")
+
 
 func gate_for(i: int) -> Variant:
 	if i<0 or i>=park.animals.size() or not park.relocated[i]: return null
@@ -232,14 +381,13 @@ func draw_rescue():
 		if park.staff.road(near):
 			p=park.construction.cell_world(near)
 			break
-	rescue_unit.position=p
-	park.shape(rescue_unit,Vector3(0,.38,0),Vector3(1.15,.55,.78),"e6b55a")
-	park.shape(rescue_unit,Vector3(.28,.75,0),Vector3(.55,.45,.72),"e9d8b5")
-	park.shape(rescue_unit,Vector3(.29,.83,0),Vector3(.58,.28,.73),"548b93")
-	for x in [-.36,.36]:
-		for z in [-.40,.40]:
-			park.shape(rescue_unit,Vector3(x,.18,z),Vector3(.31,.31,.24),"253633",true)
-	park.shape(rescue_unit,Vector3(.28,1.04,0),Vector3(.22,.13,.22),"f05e37",true)
+	rescue_unit.position=park.construction.grounded(p)
+	preload("res://ParkTransportArt.gd").vehicle(rescue_unit,"safari")
+	park.shape(rescue_unit,Vector3(0,2.30,-.65),Vector3(.66,.12,.2),"33464c")
+	for x in [-.19,.19]:
+		park.shape(rescue_unit,Vector3(x,2.4,-.65),Vector3(.27,.12,.19),"f09232" if x>0 else "fcd16c")
+	var toward:Vector3=park.construction.cell_world(escape.outside)-p
+	if toward.length_squared()>.01:rescue_unit.rotation.y=atan2(toward.x,toward.z)
 
 func clear_rescue():
 	if is_instance_valid(rescue_unit):
@@ -248,8 +396,16 @@ func clear_rescue():
 
 func move_escaped(i: int,dt: float):
 	if escape.capture>0:
-		if is_instance_valid(rescue_unit):
-			rescue_unit.position=rescue_unit.position.move_toward(park.animals[i].position+Vector3(.9,0,0),dt*.8)
+		var patient:Node3D=park.animals[i]
+		if escape.capture<=4.:
+			var point:Vector3=park.cell_slot(i,escape.home)
+			var heading:=point-patient.position
+			if heading.length()>.05:
+				patient.rotation.y=rotate_toward(patient.rotation.y,atan2(-heading.z,heading.x),dt*4.)
+				patient.position=park.construction.grounded(patient.position.move_toward(point,dt*1.12))
+				park.actions[i]="引導返舍"
+				park.animate(i,"walk",1.12)
+				return
 		park.actions[i]="鎮靜捕捉"
 		park.animate(i,"idle")
 		return
@@ -293,6 +449,12 @@ func spread_delay(i:int)->int:
 	return 24 if park.challenge.id.is_empty() and not park.sandbox and park.welfare.individuals[i].health>=40 else 16
 
 func step(dt: float):
+	for v in returning.duplicate():
+		if v.path.is_empty():
+			v.path=park.staff.route(park.construction.walk_cell(v.node.position),FRONT)
+		if v.path.is_empty() or park.staff.walk(v,dt):
+			returning.erase(v)
+			v.node.queue_free()
 	for uid in immunity.keys():
 		immunity[uid]-=dt
 		if immunity[uid]<=0 or park.population.index_of(uid)<0: immunity.erase(uid)
@@ -307,8 +469,7 @@ func step(dt: float):
 		if d.treatment<=0 and park.guide.first and park.guide.first.protected():continue
 		d.time+=dt
 		if d.treatment>0:
-			medic(i)
-			d.treatment-=dt
+			advance_visit(i,d,dt)
 			if d.treatment<=0:
 				sick.erase(uid)
 				clear_medic(uid)
@@ -373,7 +534,12 @@ func step(dt: float):
 	if active: update()
 
 func snapshot() -> Dictionary:
-	return {"clinic":clinic,"sick":sick.duplicate(true),"immunity":immunity.duplicate(),"gates":gate_health.duplicate(),"escape":escape.duplicate(),"treatments":treatments,"rescues":rescues,"sample":sample,"storm_time":storm_time,"storm_left":storm_left}
+	var patients:=sick.duplicate(true)
+	for uid in visits:
+		if not patients.has(uid):continue
+		var v:Dictionary=visits[uid]
+		patients[uid].visit={"worker":v.employee.get("id",-1),"position":v.node.position,"contact":v.contact,"endpoint":v.get("endpoint")}
+	return {"clinic":clinic,"sick":patients,"immunity":immunity.duplicate(),"gates":gate_health.duplicate(),"escape":escape.duplicate(),"treatments":treatments,"rescues":rescues,"sample":sample,"storm_time":storm_time,"storm_left":storm_left}
 
 func restore(data: Variant):
 	if not data is Dictionary: return
@@ -384,7 +550,7 @@ func restore(data: Variant):
 		if uid is int and park.population.index_of(uid)>=0 and d is Dictionary and d.get("severity") is float and d.get("time") is float and d.get("treatment") is float:
 			sick[uid]={"severity":clampf(d.severity,0,100),"time":maxf(0,d.time),"treatment":clampf(d.treatment,0,18),"kind":"injury" if d.get("kind")=="injury" else "infection"}
 			mark(park.population.index_of(uid),"+")
-			if sick[uid].treatment>0: medic(park.population.index_of(uid))
+			if d.get("visit") is Dictionary:sick[uid].visit=d.visit
 	for uid in data.get("immunity",{}):
 		if uid is int and park.population.index_of(uid)>=0 and data.immunity[uid] is float:
 			immunity[uid]=clampf(data.immunity[uid],0,90)
@@ -425,7 +591,16 @@ func close():
 func focus():
 	var i:=chosen()
 	if i>=0:
-		park.market.focus_home(park.animals[i].position)
+		park.set_view(false)
+		var cam=park.camera_control
+		cam.overview_size=7.5 if park.get_viewport().size.x>park.get_viewport().size.y else 12.
+		cam.center=park.animal_focus_point(i)
+		cam.apply_overview()
+		var extent:=Vector2(park.get_viewport().size)
+		var focus_y:=extent.y*(.57 if extent.x>extent.y else .48)
+		var offset:Vector3=cam.project_ground(extent*.5)-cam.project_ground(Vector2(extent.x*.5,focus_y))
+		cam.center+=offset
+		cam.apply_overview()
 
 func cycle(delta: int):
 	if park.animals.is_empty(): return
@@ -443,7 +618,7 @@ func details() -> String:
 	var animal: String=park.animal_name(i) if i>=0 else "無動物"
 	if i>=0 and ill(i):
 		var d: Dictionary=sick[id_at(i)]
-		if d.treatment>0:animal+="｜治療 %d 秒"%ceili(d.treatment)
+		if d.treatment>0:animal+="｜%s・%d 秒"%[phase(i),ceili(d.treatment)]
 		elif d.get("kind","infection")=="injury":animal+="｜受傷 %.0f%%"%d.severity
 		else:animal+="｜感染 %.0f%%・傳染風險倒數 %d 秒"%[d.severity,maxi(0,spread_delay(i)-floori(d.time))]
 	if closed(): animal+="｜捕捉 %d 秒"%ceili(escape.capture) if escape.capture>0 else "｜已逃脫："+park.population.records[park.population.index_of(escape.id)].name if park.population.index_of(escape.id)>=0 else ""

@@ -38,7 +38,7 @@ static func install(model:Node3D, player:AnimationPlayer, species:String, source
 				return
 			var rig:Skeleton3D = skeletons[0]
 			var pose := capybara_pose(rig,player,base) if species=="capybara" else base
-			var loop:Animation=make_loop(rig,player,pose,aquatic) if aquatic or species in REST else pose.duplicate()
+			var loop:Animation=make_loop(rig,player,pose,aquatic,species) if aquatic or species in REST else pose.duplicate()
 			if Fit.Y.has(species):
 				align_rest(model,rig,player,loop,Fit.Y[species])
 			loops[species]=loop
@@ -50,10 +50,11 @@ static func install(model:Node3D, player:AnimationPlayer, species:String, source
 		ground_caps(player,lib,model)
 
 
-static func make_loop(rig:Skeleton3D, player:AnimationPlayer, base:Animation, aquatic:bool)->Animation:
+static func make_loop(rig:Skeleton3D, player:AnimationPlayer, base:Animation, aquatic:bool,species:String="")->Animation:
 	var anim:Animation = base.duplicate()
 	var path := str(player.get_node(player.root_node).get_path_to(rig))
 	var bones := ["body","tail_1","tail_2","tail_3"] if aquatic else ["head","ear_l","ear_r"]
+	if species in ["ostrich","cassowary"]:bones.append("neck")
 	for bone in bones:
 		var index := rig.find_bone(bone)
 		if index<0:
@@ -76,7 +77,11 @@ static func make_loop(rig:Skeleton3D, player:AnimationPlayer, base:Animation, aq
 				q = base.rotation_track_interpolate(original,minf(time,base.length-.00001))
 			var axis := Vector3.RIGHT
 			var angle := .021*sin(phase)+.006*sin(phase*2)
-			if bone=="body":
+			if bone=="neck":
+				angle=.105*(1.-cos(phase))
+			elif bone=="head" and species in ["ostrich","cassowary","tufted_capuchin","tree_kangaroo"]:
+				angle=.11*sin(phase)+.028*sin(phase*2)
+			elif bone=="body":
 				angle = .085*(1.0-cos(phase))
 			elif bone.begins_with("tail"):
 				axis = Vector3.UP

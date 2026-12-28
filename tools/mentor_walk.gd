@@ -154,7 +154,8 @@ func run():
 	await action("動物");await shot("welfare");await action("查看個體")
 	await shot("patient")
 	await action("患病");await action("獸醫中心");await action("診療")
-	tick(10);await settle()
+	for step in [1,2,3,4]:
+		tick(step);await settle();await shot("approach%d"%step)
 	check(not p.crisis.sick.is_empty() and not g.first.recovered(),"treatment is not immediate")
 	await shot("doctor")
 	tick(10);await settle()

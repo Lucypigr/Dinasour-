@@ -301,7 +301,7 @@ func dismiss(index: int) -> bool:
 		return false
 	var w:=workers[index]
 	# Outstanding wages cannot be erased by dismissal.
-	if park.cash<w.debt or not w.get("cargo",{}).is_empty():
+	if w.node.has_meta("patient") or park.cash<w.debt or not w.get("cargo",{}).is_empty():
 		return false
 	park.cash-=w.debt
 	wage_spent+=w.debt
@@ -366,7 +366,9 @@ func serviceable(c: Vector2i) -> bool:
 
 func wear(c: Vector2i,dt: float):
 	if park.welfare.facilities.has(c):
+		var prior:=serviceable(c)
 		condition[c]=maxf(0.0,float(condition.get(c,100.0))-dt*0.9)
+		if prior!=serviceable(c):park.construction_view.show_facilities(park.welfare.facilities)
 
 func reserved(kind: String,target: Vector2i,except: int) -> bool:
 	for w in workers:
@@ -817,14 +819,16 @@ func complete_job(w: Dictionary):
 				park.cash-=REPAIR_COST
 				repairs_spent+=REPAIR_COST
 				condition[c]=100.0
+				park.construction_view.show_facilities(park.welfare.facilities)
 				for b in park.brains:
 					b.reconsider=0.0
 			else:completed=false
 		"water":
 			water_stock[c]=park.welfare.water_capacity(c)
+			park.construction_view.show_facilities(park.welfare.facilities)
 			for b in park.brains: b.reconsider=0.0
 		"vet":
-			completed=park.crisis.treat(park.population.index_of(job.uid),int(w.get("medical_kits",0))>0)
+			completed=park.crisis.treat(park.population.index_of(job.uid),int(w.get("medical_kits",0))>0,w)
 			if completed and int(w.get("medical_kits",0))>0:w.medical_kits-=1
 		"gate": completed=park.crisis.repair(job.edge)
 		"capture": completed=park.crisis.capture()
@@ -853,7 +857,9 @@ func water_available(c: Vector2i) -> bool:
 
 func use_water(c: Vector2i,dt: float):
 	if park.welfare.facilities.get(c)=="water":
+		var level:int=park.construction_view.water_level(c)
 		water_stock[c]=maxf(0.0,float(water_stock.get(c,park.welfare.water_capacity(c)))-dt*.65)
+		if level!=park.construction_view.water_level(c):park.construction_view.show_facilities(park.welfare.facilities)
 
 func public_cleanliness(c: Vector2i) -> float:
 	return clampf(100.0-18.0*float(litter.get(c,0)),0,100)
@@ -929,6 +935,10 @@ func step(dt: float):
 			park.cash-=w.debt
 			wage_spent+=w.debt
 			w.debt=0
+		if w.node.has_meta("patient"):
+			w.state="work"
+			w.energy=maxf(0,w.energy-dt*float(ROLES[w.role].energy))
+			continue
 		if w.debt>0:
 			release(w)
 			w.state="unpaid"
@@ -978,6 +988,7 @@ func step(dt: float):
 						w.state="rest"
 						if logistics.sites.has(w.get("service_site")):logistics.visits["rest"]=int(logistics.visits.get("rest",0))+1
 		elif w.state=="prep":
+			preload("res://ParkPeople.gd").work(w.node,"prep",w.wait)
 			w.wait-=dt
 			if w.wait<=0:
 				# A real trip to the prep room packs at most three portions of
@@ -1001,7 +1012,7 @@ func step(dt: float):
 				if not start_path(w,w.job.target,"to_job"):release(w)
 		elif w.state=="work":
 			w.wait-=dt
-			w.node.get_node("Tool").rotation.z=sin(w.wait*8.0)*.6
+			preload("res://ParkPeople.gd").work(w.node,"prep" if w.job.kind=="vet" else w.job.kind,w.wait,minf(1.,w.wait*5.))
 			if w.wait<=0:
 				complete_job(w)
 		else:
@@ -1012,7 +1023,7 @@ func step(dt: float):
 	update_gate_access()
 
 func walk(w: Dictionary,dt: float) -> bool:
-	var remaining:=dt*float(ROLES[w.role].speed)
+	var remaining:=dt*float(w.get("visit_speed",ROLES[w.role].speed))
 	while not w.path.is_empty() and remaining>=0:
 		var here:Vector2i=park.construction.walk_cell(w.node.position)
 		var next:Vector2i=w.path[0]
@@ -1020,7 +1031,7 @@ func walk(w: Dictionary,dt: float) -> bool:
 		if here!=next and not allowed(here,next) and not (park.construction.linked(origin,next) and allowed(origin,next)):
 			release(w);return false
 		if not w.has("phase32_origin"):w.phase32_origin=here
-		var point:=cell_world(next)
+		var point:Vector3=w.endpoint if w.path.size()==1 and w.has("endpoint") else cell_world(next)
 		if park.construction.curves.has(next) and w.path.size()>1:
 			if w.get("bend_node")!=next:
 				w.bend_node=next;w.bend_queue=park.construction.bend_points(origin,next,w.path[1])
@@ -1059,7 +1070,7 @@ func walk(w: Dictionary,dt: float) -> bool:
 func update_gate_access():
 	var active: Array[Vector3i]=[]
 	var original:=false
-	for w in workers:
+	for w in workers+park.crisis.travelers():
 		if w.path.is_empty():
 			continue
 		var pos: Vector3=w.node.position
@@ -1071,6 +1082,7 @@ func update_gate_access():
 		if pos.distance_to(Vector3(-5,0,3.3))<0.9:
 			original=true
 	if is_instance_valid(park.crisis):
+		if park.crisis.closed() and park.crisis.escape.capture>0 and park.crisis.escape.capture<=4.2:active.append(park.crisis.escape.gate)
 		for e in park.crisis.broken_gates():
 			if not active.has(e): active.append(e)
 	if active!=open_gates or original!=starter_open:
