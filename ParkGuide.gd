@@ -576,6 +576,7 @@ func hint()->String:
 	if tutorial==null:return ""
 	var course:String=academy.primary() if is_instance_valid(academy) else ""
 	if not course.is_empty():
+		if course=="vet" and park.crisis.closed() and park.crisis.escape.capture>0:return "捕捉隊已出動，請保持時間運行，讓動物安全返舍。"
 		if course=="vet" and park.crisis.closed() and park.crisis.escape.get("repaired",false):return "門修好了。危機 → 捕捉，把動物帶回家。"
 		if course=="vet" and park.crisis.closed():return "緊急閉園：先修復破損大門，再捕捉逃脫動物。"
 		if course=="vet" and not park.crisis.visits.is_empty() and park.crisis.visits.size()==park.crisis.sick.size():

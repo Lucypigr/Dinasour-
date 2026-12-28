@@ -369,6 +369,9 @@ func capture() -> bool:
 	if not pay(CAPTURE_COST,true): return false
 	escape.capture=10.0
 	draw_rescue()
+	if active:
+		selected_id=escape.id
+		focus()
 	return done("捕捉隊已出動，10 秒後安置")
 
 func draw_rescue():
@@ -397,7 +400,7 @@ func clear_rescue():
 func move_escaped(i: int,dt: float):
 	if escape.capture>0:
 		var patient:Node3D=park.animals[i]
-		if escape.capture<=4.:
+		if escape.capture<=4.00001:
 			var point:Vector3=park.cell_slot(i,escape.home)
 			var heading:=point-patient.position
 			if heading.length()>.05:
@@ -495,7 +498,7 @@ func step(dt: float):
 			park.guests.refresh_views()
 		elif escape.capture>0:
 			escape.capture-=dt
-			if escape.capture<=0: finish_capture()
+			if escape.capture<=.00001: finish_capture()
 	if park.climate!=null and park.climate.active():
 		storm_left=20.0 if park.climate.storm_now() else 0.0
 	else:
@@ -595,9 +598,13 @@ func focus():
 		var cam=park.camera_control
 		cam.overview_size=7.5 if park.get_viewport().size.x>park.get_viewport().size.y else 12.
 		cam.center=park.animal_focus_point(i)
+		if escaped(i):
+			var at:Vector3=park.construction.edge_center(escape.gate)
+			cam.center=at+Vector3.UP*float(park.animals[i].get_meta("focus_height",.6))*.47
+			cam.overview_size=maxf(cam.overview_size,12.0)
 		cam.apply_overview()
 		var extent:=Vector2(park.get_viewport().size)
-		var focus_y:=extent.y*(.57 if extent.x>extent.y else .48)
+		var focus_y:=extent.y*((.646 if escaped(i) else .57) if extent.x>extent.y else .48)
 		var offset:Vector3=cam.project_ground(extent*.5)-cam.project_ground(Vector2(extent.x*.5,focus_y))
 		cam.center+=offset
 		cam.apply_overview()

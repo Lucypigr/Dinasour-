@@ -108,7 +108,11 @@ func run():
 	park=new_park(file)
 	c=park.crisis
 	check(c.closed() and c.escape.capture==6 and is_instance_valid(c.rescue_unit),"in-progress rescue restored")
-	c.step(6)
+	var departure:Vector3=park.animals[park.population.index_of(uid)].position
+	for tick in 60:
+		park.simulate(.1)
+		if tick==34:
+			check(c.closed() and park.construction_view.open_gates.has(gate) and park.animals[park.population.index_of(uid)].position.distance_to(departure)>.3,"escorted return passes through supervised gate")
 	i=park.population.index_of(uid)
 	check(not c.closed() and c.rescues==1 and c.home_id(i)==home and park.habitats.usable(park.habitats.region_at(park.construction.cell(park.animals[i].position))),"capture returns animal to home and reopens park")
 	check(not park.guests.spawn().is_empty(),"tickets resume after capture")

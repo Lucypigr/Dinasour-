@@ -1010,13 +1010,15 @@ func step(dt: float):
 				var side:=Vector3(-forward.z,0,forward.x)
 				var slot:=mini(rank,8)
 				var offset:=forward*(.60-.58*floorf(float(slot)/3.0))+side*(float(slot%3-1)*.48)
-				if not approach_slot(g,center+offset,dt):continue
-				g.node.rotation.y=atan2(-forward.x,-forward.z)
+				# The ticket starts when the guest reaches the counter tile.
+				# The final stride within that tile overlaps order preparation.
+				var settled:=approach_slot(g,center+offset,dt)
+				if settled:g.node.rotation.y=atan2(-forward.x,-forward.z)
 				var education_job:bool=facilities[g.target]=="education"
 				if rank<capacity and (not education_job or not g.get("lesson","").is_empty() or lesson_available(g.target)):
 					if education_job and g.get("lesson","").is_empty(): g.lesson=education.get(g.target,"capybara")
 					g.wait+=dt
-					service_pose(g,facilities[g.target],true)
+					service_pose(g,facilities[g.target],settled)
 					if g.wait>=(5.0 if education_job else 2.0):
 						if not consume(g):
 							var kind:=service_kind(facilities[g.target])
