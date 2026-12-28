@@ -386,9 +386,9 @@ func draw_rescue():
 			break
 	rescue_unit.position=park.construction.grounded(p)
 	preload("res://ParkTransportArt.gd").vehicle(rescue_unit,"safari")
-	park.shape(rescue_unit,Vector3(0,2.30,-.65),Vector3(.66,.12,.2),"33464c")
+	park.shape(rescue_unit,Vector3(0,2.59,-1.14),Vector3(.66,.12,.2),"33464c")
 	for x in [-.19,.19]:
-		park.shape(rescue_unit,Vector3(x,2.4,-.65),Vector3(.27,.12,.19),"f09232" if x>0 else "fcd16c")
+		park.shape(rescue_unit,Vector3(x,2.7,-1.14),Vector3(.27,.12,.19),"f09232" if x>0 else "fcd16c")
 	var toward:Vector3=park.construction.cell_world(escape.outside)-p
 	if toward.length_squared()>.01:rescue_unit.rotation.y=atan2(toward.x,toward.z)
 

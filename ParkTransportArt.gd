@@ -88,40 +88,43 @@ static func assemble_vehicle(n:Node3D,kind:String):
    for x in [-.47,.47]:box(n,Vector3(x,1.03,-.41),Vector3(.025,.36,.37),"9ac9cb")
    cyl(n,Vector3(0,.77,1.07),.18,.07,"f6daa1",Vector3(PI/2,0,0))
    wheels(n,.72);wheels(n,-.55)
-   box(n,Vector3(0,.35,-2.15),Vector3(1.36,.23,2.8),"b65c42")
-   for z in [-1.08,-3.22]:wheels(n,z,.19)
+   box(n,Vector3(0,.35,-2.56),Vector3(1.36,.23,3.6),"b65c42")
+   for z in [-1.18,-3.97]:wheels(n,z,.19)
   "safari":
-   box(n,Vector3(0,.43,-.41),Vector3(1.36,.32,2.55),"77734c")
+   box(n,Vector3(0,.43,-.78),Vector3(1.36,.32,3.24),"77734c")
    box(n,Vector3(0,.72,.57),Vector3(1.28,.33,.56),"b3a05b")
    box(n,Vector3(0,1.07,.31),Vector3(1.2,.4,.045),"9fc5c3",Vector3(-.22,0,0))
-   for z in [-1.32,.65]:wheels(n,z,.27)
+   for z in [-2.,.65]:wheels(n,z,.27)
    for x in [-.42,.42]:box(n,Vector3(x,.72,.88),Vector3(.21,.15,.05),"e7d39b")
   "cable":
-   box(n,Vector3(0,.12,0),Vector3(1.36,.17,1.5),"4a9baf")
-   for x in [-.65,.65]:box(n,Vector3(x,.47,0),Vector3(.035,.57,1.45),"9acbd2")
-   for z in [-.71,.71]:box(n,Vector3(0,.49,z),Vector3(1.3,.58,.035),"a8d3d0")
-   box(n,Vector3(0,2.,0),Vector3(.13,.40,.13),"42575c")
-   cyl(n,Vector3(0,2.23,0),.15,.23,"42575c",Vector3(0,0,PI/2))
+   box(n,Vector3(0,.12,0),Vector3(1.36,.17,2.04),"4a9baf")
+   for x in [-.65,.65]:box(n,Vector3(x,.47,0),Vector3(.035,.57,2.0),"9acbd2")
+   for z in [-.99,.99]:box(n,Vector3(0,.49,z),Vector3(1.3,.58,.035),"a8d3d0")
+   box(n,Vector3(0,2.24,0),Vector3(.13,.48,.13),"42575c")
+   cyl(n,Vector3(0,CABLE_HEIGHT,0),.15,.23,"42575c",Vector3(0,0,PI/2))
   "boat":
    var hull:=CylinderMesh.new();hull.top_radius=.87;hull.bottom_radius=.54;hull.radial_segments=8;hull.height=.31
-   var h:=mesh(n,"boat_hull",hull,Vector3(0,.03,0),"477b9e");h.scale.z=1.65
-   box(n,Vector3(0,.22,0),Vector3(1.3,.12,2.03),"d6b98b")
+   var h:=mesh(n,"boat_hull",hull,Vector3(0,.03,0),"477b9e");h.scale.z=1.95
+   box(n,Vector3(0,.22,0),Vector3(1.3,.12,2.84),"d6b98b")
  var rows:int=ROWS[kind].size()
  var start:=seat(kind,0)
  var end:=seat(kind,2*rows-2)
- var roof:=start.y+1.21
+ var roof:=start.y+1.32
  for i in rows:
   var at:=seat(kind,2*i)
+  for side in [-.45,.45]:
+   box(n,Vector3(side,at.y-.27,at.z),Vector3(.09,.43,.18),"525b54")
   box(n,Vector3(0,at.y-.065,at.z),Vector3(1.21,.13,.4),"ce9e66")
   box(n,Vector3(0,at.y+.13,at.z-.21),Vector3(1.21,.28,.06),"ac7449")
- for z in [start.z+.29,end.z-.24]:
+ for z in [start.z+.57,end.z-.29]:
   for x in [-.65,.65]:box(n,Vector3(x,(roof+.22)*.5,z),Vector3(.06,roof-.22,.06),"44605a")
- box(n,Vector3(0,roof,(start.z+end.z)*.5),Vector3(1.44,.11,start.z-end.z+.75),"4796a6" if kind=="cable" else "f5deae")
+ box(n,Vector3(0,roof,(start.z+end.z)*.5+.14),Vector3(1.44,.11,start.z-end.z+1.08),"4796a6" if kind=="cable" else "f5deae")
 
-const ROWS={"train":[-1.29,-1.95,-2.61,-3.27],"safari":[-.11,-.77,-1.43],"boat":[.64,0.,-.64],"cable":[.29,-.37]}
+const CABLE_HEIGHT=2.5
+const ROWS={"train":[-1.58,-2.4,-3.22,-4.04],"safari":[-.43,-1.25,-2.07],"boat":[.67,-.15,-.97],"cable":[.23,-.59]}
 static func seat(kind:String,index:int)->Vector3:
  var x:=0. if kind=="safari" and index==4 else -.305 if index%2==0 else .305
- return Vector3(x,{"train":.87,"safari":.98,"boat":.69,"cable":.61}[kind],ROWS[kind][index/2])
+ return Vector3(x,{"train":1.03,"safari":1.155,"boat":.845,"cable":.77}[kind],ROWS[kind][index/2])
 
 static func assemble_route(n:Node3D,t:Node3D,r:Dictionary):
  var kind:String=r.kind
@@ -143,7 +146,7 @@ static func assemble_route(n:Node3D,t:Node3D,r:Dictionary):
     for side_offset in [-.43,.43]:
      var shift:Vector3=side*side_offset+Vector3.DOWN*.018
      beam(n,p+shift,q+shift,.045,"78664a")
-   elif kind=="cable":beam(n,p+Vector3.UP*1.42,q+Vector3.UP*1.42,.035,"526568")
+   elif kind=="cable":beam(n,p+Vector3.UP*CABLE_HEIGHT,q+Vector3.UP*CABLE_HEIGHT,.035,"526568")
    else:
     if i%2==0:
      cyl(n,p+side*.70,.11,.28,"e6a34f")
@@ -158,8 +161,12 @@ static func assemble_route(n:Node3D,t:Node3D,r:Dictionary):
      beam(n,a-d*.18,a+d*.01-side*.14,.055,t.TYPES[kind].color)
   if kind=="cable" and (i%4==0 or r.stations.has(i)):
    var base:Vector3=t.m().grounded(t.m().cell_world(r.nodes[i]))
-   beam(n,base,p+Vector3.UP*1.42,.16,"788b8a")
-   box(n,p+Vector3.UP*1.42,Vector3(.85,.12,.23),"788b8a")
+   var along:Vector3=t.world(r,float(mini(i+1,r.nodes.size()-1)))-t.world(r,float(maxi(i-1,0)))
+   var arm:=Vector3(-along.z,0,along.x).normalized()*1.23
+   var tip:Vector3=p+Vector3.UP*(CABLE_HEIGHT+.26)
+   beam(n,base+arm,tip+arm,.16,"788b8a")
+   beam(n,tip+arm,tip,.13,"788b8a")
+   beam(n,tip,tip-Vector3.UP*.26,.065,"788b8a")
   if r.stations.has(i):
    var a:Vector3=t.m().walk_world(r.stations[i])
    var plat:Vector3=p

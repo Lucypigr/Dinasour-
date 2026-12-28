@@ -61,9 +61,14 @@ func run():
 	check(not p.guests.approach_slot(g,target,.1) and g.walk_phase!=phase,"queue movement advances stride")
 	for kind in p.transport.TYPES:
 		var occupied: Array=[]
+		var room:=true
 		for seat in p.transport.TYPES[kind].cap:
 			var pos:=preload("res://ParkTransportArt.gd").seat(kind,seat)
+			if kind=="cable" and pos.z+.68>=.97:room=false
+			for other in occupied:
+				if absf(other.x-pos.x)<.4 and absf(other.z-pos.z)<.78:room=false
 			if pos not in occupied:occupied.append(pos)
+		check(room,kind+" shoe clearance from next seat and cabin wall")
 		check(occupied.size()==p.transport.TYPES[kind].cap,kind+" unique mount per passenger")
 	print("Phase 66 failures ",failures)
 	quit(1 if failures else 0)
