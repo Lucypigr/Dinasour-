@@ -191,6 +191,16 @@ func plan_visit(i:int,v:Dictionary)->bool:
 		v.path=s.route(origin,access)
 		v.endpoint=s.cell_world(access)
 	v.blocked=v.path.is_empty()
+	if not v.blocked:
+		# Budget 12 of the nominal 18 seconds for travel. Use the walk graph,
+		# including detours to gates. Longer routes still need six seconds on site.
+		var previous:Vector3=v.node.position
+		var distance:=0.
+		for j in v.path.size():
+			var point:Vector3=v.endpoint if j==v.path.size()-1 else s.cell_world(v.path[j])
+			distance+=previous.distance_to(point)
+			previous=point
+		v.visit_speed=clampf(distance/12.,3.55,5.)
 	return not v.blocked
 
 func medic(i:int,employee:Dictionary={},saved:Dictionary={}):
@@ -232,6 +242,7 @@ func clear_medic(uid:int):
 			v.erase("phase32_origin")
 			v.path=park.staff.route(park.construction.walk_cell(v.node.position),FRONT)
 			v.state="return"
+			v.visit_speed=2.1
 			returning.append(v)
 	visits.erase(uid)
 	medics.erase(uid)
